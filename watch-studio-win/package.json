@@ -12,7 +12,8 @@
     "dev": "electron . --dev",
     "pack": "electron-builder --dir",
     "dist": "electron-builder --win nsis --x64",
-    "test": "node test/fit-check.js",
+    "test": "node test/fit-check.js && node test/ui-check.js",
+    "test:fit": "node test/fit-check.js",
     "test:ui": "node test/ui-check.js"
   },
   "devDependencies": {

@@ -1,0 +1,29 @@
+#!/bin/sh
+# Run the whole suite before anything leaves this machine.
+#
+# The post-commit hook pushes automatically, so this is the one gate between a broken
+# tree and origin/main. `git push --no-verify` skips it for a single push.
+#
+# The suite only runs when a ref is really being updated, so a push with nothing to send
+# costs nothing. Time it with: cd watch-studio-win && npm test
+
+root=$(git rev-parse --show-toplevel) || exit 0
+app="$root/watch-studio-win"
+[ -d "$app" ] || exit 0
+
+pending=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$local_sha" = "$remote_sha" ] || pending=1   # a new or changed ref
+done
+
+[ "$pending" = "1" ] || exit 0
+
+echo "pre-push: running the full suite (fit + UI) before pushing..." >&2
+if ( cd "$app" && npm test ); then
+  exit 0
+fi
+
+echo "" >&2
+echo "pre-push: TESTS FAILED - the push is blocked and nothing left this machine." >&2
+echo "pre-push: fix it and commit again, or bypass this once with: git push --no-verify" >&2
+exit 1
