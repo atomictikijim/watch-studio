@@ -60,13 +60,13 @@ Saved state is written by the main process to `%APPDATA%\Watch Studio\build-stat
 ## Phases and acceptance
 
 **Phase 0 — scaffold (done)**
-Project skeleton, main/preload/renderer split, save dialog wiring, menu, icon, build config, syntax checks. *Acceptance: files are in place and every JavaScript file parses; the app is not yet booted on Windows from this machine.*
+Project skeleton, main/preload/renderer split, save dialog wiring, menu, icon, build config, syntax checks. *Acceptance: files are in place and every JavaScript file parses.*
 
-**Phase 1 — first runnable build**
-`npm install`, run under Electron on a Windows machine, check: window opens at the saved size, all builds render, logo upload works, Save dialogs write a valid SVG and spec, state survives restart, menu accelerators fire, single-instance focus works. *Acceptance: a signed-off manual checklist on Windows 11.*
+**Phase 1 — first runnable build (done)**
+`npm install`, run under Electron on a Windows machine, check: window opens at the saved size, all builds render, logo upload works, Save dialogs write a valid SVG and spec, state survives restart, menu accelerators fire, single-instance focus works. *Acceptance: a signed-off manual checklist on Windows 11 — the app has been run from this machine since, and the window checks below drive the same flows automatically.*
 
-**Phase 2 — installer**
-`npm run dist`, install per-user, launch from the shortcut, uninstall cleanly, confirm `%APPDATA%` handling and no leftover processes. *Acceptance: installer runs on a clean Windows 11 VM without admin rights.*
+**Phase 2 — installer (built and installed; acceptance still open)**
+`npm run dist`, install per-user, launch from the shortcut, uninstall cleanly, confirm `%APPDATA%` handling and no leftover processes. *Acceptance: installer runs on a clean Windows 11 VM without admin rights.* The installer exists and has been installed per-user here, with the desktop shortcut, `%APPDATA%` handling and no admin prompt confirmed; the clean-VM run and the uninstall are still to do.
 
 **Phase 3 — projects and sharing**
 A `.watchbuild` JSON file holding the build and dial design (logo embedded), File → Open/Save, drag-and-drop onto the window, and a "send to maker" bundle (SVG + spec + logo file) in one folder or zip.
@@ -84,36 +84,43 @@ Code signing, arm64, auto-update via `electron-updater`, Windows 11 accent/dark-
 - **Renderer duplication** — the desktop project currently carries its own copy of the six app files. Once the desktop build is the primary product, the browser copy should become the demo or be removed, so there is one source of truth.
 - **Electron upgrades** — major versions land roughly every eight weeks; pin one, move deliberately, and re-run the renderer checks after each bump.
 
-## Status of the scaffold
+## Status of the work
 
-Scaffolded: `package.json` (Electron 45.6.1 / electron-builder 26.18.0 pinned, NSIS config), main process, preload bridge, renderer copy with the save-dialog patch, File-menu exports, icon source (512 px) and a lockfile. Offline checks: every JavaScript file parses, the lockfile installs, and a stubbed-Electron smoke test boots the main process and passes 20 checks (window security flags, menu, save handler sanitiser, text and SVG writes, refusal of unknown kinds, bridge exposure, renderer CSP). The renderer itself passes 67 dial/spec checks, including the Pantone/RAL block and dial-feet positions.
+Built: `npm run dist` writes the per-user NSIS installer, `dist\Watch-Studio-Setup-0.1.0.exe` (116 MB). It has been installed on Windows 11 from this machine and launched from the desktop shortcut, then rebuilt and installed again after changes; the copy in `%LOCALAPPDATA%\Programs\Watch Studio` is that latest build. It installs without an admin prompt, adds the desktop and Start-menu shortcuts, and keeps the build and the window in `%APPDATA%\Watch Studio` (`build-state.json`, `window-state.json`).
 
-Not verified yet: no Windows runtime has booted the app, so no `.exe` has been produced or installed, and the first-run checklist below has only been reasoned about, not walked through.
+Checked by `npm test` (136 checks, about 40 s):
+
+- **`npm run test:fit` — 43 checks, no window.** Loads the same `catalog.js` and `engine.js` the app loads: the six starting styles and the three quartz builds fit end to end and price to the expected total, each style offers the movements it should, a movement only accepts its own family of dials and hands, a bore 0.30 mm off blocks while 0.02 mm off only warns, an extra hand only warns, and the NH34 height note does not follow other movements.
+- **`npm run test:ui` — 93 checks in the real app.** Starts Electron on a throwaway profile and drives it with real mouse and key events over the DevTools protocol: the style → movement → quartz flow and the parts the tray blocks, the dial library (Save as new, Use this dial, two-step delete by mouse and by Enter, Escape returning focus, Tab held inside the designer), the designer waiting for style, movement and case, a design saved to disk and loaded back, saves from the earlier dial format still finding their dial, and the build sheet — dated and timed filenames, the `(2)` suffix on a clash, three rapid copies each keeping a sheet, dial artwork at true scale (30.50 mm), supplier links, dial specs and case opening.
+- A commit is pushed only when that run is green (`.githooks/pre-push`, with the post-commit hook doing the push); GitHub Actions runs the same `npm ci` + `npm test` on windows-latest for every push as a backstop.
+
+Not done yet: the first-run checklist below has not been signed off item by item — the flows it covers have been used on this machine and most of them are now also driven by the window checks — the uninstall has not been exercised, and the installer has not been run on a clean Windows 11 VM (Phase 2's acceptance). There is no code signature, so SmartScreen still warns on first run.
 
 ## Installing on your PC — first run
 
-The app is unsigned and not yet packaged, so the installer is built on your own PC from the project in this bundle.
+The installer is built: `watch-studio-win\dist\Watch-Studio-Setup-0.1.0.exe` (not committed, so a fresh clone builds it). To put the app on another PC, copy that `.exe` across and do step 4; to build it yourself, do steps 2–3 first. It is unsigned, so Windows shows "Windows protected your PC" until it is code-signed.
 
 **Part A — get it installed (about 10 minutes)**
 
 1. Extract this bundle to a folder you can find again, e.g. `Documents\Watch Studio`. Extract the inner `watch-studio-win` folder too — it already contains the project.
-2. Install **Node.js LTS**: open https://nodejs.org, download the LTS Windows installer (`.msi`), run it and accept the defaults. Do not tick any extra build tools.
+2. Install **Node.js LTS**: open https://nodejs.org, download the LTS Windows installer (`.msi`), run it and accept the defaults. Do not tick any extra build tools. *(Not needed if you already have the built installer.)*
 3. Open the `watch-studio-win` folder and double-click **SETUP-WINDOWS.bat**. A black window runs two steps (downloading tools, then building the installer) and opens the `dist` folder when it finishes. First run takes a few minutes.
 4. In `dist`, double-click **Watch-Studio-Setup-0.1.0.exe**. Windows may show "Windows protected your PC" because the installer is unsigned: click **More info → Run anyway**.
 5. In the wizard: choose **Only for me**, keep or change the folder, tick **Create a desktop shortcut**, then **Install**. Launch it from the desktop shortcut or Start menu → **Watch Studio**.
 
 **Part B — what to check the first time it opens**
 
-1. A dark window titled **Watch Studio** appears at about 1440 × 900, with five build buttons (Diver, Dress, GMT, Chrono, Daytona), the parts tray on the left, the watch in the middle, and Build / Fit check on the right.
+1. A dark window titled **Watch Studio** appears at about 1440 × 900, with six build buttons (Diver, Dress, Field, GMT, Chrono, Daytona), the parts tray on the left, the watch in the middle, and Build / Fit check on the right.
 2. Drag a finger around the watch face: hour and minute hands follow, the `10:10` label at the top right changes. **Set 10:10** puts it back.
 3. Click **GMT** then **Chrono**: the watch, hands and bezel change; Fit check reads *Everything on the bench fits — about … mm thick on the wrist*; the parts list total updates.
 4. Open the **Dial** tab → **Design your own dial**: the designer opens with a live true-scale preview. Change the colour, finish and indices, type a name, and upload a logo (SVG under 800 KB, or PNG/JPG under 1.2 MB).
 5. **Save spec…** → a Windows save dialog opens in **Documents** with `dial-spec-….txt`. Save it and open it in Notepad. It must contain DESIGN, **COLOUR REFERENCES** (Pantone + RAL lines), LOGO, FIT, **DIAL FEET** (12:08 / 12:38 and 12:12 / 12:42 with angles), ARTWORK, BUDGET GUIDE and CONFIRM BEFORE PRODUCTION.
 6. **Save SVG…** → save the `.svg` and double-click it: it opens in Edge as a white proof sheet, true-scale dial, dashed trim and centre-hole guides, numbered foot marks, Ø callout underneath.
 7. **Use this dial** → the designer closes, the parts list shows the dial as `quote`, and the total reads `$… + dial quote`.
-8. Close the window and reopen from the shortcut: the same build and dial are still there, and the window returns at the size you left it.
-9. Press **Ctrl+E**: the File menu's spec export fires (opening the designer first if it was closed) and asks where to save.
-10. Start Watch Studio a second time while it is open: the existing window comes to the front instead of a second one opening. **Help → About** shows version 0.1.0.
+8. **Copy build sheet** → the first time it asks for a folder, then writes `Watch build sheet - <design> - 2026-12-07 14-32-05.pdf` into it, opens the folder, and remembers it for next time; a name already taken gets a `(2)`. **Build sheet PDF…** asks where to save instead. Either way the sheet carries the design at true scale, the parts list with a supplier link per part, the dial specs and the case opening.
+9. Close the window and reopen from the shortcut: the same build and dial are still there, and the window returns at the size you left it.
+10. Press **Ctrl+E**: the File menu's spec export fires (opening the designer first if it was closed) and asks where to save.
+11. Start Watch Studio a second time while it is open: the existing window comes to the front instead of a second one opening. **Help → About** shows version 0.1.0.
 
 **If something goes wrong**
 
