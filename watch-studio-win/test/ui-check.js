@@ -449,6 +449,33 @@ async function run(cdp, profile) {
     lettering.count > 4 && lettering.differ.length === 0,
     lettering.count + ' characters, differing: ' + (lettering.differ.join('') || 'none'));
 
+  /* ---------------- marker layouts ---------------- */
+
+  const layoutOptions = await evaluate(`(() => { const sel = document.querySelector('#dcontrols [data-field="layout"]');
+    return sel ? [...sel.options].map((o) => o.value).join(',') : 'no picker'; })()`);
+  check('the designer lists the marker layouts',
+    layoutOptions === 'full,quarter,explorer,even,six12,twelve,california', layoutOptions);
+  await evaluate(`(() => { const s = document.querySelector('#dcontrols [data-field="numerals"]');
+    s.value = 'arabic';
+    s.dispatchEvent(new Event('input', { bubbles: true }));
+    const l = document.querySelector('#dcontrols [data-field="layout"]');
+    l.value = 'explorer';
+    l.dispatchEvent(new Event('input', { bubbles: true }));
+    return s.value + '/' + l.value; })()`);
+  await sleep(250);
+  const dialWords = () => evaluate(`(() => { const svg = document.querySelector('#dpreview svg');
+    return [...svg.querySelectorAll('text')].map((t) => t.textContent.trim()).join(' '); })()`);
+  const explorerWords = await dialWords();
+  check('3-6-9 puts numerals on the dial and leaves the 12 out',
+    /(^| )3( |$)/.test(explorerWords) && /(^| )6( |$)/.test(explorerWords) &&
+      /(^| )9( |$)/.test(explorerWords) && !/(^| )12( |$)/.test(explorerWords), explorerWords);
+  await evaluate(`(() => { const l = document.querySelector('#dcontrols [data-field="layout"]');
+    l.value = 'quarter';
+    l.dispatchEvent(new Event('input', { bubbles: true }));
+    return l.value; })()`);
+  await sleep(220);
+  check('the quarters layout brings the 12 back', /(^| )12( |$)/.test(await dialWords()), await dialWords());
+
   /* ---------------- engraved fields and a full-dial print ---------------- */
 
   const fieldOptions = await evaluate(`(() => { const sel = document.querySelector('#dcontrols [data-field="pattern"]');
@@ -741,6 +768,31 @@ async function run(cdp, profile) {
     sel.dispatchEvent(new Event('input', { bubbles: true }));
     return sel.value; })()`);
   await sleep(150);
+
+  /* A layout the sheet has to name: numerals at 3, 6 and 9. */
+  await evaluate(`(() => { const s = document.querySelector('#dcontrols [data-field="numerals"]');
+    s.value = 'arabic';
+    s.dispatchEvent(new Event('input', { bubbles: true }));
+    const l = document.querySelector('#dcontrols [data-field="layout"]');
+    l.value = 'explorer';
+    l.dispatchEvent(new Event('input', { bubbles: true }));
+    return true; })()`);
+  await sleep(200);
+
+  /* The NH35's date disc sits at 3; the designer offers a window at 6 as the overlay build. */
+  const datePosOptions = await evaluate(`(() => { const s = document.querySelector('#dcontrols [data-field="datePos"]');
+    return s ? [...s.options].map((o) => o.value).join(',') : 'none'; })()`);
+  check('the designer offers a window at 3 or at 6 on a plain date movement',
+    datePosOptions === '3,6', datePosOptions);
+  await evaluate(`(() => { const s = document.querySelector('#dcontrols [data-field="datePos"]');
+    s.value = '6';
+    s.dispatchEvent(new Event('input', { bubbles: true }));
+    return s.value; })()`);
+  await sleep(250);
+  const windowY = await evaluate(`(() => { const svg = document.querySelector('#dpreview svg');
+    const box = [...svg.querySelectorAll('rect')].find((r) => r.getAttribute('fill') === '#f1efe8');
+    return box ? parseFloat(box.getAttribute('y')) : NaN; })()`);
+  check('choosing 6 moves the window below the centre', windowY > 0, windowY);
   await click('#dapply');
 
   check('the parts list offers the PDF', await evaluate(`!!document.getElementById('pdf')`));
@@ -786,6 +838,12 @@ async function run(cdp, profile) {
     /href="https:\/\/www\.namokimods\.com\/search\?q=/.test(sheet));
   check('the sheet carries the dial specs and the case opening',
     /Dial size/.test(sheet) && /Case opening/.test(sheet));
+  check('the sheet names the marker layout',
+    /<tr><th>Markers<\/th><td>Arabic numerals at 3, 6 and 9 · applied batons between<\/td><\/tr>/.test(sheet),
+    (sheet.match(/Markers<\/th><td>([^<]*)</) || [])[1]);
+  check("the sheet carries the 6 o'clock window and the overlay it needs",
+    /<tr><th>Date window<\/th><td>At 6 o'clock · date-wheel overlay<\/td><\/tr>/.test(sheet),
+    (sheet.match(/Date window<\/th><td>([^<]*)</) || [])[1]);
   check('the sheet names the face the lettering is set in',
     new RegExp('Text at 12</th><td>[^<]*\\(' + wonky + '\\)</td>').test(sheet),
     (sheet.match(/Text at 12<\/th><td>([^<]*)</) || [])[1]);

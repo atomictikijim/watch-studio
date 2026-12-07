@@ -46,6 +46,14 @@ A release is cut whenever a change alters what the app can do — a new feature,
 
 ## Changelog
 
+### 0.6.0-beta.1 — numerals where you want them
+
+- **Marker layouts.** The dial designer gains **Numerals** (none, Arabic, Roman) and **Number layout**: every position, **3-6-9-12**, **3-6-9**, the even numbers, 12 and 6, 12 only, and **California** (Roman 10–2, Arabic 4–8, batons at 3, 6 and 9, triangle at 12). Plain positions keep whatever the Indices list says, so `Indices: None` with `3-6-9` gives numerals at those three positions and nothing between — the request that started the research.
+- Designs saved before this release still open as they looked: roman or arabic in the old Indices list means numerals everywhere.
+- **A window at 6.** On the plain date movements the designer offers the date window at **3** or **6**. A 6 o'clock window is a dial cut that way with a **date-wheel overlay** (the movement's own disc sits at 3), so the spec and the build sheet say so, and the tray warns about the overlay instead of blocking.
+- The maker's spec and the build sheet gain a `Markers` row (`Arabic numerals at 3, 6 and 9 · applied batons between`) and the date rows name the overlay.
+- Checks: 123 fit + 136 window = 259.
+
 ### 0.5.0-beta.1 — the print can be framed
 
 - **Zoom and shift.** The dial face image is no longer only centre-cropped: the designer gains a **Zoom** slider (100–300%) that scales the image about the dial centre, and **Shift X** / **Shift Y** sliders that move it. Because the print has to cover the dial, the shift only has the room the zoom leaves — `radius × (zoom − 1)` — and the sliders stay disabled at 100%. Whichever way it is framed, the image never uncovers the circle, and **Reset framing** puts it back to the centre at full size.

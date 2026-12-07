@@ -361,6 +361,90 @@ const carried = context.customDialPart(Object.assign({}, PATTERN_DIAL, { face: I
 check('the part carries the field and the image into the sheet and the save',
   carried.pattern === 'clous' && !!carried.face && carried.face.name === 'face.svg');
 
+/* ---------------- marker layouts: numerals on some positions only ---------------- */
+
+const layoutSlots = (layout, numerals) =>
+  context.dialMarkerSlots(layout, numerals).map((s) => s || '-').join(',');
+
+check('the 3-6-9-12 preset puts numerals on the quarters',
+  layoutSlots('quarter', 'arabic') === 'arabic,-,-,arabic,-,-,arabic,-,-,arabic,-,-',
+  layoutSlots('quarter', 'arabic'));
+check('the 3-6-9 preset leaves the 12 to the lettering',
+  layoutSlots('explorer', 'arabic') === '-,-,-,arabic,-,-,arabic,-,-,arabic,-,-',
+  layoutSlots('explorer', 'arabic'));
+check('the even preset numbers six positions',
+  layoutSlots('even', 'arabic').split(',').filter((s) => s !== '-').length === 6,
+  layoutSlots('even', 'arabic'));
+check('12-and-6 and 12-only pick their positions',
+  layoutSlots('six12', 'roman') === 'roman,-,-,-,-,-,roman,-,-,-,-,-' &&
+    layoutSlots('twelve', 'roman') === 'roman,-,-,-,-,-,-,-,-,-,-,-',
+  layoutSlots('six12', 'roman') + ' / ' + layoutSlots('twelve', 'roman'));
+check('the California preset mixes Roman, Arabic, batons and a triangle',
+  layoutSlots('california', 'arabic') ===
+    'triangle,roman,roman,baton,arabic,arabic,baton,arabic,arabic,baton,roman,roman',
+  layoutSlots('california', 'arabic'));
+check('numerals off leaves every position to the marker style',
+  context.dialMarkerSlots('explorer', 'none').every((s) => s === null));
+
+const markerDial = (over) => context.dialFaceSvg(Object.assign({}, FONT_DIAL,
+  { date: 'none', indices: 'applied', numerals: 'arabic', layout: 'explorer', pattern: 'none', face: null }, over));
+const explorerArt = markerDial({});
+check('3-6-9 reaches the artwork, and the 12 is not numbered',
+  />3<\/text>/.test(explorerArt) && />6<\/text>/.test(explorerArt) &&
+    />9<\/text>/.test(explorerArt) && !/>12<\/text>/.test(explorerArt));
+check('the quarters layout adds the 12 to the numerals',
+  />12<\/text>/.test(markerDial({ layout: 'quarter' })) &&
+    !/>3<\/text>/.test(context.dialFaceSvg(Object.assign({}, FONT_DIAL,
+      { date: 'none', indices: 'applied', numerals: 'none', layout: 'quarter' }))));
+check('a dial saved in the old format still numbers every position',
+  />12<\/text>/.test(context.dialFaceSvg(Object.assign({}, FONT_DIAL,
+    { date: 'none', indices: 'arabic', numerals: undefined, layout: undefined }))));
+check('California prints Roman across the top and Arabic across the bottom',
+  />XI<\/text>/.test(markerDial({ layout: 'california' })) &&
+    />4<\/text>/.test(markerDial({ layout: 'california' })) &&
+    !/>III<\/text>/.test(markerDial({ layout: 'california' })) &&
+    /<polygon points="0,-/.test(markerDial({ layout: 'california' })));
+
+const markerPart = context.customDialPart(Object.assign({}, FONT_DIAL,
+  { numerals: 'roman', layout: 'quarter' }), NH35);
+check('the part carries the numerals and the layout into the save',
+  markerPart.numerals === 'roman' && markerPart.layout === 'quarter');
+const markerSpec = context.dialSpecText(markerPart, NH35, null);
+check("the maker spec spells out the marker layout",
+  /Markers \.+ Roman numerals at 3, 6, 9 and 12 · applied batons between/.test(markerSpec),
+  (markerSpec.match(/Markers .*/) || [''])[0]);
+const californiaSpec = context.dialSpecText(context.customDialPart(Object.assign({}, FONT_DIAL,
+  { layout: 'california' }), NH35), NH35, null);
+check('the spec describes a California dial in full',
+  /Markers \.+ California · Roman 10–2, Arabic 4–8, batons at 3, 6, 9, triangle at 12/.test(californiaSpec));
+
+/* ---------------- a date window at 6 ---------------- */
+
+const sixPart = context.customDialPart(Object.assign({}, FONT_DIAL,
+  { datePos: '6', showDate: true }), NH35);
+check("a dial asked for a 6 o'clock window is cut for one", sixPart.date === 'date6', sixPart.date);
+const sixArt = context.dialFaceSvg(sixPart);
+check('the window is drawn below the centre', /<rect x="-1.7" y="[0-9]/.test(sixArt),
+  (sixArt.match(/<rect x="-1.7[^>]*>/) || [''])[0].slice(0, 60));
+const sixMarked = context.dialFaceSvg(Object.assign({}, sixPart,
+  { numerals: 'arabic', layout: 'explorer' }));
+check('the 6 marker steps aside for the window, the 3 and 9 stay',
+  !/>6<\/text>/.test(sixMarked) && />3<\/text>/.test(sixMarked) && />9<\/text>/.test(sixMarked));
+const sixSpec = context.dialSpecText(sixPart, NH35, null);
+check('the maker spec says the window needs a date-wheel overlay',
+  /Date window \.+ At 6 o'clock \(date-wheel overlay\)/.test(sixSpec),
+  (sixSpec.match(/Date window .*/) || [''])[0]);
+check('the spec lists the 6 aperture and the overlay it needs',
+  /Date aperture \.+ 6 o'clock — date-wheel overlay/.test(sixSpec),
+  (sixSpec.match(/Date aperture .*/) || [''])[0]);
+const sixFit = compat('dial', sixPart, stateFor({ movement: 'nh35' }));
+check("a 6 o'clock dial warns about the date-wheel overlay rather than blocking",
+  sixFit.level === 'warn' && /overlay/.test(sixFit.msg || ''), sixFit.msg);
+const threeFit = compat('dial', context.customDialPart(Object.assign({}, FONT_DIAL,
+  { datePos: '3' }), NH35), stateFor({ movement: 'nh35' }));
+check('a 3 o\'clock dial is not burdened with the same warning',
+  threeFit.level !== 'warn' || !/overlay/.test(threeFit.msg || ''), threeFit.msg);
+
 /* The main process cuts the face down to those characters; a face that will not cut
  * down (or no characters named) comes back whole so the lettering never breaks. */
 const { subsetFace } = require('../src/main/font-subset');

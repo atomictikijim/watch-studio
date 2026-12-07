@@ -162,6 +162,26 @@ var DIAL_INDICES = [
   { v: 'none', label: 'None' }
 ];
 
+/* Which positions carry a numeral. `full` is every position; the presets are layouts a dial
+ * maker already knows — the quarters (3-6-9-12), the Explorer three (3-6-9), the even numbers,
+ * 12 and 6, 12 alone, and the California dial. Every other position keeps the marker style
+ * above it, so numerals at 3, 6 and 9 with applied batons between is one choice away. */
+var DIAL_LAYOUTS = [
+  { v: 'full', label: 'Every position' },
+  { v: 'quarter', label: '3-6-9-12' },
+  { v: 'explorer', label: '3-6-9' },
+  { v: 'even', label: 'Even numbers (12, 2, 4 …)' },
+  { v: 'six12', label: '12 and 6' },
+  { v: 'twelve', label: '12 only' },
+  { v: 'california', label: 'California (Roman top, Arabic bottom)' }
+];
+
+var DIAL_NUMERALS = [
+  { v: 'none', label: 'None' },
+  { v: 'arabic', label: 'Arabic' },
+  { v: 'roman', label: 'Roman' }
+];
+
 var DIAL_METALS = [
   { v: '#dfe6ee', label: 'Steel' },
   { v: '#d8b46a', label: 'Gold' },
@@ -228,6 +248,9 @@ function defaultDialDesign() {
     font: 'sans',
     fontEmbed: false,
     logo: null,
+    numerals: 'none',
+    layout: 'full',
+    datePos: '3',
     pattern: 'none',
     patternSpacing: 4,
     patternDepth: 0.5,
@@ -275,7 +298,8 @@ function customDialPart(design, mv, id) {
   var fit = DIAL_FIT[mv.family] || { dia: 28.5 };
   var hasDate = !!(mv.date && mv.date !== 'none');
   var showDate = hasDate && d.showDate !== false;
-  var date = showDate ? mv.date : 'none';
+  var date = !showDate ? 'none'
+    : (mv.date === 'date3' && d.datePos === '6' ? 'date6' : mv.date);
   var spec = 'One-off custom · Ø' + fit.dia.toFixed(2) + ' · ' +
     labelOf(DIAL_FINISHES, d.finish).toLowerCase() + ' · ' +
     labelOf(DIAL_INDICES, d.indices).toLowerCase();
@@ -299,6 +323,8 @@ function customDialPart(design, mv, id) {
     sub: d.sub,
     font: d.font,
     fontEmbed: !!d.fontEmbed,
+    numerals: d.numerals || 'none',
+    layout: d.layout || 'full',
     pattern: d.pattern || 'none',
     patternSpacing: Number(d.patternSpacing) || 4,
     patternDepth: Number(d.patternDepth) || 0.5,
@@ -369,6 +395,13 @@ function dialDateSvg(dl, rr) {
     s += '<rect x="' + (rr * 0.46) + '" y="-1.45" width="3.4" height="2.7" rx="0.25" fill="#f1efe8" stroke="#000" stroke-opacity=".4" stroke-width="0.16"/>';
     s += '<text x="' + (rr * 0.46 + 1.7) + '" y="0.42" text-anchor="middle" font-size="1.9" font-family="ui-sans-serif,system-ui" fill="#22262b">5</text>';
     s += '<rect x="' + (rr * 0.46 - 0.1) + '" y="-1.9" width="3.6" height="0.45" fill="#000" opacity=".22"/>';
+  } else if (dl.date === 'date6') {
+    /* A window at 6 comes from a dial cut for it: the movement's own date disc is at 3, so the
+     * maker supplies a date-wheel overlay. The artwork is what says which the dial is cut for. */
+    var wy6 = rr * 0.46;
+    s += '<rect x="-1.7" y="' + (wy6 - 1.45) + '" width="3.4" height="2.7" rx="0.25" fill="#f1efe8" stroke="#000" stroke-opacity=".4" stroke-width="0.16"/>';
+    s += '<text x="0" y="' + (wy6 + 0.42) + '" text-anchor="middle" font-size="1.9" font-family="ui-sans-serif,system-ui" fill="#22262b">5</text>';
+    s += '<rect x="-1.8" y="' + (wy6 - 1.9) + '" width="3.6" height="0.45" fill="#000" opacity=".22"/>';
   } else if (dl.date === 'daydate3') {
     s += '<rect x="' + (rr * 0.3) + '" y="-1.45" width="6.3" height="2.7" rx="0.25" fill="#f1efe8" stroke="#000" stroke-opacity=".4" stroke-width="0.16"/>';
     s += '<line x1="' + (rr * 0.3 + 2.6) + '" y1="-1.3" x2="' + (rr * 0.3 + 2.6) + '" y2="1.1" stroke="#000" stroke-opacity=".3" stroke-width="0.14"/>';
@@ -382,44 +415,111 @@ function dialDateSvg(dl, rr) {
   return s;
 }
 
+/* Which slot takes a numeral, and which numeral. null means "the marker style chosen for the
+ * dial" — an applied baton, a printed one, a dot or nothing at all. */
+function dialMarkerSlots(layout, numerals) {
+  var out = [];
+  var i;
+  for (i = 0; i < 12; i++) out.push(null);
+  if (layout === 'california') {
+    out[0] = 'triangle';
+    [1, 2, 10, 11].forEach(function (k) { out[k] = 'roman'; });
+    [4, 5, 7, 8].forEach(function (k) { out[k] = 'arabic'; });
+    [3, 6, 9].forEach(function (k) { out[k] = 'baton'; });
+    return out;
+  }
+  if (numerals === 'none') return out;
+  var num = numerals === 'roman' ? 'roman' : 'arabic';
+  if (!layout || layout === 'full') {
+    for (i = 0; i < 12; i++) out[i] = num;
+    return out;
+  }
+  var at = { quarter: [0, 3, 6, 9], explorer: [3, 6, 9], even: [0, 2, 4, 6, 8, 10],
+    six12: [0, 6], twelve: [0] }[layout] || [];
+  at.forEach(function (k) { out[k] = num; });
+  return out;
+}
+
+/* The marker style for a dial: `numerals` says whether numbers appear, `indices` what every
+ * other position looks like. A design saved before the layout existed carries only `indices`,
+ * so roman or arabic there still means numerals everywhere and nothing between them. */
+function dialMarkerStyle(dl) {
+  var style = dl.indices || 'applied';
+  var legacy = style === 'roman' || style === 'arabic';
+  var numerals = dl.numerals || (legacy ? style : 'none');
+  return {
+    base: legacy ? 'none' : style,
+    numerals: numerals,
+    slots: dialMarkerSlots(dl.layout || 'full', numerals)
+  };
+}
+
+/* The layout in words, for the maker's spec and the build sheet. */
+function dialMarkersLabel(dl) {
+  var st = dialMarkerStyle(dl);
+  var layout = dl.layout || 'full';
+  var cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
+  var baseName = st.base === 'dots' ? 'printed dots'
+    : st.base === 'applied' ? 'applied batons'
+      : st.base === 'printed' ? 'printed batons' : '';
+  if (layout === 'california') {
+    return 'California · Roman ' + '10–2, Arabic 4–8, batons at 3, 6, 9, triangle at 12';
+  }
+  if (st.numerals === 'none') return baseName ? cap(baseName) + ' · every position' : 'None';
+  var kind = st.numerals === 'roman' ? 'Roman numerals' : 'Arabic numerals';
+  if (layout === 'full') return kind + ' at every position' + (baseName ? ' · ' + baseName + ' between' : '');
+  var where = { quarter: '3, 6, 9 and 12', explorer: '3, 6 and 9',
+    even: '12, 2, 4, 6, 8 and 10', six12: '12 and 6', twelve: '12' }[layout] || layout;
+  return kind + ' at ' + where + (baseName ? ' · ' + baseName + ' between' : ' · nothing between');
+}
+
 function dialIndexSvg(dl, rr) {
-  var style = dl.indices || 'baton';
+  var st = dialMarkerStyle(dl);
   var accent = dl.accent;
   var lume = dialLumeColor(dl.lume);
+  var roman = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+  var arabic = ['12', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'];
+  var dateSlot = dl.date === 'date3' ? 3 : dl.date === 'date6' ? 6 : -1;
   var s = '';
   var i;
 
-  if (style === 'none') return '';
+  for (i = 0; i < 12; i++) {
+    if (i === dateSlot) continue;
+    var kind = st.slots[i] || st.base;
+    if (!kind || kind === 'none') continue;
 
-  if (style === 'dots') {
-    for (i = 0; i < 12; i++) {
-      if (dl.date === 'date3' && i === 3) continue;
+    if (kind === 'dots') {
       s += '<g transform="rotate(' + (i * 30) + ')">' +
         '<circle cy="' + (-(rr - 2.4)) + '" r="0.62" fill="' + accent + '"/>';
       if (lume) s += '<circle cy="' + (-(rr - 2.4)) + '" r="0.32" fill="' + lume + '"/>';
       s += '</g>';
+      continue;
     }
-    return s;
-  }
 
-  if (style === 'roman' || style === 'arabic') {
-    var roman = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
-    var family = style === 'roman' ? 'Georgia, Times, serif' : dialFontFamily(dl.font);
-    for (i = 0; i < 12; i++) {
-      if (dl.date === 'date3' && i === 3) continue;
+    if (kind === 'triangle') {
+      s += '<g transform="rotate(' + (i * 30) + ')">' +
+        '<polygon points="0,' + (-(rr - 1.4)) + ' -1.5,' + (-(rr - 3.2)) + ' 1.5,' + (-(rr - 3.2)) +
+        '" fill="' + accent + '"/>';
+      if (lume) {
+        s += '<polygon points="0,' + (-(rr - 1.9)) + ' -0.85,' + (-(rr - 2.9)) + ' 0.85,' + (-(rr - 2.9)) +
+          '" fill="' + lume + '"/>';
+      }
+      s += '</g>';
+      continue;
+    }
+
+    if (kind === 'roman' || kind === 'arabic') {
       var ang = i * 30 * Math.PI / 180;
       var cx = Math.sin(ang) * (rr - 3.1);
       var cy = -Math.cos(ang) * (rr - 3.1);
-      var num = style === 'roman' ? roman[i] : String(i === 0 ? 12 : i);
       s += '<text x="' + cx.toFixed(2) + '" y="' + cy.toFixed(2) + '" text-anchor="middle" dominant-baseline="middle" font-size="' +
-        (i % 3 === 0 ? 3.3 : 2.6) + '" font-family="' + family + '" fill="' + accent + '">' + num + '</text>';
+        (i % 3 === 0 ? 3.3 : 2.9) + '" font-family="' +
+        (kind === 'roman' ? 'Georgia, Times, serif' : dialFontFamily(dl.font)) + '" fill="' + accent + '">' +
+        (kind === 'roman' ? roman[i] : arabic[i]) + '</text>';
+      continue;
     }
-    return s;
-  }
 
-  var applied = style === 'applied';
-  for (i = 0; i < 12; i++) {
-    if (dl.date === 'date3' && i === 3) continue;
+    var applied = kind === 'applied' || (kind === 'baton' && st.base === 'applied');
     var w = applied ? 1.05 : 0.7;
     var len = applied ? 2.6 : 2.0;
     s += '<g transform="rotate(' + (i * 30) + ')">';
@@ -674,6 +774,7 @@ function dialSpecText(part, mv, state) {
   if (part.date === 'none') dateLine = part.hideDate ? 'None (date wheel hidden)' : 'None';
   else if (part.date === 'date430') dateLine = 'At 4:30';
   else if (part.date === 'daydate3') dateLine = 'Day-date at 3';
+  else if (part.date === 'date6') dateLine = "At 6 o'clock (date-wheel overlay)";
   else dateLine = "At 3 o'clock";
 
   lines.push('CUSTOM DIAL — MANUFACTURING SPEC');
@@ -690,6 +791,7 @@ function dialSpecText(part, mv, state) {
       : 'Plain colour');
   if (part.face && part.face.data) row('Print crop', dialFaceCropText(part));
   row('Indices', labelOf(DIAL_INDICES, part.indices));
+  row('Markers', dialMarkersLabel(part));
   row('Index / print', labelOf(DIAL_METALS, part.accent) + ' (' + String(part.accent).toUpperCase() + ')');
   row('Lume', labelOf(DIAL_LUME, part.lume || 'none'));
   row('Minute track', part.track === false ? 'No' : 'Yes');
@@ -737,7 +839,8 @@ function dialSpecText(part, mv, state) {
   row('Centre hole', fit.hole ? 'Ø' + fit.hole.toFixed(2) + ' mm (' + fit.holeNote + ')' : fit.holeNote);
   row('Date aperture', part.date === 'none' ? 'None' :
     part.date === 'date430' ? '4:30 — VK63 standard cutout' :
-      part.date === 'daydate3' ? '3 o\'clock — NH36 day-date cutout' : '3 o\'clock — NH35 standard cutout');
+      part.date === 'daydate3' ? '3 o\'clock — NH36 day-date cutout' :
+        part.date === 'date6' ? "6 o'clock — date-wheel overlay" : '3 o\'clock — NH35 standard cutout');
   lines.push('');
   lines.push('DIAL FEET');
   var fs = fit.feetSet;
@@ -894,7 +997,8 @@ function dialExportSvg(part, mv, embedded) {
   s += '<text x="0" y="' + (rr + 3.2).toFixed(2) + '" text-anchor="middle">Ø ' + part.dia.toFixed(2) + ' mm — trim line</text>';
   if (hole) s += '<text x="0" y="' + (rr + 5.4).toFixed(2) + '" text-anchor="middle">cut Ø ' + hole.toFixed(2) + ' mm centre hole</text>';
   if (dr) s += '<text x="0" y="' + (rr + (hole ? 7.6 : 5.4)).toFixed(2) + '" text-anchor="middle">' +
-    (part.date === 'date430' ? 'date aperture at 4:30' : 'date aperture at 3') + '</text>';
+    (part.date === 'date430' ? 'date aperture at 4:30'
+      : part.date === 'date6' ? "date aperture at 6 (needs a date-wheel overlay)" : 'date aperture at 3') + '</text>';
   s += '</g>';
   s += '<g font-family="Helvetica, Arial, sans-serif" font-size="1.45" fill="#5b6670">';
   s += '<text x="0" y="' + (-rr - 1.2).toFixed(2) + '" text-anchor="middle">' +

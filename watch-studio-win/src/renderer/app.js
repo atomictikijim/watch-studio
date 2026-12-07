@@ -1224,7 +1224,8 @@
       var dateText = part.date === 'none' ? 'None'
         : part.date === 'date430' ? 'At 4:30'
           : part.date === 'daydate3' ? 'Day-date at 3'
-            : "At 3 o'clock";
+            : part.date === 'date6' ? "At 6 o'clock · date-wheel overlay"
+              : "At 3 o'clock";
       var fit = DIAL_FIT[mv.family] || {};
       var feet = (fit.feetSet && fit.feetSet.positions) || [];
       var ref = nearestColourRef(part.color);
@@ -1239,6 +1240,7 @@
             : 'Plain colour') +
         (part.face && part.face.data ? row('Print crop', dialFaceCropText(part)) : '') +
         row('Indices', labelOf(DIAL_INDICES, part.indices)) +
+        row('Markers', dialMarkersLabel(part)) +
         row('Index / print', (labelOf(DIAL_METALS, part.accent) === part.accent ? 'Match to swatch' : labelOf(DIAL_METALS, part.accent)) +
           ' (' + String(part.accent).toUpperCase() + ')') +
         row('Lume', labelOf(DIAL_LUME, part.lume || 'none')) +
@@ -1922,6 +1924,12 @@
     html += '<div class="dgroup"><label class="dlabel">Indices</label>' +
       '<select class="dinput" data-field="indices">' + optionList(DIAL_INDICES, d.indices) + '</select></div>';
 
+    html += '<div class="dgroup"><label class="dlabel">Numerals</label>' +
+      '<select class="dinput" data-field="numerals">' + optionList(DIAL_NUMERALS, d.numerals || 'none') + '</select></div>';
+
+    html += '<div class="dgroup"><label class="dlabel">Number layout</label>' +
+      '<select class="dinput" data-field="layout">' + optionList(DIAL_LAYOUTS, d.layout || 'full') + '</select></div>';
+
     html += '<div class="dgroup"><label class="dlabel">Index / print</label>' +
       '<select class="dinput" data-field="metal">' + optionList(DIAL_METALS, d.metal) + '</select></div>';
 
@@ -1933,6 +1941,15 @@
 
     html += '<div class="dgroup"><label class="dlabel">Text at 6</label>' +
       '<input class="dinput" data-field="sub" maxlength="18" value="' + esc(d.sub) + '"></div>';
+
+    /* The movement's date disc sits at 3; a window at 6 is a dial cut that way with a date-wheel
+     * overlay, which is a part the maker supplies. Offered only for the plain date movements. */
+    if (mv.date === 'date3' && d.showDate !== false) {
+      html += '<div class="dgroup"><label class="dlabel">Date window at</label>' +
+        '<select class="dinput" data-field="datePos">' +
+        optionList([{ v: '3', label: "3 o'clock" }, { v: '6', label: "6 o'clock · overlay" }], d.datePos || '3') +
+        '</select></div>';
+    }
 
     var lg = d.logo;
     html += '<div class="dgroup full dlogo"><label class="dlabel">Logo</label>' +

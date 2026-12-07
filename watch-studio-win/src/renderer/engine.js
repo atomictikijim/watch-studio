@@ -198,6 +198,11 @@ function compat(cat, p, state) {
     if (mv && !mv.subdials && p.subdials) {
       return block('Dial has chronograph registers, but this movement has no chronograph.');
     }
+    /* A dial cut at 6 needs a date-wheel overlay: the movement's own disc sits at 3. That is a
+     * real part a dial maker supplies, so it warns rather than blocks. */
+    if (mv && p.date === 'date6' && mv.date === 'date3') {
+      return warn("A 6 o'clock window needs a date-wheel overlay — the movement's date disc sits at 3.");
+    }
     if (mv && p.date !== mv.date) {
       if (mv.date === 'none') return block('Movement has no date, but this dial has a window.');
       if (p.date === 'none') {
