@@ -46,6 +46,12 @@ A release is cut whenever a change alters what the app can do — a new feature,
 
 ## Changelog
 
+### 0.6.0-beta.2 — the bracelets look like the bracelets
+
+- **Three bracelet drawings.** The Milanese mesh, the Oyster-style bracelet and the Jubilee all drew as the same stack of plain links, so the tray picture said nothing about what you had chosen. The mesh is now a woven band of fine bright and dark lines with a polished edge, the Oyster three broad links to a row, and the Jubilee five narrow links with a polished centre — each wider than the last reads at a glance, and the tray card, the canvas and the saved build all follow the part's `weave`.
+- A linked bracelet of any other kind still draws the Oyster layout, so a strap added from a supplier link has a picture.
+- Checks: 123 fit + 140 window = 263.
+
 ### 0.6.0-beta.1 — numerals where you want them
 
 - **Marker layouts.** The dial designer gains **Numerals** (none, Arabic, Roman) and **Number layout**: every position, **3-6-9-12**, **3-6-9**, the even numbers, 12 and 6, 12 only, and **California** (Roman 10–2, Arabic 4–8, batons at 3, 6 and 9, triangle at 12). Plain positions keep whatever the Indices list says, so `Indices: None` with `3-6-9` gives numerals at those three positions and nothing between — the request that started the research.

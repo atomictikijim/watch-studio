@@ -712,6 +712,29 @@ async function run(cdp, profile) {
   check('with a style, movement and case the designer is available again',
     await evaluate(`document.querySelector('#cards .card[data-action="design"]').getAttribute('aria-disabled') !== 'true'`));
 
+  /* Three bracelets the catalogue sells are built three different ways, so each is drawn its
+   * own way rather than as the same row of links with a different name. */
+  await click('.tab[data-tab="strap"]');
+  const braceletDraw = async (id) => {
+    await click(`#cards .card[data-id="${id}"]`);
+    await sleep(180);
+    return evaluate(`(() => { const g = document.querySelector('.watchsvg [data-weave]');
+      return g ? g.getAttribute('data-weave') + ':' + g.innerHTML.length : 'none'; })()`);
+  };
+  const meshDraw = await braceletDraw('s_mesh20');
+  const oysterDraw = await braceletDraw('s_bracelet');
+  const jubileeDraw = await braceletDraw('s_jubilee');
+  check('the Milanese mesh is drawn as a woven band', meshDraw.indexOf('mesh:') === 0, meshDraw);
+  check('the Oyster-style bracelet is drawn as three broad links a row',
+    oysterDraw.indexOf('oyster:') === 0, oysterDraw);
+  check('the Jubilee bracelet is drawn as five narrow links a row',
+    jubileeDraw.indexOf('jubilee:') === 0, jubileeDraw);
+  check('no two of the three bracelets share a drawing',
+    meshDraw !== oysterDraw && oysterDraw !== jubileeDraw && meshDraw !== jubileeDraw,
+    meshDraw + ' · ' + oysterDraw + ' · ' + jubileeDraw);
+  await click('#cards .card[data-id="s_bracelet"]');
+  await click('.tab[data-tab="dial"]');
+
   /* ---------------- a watch design saves and loads ---------------- */
 
   const savedMovement = await layered('movement');

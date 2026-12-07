@@ -257,6 +257,58 @@
       ' L' + (-half) + ',' + y2 + ' Z';
   }
 
+  /* One row of a linked bracelet: the links sit side by side with a gap either side of each,
+   * which is what tells an Oyster's three broad links from a Jubilee's five narrow ones. */
+  function braceletLinks(w, y, h, fracs, gap, polished) {
+    var usable = 2 * w - (fracs.length - 1) * gap;
+    var sum = 0, i;
+    for (i = 0; i < fracs.length; i++) sum += fracs[i];
+    var mid = Math.floor(fracs.length / 2);
+    var s = '', x = -w;
+    for (i = 0; i < fracs.length; i++) {
+      var lw = usable * fracs[i] / sum;
+      s += '<rect x="' + (x + 0.01) + '" y="' + (y + 0.01) + '" width="' + (lw - 0.02) +
+        '" height="' + (h - 0.02) + '" rx="' + (polished ? 0.35 : 0.5) +
+        '" fill="url(#' + (polished && i === mid ? 'steelRing' : 'steel') +
+        ')" stroke="#6f7780" stroke-width="0.09" stroke-opacity=".8"/>';
+      x += lw + gap;
+    }
+    return s;
+  }
+
+  /* A Milanese mesh is a woven band, not a row of links: fine bright and dark lines stacked
+   * the whole length, with a polished edge either side. */
+  function meshSvg(half, gTop, gBot) {
+    var s = '<path d="' + strapPath(half, -42, gTop) + '" fill="url(#steel)"/>' +
+      '<path d="' + strapPath(half, gBot, 42) + '" fill="url(#steel)"/>';
+    for (var i = 0; i < 40; i++) {
+      var mw = half - 1.2 - i * 0.02;
+      var bright = i % 3 === 0;
+      var stroke = bright ? '#f1f4f8' : '#79828c';
+      var sw = bright ? 0.22 : 0.32;
+      var op = bright ? 0.7 : 0.45;
+      var my = gTop - 1.1 - i * 1.15;
+      var my2 = gBot + 1.1 + i * 1.15;
+      if (my < -42.5 && my2 > 42.5) break;
+      if (my > -42.5) {
+        s += '<line x1="' + (-mw) + '" y1="' + my + '" x2="' + mw + '" y2="' + my +
+          '" stroke="' + stroke + '" stroke-width="' + sw + '" stroke-opacity="' + op + '"/>';
+      }
+      if (my2 < 42.5) {
+        s += '<line x1="' + (-mw) + '" y1="' + my2 + '" x2="' + mw + '" y2="' + my2 +
+          '" stroke="' + stroke + '" stroke-width="' + sw + '" stroke-opacity="' + op + '"/>';
+      }
+    }
+    [-1, 1].forEach(function (side) {
+      var x = side * (half - 0.38);
+      s += '<line x1="' + x + '" y1="-42" x2="' + x + '" y2="' + gTop +
+        '" stroke="#f2f5f8" stroke-opacity=".5" stroke-width="0.5"/>';
+      s += '<line x1="' + x + '" y1="' + gBot + '" x2="' + x + '" y2="42"' +
+        ' stroke="#f2f5f8" stroke-opacity=".5" stroke-width="0.5"/>';
+    });
+    return s;
+  }
+
   function strapSvg(st, r, lugW) {
     if (!st) return '';
     var half = lugW / 2;
@@ -268,16 +320,24 @@
 
     if (st.type === 'bracelet') {
       var i, w, y1, y2, h = 6.1;
+      var weave = st.weave === 'mesh' ? 'mesh' : (st.weave === 'jubilee' ? 'jubilee' : 'oyster');
+      s += '<g data-weave="' + weave + '">';
       s += '<rect x="' + (-half) + '" y="' + (-42) + '" width="' + (lugW) + '" height="' + (42 - r + 2) + '" fill="url(#steelRing)"/>';
       s += '<rect x="' + (-half) + '" y="' + (r - 2) + '" width="' + (lugW) + '" height="' + (42 - r + 2) + '" fill="url(#steelRing)"/>';
-      for (i = 0; i < 7; i++) {
-        w = half - i * 0.3;
-        y1 = gTop - (i + 1) * h;
-        s += '<rect x="' + (-w) + '" y="' + y1 + '" width="' + (2 * w) + '" height="' + (h - 0.8) + '" rx="0.6" fill="url(#steel)"/>';
-        y2 = gBot + i * h;
-        s += '<rect x="' + (-w) + '" y="' + y2 + '" width="' + (2 * w) + '" height="' + (h - 0.8) + '" rx="0.6" fill="url(#steel)"/>';
+      if (weave === 'mesh') {
+        s += meshSvg(half, gTop, gBot);
+      } else {
+        var fracs = weave === 'oyster' ? [0.265, 0.47, 0.265] : [0.145, 0.19, 0.24, 0.19, 0.145];
+        var gap = weave === 'oyster' ? 0.24 : 0.28;
+        for (i = 0; i < 7; i++) {
+          w = half - i * 0.3;
+          y1 = gTop - (i + 1) * h;
+          y2 = gBot + i * h;
+          s += braceletLinks(w, y1, h - 0.8, fracs, gap, weave === 'jubilee');
+          s += braceletLinks(w, y2, h - 0.8, fracs, gap, weave === 'jubilee');
+        }
       }
-      return s;
+      return s + '</g>';
     }
 
     if (st.type === 'nato') {

@@ -756,6 +756,7 @@ var CATALOG = {
   straps: [
     {
       id: 's_bracelet', name: 'Oyster-style bracelet, 20', lugWidth: 20, type: 'bracelet',
+      weave: 'oyster',
       color: '#c3cad2',
       price: 39.00, supplier: 'AliExpress',
       spec: '20 mm · solid links · brushed'
@@ -810,6 +811,7 @@ var CATALOG = {
     },
     {
       id: 's_mesh18', name: 'Milanese mesh, 18', lugWidth: 18, type: 'bracelet',
+      weave: 'mesh',
       color: '#c3cad2',
       price: 34.00, supplier: 'Esslinger',
       spec: '18 mm · milanese · adjustable clasp'
@@ -828,6 +830,7 @@ var CATALOG = {
     },
     {
       id: 's_jubilee', name: 'Jubilee bracelet, 20', lugWidth: 20, type: 'bracelet',
+      weave: 'jubilee',
       color: '#c3cad2',
       price: 44.00, supplier: 'AliExpress',
       spec: '20 mm · five-link · brushed'
@@ -864,12 +867,14 @@ var CATALOG = {
     },
     {
       id: 's_mesh20', name: 'Milanese mesh, 20', lugWidth: 20, type: 'bracelet',
+      weave: 'mesh',
       color: '#c3cad2',
       price: 38.00, supplier: 'Esslinger',
       spec: '20 mm · milanese · adjustable clasp'
     },
     {
       id: 's_bracelet22', name: 'Oyster-style bracelet, 22', lugWidth: 22, type: 'bracelet',
+      weave: 'oyster',
       color: '#c3cad2',
       price: 42.00, supplier: 'AliExpress',
       spec: '22 mm · solid links · brushed'
