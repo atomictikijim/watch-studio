@@ -21,7 +21,8 @@
     time: { h: 10, m: 10, s: 38 },
     tools: false,
     library: [],         // saved dial designs: [{ id, design }] — the only place one lives
-    designs: []          // saved watches: [{ id, name, savedAt, build }] — parts, never artwork
+    designs: [],         // saved watches: [{ id, name, savedAt, build }] — parts, never artwork
+    customParts: []      // parts the user added from a supplier link, one object per part
   };
 
   var activeTab = 'movement';
@@ -52,7 +53,11 @@
     dcontext: document.getElementById('dcontext'),
     designname: document.getElementById('designname'),
     designsavebtn: document.getElementById('designsavebtn'),
-    designlist: document.getElementById('designlist')
+    designlist: document.getElementById('designlist'),
+    partadd: document.getElementById('partadd'),
+    pcard: document.getElementById('pcard'),
+    pcontrols: document.getElementById('pcontrols'),
+    pnote: document.getElementById('pnote')
   };
 
   /* ---------------- state ---------------- */
@@ -116,6 +121,23 @@
           savedAt: typeof d.savedAt === 'string' ? d.savedAt : '',
           build: d.build
         });
+      });
+
+      /* Parts added from a supplier link. A part that lost its link or its kind is dropped:
+       * it could never be ordered from the sheet, which is the point of keeping it. */
+      var custom = Array.isArray(saved.customParts) ? saved.customParts : [];
+      state.customParts = [];
+      custom.forEach(function (p) {
+        if (!p || typeof p !== 'object') return;
+        if (typeof p.id !== 'string' || p.id.indexOf('cp_') !== 0) return;
+        if (p.cat !== 'case' && p.cat !== 'dial' && p.cat !== 'strap') return;
+        if (typeof p.name !== 'string' || !p.name.trim()) return;
+        if (!/^https?:\/\/[^\s]+$/i.test(String(p.url || ''))) return;
+        if (customPart(p.id)) return;
+        var copy = JSON.parse(JSON.stringify(p));
+        copy.price = Number(copy.price) || 0;
+        copy.quote = !copy.price;
+        state.customParts.push(copy);
       });
 
       if (state.dial === 'custom') state.dial = null;
@@ -677,6 +699,21 @@
 
     var html = '';
 
+    /* Parts the user added from a supplier link sit above the catalogue, each with its
+     * listing a click away and a two-step Delete, the same way a saved dial does. */
+    var customs = state.customParts.filter(function (p) { return p.cat === cat; });
+    if (customs.length) {
+      html += '<div class="libstrip libcustom"><div class="libhead">' +
+        '<span>Your parts from supplier links</span><span>' + customs.length + '</span></div>' +
+        customs.map(function (p) {
+          var armed = armedCustom === p.id;
+          return '<div class="librow"><span class="libname" title="' + esc(p.name) + '">' + esc(p.name) + '</span>' +
+            '<button class="ghost tiny" data-cp-open="' + esc(p.id) + '">Open</button>' +
+            '<button class="ghost tiny' + (armed ? ' arming' : '') + '" data-cp-del="' + esc(p.id) + '">' +
+            (armed ? 'Sure?' : 'Delete') + '</button></div>';
+        }).join('') + '</div>';
+    }
+
     if (cat === 'dial') {
       if (state.library.length) {
         html += '<div class="libstrip"><div class="libhead">' +
@@ -742,6 +779,15 @@
         spec: x.p.spec, quote: x.p.quote, sel: state[cat] === x.p.id, res: x.res
       });
     });
+
+    if (CUSTOM_CATS[cat]) {
+      html += '<button class="card addcard" data-action="add-part">' +
+        '<div class="ptop"><span class="pname">Add a ' + cat + ' from a supplier link</span>' +
+        '<span class="pprice">paste a URL</span></div>' +
+        '<div class="pspec">Paste a product page, then give it a name, price and size. ' +
+        'It joins this tray and the build sheet links straight to it.</div>' +
+        '<div class="pfoot"><span class="chip">your supplier</span><span class="fit ok">add</span></div></button>';
+    }
 
     el.cards.innerHTML = html;
   }
@@ -984,6 +1030,19 @@
   }
 
   el.cards.addEventListener('click', function (e) {
+    var cpDel = e.target.closest('[data-cp-del]');
+    if (cpDel) {
+      var cpId = cpDel.getAttribute('data-cp-del');
+      if (armedCustom === cpId) { armedCustom = null; deleteCustomPart(cpId); }
+      else markCustomArmed(cpId);
+      return;
+    }
+    var cpOpen = e.target.closest('[data-cp-open]');
+    if (cpOpen) {
+      var cp = customPart(cpOpen.getAttribute('data-cp-open'));
+      if (cp) openSupplierLink(cp.url);
+      return;
+    }
     var del = e.target.closest('[data-lib-del]');
     if (del) {
       var delId = del.getAttribute('data-lib-del');
@@ -1001,6 +1060,10 @@
     }
     if (card.getAttribute('data-action') === 'design') {
       openDesigner();
+      return;
+    }
+    if (card.getAttribute('data-action') === 'add-part') {
+      openPartDialog(activeTab);
       return;
     }
     selectPart(card.getAttribute('data-cat'), card.getAttribute('data-id'));
@@ -1206,7 +1269,7 @@
       if (!l.name) {
         return '<tr><td>' + esc(l.label) + '</td><td colspan="3" class="miss">not chosen</td></tr>';
       }
-      var url = supplierUrl(l.supplier, l.name);
+      var url = l.url || supplierUrl(l.supplier, l.name);
       var name = url ? '<a href="' + esc(url) + '">' + esc(l.name) + '</a>' : esc(l.name);
       var shop = url ? '<a href="' + esc(url) + '">' + esc(l.supplier) + '</a>' : esc(l.supplier);
       return '<tr><td>' + esc(l.label) + '</td><td>' + name + '</td><td>' + shop + '</td><td class="r">' +
@@ -1296,6 +1359,348 @@
   var restoreFocus = null; // what had focus before the designer opened
   var armedDelete = null;  // dial awaiting a second click on Delete
   var armedDesign = null;  // saved watch awaiting a second click on Delete
+  var armedCustom = null;  // part added from a link, awaiting a second click on Delete
+
+  /* ---------------- parts added from a supplier link ---------------- */
+
+  /* Only the three layers a supplier page describes in enough detail to add by hand. A
+   * movement, bezel, crystal or crown is measured against the rest of the build in ways a
+   * listing rarely states, so those stay catalogue-only. */
+  var CUSTOM_CATS = { case: true, dial: true, strap: true };
+
+  var MOUNTS = [
+    { v: 'nh35', label: 'NH35 / NH36 / NH38 / NH34 footprint' },
+    { v: 'miyota9015', label: 'Miyota 9015 footprint' },
+    { v: 'vk63', label: 'VK63 footprint' },
+    { v: 'st1901', label: 'ST1901 footprint' },
+    { v: 'qt25', label: 'VH31 / Ronda quartz footprint' }
+  ];
+
+  var STRAP_TYPES = [
+    { v: 'leather', label: 'Leather' },
+    { v: 'bracelet', label: 'Metal bracelet' },
+    { v: 'nato', label: 'NATO / perlon' },
+    { v: 'rubber', label: 'Rubber' },
+    { v: 'canvas', label: 'Canvas' }
+  ];
+
+  var DIAL_INDEX_STYLES = [
+    { v: 'printed', label: 'Printed' },
+    { v: 'applied', label: 'Applied' },
+    { v: 'arabic', label: 'Arabic numerals' }
+  ];
+
+  var partCat = null;          // which layer the open dialog is adding
+  var restorePartFocus = null; // what had focus before that dialog opened
+
+  function customPart(id) {
+    if (!id) return null;
+    for (var i = 0; i < state.customParts.length; i++) {
+      if (state.customParts[i].id === id) return state.customParts[i];
+    }
+    return null;
+  }
+
+  /* The catalogue is where every part lives, so a part from a link is put back into it on
+   * load: the tray, the fit rules and the build sheet then treat it like any other part,
+   * and it is priced and cleared by the same code. */
+  function syncCustomParts() {
+    ['case', 'dial', 'strap'].forEach(function (cat) {
+      CATALOG[KEY[cat]] = CATALOG[KEY[cat]].filter(function (p) { return !p.custom; });
+    });
+    state.customParts.forEach(function (e) {
+      var p = JSON.parse(JSON.stringify(e));
+      p.custom = true;
+      if (p.cat === 'dial') {
+        p.texture = p.texture || 'matte';
+        p.indices = p.indices || 'printed';
+        p.accent = p.accent || '#d7dce2';
+      }
+      if (p.cat === 'strap') p.type = p.type || 'leather';
+      CATALOG[KEY[p.cat]].push(p);
+    });
+  }
+
+  /* "Sure?" in place, exactly as the saved-dial rows do it. */
+  function markCustomArmed(id) {
+    armedCustom = id;
+    var btns = el.cards.querySelectorAll('[data-cp-del]');
+    for (var i = 0; i < btns.length; i++) {
+      var on = btns[i].getAttribute('data-cp-del') === id;
+      btns[i].textContent = on ? 'Sure?' : 'Delete';
+      btns[i].classList.toggle('arming', on);
+    }
+  }
+
+  /* Removing the part takes it out of every tab's tray. If it was on the bench the build is
+   * left without that layer rather than pointing at a part that no longer exists. */
+  function deleteCustomPart(id) {
+    var entry = customPart(id);
+    if (!entry) return;
+    state.customParts = state.customParts.filter(function (p) { return p.id !== id; });
+    CATEGORIES.forEach(function (c) { if (state[c.key] === id) state[c.key] = null; });
+    armedCustom = null;
+    syncCustomParts();
+    syncLibraryDials();
+    renderAll();
+    save();
+    toast('Removed “' + entry.name + '” from the tray.');
+  }
+
+  /* The page cannot navigate — the app is a local file — so a supplier link is handed to
+   * the main process, which opens the default browser. */
+  function openSupplierLink(url) {
+    if (!url) return;
+    if (window.desktop && typeof window.desktop.openLink === 'function') {
+      window.desktop.openLink(url).then(function (res) {
+        if (!res || !res.opened) toast('The listing did not open here — the link is on the part in the build sheet.');
+      }, function () { toast('The listing did not open here.'); });
+      return;
+    }
+    toast('The listing link is on the part in the build sheet.');
+  }
+
+  function hostSupplier(url) {
+    var m = String(url || '').match(/^https?:\/\/([^/?#]+)/i);
+    if (!m) return '';
+    var host = m[1].toLowerCase().replace(/^www\./, '');
+    if (/aliexpress\./.test(host)) return 'AliExpress';
+    if (/cousinsuk\./.test(host)) return 'Cousins UK';
+    if (/esslinger\./.test(host)) return 'Esslinger';
+    if (/namokimods\./.test(host)) return 'Namoki Mods';
+    return host;
+  }
+
+  function dateWords(d) {
+    return d === 'none' ? 'no window'
+      : d === 'date430' ? 'date at 4:30'
+        : d === 'daydate3' ? 'day-date at 3'
+          : 'date at 3';
+  }
+
+  /* Defaults come off the bench, so a part is added to what is already fitted: the case
+   * takes the movement's footprint, the dial is cut for the movement, the strap takes the
+   * lug width. All of them stay editable. */
+  function partDefaults(cat) {
+    var mv = partOf(state, 'movement');
+    var cs = partOf(state, 'case');
+    var d = {};
+    if (cat === 'case') {
+      d.family = mv ? (mv.mount || mv.family) : 'nh35';
+      d.dia = 39;
+      d.lug = cs ? cs.lugWidth : 20;
+      d.crystal = 31.5;
+      d.opening = 30;
+      d.bezel = d.family === 'nh35' ? 38 : '';
+      d.height = 12;
+      d.pushers = !!(mv && mv.pushers);
+      d.gmtClear = !!(mv && mv.family === 'nh34');
+    } else if (cat === 'dial') {
+      d.dia = (typeof DIAL_FIT !== 'undefined' && DIAL_FIT[mv.family] && DIAL_FIT[mv.family].dia) || 28.5;
+      d.indices = 'printed';
+      d.color = '#132a45';
+      d.accent = '#d7dce2';
+    } else {
+      d.lug = cs ? cs.lugWidth : 20;
+      d.type = 'leather';
+      d.color = '#1c1e21';
+    }
+    return d;
+  }
+
+  function partFormFields(d) {
+    var html = '';
+    html += '<div class="dgroup full"><label class="dlabel">Product link</label>' +
+      '<input class="dinput" type="url" data-field="url" spellcheck="false" ' +
+      'placeholder="https://www.aliexpress.com/item/…"></div>';
+
+    html += '<div class="dgroup"><label class="dlabel">Name</label>' +
+      '<input class="dinput" data-field="name" maxlength="60" placeholder="What the sheet should call it"></div>';
+
+    html += '<div class="dgroup"><label class="dlabel">Price <span class="dval">blank = quote</span></label>' +
+      '<input class="dinput" type="number" min="0" step="0.01" data-field="price" placeholder="0.00"></div>';
+
+    html += '<div class="dgroup"><label class="dlabel">Supplier</label>' +
+      '<input class="dinput" data-field="supplier" maxlength="40" placeholder="read from the link"></div>';
+
+    if (partCat === 'case') {
+      html += '<div class="dgroup full"><label class="dlabel">Movement footprint</label>' +
+        '<select class="dinput" data-field="family">' + optionList(MOUNTS, d.family) + '</select></div>';
+      html += '<div class="dgroup"><label class="dlabel">Case Ø (mm)</label>' +
+        '<input class="dinput" type="number" min="20" max="50" step="0.5" data-field="dia" value="' + d.dia + '"></div>';
+      html += '<div class="dgroup"><label class="dlabel">Lug width (mm)</label>' +
+        '<input class="dinput" type="number" min="10" max="26" step="1" data-field="lug" value="' + d.lug + '"></div>';
+      html += '<div class="dgroup"><label class="dlabel">Crystal seat (mm)</label>' +
+        '<input class="dinput" type="number" min="15" max="40" step="0.1" data-field="crystal" value="' + d.crystal + '"></div>';
+      html += '<div class="dgroup"><label class="dlabel">Dial opening (mm)</label>' +
+        '<input class="dinput" type="number" min="15" max="40" step="0.1" data-field="opening" value="' + d.opening + '"></div>';
+      html += '<div class="dgroup"><label class="dlabel">Bezel recess <span class="dval">blank = none</span></label>' +
+        '<input class="dinput" type="number" min="20" max="45" step="0.1" data-field="bezel" value="' + (d.bezel === '' ? '' : d.bezel) + '"></div>';
+      html += '<div class="dgroup"><label class="dlabel">Height (mm)</label>' +
+        '<input class="dinput" type="number" min="5" max="20" step="0.1" data-field="height" value="' + d.height + '"></div>';
+      html += '<div class="dgroup full dchecks">' +
+        '<label class="dcheck"><input type="checkbox" data-field="pushers"' + (d.pushers ? ' checked' : '') + '> Chronograph pushers</label>' +
+        '<label class="dcheck"><input type="checkbox" data-field="gmtclear"' + (d.gmtClear ? ' checked' : '') + '> GMT pinion clearance</label></div>';
+    } else if (partCat === 'dial') {
+      var mv = partOf(state, 'movement');
+      html += '<div class="dgroup full"><p class="dnote">Cut for the ' + esc(mv ? mv.name : 'movement') + ': ' +
+        dateWords(mv ? mv.date : 'none') + (mv && mv.subdials ? ', registers at ' + layoutLabel(mv.subdials) : '') +
+        (mv && mv.gmt ? ', 24 h track' : '') + '.</p></div>';
+      html += '<div class="dgroup"><label class="dlabel">Dial Ø (mm)</label>' +
+        '<input class="dinput" type="number" min="20" max="36" step="0.1" data-field="dia" value="' + d.dia + '"></div>';
+      html += '<div class="dgroup"><label class="dlabel">Indices</label>' +
+        '<select class="dinput" data-field="indices">' + optionList(DIAL_INDEX_STYLES, d.indices) + '</select></div>';
+      html += '<div class="dgroup"><label class="dlabel">Base colour</label>' +
+        '<input class="dinput dcolor" type="color" data-field="color" value="' + d.color + '"></div>';
+      html += '<div class="dgroup"><label class="dlabel">Index colour</label>' +
+        '<input class="dinput dcolor" type="color" data-field="accent" value="' + d.accent + '"></div>';
+    } else {
+      html += '<div class="dgroup"><label class="dlabel">Lug width (mm)</label>' +
+        '<input class="dinput" type="number" min="10" max="26" step="1" data-field="lug" value="' + d.lug + '"></div>';
+      html += '<div class="dgroup"><label class="dlabel">Type</label>' +
+        '<select class="dinput" data-field="type">' + optionList(STRAP_TYPES, d.type) + '</select></div>';
+      html += '<div class="dgroup full"><label class="dlabel">Colour</label>' +
+        '<input class="dinput dcolor" type="color" data-field="color" value="' + d.color + '"></div>';
+    }
+    return html;
+  }
+
+  function openPartDialog(cat) {
+    if (!CUSTOM_CATS[cat]) return;
+    if (cat === 'dial' && !partOf(state, 'movement')) {
+      toast('Choose a movement first — a dial is cut to its feet, windows and registers.');
+      return;
+    }
+    partCat = cat;
+    restorePartFocus = document.activeElement;
+    var mv = partOf(state, 'movement');
+    el.pcontrols.innerHTML = partFormFields(partDefaults(cat));
+    el.pnote.textContent = cat === 'case'
+      ? 'The fit check reads these sizes. A listing that does not state one: leave the default and confirm it with the seller.'
+      : cat === 'dial'
+        ? 'The tray checks the diameter against the case opening; feet, windows and registers come from the movement.'
+        : 'The straps list matches the case lugs, so the width is what the fit check reads.';
+    el.partadd.hidden = false;
+    document.body.classList.add('designing');
+    setPageInert(true);
+    el.pcard.focus();
+    var first = el.pcontrols.querySelector('[data-field="url"]');
+    if (first) first.focus();
+  }
+
+  function closePartDialog() {
+    if (!el.partadd || el.partadd.hidden) return;
+    el.partadd.hidden = true;
+    document.body.classList.remove('designing');
+    setPageInert(false);
+    if (restorePartFocus && document.contains(restorePartFocus)) restorePartFocus.focus();
+    restorePartFocus = null;
+    partCat = null;
+  }
+
+  function formValue(field) {
+    var node = el.pcontrols.querySelector('[data-field="' + field + '"]');
+    if (!node) return '';
+    return node.type === 'checkbox' ? node.checked : String(node.value || '').trim();
+  }
+
+  function formNumber(field, dflt, min, max) {
+    var v = parseFloat(String(formValue(field)).replace(/[^0-9.]/g, ''));
+    if (!isFinite(v) || v <= 0) return dflt;
+    if (min != null && v < min) return min;
+    if (max != null && v > max) return max;
+    return v;
+  }
+
+  function addPartFromForm() {
+    var cat = partCat;
+    if (!CUSTOM_CATS[cat]) return;
+    var url = String(formValue('url'));
+    var link = el.pcontrols.querySelector('[data-field="url"]');
+    if (!/^https?:\/\/[^\s]+$/i.test(url)) {
+      toast('Paste the whole product link — it has to start with http:// or https://.');
+      if (link) link.focus();
+      return;
+    }
+    var name = String(formValue('name')).slice(0, 60);
+    if (!name) {
+      toast('Give the part a name — it is what the build sheet lists.');
+      var nm = el.pcontrols.querySelector('[data-field="name"]');
+      if (nm) nm.focus();
+      return;
+    }
+    var supplier = String(formValue('supplier')).slice(0, 40) || hostSupplier(url);
+    var price = parseFloat(String(formValue('price')).replace(/[^0-9.]/g, ''));
+    if (!isFinite(price) || price < 0) price = 0;
+
+    var part = {
+      id: 'cp_' + cat + '_' + Date.now().toString(36),
+      cat: cat, custom: true, url: url, name: name, supplier: supplier,
+      price: price, quote: price === 0
+    };
+
+    if (cat === 'case') {
+      part.family = String(formValue('family')) || 'nh35';
+      part.dia = formNumber('dia', 39, 20, 50);
+      part.lugWidth = formNumber('lug', 20, 10, 26);
+      part.crystalDia = formNumber('crystal', 31.5, 15, 40);
+      part.dialOpening = formNumber('opening', 30, 15, 40);
+      part.bezelRecess = formNumber('bezel', 0, 5, 45) || null;
+      part.height = formNumber('height', 12, 5, 20);
+      part.gmtClear = formValue('gmtclear') === true;
+      if (formValue('pushers') === true) part.pushers = 2;
+      part.crownThread = part.family === 'miyota9015' ? 'miyota-std' : 'sii-dt';
+      part.spec = 'Ø' + part.dia + ' · lug ' + part.lugWidth + ' · ' + part.crystalDia + ' mm crystal' +
+        (part.bezelRecess ? ' · ' + part.bezelRecess + ' bezel' : ' · plain bezel') + ' · your link';
+    } else if (cat === 'dial') {
+      var mv = partOf(state, 'movement');
+      if (!mv) { toast('Choose a movement first — a dial is cut to its feet and windows.'); return; }
+      part.family = mv.family;
+      part.dia = formNumber('dia', 28.5, 20, 36);
+      part.date = mv.date;
+      part.subdials = mv.subdials || null;
+      part.gmtTrack = !!mv.gmt;
+      part.color = String(formValue('color')) || '#132a45';
+      part.accent = String(formValue('accent')) || '#d7dce2';
+      part.texture = 'matte';
+      part.indices = String(formValue('indices')) || 'printed';
+      part.spec = 'Ø' + part.dia + ' · ' + dateWords(mv.date) + ' · your link';
+    } else {
+      part.lugWidth = formNumber('lug', 20, 10, 26);
+      part.type = String(formValue('type')) || 'leather';
+      part.color = String(formValue('color')) || '#1c1e21';
+      part.spec = part.lugWidth + ' mm · ' + part.type + ' · your link';
+    }
+
+    state.customParts.push(part);
+    syncCustomParts();
+    if (cat === 'dial') syncLibraryDials();
+    closePartDialog();
+    renderAll();
+    save();
+    refocus('#cards .card[data-id="' + part.id + '"]');
+    toast('Added “' + part.name + '” from ' + part.supplier + ' — the build sheet links straight to it.');
+  }
+
+  if (el.partadd) {
+    document.getElementById('pclose').addEventListener('click', closePartDialog);
+    document.getElementById('pcancel').addEventListener('click', closePartDialog);
+    document.getElementById('padd').addEventListener('click', addPartFromForm);
+    el.partadd.addEventListener('click', function (e) {
+      if (e.target === el.partadd) closePartDialog();
+    });
+    el.pcontrols.addEventListener('input', function (e) {
+      var field = e.target.getAttribute('data-field');
+      if (field === 'url') {
+        var s = el.pcontrols.querySelector('[data-field="supplier"]');
+        if (s && s.getAttribute('data-touched') !== '1') s.value = hostSupplier(e.target.value);
+      }
+      if (field === 'supplier') e.target.setAttribute('data-touched', '1');
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !el.partadd.hidden) closePartDialog();
+    });
+  }
 
   /* Repainting the tray throws away the control that had focus and a closed dialog has
    * nothing to hand it back to, so each caller names the control that takes it next. */
@@ -1791,6 +2196,7 @@
   /* ---------------- start ---------------- */
 
   load();
+  syncCustomParts();
   syncLibraryDials();
   el.tools.checked = !!state.tools;
   autoPrune(state, null);

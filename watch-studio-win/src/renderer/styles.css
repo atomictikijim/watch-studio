@@ -529,7 +529,15 @@ h1, h2, p { margin: 0; }
 }
 .primary:hover { background: #d8b46a; }
 
-.designcard { border-style: dashed; }
+.designcard, .addcard { border-style: dashed; }
+
+/* ---------- adding a part from a supplier link ---------- */
+
+.designercard.narrow { width: min(680px, 100%); }
+.dbody.single { grid-template-columns: minmax(0, 1fr); }
+.dcontrols.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); border-left: 0; }
+.dcontrols.wide .dgroup.full { grid-column: 1 / -1; }
+.addcard .pspec { min-height: 30px; }
 
 .dlogo { border: 1px dashed var(--line2); border-radius: 9px; padding: 8px; }
 .dlogorow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }

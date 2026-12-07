@@ -186,6 +186,118 @@ var CATALOG = {
       bezelRecess: null, crownThread: 'sii-dt',
       price: 46.00, supplier: 'Cousins UK',
       spec: 'Ø36 · lug 18 · 30.0 mm crystal · plain bezel'
+    },
+    {
+      id: 'c38diver', name: '38 mm diver case, slim', family: 'nh35',
+      dia: 38, height: 11.4, lugWidth: 20, crystalDia: 31.5, dialOpening: 30.0,
+      bezelRecess: 38.0, crownThread: 'sii-dt',
+      price: 64.00, supplier: 'AliExpress',
+      spec: 'Ø38 · lug 20 · 31.5 crystal · 38.0 bezel · 11.4 mm thin'
+    },
+    {
+      id: 'c42cushion', name: '42 mm cushion diver case', family: 'nh35',
+      dia: 42, height: 13.2, lugWidth: 22, crystalDia: 33.0, dialOpening: 31.5,
+      bezelRecess: null, crownThread: 'sii-dt',
+      price: 82.00, supplier: 'AliExpress',
+      spec: 'Ø42 · lug 22 · 33.0 crystal · plain cushion bezel'
+    },
+    {
+      id: 'c40titanium', name: '40 mm titanium diver case', family: 'nh35',
+      dia: 40, height: 12.0, lugWidth: 20, crystalDia: 31.5, dialOpening: 30.0,
+      bezelRecess: 38.0, crownThread: 'sii-dt',
+      price: 149.00, supplier: 'Esslinger',
+      spec: 'Ø40 · lug 20 · 31.5 crystal · 38.0 bezel · titanium'
+    },
+    {
+      id: 'c38dress_slim', name: '38 mm dress case, rose', family: 'nh35',
+      dia: 38, height: 8.9, lugWidth: 20, crystalDia: 30.6, dialOpening: 29.2,
+      bezelRecess: null, crownThread: 'sii-dt',
+      price: 92.00, supplier: 'Namoki Mods',
+      spec: 'Ø38 · lug 20 · 30.6 crystal · 8.9 mm slim · rose finish'
+    },
+    {
+      id: 'c34vintage', name: '34 mm vintage dress case', family: 'nh35',
+      dia: 34, height: 8.6, lugWidth: 18, crystalDia: 30.0, dialOpening: 28.4,
+      bezelRecess: null, crownThread: 'sii-dt',
+      price: 76.00, supplier: 'Cousins UK',
+      spec: 'Ø34 · lug 18 · 30.0 crystal · 8.6 mm'
+    },
+    {
+      id: 'c39miyota', name: '39 mm ultra-slim case, Miyota', family: 'miyota9015',
+      dia: 39, height: 8.4, lugWidth: 20, crystalDia: 30.6, dialOpening: 29.4,
+      bezelRecess: null, crownThread: 'miyota-std',
+      price: 84.00, supplier: 'Esslinger',
+      spec: 'Ø39 · lug 20 · 30.6 crystal · 8.4 mm ultra-slim'
+    },
+    {
+      id: 'c39field_pvd', name: '39 mm field case, black PVD', family: 'nh35',
+      dia: 39, height: 11.8, lugWidth: 20, crystalDia: 30.5, dialOpening: 29.2,
+      bezelRecess: null, crownThread: 'sii-dt',
+      price: 58.00, supplier: 'AliExpress',
+      spec: 'Ø39 · lug 20 · 30.5 crystal · black PVD'
+    },
+    {
+      id: 'c36field', name: '36 mm field case, bead-blasted', family: 'nh35',
+      dia: 36, height: 11.0, lugWidth: 18, crystalDia: 30.0, dialOpening: 28.6,
+      bezelRecess: null, crownThread: 'sii-dt',
+      price: 51.00, supplier: 'Cousins UK',
+      spec: 'Ø36 · lug 18 · 30.0 crystal · bead-blasted'
+    },
+    {
+      id: 'c42field_ti', name: '42 mm field case, titanium', family: 'nh35',
+      dia: 42, height: 12.2, lugWidth: 22, crystalDia: 33.0, dialOpening: 31.0,
+      bezelRecess: null, crownThread: 'sii-dt',
+      price: 118.00, supplier: 'Namoki Mods',
+      spec: 'Ø42 · lug 22 · 33.0 crystal · titanium'
+    },
+    {
+      id: 'c42gmt', name: '42 mm GMT case, ceramic bezel', family: 'nh35', gmtClear: true,
+      dia: 42, height: 13.0, lugWidth: 22, crystalDia: 33.0, dialOpening: 31.0,
+      bezelRecess: 38.0, crownThread: 'sii-dt',
+      price: 96.00, supplier: 'AliExpress',
+      spec: 'Ø42 · lug 22 · 38.0 bezel · GMT pinion clearance'
+    },
+    {
+      id: 'c38gmt', name: '38 mm vintage GMT case', family: 'nh35', gmtClear: true,
+      dia: 38, height: 12.0, lugWidth: 20, crystalDia: 31.5, dialOpening: 29.8,
+      bezelRecess: 38.0, crownThread: 'sii-dt',
+      price: 71.00, supplier: 'Esslinger',
+      spec: 'Ø38 · lug 20 · 31.5 crystal · 38.0 bezel · GMT clearance'
+    },
+    {
+      id: 'c38chrono', name: '38 mm slim chrono case', family: 'vk63', pushers: 2,
+      dia: 38, height: 11.8, lugWidth: 20, crystalDia: 30.5, dialOpening: 29.2,
+      bezelRecess: null, crownThread: 'sii-dt',
+      price: 64.00, supplier: 'AliExpress',
+      spec: 'Ø38 · lug 20 · plain bezel · 2 pushers'
+    },
+    {
+      id: 'c41chrono_ceramic', name: '41 mm ceramic chrono case', family: 'vk63', pushers: 2,
+      dia: 41, height: 12.8, lugWidth: 20, crystalDia: 31.5, dialOpening: 30.0,
+      bezelRecess: 38.0, crownThread: 'sii-dt',
+      price: 78.00, supplier: 'Namoki Mods',
+      spec: 'Ø41 · lug 20 · 38.0 bezel · 2 pushers'
+    },
+    {
+      id: 'c42st19', name: '42 mm ST19 case, exhibition back', family: 'st1901', pushers: 2,
+      dia: 42, height: 13.6, lugWidth: 22, crystalDia: 33.0, dialOpening: 31.5,
+      bezelRecess: null, crownThread: 'sii-dt',
+      price: 89.00, supplier: 'Esslinger',
+      spec: 'Ø42 · lug 22 · 33.0 crystal · 2 pushers'
+    },
+    {
+      id: 'c38quartz', name: '38 mm quartz case, steel', family: 'qt25',
+      dia: 38, height: 9.0, lugWidth: 20, crystalDia: 30.5, dialOpening: 29.0,
+      bezelRecess: null, crownThread: 'sii-dt',
+      price: 49.00, supplier: 'Cousins UK',
+      spec: 'Ø38 · lug 20 · 30.5 crystal · plain bezel'
+    },
+    {
+      id: 'c33quartz', name: '33 mm quartz dress case', family: 'qt25',
+      dia: 33, height: 8.2, lugWidth: 18, crystalDia: 30.0, dialOpening: 28.0,
+      bezelRecess: null, crownThread: 'sii-dt',
+      price: 43.00, supplier: 'AliExpress',
+      spec: 'Ø33 · lug 18 · 30.0 crystal · 8.2 mm'
     }
   ],
 
@@ -309,6 +421,115 @@ var CATALOG = {
       id: 'd_qt_gmt', name: 'Quartz GMT dial, 24 h track', family: 'ronda515', dia: 27.5,
       date: 'date3', gmtTrack: true, color: '#123252', accent: '#e6c27a', texture: 'sunray', indices: 'applied',
       price: 34.00, supplier: 'Namoki Mods',
+      spec: 'Ø27.5 · 24 h track · date at 3'
+    },
+    {
+      id: 'd_petrol', name: 'Petrol blue sunray dial', family: 'nh35', dia: 28.5,
+      date: 'date3', color: '#0f3b46', accent: '#d9e2e6', texture: 'sunray', indices: 'applied',
+      price: 34.00, supplier: 'AliExpress',
+      spec: 'Ø28.5 · date at 3 · applied batons'
+    },
+    {
+      id: 'd_lacquer_white', name: 'Lacquer white dial', family: 'nh35', dia: 28.5,
+      date: 'date3', color: '#f2f0ea', accent: '#2a2f36', texture: 'matte', indices: 'applied',
+      price: 31.00, supplier: 'Esslinger',
+      spec: 'Ø28.5 · date at 3 · lacquer white, applied batons'
+    },
+    {
+      id: 'd_forest_nodate', name: 'Forest fumé dial, no date', family: 'nh35', dia: 28.5,
+      date: 'none', color: '#1d3a2c', accent: '#c9a45c', texture: 'fume', indices: 'applied',
+      price: 44.00, supplier: 'Namoki Mods',
+      spec: 'Ø28.5 · no window · gilt indices'
+    },
+    {
+      id: 'd_charcoal_arabic', name: 'Charcoal Arabic dial', family: 'nh35', dia: 28.5,
+      date: 'date3', color: '#2b2f33', accent: '#e6e0cd', texture: 'matte', indices: 'arabic',
+      price: 33.00, supplier: 'Cousins UK',
+      spec: 'Ø28.5 · date at 3 · Arabic numerals'
+    },
+    {
+      id: 'd_daydate_blue', name: 'Blue-grey day-date dial', family: 'nh35', dia: 28.5,
+      date: 'daydate3', color: '#24303d', accent: '#dfe6ee', texture: 'sunray', indices: 'applied',
+      price: 38.00, supplier: 'AliExpress',
+      spec: 'Ø28.5 · day-date at 3 · applied batons'
+    },
+    {
+      id: 'd_miyota_blue', name: 'Miyota sunray blue dress dial', family: 'miyota9015', dia: 28.0,
+      date: 'date3', color: '#132a45', accent: '#dfe6ee', texture: 'sunray', indices: 'applied',
+      price: 31.00, supplier: 'Namoki Mods',
+      spec: 'Ø28.0 · date at 3 · applied batons'
+    },
+    {
+      id: 'd_miyota_black', name: 'Miyota black lacquer dial', family: 'miyota9015', dia: 28.0,
+      date: 'date3', color: '#0e1116', accent: '#e6e9ec', texture: 'matte', indices: 'applied',
+      price: 29.00, supplier: 'Esslinger',
+      spec: 'Ø28.0 · date at 3 · applied batons'
+    },
+    {
+      id: 'd_gmt_green', name: 'GMT forest dial, 24 h track', family: 'nh34', dia: 28.5,
+      date: 'date3', gmtTrack: true, color: '#14392c', accent: '#c9a45c', texture: 'sunray', indices: 'applied',
+      price: 44.00, supplier: 'Esslinger',
+      spec: 'Ø28.5 · 2.7–2.88 mm centre hole · date at 3 · gilt 24 h track'
+    },
+    {
+      id: 'd_gmt_white', name: 'GMT white dial, 24 h track', family: 'nh34', dia: 28.5,
+      date: 'date3', gmtTrack: true, color: '#ece9e1', accent: '#1d2b33', texture: 'matte', indices: 'baton',
+      price: 41.00, supplier: 'Namoki Mods',
+      spec: 'Ø28.5 · 2.7–2.88 mm centre hole · date at 3 · printed 24 h track'
+    },
+    {
+      id: 'd_chrono_blue', name: 'Chrono sunray blue dial', family: 'vk63', dia: 29.0,
+      date: 'date430', subdials: '369', color: '#16324f', accent: '#e6e9ec', texture: 'sunray', indices: 'baton',
+      price: 39.00, supplier: 'AliExpress',
+      spec: 'Ø29.0 · 3-6-9 registers · date at 4:30'
+    },
+    {
+      id: 'd_panda_gilt', name: 'Panda gilt chrono dial', family: 'vk63', dia: 29.0,
+      date: 'date430', subdials: '369', color: '#ece9e1', accent: '#b08d4f', texture: 'matte', indices: 'applied',
+      price: 46.00, supplier: 'Esslinger',
+      spec: 'Ø29.0 · 3-6-9 registers · date at 4:30 · gilt indices'
+    },
+    {
+      id: 'd_slate_nodate', name: 'Slate chrono dial, no date', family: 'vk63', dia: 29.0,
+      date: 'none', hideDate: true, subdials: '369', color: '#2b3036', accent: '#e9e6de',
+      texture: 'matte', indices: 'baton',
+      price: 37.00, supplier: 'Namoki Mods',
+      spec: 'Ø29.0 · 3-6-9 registers · date hidden'
+    },
+    {
+      id: 'd_st19_white', name: 'Two-register white dial', family: 'st1901', dia: 30.0,
+      date: 'none', subdials: '39', color: '#efece4', accent: '#22262b', texture: 'matte', indices: 'baton',
+      price: 41.00, supplier: 'Cousins UK',
+      spec: 'Ø30.0 · small sec at 9 · 30-min at 3'
+    },
+    {
+      id: 'd_st19_salmon', name: 'Two-register salmon dial', family: 'st1901', dia: 30.0,
+      date: 'none', subdials: '39', color: '#c88f74', accent: '#4a332a', texture: 'sunray', indices: 'applied',
+      price: 52.00, supplier: 'Esslinger',
+      spec: 'Ø30.0 · small sec at 9 · 30-min at 3'
+    },
+    {
+      id: 'd_qt_blue', name: 'Quartz sunburst blue, no date', family: 'vh31', dia: 27.5,
+      date: 'none', color: '#132a45', accent: '#dfe6ee', texture: 'sunray', indices: 'applied',
+      price: 24.00, supplier: 'AliExpress',
+      spec: 'Ø27.5 · no window · applied batons'
+    },
+    {
+      id: 'd_qt_olive', name: 'Quartz olive dial, no date', family: 'vh31', dia: 27.5,
+      date: 'none', color: '#2f4034', accent: '#e3e0cf', texture: 'matte', indices: 'arabic',
+      price: 23.00, supplier: 'Namoki Mods',
+      spec: 'Ø27.5 · no window · Arabic numerals'
+    },
+    {
+      id: 'd_qt_white', name: 'Quartz white dial, date', family: 'ronda515', dia: 27.5,
+      date: 'date3', color: '#f0eee8', accent: '#2a2f36', texture: 'matte', indices: 'baton',
+      price: 21.00, supplier: 'Cousins UK',
+      spec: 'Ø27.5 · date at 3 · printed track'
+    },
+    {
+      id: 'd_qt_gmt_black', name: 'Quartz GMT black dial, 24 h', family: 'ronda515', dia: 27.5,
+      date: 'date3', gmtTrack: true, color: '#10141a', accent: '#dfe6ee', texture: 'sunray', indices: 'applied',
+      price: 36.00, supplier: 'AliExpress',
       spec: 'Ø27.5 · 24 h track · date at 3'
     }
   ],
@@ -586,6 +807,84 @@ var CATALOG = {
       color: '#191b1e',
       price: 25.00, supplier: 'Cousins UK',
       spec: '18 mm · 16 mm buckle · stitched'
+    },
+    {
+      id: 's_mesh18', name: 'Milanese mesh, 18', lugWidth: 18, type: 'bracelet',
+      color: '#c3cad2',
+      price: 34.00, supplier: 'Esslinger',
+      spec: '18 mm · milanese · adjustable clasp'
+    },
+    {
+      id: 's_nato18_black', name: 'Black NATO, 18', lugWidth: 18, type: 'nato',
+      color: '#22262b',
+      price: 13.00, supplier: 'AliExpress',
+      spec: '18 mm · nylon · brushed hardware'
+    },
+    {
+      id: 's_suede18', name: 'Grey suede strap, 18', lugWidth: 18, type: 'leather',
+      color: '#6d7378',
+      price: 36.00, supplier: 'Cousins UK',
+      spec: '18 mm · 16 mm buckle · suede lined'
+    },
+    {
+      id: 's_jubilee', name: 'Jubilee bracelet, 20', lugWidth: 20, type: 'bracelet',
+      color: '#c3cad2',
+      price: 44.00, supplier: 'AliExpress',
+      spec: '20 mm · five-link · brushed'
+    },
+    {
+      id: 's_tropic', name: 'Tropic rubber, 20', lugWidth: 20, type: 'rubber',
+      color: '#1a1d20',
+      price: 24.00, supplier: 'Namoki Mods',
+      spec: '20 mm · tropic profile · quick release'
+    },
+    {
+      id: 's_perlon', name: 'Perlon weave, 20', lugWidth: 20, type: 'nato',
+      color: '#2b3036',
+      price: 18.00, supplier: 'Esslinger',
+      spec: '20 mm · woven perlon · polished hardware'
+    },
+    {
+      id: 's_leather_tan', name: 'Tan rally leather, 20', lugWidth: 20, type: 'leather',
+      color: '#8a6a45',
+      price: 33.00, supplier: 'Cousins UK',
+      spec: '20 mm · 18 mm buckle · perforated'
+    },
+    {
+      id: 's_canvas_grey', name: 'Grey canvas strap, 20', lugWidth: 20, type: 'canvas',
+      color: '#7b8085',
+      price: 26.00, supplier: 'AliExpress',
+      spec: '20 mm · two-piece canvas · stitched'
+    },
+    {
+      id: 's_nato_bond', name: 'Bond NATO, 20', lugWidth: 20, type: 'nato',
+      color: '#2c3136',
+      price: 16.00, supplier: 'AliExpress',
+      spec: '20 mm · nylon, grey stripe · brushed hardware'
+    },
+    {
+      id: 's_mesh20', name: 'Milanese mesh, 20', lugWidth: 20, type: 'bracelet',
+      color: '#c3cad2',
+      price: 38.00, supplier: 'Esslinger',
+      spec: '20 mm · milanese · adjustable clasp'
+    },
+    {
+      id: 's_bracelet22', name: 'Oyster-style bracelet, 22', lugWidth: 22, type: 'bracelet',
+      color: '#c3cad2',
+      price: 42.00, supplier: 'AliExpress',
+      spec: '22 mm · solid links · brushed'
+    },
+    {
+      id: 's_rubber22', name: 'Pilot rubber, 22', lugWidth: 22, type: 'rubber',
+      color: '#232629',
+      price: 27.00, supplier: 'Namoki Mods',
+      spec: '22 mm · FKM · quick release'
+    },
+    {
+      id: 's_nato22', name: 'Olive NATO, 22', lugWidth: 22, type: 'nato',
+      color: '#5c6247',
+      price: 17.00, supplier: 'AliExpress',
+      spec: '22 mm · nylon · brushed hardware'
     }
   ],
 

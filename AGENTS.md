@@ -15,14 +15,15 @@ This repo is the Watch Studio handover bundle: the Electron app in `watch-studio
 
 ## Check facts rather than recalling them
 
-- Check counts and current behaviour: `cd watch-studio-win && npm test` — the fit suite (`test/fit-check.js`) prints a PASS line per check with no window, then the window suite (`test/ui-check.js`) drives the real app over the DevTools protocol.
+- Check counts and current behaviour: `cd watch-studio-win && npm test` — the fit suite (`test/fit-check.js`) prints a PASS line per check with no window, then the window suite (`test/ui-check.js`) drives the real app over the DevTools protocol. 66 fit + 105 window at the time of writing.
+- Parts added from a supplier link live in `build-state.json` under `customParts` and are merged into the catalogue lists at startup; the page cannot navigate, so a listing opens through the main process (`link:open`).
 - The window suite owns its profile through `WS_USER_DATA` (`WS_PORT` for the DevTools port). It must never read or write the real `%APPDATA%\Watch Studio\build-state.json`.
 - Installer: `npm run dist` writes `watch-studio-win/dist/Watch-Studio-Setup-<version>.exe` (not committed). The installed copy is `%LOCALAPPDATA%\Programs\Watch Studio`; app data is `%APPDATA%\Watch Studio`.
 - Starting styles: the six `BUILDS` in `src/renderer/catalog.js`. UI labels and button ids: `src/renderer/index.html`.
 
 ## Versioning and releases
 
-The app is in beta: versions carry a `-beta.N` suffix (`0.1.0-beta.1` now) and GitHub releases are marked prerelease. `watch-studio-win/package.json` is the only place the number lives.
+The app is in beta: versions carry a `-beta.N` suffix (`0.2.0-beta.1` now) and GitHub releases are marked prerelease. `watch-studio-win/package.json` is the only place the number lives.
 
 A change that alters what the app can do — a new feature, export or workflow, or a fix testers need — gets a release with an installer attached for testers to download. Bump the minor for new functionality (`0.2.0-beta.1`) and the beta counter for fixes on top of the current version (`0.1.0-beta.2`); internal commits ride along with the next release instead of getting one. `RELEASING.md` has the steps; the short version is bump, green `npm test`, `npm run dist`, update the version named in `README.md` and `PLAN.md`, then tag `v<version>` and `gh release create --prerelease` with the `.exe` attached. A tag with no installer asset is not a finished release.
 

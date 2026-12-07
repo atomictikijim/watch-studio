@@ -46,6 +46,10 @@ contextBridge.exposeInMainWorld('desktop', {
   /** Write what is queued right now; resolves true once it is on disk. */
   flushState: () => ipcRenderer.invoke('state:flush'),
 
+  /** Open a supplier listing in the browser. The main process checks the scheme,
+   *  and a check run never opens anything. */
+  openLink: (url) => ipcRenderer.invoke('link:open', { url: String(url || '') }),
+
   /** Menu items forward here: 'export-pdf' | 'copy-pdf' | 'choose-folder' |
    *  'export-spec' | 'export-svg'. */
   onMenu: (handler) => {

@@ -579,6 +579,20 @@ ipcMain.handle('folder:choose', async (event) => {
   return { chosen: true, folder: result.filePaths[0] };
 });
 
+/* A supplier listing the user added. Only http(s) reaches the browser, and a check run
+ * (WS_USER_DATA) answers without opening one, so a test never leaves the desktop. */
+ipcMain.handle('link:open', async (event, payload) => {
+  const url = String((payload && payload.url) || '');
+  if (!/^https?:\/\/[^\s]+$/i.test(url)) return { opened: false };
+  if (process.env.WS_USER_DATA) return { opened: false, suppressed: true };
+  try {
+    await shell.openExternal(url);
+    return { opened: true };
+  } catch (err) {
+    return { opened: false };
+  }
+});
+
 /* ---------------- app lifecycle ---------------- */
 
 const gotLock = app.requestSingleInstanceLock();

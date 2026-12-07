@@ -582,6 +582,71 @@ async function run(cdp, profile) {
   check('the sheet carries the dial specs and the case opening',
     /Dial size/.test(sheet) && /Case opening/.test(sheet));
 
+  /* ---------------- a part added from a supplier link ---------------- */
+
+  const typeInto = async (selector, text) => {
+    await click(selector);
+    await evaluate(`(() => { const node = document.querySelector(${JSON.stringify(selector)});
+      node.focus(); if (node.select) node.select(); return true; })()`);
+    await cdp.send('Input.insertText', { text });
+    await sleep(80);
+  };
+
+  await click('.tab[data-tab="strap"]');
+  await click('#cards .card[data-action="add-part"]');
+  check('the add-a-part card opens the link dialog',
+    await evaluate(`!document.getElementById('partadd').hidden`));
+
+  await typeInto('#pcontrols [data-field="url"]', 'https://www.fiftyfathoms-shop.com/straps/nato-20');
+  await typeInto('#pcontrols [data-field="name"]', 'Link Strap');
+  await typeInto('#pcontrols [data-field="price"]', '21.5');
+  check('the supplier is read out of the link',
+    (await evaluate(`document.querySelector('#pcontrols [data-field="supplier"]').value`)) === 'fiftyfathoms-shop.com');
+
+  await click('#padd');
+  check('adding the part closes the dialog',
+    await evaluate(`document.getElementById('partadd').hidden`));
+
+  const addedCard = await evaluate(`(() => { const card = document.querySelector('#cards .card[data-id^="cp_strap"]');
+    if (!card) return null;
+    return { name: card.querySelector('.pname').textContent.trim(), fit: card.querySelector('.fit').textContent.trim() }; })()`);
+  check('the added strap is a card in the strap tray',
+    !!addedCard && addedCard.name === 'Link Strap', JSON.stringify(addedCard));
+  check('the added strap fits the lugs on the bench',
+    !!addedCard && addedCard.fit === 'fits', addedCard && addedCard.fit);
+  check('the link strip lists the added part',
+    (await evaluate(`[...document.querySelectorAll('.libcustom .librow .libname')].map((n) => n.textContent.trim())`))
+      .includes('Link Strap'));
+
+  await click('#cards .card[data-id^="cp_strap"]');
+  check('the added strap can be fitted',
+    (await evaluate(`document.querySelector('.layer[data-goto="strap"] .lpart').textContent.trim()`)) === 'Link Strap');
+
+  const linkedSheet = await evaluate(`typeof window.__buildSheet === 'function' ? window.__buildSheet() : ''`);
+  check('the build sheet links straight to the added listing',
+    /href="https:\/\/www\.fiftyfathoms-shop\.com\/straps\/nato-20"/.test(linkedSheet));
+
+  let savedParts = null;
+  for (let attempt = 0; attempt < 30 && !savedParts; attempt++) {
+    await sleep(150);
+    try {
+      const parsed = JSON.parse(fs.readFileSync(path.join(profile, 'build-state.json'), 'utf8'));
+      if (Array.isArray(parsed.customParts) && parsed.customParts.length) savedParts = parsed.customParts;
+    } catch (error) { /* not written yet */ }
+  }
+  check('the added part is written to the build file',
+    !!savedParts && savedParts.some((p) => p.name === 'Link Strap' && /^https:\/\//.test(p.url)),
+    savedParts && savedParts.length);
+
+  await click('.libcustom [data-cp-del]');
+  check('the first click arms the added-part delete',
+    (await evaluate(`document.querySelector('.libcustom [data-cp-del]').textContent.trim()`)) === 'Sure?');
+  await click('.libcustom [data-cp-del]');
+  check('the second click removes the added part',
+    (await evaluate(`document.querySelectorAll('.libcustom .librow').length`)) === 0);
+  check('removing the fitted part leaves the strap layer empty',
+    /missing/.test(await evaluate(`document.querySelector('.layer[data-goto="strap"] .badge').textContent.trim()`)));
+
   await click('.designitem [data-design-del]');
   check('the first click arms the design delete',
     (await evaluate(`document.querySelector('.designitem [data-design-del]').textContent.trim()`)) === 'Sure?');

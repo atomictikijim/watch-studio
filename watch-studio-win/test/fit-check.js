@@ -160,5 +160,60 @@ check('the quartz GMT does not get the NH34 height note',
   compat('case', quartzCase, { movement: 'r515_24h' }).level === 'ok',
   compat('case', quartzCase, { movement: 'r515_24h' }).msg);
 
+/* ---------------- every style still offers a choice ---------------- */
+
+const mountOf = {};
+for (const movement of CATALOG.movements) mountOf[movement.family] = movement.mount;
+
+const LIST_KEY = { case: 'cases', dial: 'dials', strap: 'straps' };
+
+function offered(style, cat) {
+  const state = stateFor(BUILDS.find((b) => b.id === style).parts);
+  return CATALOG[LIST_KEY[cat]].filter((part) => compat(cat, part, state).level !== 'block');
+}
+
+for (const build of BUILDS) {
+  const cases = offered(build.id, 'case');
+  const dials = offered(build.id, 'dial');
+  const straps = offered(build.id, 'strap');
+  check('style "' + build.name + '" offers at least 3 cases', cases.length >= 3, cases.length);
+  check('style "' + build.name + '" offers at least 3 dials', dials.length >= 3, dials.map((d) => d.id).join(','));
+  check('style "' + build.name + '" offers at least 4 straps', straps.length >= 4, straps.length);
+}
+
+/* ---------------- no case, dial or strap is an orphan ---------------- */
+
+const noCrystal = CATALOG.cases.filter((item) =>
+  !CATALOG.crystals.some((c) => compat('crystal', c, stateFor({ case: item.id })).level !== 'block'));
+check('every case has a crystal that seats in it', noCrystal.length === 0, noCrystal.map((c) => c.id).join(','));
+
+const noBezel = CATALOG.cases.filter((item) => item.bezelRecess &&
+  !CATALOG.bezels.some((b) => compat('bezel', b, stateFor({ case: item.id })).level !== 'block'));
+check('every case with a bezel recess has an insert that fits', noBezel.length === 0,
+  noBezel.map((c) => c.id).join(','));
+
+const noDial = CATALOG.cases.filter((item) =>
+  !CATALOG.dials.some((d) => mountOf[d.family] === item.family && d.dia <= item.dialOpening + 0.3));
+check('every case opening admits a dial of its footprint', noDial.length === 0, noDial.map((c) => c.id).join(','));
+
+const noStrap = CATALOG.cases.filter((item) =>
+  !CATALOG.straps.some((s) => Math.abs(s.lugWidth - item.lugWidth) <= 1));
+check('every case has a strap for its lugs', noStrap.length === 0, noStrap.map((c) => c.id).join(','));
+
+/* ---------------- a part from a link keeps its own URL ---------------- */
+
+const linkProbe = {
+  id: 'cp_strap_probe', custom: true, name: 'Probe strap from a link', supplier: 'example-shop.com',
+  price: 0, quote: true, lugWidth: 20, type: 'nato', color: '#5c6247',
+  url: 'https://www.example-shop.com/straps/nato-20'
+};
+CATALOG.straps.push(linkProbe);
+const probeLine = pricedList(stateFor({ strap: linkProbe.id }), false).lines
+  .find((line) => line.cat === 'strap');
+check('a part added from a link carries its listing into the parts list',
+  !!probeLine && probeLine.url === linkProbe.url && probeLine.quote === true,
+  probeLine && (probeLine.url + ' / quote=' + probeLine.quote));
+CATALOG.straps = CATALOG.straps.filter((part) => part.id !== linkProbe.id);
+
 console.log('\n' + (failed ? failed + ' fit check(s) failed' : 'all fit checks passed'));
 process.exitCode = failed ? 1 : 0;

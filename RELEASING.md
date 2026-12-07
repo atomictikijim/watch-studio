@@ -44,6 +44,12 @@ A release is cut whenever a change alters what the app can do — a new feature,
 
 ## Changelog
 
+### 0.2.0-beta.1 — a deeper catalogue, and parts from a supplier link
+
+- More choice in every style: the catalogue grows by 13 cases, 18 dials and 13 straps, so every style offers at least three fitting cases, three dials and four straps.
+- Add a case, dial or strap from a supplier link: paste the product page, name it, set the price (or leave it blank for a quote) and its size. The part joins the tray, is fit-checked like the rest, opens in the browser from the tray, and the build sheet links straight to that listing instead of a search.
+- Every style still fits end to end, and the parts list, totals and sheet carry the added parts.
+
 ### 0.1.0-beta.1 — first beta
 
 First version testers get. The Windows app plans watch builds and designs dials:

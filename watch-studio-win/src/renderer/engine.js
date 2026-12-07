@@ -336,7 +336,8 @@ function pricedList(state, includeTools) {
     var c = CATEGORIES[i];
     var p = partOf(state, c.key);
     if (p) {
-      lines.push({ cat: c.key, label: c.label, name: p.name, supplier: p.supplier, price: p.price, quote: !!p.quote });
+      lines.push({ cat: c.key, label: c.label, name: p.name, supplier: p.supplier, price: p.price,
+        quote: !!p.quote, url: p.url || '' });
       total += p.price;
     } else {
       lines.push({ cat: c.key, label: c.label, name: null, missing: c.required });
