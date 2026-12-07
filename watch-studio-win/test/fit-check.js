@@ -506,7 +506,7 @@ check('a quick-release strap says so in the parts list',
 
 const handClearance = context.handClearance;
 const roomy = stateFor({ movement: 'nh35', case: 'c40diver', dial: 'd_petrol', hands: 'h_baton', crystal: 'x_sapph_flat' });
-const slim = stateFor({ movement: 'nh35', case: 'c38dress_slim', dial: 'd_petrol', hands: 'h_baton', crystal: 'x_sapph_306' });
+const slim = stateFor({ movement: 'm9015', case: 'c39miyota', dial: 'd_miyota_blue', hands: 'h_miyota', crystal: 'x_sapph_306' });
 check('a roomy case is not warned about its hand stack',
   handClearance(roomy).warn === false, handClearance(roomy).mm + ' mm free');
 check('a slim case warns that the published stack does not clear',
@@ -604,6 +604,9 @@ check('the parts list words the case shape',
   caseDetail(CATALOG.cases.find((c) => c.id === 'c42cushion')) === 'Ø42 mm · 13.2 mm thick · cushion' &&
     caseDetail(CATALOG.cases.find((c) => c.id === 'c40diver')) === 'Ø40 mm · 12.4 mm thick',
   caseDetail(CATALOG.cases.find((c) => c.id === 'c42cushion')));
+check('the raised rose dress case now clears an NH35',
+  handClearance(stateFor({ movement: 'nh35', case: 'c38dress_slim', dial: 'd_petrol', hands: 'h_baton', crystal: 'x_sapph_306' })).mm >= 0.4,
+  handClearance(stateFor({ movement: 'nh35', case: 'c38dress_slim', dial: 'd_petrol', hands: 'h_baton', crystal: 'x_sapph_306' })).mm + ' mm free');
 check('the raised vintage case now clears an NH35',
   handClearance(stateFor({ movement: 'nh35', case: 'c34vintage', dial: 'd_petrol', hands: 'h_baton', crystal: 'x_sapph_flat30' })).mm >= 0.4,
   handClearance(stateFor({ movement: 'nh35', case: 'c34vintage', dial: 'd_petrol', hands: 'h_baton', crystal: 'x_sapph_flat30' })).mm + ' mm free');

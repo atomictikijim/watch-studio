@@ -567,10 +567,31 @@
     var lh = lugOut - r + 6;
     var shape = cs.shape || 'round';
     var s = '<g filter="url(#caseShadow)" data-case="' + shape + '">';
-    s += '<rect x="' + (-lugX - w) + '" y="' + (-lugOut) + '" width="' + w + '" height="' + lh + '" rx="1.4" fill="url(#steel)"/>';
-    s += '<rect x="' + lugX + '" y="' + (-lugOut) + '" width="' + w + '" height="' + lh + '" rx="1.4" fill="url(#steel)"/>';
-    s += '<rect x="' + (-lugX - w) + '" y="' + (r - 6) + '" width="' + w + '" height="' + lh + '" rx="1.4" fill="url(#steel)"/>';
-    s += '<rect x="' + lugX + '" y="' + (r - 6) + '" width="' + w + '" height="' + lh + '" rx="1.4" fill="url(#steel)"/>';
+    /* A cushion lug swells where it meets the case and narrows to the spring bar, and the
+     * swell is drawn under the body so the two read as one sculpted part. */
+    function lug(cx, tipY, baseY) {
+      var q = 1.2, wt = w / 2 + 0.55, wb = w * 1.55, mid = (tipY + baseY) / 2;
+      return '<path d="M' + (cx - wt) + ',' + (tipY + q) +
+        ' Q' + (cx - wt) + ',' + tipY + ' ' + (cx - wt + q) + ',' + tipY +
+        ' L' + (cx + wt - q) + ',' + tipY +
+        ' Q' + (cx + wt) + ',' + tipY + ' ' + (cx + wt) + ',' + (tipY + q) +
+        ' C' + (cx + wt + 0.5) + ',' + mid + ' ' + (cx + wb * 0.8) + ',' + (baseY - (baseY - tipY) * 0.18) +
+        ' ' + (cx + wb) + ',' + baseY +
+        ' L' + (cx - wb) + ',' + baseY +
+        ' C' + (cx - wb * 0.8) + ',' + (baseY - (baseY - tipY) * 0.18) + ' ' + (cx - wt - 0.5) + ',' + mid +
+        ' ' + (cx - wt) + ',' + (tipY + q) + ' Z" fill="url(#steel)"/>';
+    }
+    if (shape === 'cushion') {
+      s += lug(-lugX, -lugOut, 6 - r);
+      s += lug(lugX, -lugOut, 6 - r);
+      s += lug(-lugX, lugOut, r - 6);
+      s += lug(lugX, lugOut, r - 6);
+    } else {
+      s += '<rect x="' + (-lugX - w / 2) + '" y="' + (-lugOut) + '" width="' + w + '" height="' + lh + '" rx="1.4" fill="url(#steel)"/>';
+      s += '<rect x="' + (lugX - w / 2) + '" y="' + (-lugOut) + '" width="' + w + '" height="' + lh + '" rx="1.4" fill="url(#steel)"/>';
+      s += '<rect x="' + (-lugX - w / 2) + '" y="' + (r - 6) + '" width="' + w + '" height="' + lh + '" rx="1.4" fill="url(#steel)"/>';
+      s += '<rect x="' + (lugX - w / 2) + '" y="' + (r - 6) + '" width="' + w + '" height="' + lh + '" rx="1.4" fill="url(#steel)"/>';
+    }
     s += '<line x1="' + (-lugX) + '" y1="' + (-lugOut + 2.6) + '" x2="' + lugX + '" y2="' + (-lugOut + 2.6) + '" stroke="#6c757f" stroke-width="0.55"/>';
     s += '<line x1="' + (-lugX) + '" y1="' + (lugOut - 2.6) + '" x2="' + lugX + '" y2="' + (lugOut - 2.6) + '" stroke="#6c757f" stroke-width="0.55"/>';
     /* A cushion case is a rounded square, so the body, its bright edge and its inner line

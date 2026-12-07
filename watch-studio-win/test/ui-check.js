@@ -1091,24 +1091,27 @@ async function run(cdp, profile) {
   /* ---------------- hand stack clearance ---------------- */
 
   await click('.tab[data-tab="movement"]');
-  await click('#cards .card[data-id="nh35"]');
+  await click('#cards .card[data-id="m9015"]');
   await click('.tab[data-tab="case"]');
-  await click('#cards .card[data-id="c38dress_slim"]');
+  await click('#cards .card[data-id="c39miyota"]');
   await click('.tab[data-tab="dial"]');
-  await click('#cards .card[data-id="d_petrol"]');
+  await click('#cards .card[data-id="d_miyota_blue"]');
   await click('.tab[data-tab="hands"]');
-  await click('#cards .card[data-id="h_baton"]');
+  await click('#cards .card[data-id="h_miyota"]');
   await click('.tab[data-tab="crystal"]');
   await click('#cards .card[data-id="x_sapph_306"]');
   await click('.tab[data-tab="strap"]');
   await click('#cards .card[data-id="s_leather_black"]');
   const slimNotes = await evaluate(`document.querySelector('#fitnotes').textContent`);
-  check('a slim case warns that the published hand stack does not clear',
-    /Hand clearance: The tallest hand has 1\.4 mm more stack/.test(slimNotes), slimNotes);
+  check('a genuinely impossible case warns that the stack does not clear',
+    /Hand clearance: The tallest hand has 0\.3 mm more stack/.test(slimNotes), slimNotes);
   const slimSheet = await evaluate(`window.__buildSheet()`);
   check('the clearance warning reaches the build sheet',
-    /Hand clearance: The tallest hand has 1\.4 mm more stack/.test(slimSheet));
+    /Hand clearance: The tallest hand has 0\.3 mm more stack/.test(slimSheet));
 
+  /* back to an NH movement so the round explorer case and the cushion are offered again */
+  await click('.tab[data-tab="movement"]');
+  await click('#cards .card[data-id="nh35"]');
   await click('.tab[data-tab="case"]');
   await click('#cards .card[data-id="c36explorer"]');
   check('a roomier case drops the clearance warning',
@@ -1120,8 +1123,10 @@ async function run(cdp, profile) {
   await click('#cards .card[data-id="c42cushion"]');
   const cushion = await evaluate(`(() => { const g = document.querySelector('.watchsvg [data-case]');
     if (!g) return 'none';
-    return g.getAttribute('data-case') + ':' + g.querySelectorAll('circle').length; })()`);
-  check('a cushion case is drawn as a rounded square, not a circle', cushion === 'cushion:0', cushion);
+    return g.getAttribute('data-case') + ':' + g.querySelectorAll('circle').length + ':' +
+      g.querySelectorAll('path').length; })()`);
+  check('a cushion case is drawn as a rounded square with sculpted lugs, not circles and bars',
+    cushion === 'cushion:0:4', cushion);
   const cushionSheet = await evaluate(`window.__buildSheet()`);
   check('the sheet tells the case shape',
     /<div class="partsub">Ø42 mm · 13\.2 mm thick · cushion<\/div>/.test(cushionSheet),

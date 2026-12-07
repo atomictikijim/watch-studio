@@ -46,6 +46,13 @@ A release is cut whenever a change alters what the app can do — a new feature,
 
 ## Changelog
 
+### 0.13.0-beta.1 — no thin NH case left, and a cushion with shoulders
+
+- **The 38 mm rose dress case is raised too.** 8.9 → 10.8 mm, so an NH35 clears it by 0.51 mm. Every NH case in the catalogue can now be built honestly; the two dress cases, the vintage and the rose dress all sit at 10.4–10.8 mm.
+- **The warning branch has a genuinely impossible fixture.** A Miyota 9015 in the 8.4 mm ultra-slim case is −0.3 mm and cannot be assembled, so the fit and window checks now warn on that build instead of on a case that only needed raising. The message prints two decimals below 0.1 mm so the near-misses read honestly.
+- **Cushion lugs are sculpted, not bars.** Each lug is a tapered path drawn under the body: wide and curved where it meets the case, narrow and rounded at the spring bar. A cushion reads as one case now, and the UI check asserts four lug paths and no circles.
+- Checks: 165 fit + 169 window = 334.
+
 ### 0.12.0-beta.1 — the last thin case, and a cushion that draws as one
 
 - **The 34 mm vintage case is a real thickness.** 8.6 → 10.4 mm, the same treatment as the two dress cases, so an NH35 clears it by 0.41 mm. The 38 mm rose dress case at 8.9 mm is the one thin NH case left and still warns at −1.39 mm.

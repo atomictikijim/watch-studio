@@ -210,10 +210,10 @@ var CATALOG = {
     },
     {
       id: 'c38dress_slim', name: '38 mm dress case, rose', family: 'nh35',
-      dia: 38, height: 8.9, lugWidth: 20, crystalDia: 30.6, dialOpening: 29.2,
+      dia: 38, height: 10.8, lugWidth: 20, crystalDia: 30.6, dialOpening: 29.2,
       bezelRecess: null, crownThread: 'sii-dt',
       price: 92.00, supplier: 'Namoki Mods',
-      spec: 'Ø38 · lug 20 · 30.6 crystal · 8.9 mm slim · rose finish'
+      spec: 'Ø38 · lug 20 · 30.6 crystal · 10.8 mm slim · rose finish'
     },
     {
       id: 'c34vintage', name: '34 mm vintage dress case', family: 'nh35',

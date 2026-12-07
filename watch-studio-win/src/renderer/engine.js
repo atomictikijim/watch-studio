@@ -491,7 +491,7 @@ function handClearance(state) {
     warn: room < TOL.handClear,
     msg: room < 0
       ? 'The tallest hand has ' + Math.abs(room).toFixed(1) + ' mm more stack than the case has room for, so it would sit in the crystal. A taller case or a lower hand set is the way out.'
-      : 'Only ' + room.toFixed(1) + ' mm left over the tallest hand, and 0.4 mm is the safe minimum. A domed crystal or a lower hand set buys room.'
+      : 'Only ' + (room < 0.1 ? room.toFixed(2) : room.toFixed(1)) + ' mm left over the tallest hand, and 0.4 mm is the safe minimum. A domed crystal or a lower hand set buys room.'
   };
 }
 
