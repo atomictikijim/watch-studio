@@ -1,0 +1,34 @@
+#!/bin/sh
+# Push every commit on main to origin, so the repo cannot drift from the work.
+#
+# Install once per clone:   git config core.hooksPath .githooks
+#
+# git ignores this hook's exit status, so a problem can never fail a commit. Everything
+# is reported and left for the next commit or the next manual push:
+#   - nothing to push      -> silent, done
+#   - detached HEAD, other branch, no origin, mid-rebase/merge -> left alone
+#   - a push that will not land -> one rebase-and-retry, then a warning
+
+branch=$(git symbolic-ref --quiet --short HEAD 2>/dev/null) || exit 0
+[ "$branch" = "main" ] || exit 0
+git remote get-url origin >/dev/null 2>&1 || exit 0
+
+# Pushing from the middle of a rebase or merge would publish a half-built history.
+for marker in rebase-merge rebase-apply MERGE_HEAD; do
+  [ -e "$(git rev-parse --git-path "$marker")" ] && exit 0
+done
+
+if error=$(git push --quiet origin main 2>&1); then
+  exit 0
+fi
+
+# Usually the remote moved ahead: replay the new commits, then try once more.
+if git pull --quiet --rebase --autostash origin main >/dev/null 2>&1 &&
+   git push --quiet origin main >/dev/null 2>&1; then
+  exit 0
+fi
+
+echo "post-commit: could not push to origin/main — the commit is safe locally." >&2
+printf '%s\n' "$error" | sed 's/^/  /' >&2
+echo "post-commit: it will go up with the next commit, or run 'git sync'." >&2
+exit 0
