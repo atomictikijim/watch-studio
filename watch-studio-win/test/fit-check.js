@@ -506,7 +506,7 @@ check('a quick-release strap says so in the parts list',
 
 const handClearance = context.handClearance;
 const roomy = stateFor({ movement: 'nh35', case: 'c40diver', dial: 'd_petrol', hands: 'h_baton', crystal: 'x_sapph_flat' });
-const slim = stateFor({ movement: 'nh35', case: 'c39dress', dial: 'd_petrol', hands: 'h_baton', crystal: 'x_sapph_306' });
+const slim = stateFor({ movement: 'nh35', case: 'c34vintage', dial: 'd_petrol', hands: 'h_baton', crystal: 'x_sapph_flat30' });
 check('a roomy case is not warned about its hand stack',
   handClearance(roomy).warn === false, handClearance(roomy).mm + ' mm free');
 check('a slim case warns that the published stack does not clear',
@@ -544,11 +544,52 @@ check('a sloped insert is happy under a domed crystal',
   compat('bezel', bezelOf('b_dive_black'), slopedUnderDome).level === 'ok');
 check('a flat insert under a domed crystal needs no note',
   compat('bezel', bezelOf('b_gmt_coke'), flatUnderDome).level === 'ok');
+check('every starting style clears its own hand stack',
+  BUILDS.every((b) => {
+    const c = handClearance(stateFor(b.parts));
+    return !c || !c.warn;
+  }),
+  BUILDS.map((b) => b.id + '=' + (handClearance(stateFor(b.parts)) || { mm: 'n/a' }).mm).join(' '));
+check('the Dress style\'s own case clears the NH38 by the 0.4 mm line',
+  handClearance(stateFor(BUILDS.find((b) => b.id === 'dress').parts)).mm >= 0.4,
+  handClearance(stateFor(BUILDS.find((b) => b.id === 'dress').parts)).mm + ' mm free');
 check('the parts list carries the insert material and profile',
   pricedList(stateFor({ movement: 'nh35', case: 'c40diver', dial: 'd_petrol', hands: 'h_baton', bezel: 'b_dive_black', crystal: 'x_sapph_dome' }), false)
     .lines.find((line) => line.cat === 'bezel').detail === 'ceramic · sloped insert',
   pricedList(stateFor({ movement: 'nh35', case: 'c40diver', dial: 'd_petrol', hands: 'h_baton', bezel: 'b_dive_black', crystal: 'x_sapph_dome' }), false)
     .lines.find((line) => line.cat === 'bezel').detail);
+
+/* ---------------- crown diameter and guards ---------------- */
+
+const crownOf = (id) => CATALOG.crowns.find((c) => c.id === id);
+const caseOf = (id) => CATALOG.cases.find((c) => c.id === id);
+const diverCrown = stateFor({ movement: 'nh35', case: 'c40diver', crown: 'w_sii_dt' });
+const bigOnDiver = stateFor({ movement: 'nh35', case: 'c40diver', crown: 'w_big_8mm' });
+const bigOnDress = stateFor({ movement: 'nh38', case: 'c36dress', crown: 'w_big_8mm' });
+const pushOnDiver = stateFor({ movement: 'nh35', case: 'c40diver', crown: 'w_sii_plain' });
+const screwOnDress = stateFor({ movement: 'nh38', case: 'c36dress', crown: 'w_sii_dt' });
+check('every crown declares a diameter and a fitting',
+  CATALOG.crowns.every((c) => c.dia >= 4 && c.dia <= 9 && ['screw', 'push'].includes(c.fitting)),
+  CATALOG.crowns.map((c) => c.id + '=' + c.dia + '/' + c.fitting).join(' '));
+check('a normal crown sits between guards',
+  compat('crown', crownOf('w_sii_dt'), diverCrown).level === 'ok');
+check('an 8 mm crown warns against a guarded case',
+  compat('crown', crownOf('w_big_8mm'), bigOnDiver).level === 'warn',
+  compat('crown', crownOf('w_big_8mm'), bigOnDiver).msg);
+check('the same big crown is fine on an unguarded case',
+  compat('crown', crownOf('w_big_8mm'), bigOnDress).level === 'ok');
+check('a push-pull crown on a screw tube warns',
+  compat('crown', crownOf('w_sii_plain'), pushOnDiver).level === 'warn',
+  compat('crown', crownOf('w_sii_plain'), pushOnDiver).msg);
+check('a screw-down crown on a push-pull case warns',
+  compat('crown', crownOf('w_sii_dt'), screwOnDress).level === 'warn',
+  compat('crown', crownOf('w_sii_dt'), screwOnDress).msg);
+check('guarded cases declare both guards and their tube',
+  CATALOG.cases.filter((c) => c.guards).every((c) => c.crownTube === 'screw'),
+  CATALOG.cases.filter((c) => c.guards).map((c) => c.id).join(' '));
+check('the parts list words the crown',
+  pricedList(diverCrown, false).lines.find((line) => line.cat === 'crown').detail === '6.0 mm · screw-down',
+  pricedList(diverCrown, false).lines.find((line) => line.cat === 'crown').detail);
 
 /* The main process cuts the face down to those characters; a face that will not cut
  * down (or no characters named) comes back whole so the lettering never breaks. */

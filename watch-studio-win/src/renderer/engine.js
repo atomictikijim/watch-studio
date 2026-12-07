@@ -27,7 +27,7 @@ var CATEGORIES = [
 ];
 
 var TOL = { bore: 0.01, boreLoose: 0.03, crystal: 0.05, crystalMax: 0.2, bezel: 0.2, bezelMax: 0.5, lug: 1,
-  ring: 0.4, ringLoose: 0.1, ringCover: 1.0, ringGap: 0.8, handClear: 0.4 };
+  ring: 0.4, ringLoose: 0.1, ringCover: 1.0, ringGap: 0.8, handClear: 0.4, crownGuard: 6.5 };
 
 var BORE_NAME = {
   h: 'hour', m: 'minute', s: 'seconds', gmt: 'GMT / 24-hour', chrono: 'chronograph seconds', sub: 'subdial'
@@ -323,6 +323,18 @@ function compat(cat, p, state) {
     if (p.thread !== cs.crownThread) {
       return block('Wrong thread — this case takes a ' + threadLabel(cs.crownThread) + ' tube.');
     }
+    /* Guards leave room for a normal crown and no more: the trade sells the big ones for
+     * cases without them. */
+    if (cs.guards && p.dia > TOL.crownGuard) {
+      return warn('An ' + Number(p.dia).toFixed(1) + ' mm crown is wider than the guards on this case — it will not sit between them.');
+    }
+    /* The tube decides how a crown seals: a screw-down crown on a push-pull tube just pushes
+     * in, and a push-pull crown on a screw tube loses the diver's seal. Both fit, so warn. */
+    if (p.fitting && cs.crownTube && p.fitting !== cs.crownTube) {
+      return warn(p.fitting === 'screw'
+        ? 'A screw-down crown on this push-pull case — the tube is not threaded, so it will only push in.'
+        : 'This case is cut for a screw-down crown; a push-pull one fits but loses that seal.');
+    }
     return ok();
   }
 
@@ -377,6 +389,15 @@ function strapDetail(p) {
   return bits.join(' · ');
 }
 
+/* How wide a crown is and how it seals, in the words the parts list uses. */
+function crownDetail(p) {
+  if (!p) return '';
+  var bits = [];
+  if (p.dia) bits.push(Number(p.dia).toFixed(1) + ' mm');
+  if (p.fitting) bits.push(p.fitting === 'screw' ? 'screw-down' : 'push-pull');
+  return bits.join(' · ');
+}
+
 /* What an insert is made of and how it meets the glass, in the words the parts list and
  * the sheet use. */
 function bezelDetail(p) {
@@ -398,7 +419,8 @@ function pricedList(state, includeTools) {
     if (p) {
       lines.push({ cat: c.key, label: c.label, name: p.name, supplier: p.supplier, price: p.price,
         quote: !!p.quote, url: p.url || '',
-        detail: c.key === 'strap' ? strapDetail(p) : c.key === 'bezel' ? bezelDetail(p) : '' });
+        detail: c.key === 'strap' ? strapDetail(p) : c.key === 'bezel' ? bezelDetail(p) :
+          c.key === 'crown' ? crownDetail(p) : '' });
       total += p.price;
     } else {
       lines.push({ cat: c.key, label: c.label, name: null, missing: c.required });

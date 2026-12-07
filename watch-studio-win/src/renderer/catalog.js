@@ -99,7 +99,7 @@ var CATALOG = {
     {
       id: 'c40diver', name: '40 mm diver case, 316L', family: 'nh35',
       dia: 40, height: 12.4, lugWidth: 20, crystalDia: 31.5, dialOpening: 30.0,
-      bezelRecess: 38.0, crownThread: 'sii-dt',
+      bezelRecess: 38.0, crownThread: 'sii-dt', guards: true, crownTube: 'screw',
       price: 68.00, supplier: 'AliExpress',
       spec: 'Ø40 · lug 20 · 31.5 mm crystal · 38.0 bezel'
     },
@@ -113,7 +113,7 @@ var CATALOG = {
     {
       id: 'c38field', name: '38 mm field case, brushed', family: 'nh35',
       dia: 38, height: 11.6, lugWidth: 20, crystalDia: 30.5, dialOpening: 29.2,
-      bezelRecess: null, crownThread: 'sii-dt',
+      bezelRecess: null, crownThread: 'sii-dt', crownTube: 'push',
       price: 55.00, supplier: 'Cousins UK',
       spec: 'Ø38 · lug 20 · 30.5 mm crystal · plain bezel'
     },
@@ -126,36 +126,36 @@ var CATALOG = {
     },
     {
       id: 'c39dress', name: '39 mm dress case, polished', family: 'nh35',
-      dia: 39, height: 9.8, lugWidth: 20, crystalDia: 30.6, dialOpening: 29.4,
-      bezelRecess: null, crownThread: 'sii-dt',
+      dia: 39, height: 10.8, lugWidth: 20, crystalDia: 30.6, dialOpening: 29.4,
+      bezelRecess: null, crownThread: 'sii-dt', crownTube: 'push',
       price: 88.00, supplier: 'Esslinger',
       spec: 'Ø39 · lug 20 · 30.6 mm crystal · plain bezel'
     },
     {
       id: 'c36dress', name: '36 mm slim dress case', family: 'nh35',
-      dia: 36, height: 9.4, lugWidth: 18, crystalDia: 30.0, dialOpening: 28.8,
-      bezelRecess: null, crownThread: 'sii-dt',
+      dia: 36, height: 10.4, lugWidth: 18, crystalDia: 30.0, dialOpening: 28.8,
+      bezelRecess: null, crownThread: 'sii-dt', crownTube: 'push',
       price: 79.00, supplier: 'Cousins UK',
-      spec: 'Ø36 · lug 18 · 30.0 crystal · 9.4 mm slim'
+      spec: 'Ø36 · lug 18 · 30.0 crystal · 10.4 mm slim'
     },
     {
       id: 'c36slim', name: '36 mm slim case, Miyota', family: 'miyota9015',
       dia: 36, height: 9.2, lugWidth: 18, crystalDia: 30.0, dialOpening: 28.8,
-      bezelRecess: null, crownThread: 'miyota-std',
+      bezelRecess: null, crownThread: 'miyota-std', crownTube: 'push',
       price: 71.00, supplier: 'AliExpress',
       spec: 'Ø36 · lug 18 · 30.0 mm crystal · plain bezel'
     },
     {
       id: 'c40gmt', name: '40 mm GMT case, 24 h bezel', family: 'nh35', gmtClear: true,
       dia: 40, height: 12.8, lugWidth: 20, crystalDia: 31.5, dialOpening: 30.0,
-      bezelRecess: 38.0, crownThread: 'sii-dt',
+      bezelRecess: 38.0, crownThread: 'sii-dt', crownTube: 'screw',
       price: 78.00, supplier: 'AliExpress',
       spec: 'Ø40 · lug 20 · 38.0 bezel · GMT pinion clearance'
     },
     {
       id: 'c39gmt', name: '39 mm traveller case', family: 'nh35', gmtClear: true,
       dia: 39, height: 11.4, lugWidth: 20, crystalDia: 30.6, dialOpening: 29.4,
-      bezelRecess: null, crownThread: 'sii-dt',
+      bezelRecess: null, crownThread: 'sii-dt', crownTube: 'screw',
       price: 84.00, supplier: 'Cousins UK',
       spec: 'Ø39 · lug 20 · 30.6 crystal · no bezel · GMT clearance'
     },
@@ -183,21 +183,21 @@ var CATALOG = {
     {
       id: 'c36quartz', name: '36 mm slim quartz case', family: 'qt25',
       dia: 36, height: 8.6, lugWidth: 18, crystalDia: 30.0, dialOpening: 28.0,
-      bezelRecess: null, crownThread: 'sii-dt',
+      bezelRecess: null, crownThread: 'sii-dt', crownTube: 'push',
       price: 46.00, supplier: 'Cousins UK',
       spec: 'Ø36 · lug 18 · 30.0 mm crystal · plain bezel'
     },
     {
       id: 'c38diver', name: '38 mm diver case, slim', family: 'nh35',
       dia: 38, height: 11.4, lugWidth: 20, crystalDia: 31.5, dialOpening: 30.0,
-      bezelRecess: 38.0, crownThread: 'sii-dt',
+      bezelRecess: 38.0, crownThread: 'sii-dt', guards: true, crownTube: 'screw',
       price: 64.00, supplier: 'AliExpress',
       spec: 'Ø38 · lug 20 · 31.5 crystal · 38.0 bezel · 11.4 mm thin'
     },
     {
       id: 'c42cushion', name: '42 mm cushion diver case', family: 'nh35',
       dia: 42, height: 13.2, lugWidth: 22, crystalDia: 33.0, dialOpening: 31.5,
-      bezelRecess: null, crownThread: 'sii-dt',
+      bezelRecess: null, crownThread: 'sii-dt', guards: true, crownTube: 'screw',
       price: 82.00, supplier: 'AliExpress',
       spec: 'Ø42 · lug 22 · 33.0 crystal · plain cushion bezel'
     },
@@ -218,7 +218,7 @@ var CATALOG = {
     {
       id: 'c34vintage', name: '34 mm vintage dress case', family: 'nh35',
       dia: 34, height: 8.6, lugWidth: 18, crystalDia: 30.0, dialOpening: 28.4,
-      bezelRecess: null, crownThread: 'sii-dt',
+      bezelRecess: null, crownThread: 'sii-dt', crownTube: 'push',
       price: 76.00, supplier: 'Cousins UK',
       spec: 'Ø34 · lug 18 · 30.0 crystal · 8.6 mm'
     },
@@ -288,14 +288,14 @@ var CATALOG = {
     {
       id: 'c38quartz', name: '38 mm quartz case, steel', family: 'qt25',
       dia: 38, height: 9.0, lugWidth: 20, crystalDia: 30.5, dialOpening: 29.0,
-      bezelRecess: null, crownThread: 'sii-dt',
+      bezelRecess: null, crownThread: 'sii-dt', crownTube: 'push',
       price: 49.00, supplier: 'Cousins UK',
       spec: 'Ø38 · lug 20 · 30.5 crystal · plain bezel'
     },
     {
       id: 'c33quartz', name: '33 mm quartz dress case', family: 'qt25',
       dia: 33, height: 8.2, lugWidth: 18, crystalDia: 30.0, dialOpening: 28.0,
-      bezelRecess: null, crownThread: 'sii-dt',
+      bezelRecess: null, crownThread: 'sii-dt', crownTube: 'push',
       price: 43.00, supplier: 'AliExpress',
       spec: 'Ø33 · lug 18 · 30.0 crystal · 8.2 mm'
     }
@@ -787,17 +787,22 @@ var CATALOG = {
 
   crowns: [
     {
-      id: 'w_sii_dt', name: 'Signed crown, tap 10', thread: 'sii-dt',
+      id: 'w_sii_dt', name: 'Signed crown, tap 10', thread: 'sii-dt', dia: 6.0, fitting: 'screw',
       price: 9.00, supplier: 'AliExpress',
       spec: 'Seiko tap-10 tube · 6.0 mm'
     },
     {
-      id: 'w_sii_plain', name: 'Plain crown, tap 10', thread: 'sii-dt',
+      id: 'w_sii_plain', name: 'Plain crown, tap 10', thread: 'sii-dt', dia: 5.5, fitting: 'push',
       price: 7.00, supplier: 'Cousins UK',
       spec: 'Seiko tap-10 tube · 5.5 mm'
     },
     {
-      id: 'w_miyota', name: 'Slim crown, Miyota thread', thread: 'miyota-std',
+      id: 'w_big_8mm', name: 'Oversize crown, 8 mm', thread: 'sii-dt', dia: 8.0, fitting: 'push',
+      price: 26.00, supplier: 'Namoki Mods',
+      spec: 'Seiko tap-10 tube · 8.0 mm · for cases without guards'
+    },
+    {
+      id: 'w_miyota', name: 'Slim crown, Miyota thread', thread: 'miyota-std', dia: 5.0, fitting: 'push',
       price: 12.00, supplier: 'Namoki Mods',
       spec: 'Miyota tube · 5.0 mm'
     }

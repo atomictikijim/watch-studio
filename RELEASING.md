@@ -46,6 +46,12 @@ A release is cut whenever a change alters what the app can do — a new feature,
 
 ## Changelog
 
+### 0.11.0-beta.1 — honest dress-case heights, and a crown that fits its guards
+
+- **The slim dress cases are a real thickness now.** The 36 mm dress case goes from 9.4 to 10.4 mm and the 39 mm from 9.8 to 10.8 mm, the slimmest heights that still clear an NH38 by 0.4 mm. The Dress style is clean again at 0.41 mm, and a fit check now requires every starting style to clear its own hand stack. The 34 mm vintage case at 8.6 mm is still too thin for an NH35 and says so.
+- **Crown diameter and guards.** Every crown declares a diameter (5.0, 5.5, 6.0 mm and a new 8 mm oversize one) and whether it screws down or pushes; three dive cases declare guards and their screw tubes, five more declare screw tubes and eight dress, field and quartz cases declare push tubes. An 8 mm crown warns against a guarded case, a push-pull crown warns on a screw tube, a screw-down crown warns on a push-pull case, and the parts list reads `6.0 mm · screw-down`.
+- Checks: 159 fit + 166 window = 325.
+
 ### 0.10.0-beta.1 — real clearance figures, and an insert that knows its profile
 
 - **The clearance numbers are the makers' now.** The 1.0 mm caseback allowance, the 0.4 mm dial and the 0.6–1.4 mm hand stacks were guesses. The dial figure was right (0.40 mm is Seiko's spec, ±0.04), the caseback floor drops to 0.8 mm — derived from the slimmest real NH case, 10.0 mm overall less 7.59 mm of movement and stack, a 1.2 mm crystal and the dial — and the hand stack is no longer a property of the hand set at all: it is the movement's published figure, 2.267 mm for the NH35/36/38, 2.667 mm for the NH34, 2.10 mm for the Miyota 9015 and 2.05 mm for the ST19, measured dial seat to seconds-hand top. The quartz calibres publish nothing, so 1.50 mm is the one figure assumed, and it says so in the code.

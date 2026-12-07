@@ -271,12 +271,14 @@ async function run(cdp, profile) {
   await click('.tab[data-tab="strap"]');
   await click('#cards .card[data-id="s_leather_18"]');
 
+  await click('.tab[data-tab="crown"]');
+  await click('#cards .card[data-id="w_sii_plain"]');
   rows = await layers();
   check('every layer fits on the VH31 build',
     rows.every((row) => !/no fit|missing/.test(row.badge)), rows.map((row) => row.name + '=' + row.badge).join(' '));
   check('the fit check reports a clean bench',
     /Everything on the bench fits/.test(await evaluate(`document.querySelector('#fitnotes').textContent`)));
-  check('the VH31 build prices at $154.00', (await total()) === '$154.00', await total());
+  check('the VH31 build prices at $152.00', (await total()) === '$152.00', await total());
   check('the watch still renders', await evaluate(`!!document.querySelector('#canvas svg')`));
 
   /* ---------------- switching calibre shares only the mount ---------------- */
@@ -300,7 +302,7 @@ async function run(cdp, profile) {
   rows = await layers();
   check('every layer fits on the Ronda build',
     rows.every((row) => !/no fit|missing/.test(row.badge)), rows.map((row) => row.name + '=' + row.badge).join(' '));
-  check('the Ronda build prices at $164.00', (await total()) === '$164.00', await total());
+  check('the Ronda build prices at $162.00', (await total()) === '$162.00', await total());
 
   /* ---------------- the quartz GMT ---------------- */
 
@@ -1091,7 +1093,7 @@ async function run(cdp, profile) {
   await click('.tab[data-tab="movement"]');
   await click('#cards .card[data-id="nh35"]');
   await click('.tab[data-tab="case"]');
-  await click('#cards .card[data-id="c36dress"]');
+  await click('#cards .card[data-id="c34vintage"]');
   await click('.tab[data-tab="dial"]');
   await click('#cards .card[data-id="d_petrol"]');
   await click('.tab[data-tab="hands"]');
@@ -1102,10 +1104,10 @@ async function run(cdp, profile) {
   await click('#cards .card[data-id="s_leather_18"]');
   const slimNotes = await evaluate(`document.querySelector('#fitnotes').textContent`);
   check('a slim case warns that the published hand stack does not clear',
-    /Hand clearance: The tallest hand has 0\.6 mm more stack/.test(slimNotes), slimNotes);
+    /Hand clearance: The tallest hand has 1\.4 mm more stack/.test(slimNotes), slimNotes);
   const slimSheet = await evaluate(`window.__buildSheet()`);
   check('the clearance warning reaches the build sheet',
-    /Hand clearance: The tallest hand has 0\.6 mm more stack/.test(slimSheet));
+    /Hand clearance: The tallest hand has 1\.4 mm more stack/.test(slimSheet));
 
   await click('.tab[data-tab="case"]');
   await click('#cards .card[data-id="c36explorer"]');
