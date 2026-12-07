@@ -1,0 +1,366 @@
+/* Watch Studio — compatibility engine.
+ * Pure logic, no DOM: every rule below is a real constraint in watch assembly.
+ */
+
+var KEY = {
+  movement: 'movements',
+  case: 'cases',
+  dial: 'dials',
+  hands: 'hands',
+  bezel: 'bezels',
+  crystal: 'crystals',
+  crown: 'crowns',
+  strap: 'straps'
+};
+
+var CATEGORIES = [
+  { key: 'movement', label: 'Movement', required: true,  hint: 'Pick a style above first — it decides which movements are offered.' },
+  { key: 'case',     label: 'Case',     required: true,  hint: 'Must take this movement footprint (and its pushers).' },
+  { key: 'dial',     label: 'Dial',     required: true,  hint: 'Feet, centre hole, date window and subdial openings must match.' },
+  { key: 'hands',    label: 'Hands',    required: true,  hint: 'Every pinion needs a hand: hours, minutes, seconds, GMT or chrono.' },
+  { key: 'bezel',    label: 'Bezel',    required: false, hint: 'Only cases with a rotating bezel take an insert.' },
+  { key: 'crystal',  label: 'Crystal',  required: true,  hint: 'Diameter must match the case seat.' },
+  { key: 'crown',    label: 'Crown',    required: false, hint: 'Thread must match the case tube.' },
+  { key: 'strap',    label: 'Strap',    required: true,  hint: 'Width must match the lug width.' }
+];
+
+var TOL = { bore: 0.01, boreLoose: 0.03, crystal: 0.05, crystalMax: 0.2, bezel: 0.2, bezelMax: 0.5, lug: 1 };
+
+var BORE_NAME = {
+  h: 'hour', m: 'minute', s: 'seconds', gmt: 'GMT / 24-hour', chrono: 'chronograph seconds', sub: 'subdial'
+};
+
+function familyLabel(f) {
+  if (f === 'nh35') return 'NH35 / 36 / 38';
+  if (f === 'nh34') return 'NH34 GMT';
+  if (f === 'miyota9015') return 'Miyota 9015';
+  if (f === 'vk63') return 'VK63';
+  if (f === 'st1901') return 'ST1901';
+  if (f === 'vh31') return 'VH31 quartz';
+  if (f === 'ronda515') return 'Ronda 515 quartz';
+  return f;
+}
+
+function mountLabel(m) {
+  if (m === 'nh35') return 'NH35 / 36 / 38 / 34 footprint';
+  if (m === 'miyota9015') return 'Miyota 9015 footprint';
+  if (m === 'vk63') return 'VK63 footprint';
+  if (m === 'st1901') return 'ST1901 footprint';
+  if (m === 'qt25') return 'VH31 / Ronda quartz footprint';
+  return m;
+}
+
+function layoutLabel(s) {
+  return s === '369' ? '3-6-9' : s === '39' ? '3 and 9' : s;
+}
+
+function dateLabel(d) {
+  if (d === 'date3') return 'a date window at 3';
+  if (d === 'daydate3') return 'a day-date window at 3';
+  if (d === 'date430') return 'a date window at 4:30';
+  return 'no window';
+}
+
+function threadLabel(t) {
+  return t === 'sii-dt' ? 'Seiko tap-10' : t === 'miyota-std' ? 'Miyota' : t;
+}
+
+function money(n) {
+  return '$' + Number(n).toFixed(2);
+}
+
+/* The supplier's own search for this part, or its shop front when there is no search
+ * route for that supplier. Empty when the supplier is not one the catalogue knows. */
+function supplierUrl(supplier, name) {
+  var s = typeof SUPPLIER_SITES === 'undefined' ? null : SUPPLIER_SITES[supplier];
+  if (!s) return '';
+  var q = String(name == null ? '' : name).trim();
+  return s.search && q ? s.search + encodeURIComponent(q) : s.site;
+}
+
+function listFor(cat) {
+  return CATALOG[KEY[cat]] || [];
+}
+
+function partOf(state, cat) {
+  var id = state[cat];
+  if (!id) return null;
+  var list = listFor(cat);
+  for (var i = 0; i < list.length; i++) {
+    if (list[i].id === id) return list[i];
+  }
+  return null;
+}
+
+/* What a movement can do is already in its catalogue entry: a fourth GMT pinion, or a
+ * chronograph. Everything else is a plain three-hand calibre. */
+var FUNC_LABEL = { three: 'three-hand', gmt: 'GMT', chrono: 'chronograph' };
+
+function movementFunc(mv) {
+  if (!mv) return null;
+  if (mv.gmt) return 'gmt';
+  if (mv.chrono) return 'chrono';
+  return 'three';
+}
+
+/* The chosen style is one of the starting builds; it says which functions the watch
+ * needs, and therefore which movements can be offered. */
+function styleBuild(state) {
+  if (!state || !state.style || typeof BUILDS === 'undefined') return null;
+  for (var i = 0; i < BUILDS.length; i++) if (BUILDS[i].id === state.style) return BUILDS[i];
+  return null;
+}
+
+function styleNeed(state) {
+  var b = styleBuild(state);
+  return b && b.needs ? b.needs : null;
+}
+
+/* Only the movements with the functions this style needs. */
+function movementsForStyle(state) {
+  var need = styleNeed(state);
+  if (!need) return CATALOG.movements.slice();
+  return CATALOG.movements.filter(function (mv) { return movementFunc(mv) === need; });
+}
+
+/* Older saves have no style: match the parts against a starting build, or read the
+ * movement's function. Returns null when a three-hand build cannot be pinned down. */
+function inferStyle(state) {
+  var i, j, b, same;
+  if (typeof BUILDS === 'undefined') return null;
+  for (i = 0; i < BUILDS.length; i++) {
+    b = BUILDS[i];
+    same = true;
+    for (j = 0; j < CATEGORIES.length; j++) {
+      var k = CATEGORIES[j].key;
+      if ((state[k] || null) !== (b.parts[k] || null)) { same = false; break; }
+    }
+    if (same) return b.id;
+  }
+  var mv = partOf(state, 'movement');
+  if (mv && mv.gmt) return 'gmt';
+  if (mv && mv.chrono) return state.case === 'c39daytona' ? 'daytona' : 'chrono';
+  return null;
+}
+
+function ok() { return { level: 'ok', msg: '' }; }
+function block(msg) { return { level: 'block', msg: msg }; }
+function warn(msg) { return { level: 'warn', msg: msg }; }
+
+/* Does this part fit the build so far? */
+function compat(cat, p, state) {
+  if (!p) return ok();
+  var mv = partOf(state, 'movement');
+  var cs = partOf(state, 'case');
+  var dl = partOf(state, 'dial');
+  var i, d, worst, which, keys, k;
+
+  if (cat === 'movement') return ok();
+
+  if (cat === 'case') {
+    var mount = mv ? (mv.mount || mv.family) : null;
+    if (mv && p.family !== mount) {
+      return block('Case is cut for the ' + mountLabel(p.family) + '; the ' + mv.name + ' mounts as ' +
+        mountLabel(mount) + '.');
+    }
+    if (mv && mv.pushers && !p.pushers) {
+      return block('Chronograph movement needs a case with two pushers — this one has none.');
+    }
+    if (p.pushers && mv && !mv.pushers) {
+      return warn('This case has chronograph pushers that a three-hand movement will never use.');
+    }
+    /* Only the NH34 carries a taller fourth-pinion stack; a quartz GMT sits in the
+     * three-hand height, so the clearance note must not fire for it. */
+    if (mv && mv.family === 'nh34' && !p.gmtClear) {
+      return warn('The NH34 stack stands 0.4 mm taller — this case needs domed-crystal clearance. ' +
+        'Check before ordering.');
+    }
+    return ok();
+  }
+
+  if (cat === 'dial') {
+    if (mv && p.family !== mv.family) {
+      if (mv.gmt) {
+        return block('Dial is cut for ' + familyLabel(p.family) + '; the NH34 pinion stack needs a 2.7–2.88 mm centre hole.');
+      }
+      if (mv.chrono) {
+        return block('Dial is cut for ' + familyLabel(p.family) + '; this chronograph needs its own register spacing.');
+      }
+      return block('Dial feet are cut for ' + familyLabel(p.family) + '; ' + familyLabel(mv.family) + ' feet sit elsewhere.');
+    }
+    if (mv && mv.subdials && p.subdials !== mv.subdials) {
+      if (!p.subdials) {
+        return block('No subdial openings — this chronograph needs registers cut at ' + layoutLabel(mv.subdials) + '.');
+      }
+      return block('Registers are cut at ' + layoutLabel(p.subdials) + '; this movement drives ' +
+        layoutLabel(mv.subdials) + '.');
+    }
+    if (mv && !mv.subdials && p.subdials) {
+      return block('Dial has chronograph registers, but this movement has no chronograph.');
+    }
+    if (mv && p.date !== mv.date) {
+      if (mv.date === 'none') return block('Movement has no date, but this dial has a window.');
+      if (p.date === 'none') {
+        if (!p.hideDate) return block('Movement has a date wheel with nowhere to show it.');
+      } else {
+        return block('Dial has ' + dateLabel(p.date) + ', movement has ' + dateLabel(mv.date) + '.');
+      }
+    }
+    if (mv && mv.gmt && !p.gmtTrack) {
+      return warn('Dial has no 24-hour track — the GMT hand will have nothing to read against.');
+    }
+    if (cs && p.dia > cs.dialOpening + 0.3) {
+      return block('Dial Ø' + p.dia + ' mm will not pass a ' + cs.dialOpening + ' mm case opening.');
+    }
+    return ok();
+  }
+
+  if (cat === 'hands') {
+    if (mv) {
+      if (p.family && p.family !== mv.family) {
+        return block('Hands are bored for the ' + familyLabel(p.family) + ' pinions — the ' +
+          mv.name + ' needs its own set.');
+      }
+      /* One pass: a pinion with no hand blocks, and the worst bore is kept for the
+       * checks below so the same keys are not walked twice. */
+      keys = Object.keys(mv.handBores);
+      worst = 0;
+      which = null;
+      for (i = 0; i < keys.length; i++) {
+        k = keys[i];
+        if (p.bores[k] == null) {
+          return block('No ' + BORE_NAME[k] + ' hand in this set — the ' + mv.name + ' has a pinion for it.');
+        }
+        d = Math.abs(p.bores[k] - mv.handBores[k]);
+        if (d > worst) { worst = d; which = k; }
+      }
+      /* A bore that is too far off is a hard stop and must be reported before any note
+       * about an extra hand, or a set 0.3 mm out reads as a mere "check fit". */
+      if (worst > TOL.boreLoose) {
+        return block(BORE_NAME[which] + ' bore ' + p.bores[which] + ' mm will not sit on the ' +
+          mv.name + ' pinion (' + mv.handBores[which] + ' mm).');
+      }
+      if (p.bores.gmt != null && mv.handBores.gmt == null) {
+        return warn('This set includes a GMT hand, but the ' + mv.name + ' has no fourth pinion — one hand stays in the box.');
+      }
+      if (p.bores.chrono != null && mv.handBores.chrono == null) {
+        return warn('This set includes chronograph subdial hands with no chronograph pinion to sit on.');
+      }
+      if (worst > TOL.bore) {
+        return warn('Loose ' + BORE_NAME[which] + ' bore: ' + p.bores[which] + ' mm on a ' +
+          mv.handBores[which] + ' mm pinion. Check with the supplier.');
+      }
+    }
+    if (dl) {
+      var radius = dl.dia / 2;
+      if (p.len.m > radius + 0.4) {
+        return warn('Minute hand (' + p.len.m + ' mm) overhangs the ' + dl.dia + ' mm dial.');
+      }
+      if (p.len.m < radius - 3) {
+        return warn('Hands look short for this dial — the tip will stop well inside the indices.');
+      }
+    }
+    return ok();
+  }
+
+  if (cat === 'bezel') {
+    if (!cs) return ok();
+    if (!cs.bezelRecess) {
+      return block('This case has no rotating bezel — the insert has nothing to clip into.');
+    }
+    d = Math.abs(p.outer - cs.bezelRecess);
+    if (d > TOL.bezelMax) return block('Insert Ø' + p.outer + ' mm against a ' + cs.bezelRecess + ' mm recess.');
+    if (d > TOL.bezel) return warn('Close fit (' + d.toFixed(2) + ' mm off) — may need a different gasket.');
+    return ok();
+  }
+
+  if (cat === 'crystal') {
+    if (!cs) return ok();
+    d = Math.abs(p.dia - cs.crystalDia);
+    if (d > TOL.crystalMax) return block('Crystal Ø' + p.dia + ' mm against a Ø' + cs.crystalDia + ' mm case seat.');
+    if (d > TOL.crystal) return warn('Sits ' + d.toFixed(2) + ' mm off the seat — check the gasket.');
+    if (p.style === 'domed' && cs.height < 11) return warn('Domed crystal adds height to a slim case.');
+    return ok();
+  }
+
+  if (cat === 'crown') {
+    if (!cs) return ok();
+    if (p.thread !== cs.crownThread) {
+      return block('Wrong thread — this case takes a ' + threadLabel(cs.crownThread) + ' tube.');
+    }
+    return ok();
+  }
+
+  if (cat === 'strap') {
+    if (!cs) return ok();
+    d = Math.abs(p.lugWidth - cs.lugWidth);
+    if (d > TOL.lug) return block('Strap is ' + p.lugWidth + ' mm; the lugs are ' + cs.lugWidth + ' mm.');
+    if (d > 0) return warn('Squeezed into ' + cs.lugWidth + ' mm lugs — a ' + cs.lugWidth + ' mm strap sits better.');
+    return ok();
+  }
+
+  return ok();
+}
+
+/* After a change, unset anything that can no longer fit. Returns what was removed. */
+function autoPrune(state, skipCat) {
+  var removed = [];
+  var passes = 0;
+
+  while (passes < 3) {
+    var changed = false;
+    for (var i = 0; i < CATEGORIES.length; i++) {
+      var c = CATEGORIES[i];
+      if (c.key === skipCat && passes === 0) continue;
+      var p = partOf(state, c.key);
+      if (!p) continue;
+      var r = compat(c.key, p, state);
+      if (r.level === 'block') {
+        removed.push({ cat: c.key, label: c.label, name: p.name, msg: r.msg });
+        state[c.key] = null;
+        changed = true;
+      }
+    }
+    passes++;
+    if (!changed) break;
+  }
+  return removed;
+}
+
+/* Priced bill of materials. */
+function pricedList(state, includeTools) {
+  var lines = [];
+  var total = 0;
+
+  for (var i = 0; i < CATEGORIES.length; i++) {
+    var c = CATEGORIES[i];
+    var p = partOf(state, c.key);
+    if (p) {
+      lines.push({ cat: c.key, label: c.label, name: p.name, supplier: p.supplier, price: p.price, quote: !!p.quote });
+      total += p.price;
+    } else {
+      lines.push({ cat: c.key, label: c.label, name: null, missing: c.required });
+    }
+  }
+
+  if (includeTools) {
+    for (var t = 0; t < CATALOG.tools.length; t++) {
+      var tool = CATALOG.tools[t];
+      lines.push({ cat: 'tool', label: 'Tool', name: tool.name, supplier: tool.supplier, price: tool.price, tool: true });
+      total += tool.price;
+    }
+  }
+
+  return { lines: lines, total: total };
+}
+
+/* Rough overall thickness, for the readout. */
+function buildHeight(state) {
+  var cs = partOf(state, 'case');
+  var cr = partOf(state, 'crystal');
+  if (!cs) return null;
+  var h = cs.height;
+  if (cr && cr.style === 'domed') h += 0.8;
+  if (cr && cr.style === 'box') h += 1.1;
+  return Math.round(h * 10) / 10;
+}

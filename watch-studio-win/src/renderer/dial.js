@@ -1,0 +1,643 @@
+/* Dial designer — design model, true-scale face renderer and manufacturer export.
+ * One SVG user unit = 1 mm, so exported artwork prints at true dial size.
+ *
+ * Fit figures come from maker drawings and supplier sheets:
+ *   NH35 / NH36   28.5 mm dial, 0.4 mm thick, 2.05 mm centre hole, 4 feet
+ *   NH34          28.5 mm dial, 2.88 mm centre hole (TMI drawing; some makers cut 2.7)
+ *   VK63          29.0 mm dials are common; feet depend on the holder
+ *   ST1901        30.0 mm dial
+ * Custom dial makers ask for: dial diameter, thickness, centre hole, feet,
+ * date cutout, colour/finish and artwork as a complete circle. Holes are cut
+ * by the maker — artwork must not have them knocked out.
+ */
+
+/* Dial feet, as clock positions on the dial face (12 o'clock = 0°, clockwise).
+ * The NH family dial carries four feet in two pairs: keep the pair under
+ * 12:08 / 12:38 for a crown at 3, or 12:12 / 12:42 for a crown at 4
+ * (Lucius Atelier's NH dial guide; the spacer itself takes two feet).
+ */
+function nhFeet(extra) {
+  return {
+    count: 4, used: 2, size: 'about Ø0.6 × 2.4 mm (confirm with the holder)',
+    note: 'Four feet cast in two pairs — clip the pair that does not match the case.' +
+      (extra ? ' ' + extra : ''),
+    positions: [
+      { clock: '12:08', deg: 48, pair: 'Crown at 3' },
+      { clock: '12:38', deg: 228, pair: 'Crown at 3' },
+      { clock: '12:12', deg: 72, pair: 'Crown at 4' },
+      { clock: '12:42', deg: 252, pair: 'Crown at 4' }
+    ]
+  };
+}
+
+var DIAL_FIT = {
+  nh35: {
+    dia: 28.5, hole: 2.05, holeNote: 'NH35 standard',
+    feetSet: nhFeet('')
+  },
+  nh34: {
+    dia: 28.5, hole: 2.88, holeNote: 'TMI NH34A drawing (some makers cut 2.7 mm)',
+    feetSet: nhFeet('Positions are the same as the NH35; add clearance for the GMT pinion.')
+  },
+  miyota9015: {
+    dia: 28.0, hole: null, holeNote: 'per maker standard cutout — confirm',
+    feetSet: {
+      count: 2, size: 'per the Miyota drawing',
+      note: 'Two feet; positions come from the Miyota 9015 dial drawing — confirm before cutting. Dial dots are the fallback.',
+      positions: []
+    }
+  },
+  vk63: {
+    dia: 29.0, hole: null, holeNote: 'per maker standard cutout — confirm',
+    feetSet: {
+      count: 0,
+      note: 'No feet — the dial seats on the VK63 spacer; confirm how the case clamps it.',
+      positions: []
+    }
+  },
+  st1901: {
+    dia: 30.0, hole: null, holeNote: 'per maker standard cutout — confirm',
+    feetSet: {
+      count: 2, size: 'per the ST1901 drawing',
+      note: 'Two feet; positions come from the ST1901 holder drawing — confirm before cutting.',
+      positions: []
+    }
+  }
+};
+
+/* Nearest Pantone Solid Coated / RAL Classic names for the colours used on a dial.
+ * Screen hex is only a starting point: makers match a physical swatch, so these
+ * are offered as the closest standard ink/paint reference, never as a promise.
+ */
+var DIAL_COLOUR_REFS = [
+  { hex: '#0f1114', pantone: 'Black C', ral: 'RAL 9005 Jet black' },
+  { hex: '#1d2126', pantone: 'Black 6 C', ral: 'RAL 9005 Jet black' },
+  { hex: '#2b2f33', pantone: '426 C', ral: 'RAL 7021 Black grey' },
+  { hex: '#4a4f55', pantone: '425 C', ral: 'RAL 7024 Graphite grey' },
+  { hex: '#7c848c', pantone: '430 C', ral: 'RAL 7040 Window grey' },
+  { hex: '#aab2ba', pantone: '429 C', ral: 'RAL 9006 White aluminium' },
+  { hex: '#dfe6ee', pantone: '427 C', ral: 'RAL 9006 White aluminium' },
+  { hex: '#f2f4f6', pantone: '656 C', ral: 'RAL 9016 Traffic white' },
+  { hex: '#f1efe8', pantone: '7527 C', ral: 'RAL 9001 Cream' },
+  { hex: '#efe7d8', pantone: '7500 C', ral: 'RAL 1013 Oyster white' },
+  { hex: '#ddd0b4', pantone: '7501 C', ral: 'RAL 1014 Ivory' },
+  { hex: '#d8b46a', pantone: '465 C', ral: 'RAL 1002 Sand yellow' },
+  { hex: '#c9a45c', pantone: '465 C', ral: 'RAL 1024 Ochre yellow' },
+  { hex: '#ffffff', pantone: 'White', ral: 'RAL 9010 Pure white' },
+  { hex: '#132a45', pantone: '533 C', ral: 'RAL 5011 Steel blue' },
+  { hex: '#16324f', pantone: '539 C', ral: 'RAL 5011 Steel blue' },
+  { hex: '#1f3a5f', pantone: '534 C', ral: 'RAL 5013 Cobalt blue' },
+  { hex: '#2e5d8a', pantone: '7691 C', ral: 'RAL 5012 Light blue' },
+  { hex: '#9dc3d4', pantone: '5445 C', ral: 'RAL 5024 Pastel blue' },
+  { hex: '#cfe4ea', pantone: '545 C', ral: 'RAL 5024 Pastel blue' },
+  { hex: '#16342a', pantone: '5535 C', ral: 'RAL 6009 Fir green' },
+  { hex: '#3f6b4f', pantone: '5545 C', ral: 'RAL 6001 Emerald green' },
+  { hex: '#4a7a6a', pantone: '555 C', ral: 'RAL 6012 Black green' },
+  { hex: '#d3e2b4', pantone: '580 C', ral: 'RAL 6019 Pastel green' },
+  { hex: '#cddcae', pantone: '578 C', ral: 'RAL 6019 Pastel green' },
+  { hex: '#7a1f1c', pantone: '188 C', ral: 'RAL 3004 Purple red' },
+  { hex: '#c0392b', pantone: '1805 C', ral: 'RAL 3020 Traffic red' },
+  { hex: '#c88f74', pantone: '7515 C', ral: 'RAL 3012 Beige red' },
+  { hex: '#8a5a3b', pantone: '732 C', ral: 'RAL 8003 Clay brown' },
+  { hex: '#3a2418', pantone: '4625 C', ral: 'RAL 8017 Chocolate brown' }
+];
+
+/* Metallic print is a different ink family, so the accent metals get named directly. */
+var DIAL_PRINT_METALS = {
+  '#dfe6ee': 'Pantone 877 C (metallic silver)',
+  '#d8b46a': 'Pantone 871 C (metallic gold)',
+  '#1d2126': 'Pantone Black C',
+  '#f2f4f6': 'Pantone White'
+};
+
+function dialRgb(hex) {
+  var m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+  if (!m) return null;
+  var n = parseInt(m[1], 16);
+  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+}
+
+function nearestColourRef(hex) {
+  var c = dialRgb(hex);
+  if (!c) return null;
+  var best = null, bestD = Infinity;
+  DIAL_COLOUR_REFS.forEach(function (ref) {
+    var q = dialRgb(ref.hex);
+    var dr = c.r - q.r, dg = c.g - q.g, db = c.b - q.b;
+    var d = 2 * dr * dr + 4 * dg * dg + 3 * db * db;
+    if (d < bestD) { bestD = d; best = ref; }
+  });
+  return best;
+};
+
+function colourRefLine(hex) {
+  var ref = nearestColourRef(hex);
+  if (!ref) return '';
+  return String(hex).toUpperCase() + ' · Pantone ' + ref.pantone + ' · ' + ref.ral;
+}
+
+function feetPairs(fs) {
+  var out = [];
+  ((fs && fs.positions) || []).forEach(function (p) {
+    var g = null;
+    out.forEach(function (x) { if (x.pair === p.pair) g = x; });
+    if (!g) { g = { pair: p.pair, items: [] }; out.push(g); }
+    g.items.push(p);
+  });
+  return out;
+}
+
+var DIAL_FINISHES = [
+  { v: 'sunray', label: 'Sunray brushed' },
+  { v: 'matte', label: 'Matte' },
+  { v: 'fume', label: 'Fumé' }
+];
+
+var DIAL_INDICES = [
+  { v: 'applied', label: 'Applied batons' },
+  { v: 'printed', label: 'Printed batons' },
+  { v: 'dots', label: 'Printed dots' },
+  { v: 'roman', label: 'Roman numerals' },
+  { v: 'arabic', label: 'Arabic numerals' },
+  { v: 'none', label: 'None' }
+];
+
+var DIAL_METALS = [
+  { v: '#dfe6ee', label: 'Steel' },
+  { v: '#d8b46a', label: 'Gold' },
+  { v: '#1d2126', label: 'Black' },
+  { v: '#f2f4f6', label: 'White' }
+];
+
+var DIAL_LUME = [
+  { v: 'C3', label: 'C3 (green)' },
+  { v: 'BGW9', label: 'BGW9 (blue-white)' },
+  { v: 'none', label: 'None' }
+];
+
+var DIAL_FONTS = [
+  { v: 'sans', label: 'Sans-serif' },
+  { v: 'serif', label: 'Serif' }
+];
+
+function defaultDialDesign() {
+  return {
+    name: 'Custom dial',
+    color: '#132a45',
+    finish: 'sunray',
+    indices: 'applied',
+    metal: '#dfe6ee',
+    lume: 'C3',
+    track: true,
+    showDate: true,
+    gmtTrack: true,
+    brand: 'AURORA',
+    sub: 'AUTOMATIC',
+    font: 'sans',
+    logo: null
+  };
+}
+
+function labelOf(list, value) {
+  for (var i = 0; i < list.length; i++) if (list[i].v === value) return list[i].label;
+  return value;
+}
+
+function dialLayoutLabel(layout) {
+  return layout === '369' ? '3-6-9' : layout === '39' ? '3 and 9' : layout;
+}
+
+function dialEsc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return c === '&' ? '&amp;' : c === '<' ? '&lt;' : c === '>' ? '&gt;' :
+      c === '"' ? '&quot;' : '&#39;';
+  });
+}
+
+function dialShade(hex, amt) {
+  var n = parseInt(String(hex).slice(1), 16);
+  var r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  function f(v) { v = Math.round(v + 255 * amt); return Math.max(0, Math.min(255, v)); }
+  return '#' + ((1 << 24) + (f(r) << 16) + (f(g) << 8) + f(b)).toString(16).slice(1);
+}
+
+function dialSlug(s) {
+  var out = String(s || 'dial').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  return out || 'dial';
+}
+
+function dialFitNote(mv) {
+  var fit = DIAL_FIT[mv.family] || { dia: 28.5, hole: null };
+  return 'Dial Ø' + fit.dia.toFixed(2) + ' mm · 0.40 mm thick · centre hole ' +
+    (fit.hole ? 'Ø' + fit.hole.toFixed(2) + ' mm' : 'per maker cutout');
+}
+
+/* Turn a design + movement into a catalogue-shaped dial part. */
+function customDialPart(design, mv, id) {
+  var d = Object.assign(defaultDialDesign(), design || {});
+  var fit = DIAL_FIT[mv.family] || { dia: 28.5 };
+  var hasDate = !!(mv.date && mv.date !== 'none');
+  var showDate = hasDate && d.showDate !== false;
+  var date = showDate ? mv.date : 'none';
+  var spec = 'One-off custom · Ø' + fit.dia.toFixed(2) + ' · ' +
+    labelOf(DIAL_FINISHES, d.finish).toLowerCase() + ' · ' +
+    labelOf(DIAL_INDICES, d.indices).toLowerCase();
+
+  return {
+    id: id || '',
+    name: d.name || 'Custom dial',
+    family: mv.family,
+    dia: fit.dia,
+    date: date,
+    hideDate: !showDate,
+    subdials: mv.subdials || null,
+    gmtTrack: !!mv.gmt && d.gmtTrack !== false,
+    color: d.color,
+    accent: d.metal,
+    texture: d.finish,
+    indices: d.indices,
+    lume: d.lume,
+    track: d.track,
+    brand: d.brand,
+    sub: d.sub,
+    font: d.font,
+    logo: d.logo && d.logo.data ? {
+      data: d.logo.data,
+      name: d.logo.name || 'logo',
+      w: d.logo.w || 1,
+      h: d.logo.h || 1,
+      size: d.logo.size || 6,
+      pos: d.logo.pos || 'top',
+      x: d.logo.x || 0,
+      y: d.logo.y || 0
+    } : null,
+    price: 0,
+    quote: true,
+    supplier: 'Custom maker',
+    spec: spec
+  };
+}
+
+function dialDefsSvg() {
+  return '<defs><radialGradient id="dialSheen" cx=".5" cy=".34" r=".62">' +
+    '<stop offset="0" stop-color="#ffffff" stop-opacity=".15"/>' +
+    '<stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>';
+}
+
+function dialLumeColor(v) {
+  if (v === 'none') return null;
+  return v === 'BGW9' ? '#cfe4ea' : '#d3e2b4';
+}
+
+function dialSubdialsSvg(dl) {
+  if (!dl || !dl.subdials) return '';
+  var rr = dl.dia / 2;
+  var rSub = rr * 0.28;
+  var dist = rr * 0.52;
+  var spots = dl.subdials === '369' ? [90, 180, 270] : [90, 270];
+  var s = '';
+  spots.forEach(function (deg) {
+    var a = deg * Math.PI / 180;
+    var cx = Math.sin(a) * dist, cy = -Math.cos(a) * dist;
+    s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + rSub + '" fill="' + dialShade(dl.color, -0.07) +
+      '" stroke="' + dl.accent + '" stroke-opacity=".38" stroke-width="0.16"/>';
+    for (var i = 0; i < 12; i++) {
+      var long = i % 3 === 0;
+      s += '<line x1="' + cx + '" y1="' + (cy - rSub + 0.22) + '" x2="' + cx + '" y2="' +
+        (cy - rSub + (long ? 1.0 : 0.6)) + '" transform="rotate(' + (i * 30) + ' ' + cx + ' ' + cy +
+        ')" stroke="' + dl.accent + '" stroke-opacity="' + (long ? '.7' : '.4') + '" stroke-width="' +
+        (long ? '.13' : '.08') + '"/>';
+    }
+    s += '<circle cx="' + cx + '" cy="' + cy + '" r=".22" fill="' + dl.accent + '" fill-opacity=".55"/>';
+  });
+  return s;
+}
+
+function dialDateSvg(dl, rr) {
+  var s = '';
+  if (dl.date === 'date3') {
+    s += '<rect x="' + (rr * 0.46) + '" y="-1.45" width="3.4" height="2.7" rx="0.25" fill="#f1efe8" stroke="#000" stroke-opacity=".4" stroke-width="0.16"/>';
+    s += '<text x="' + (rr * 0.46 + 1.7) + '" y="0.42" text-anchor="middle" font-size="1.9" font-family="ui-sans-serif,system-ui" fill="#22262b">5</text>';
+    s += '<rect x="' + (rr * 0.46 - 0.1) + '" y="-1.9" width="3.6" height="0.45" fill="#000" opacity=".22"/>';
+  } else if (dl.date === 'daydate3') {
+    s += '<rect x="' + (rr * 0.3) + '" y="-1.45" width="6.3" height="2.7" rx="0.25" fill="#f1efe8" stroke="#000" stroke-opacity=".4" stroke-width="0.16"/>';
+    s += '<line x1="' + (rr * 0.3 + 2.6) + '" y1="-1.3" x2="' + (rr * 0.3 + 2.6) + '" y2="1.1" stroke="#000" stroke-opacity=".3" stroke-width="0.14"/>';
+    s += '<text x="' + (rr * 0.3 + 1.25) + '" y="0.4" text-anchor="middle" font-size="1.55" font-family="ui-sans-serif,system-ui" fill="#22262b">TUE</text>';
+    s += '<text x="' + (rr * 0.3 + 4.45) + '" y="0.42" text-anchor="middle" font-size="1.9" font-family="ui-sans-serif,system-ui" fill="#22262b">5</text>';
+  } else if (dl.date === 'date430') {
+    var wx = rr * 0.44, wy = rr * 0.44;
+    s += '<rect x="' + (wx - 1.7) + '" y="' + (wy - 1.35) + '" width="3.4" height="2.7" rx="0.25" fill="#f1efe8" stroke="#000" stroke-opacity=".4" stroke-width="0.16"/>';
+    s += '<text x="' + wx + '" y="' + (wy + 0.45) + '" text-anchor="middle" font-size="1.8" font-family="ui-sans-serif,system-ui" fill="#22262b">5</text>';
+  }
+  return s;
+}
+
+function dialIndexSvg(dl, rr) {
+  var style = dl.indices || 'baton';
+  var accent = dl.accent;
+  var lume = dialLumeColor(dl.lume);
+  var s = '';
+  var i;
+
+  if (style === 'none') return '';
+
+  if (style === 'dots') {
+    for (i = 0; i < 12; i++) {
+      if (dl.date === 'date3' && i === 3) continue;
+      s += '<g transform="rotate(' + (i * 30) + ')">' +
+        '<circle cy="' + (-(rr - 2.4)) + '" r="0.62" fill="' + accent + '"/>';
+      if (lume) s += '<circle cy="' + (-(rr - 2.4)) + '" r="0.32" fill="' + lume + '"/>';
+      s += '</g>';
+    }
+    return s;
+  }
+
+  if (style === 'roman' || style === 'arabic') {
+    var roman = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+    var family = style === 'roman' || dl.font === 'serif' ? 'Georgia, Times, serif' : 'ui-sans-serif, system-ui';
+    for (i = 0; i < 12; i++) {
+      if (dl.date === 'date3' && i === 3) continue;
+      var ang = i * 30 * Math.PI / 180;
+      var cx = Math.sin(ang) * (rr - 3.1);
+      var cy = -Math.cos(ang) * (rr - 3.1);
+      var num = style === 'roman' ? roman[i] : String(i === 0 ? 12 : i);
+      s += '<text x="' + cx.toFixed(2) + '" y="' + cy.toFixed(2) + '" text-anchor="middle" dominant-baseline="middle" font-size="' +
+        (i % 3 === 0 ? 3.3 : 2.6) + '" font-family="' + family + '" fill="' + accent + '">' + num + '</text>';
+    }
+    return s;
+  }
+
+  var applied = style === 'applied';
+  for (i = 0; i < 12; i++) {
+    if (dl.date === 'date3' && i === 3) continue;
+    var w = applied ? 1.05 : 0.7;
+    var len = applied ? 2.6 : 2.0;
+    s += '<g transform="rotate(' + (i * 30) + ')">';
+    s += '<rect x="' + (-w / 2) + '" y="' + (-(rr - 1.5) - len) + '" width="' + w + '" height="' + len + '" rx="0.14" fill="' + accent + '"/>';
+    if (applied && lume) {
+      s += '<rect x="' + (-w / 2 + 0.22) + '" y="' + (-(rr - 1.5) - len + 0.45) + '" width="' + (w - 0.44) + '" height="' + (len - 0.9) + '" fill="' + lume + '" opacity=".9"/>';
+    }
+    s += '</g>';
+  }
+  return s;
+}
+
+function dialGmtTrackSvg(dl, rr) {
+  if (!dl.gmtTrack) return '';
+  var s = '';
+  for (var i = 0; i < 24; i++) {
+    var major = i % 6 === 0;
+    s += '<line x1="0" y1="' + (-(rr - 4.5)) + '" x2="0" y2="' + (-(rr - 4.5 - (major ? 1.0 : 0.55))) + '" transform="rotate(' + (i * 15) + ')" stroke="' + dl.accent + '" stroke-opacity="' + (major ? '.85' : '.36') + '" stroke-width="' + (major ? '.2' : '.1') + '"/>';
+  }
+  [0, 6, 12, 18].forEach(function (n) {
+    s += '<g transform="rotate(' + (n * 15) + ')"><text y="' + (-(rr - 6.2)) + '" text-anchor="middle" dominant-baseline="middle" font-size="1.5" font-family="ui-sans-serif,system-ui" fill="' + dl.accent + '" fill-opacity=".82">' + (n === 0 ? '24' : n) + '</text></g>';
+  });
+  return s;
+}
+
+function dialTextSvg(dl, rr) {
+  var family = dl.font === 'serif' ? 'Georgia, Times, serif' : 'ui-sans-serif, system-ui';
+  var s = '';
+  if (dl.brand) {
+    s += '<text y="' + (-(rr * 0.5)).toFixed(2) + '" text-anchor="middle" dominant-baseline="middle" font-size="' +
+      (rr * 0.135).toFixed(2) + '" letter-spacing="' + (rr * 0.02).toFixed(2) + '" font-family="' + family +
+      '" fill="' + dl.accent + '" fill-opacity=".92">' + dialEsc(String(dl.brand).toUpperCase()) + '</text>';
+  }
+  if (dl.sub) {
+    s += '<text y="' + (rr * 0.52).toFixed(2) + '" text-anchor="middle" dominant-baseline="middle" font-size="' +
+      (rr * 0.085).toFixed(2) + '" letter-spacing="' + (rr * 0.014).toFixed(2) + '" font-family="' + family +
+      '" fill="' + dl.accent + '" fill-opacity=".75">' + dialEsc(String(dl.sub).toUpperCase()) + '</text>';
+  }
+  return s;
+}
+
+function dialLogoSvg(dl) {
+  var l = dl.logo;
+  if (!l || !l.data) return '';
+  var rr = dl.dia / 2;
+  var w = Math.max(2, Math.min(Number(l.size) || 6, dl.dia * 0.6));
+  var ratio = (l.w && l.h) ? l.h / l.w : 1;
+  var h = w * ratio;
+  var cx = 0, cy = 0;
+  if (l.pos === 'top') cy = -(rr * 0.72);
+  else if (l.pos === 'bottom') cy = rr * 0.72;
+  else if (l.pos === 'custom') { cx = Number(l.x) || 0; cy = Number(l.y) || 0; }
+  return '<image x="' + (cx - w / 2).toFixed(2) + '" y="' + (cy - h / 2).toFixed(2) +
+    '" width="' + w.toFixed(2) + '" height="' + h.toFixed(2) +
+    '" preserveAspectRatio="xMidYMid meet" href="' + dialEsc(l.data) +
+    '" xlink:href="' + dialEsc(l.data) + '"/>';
+}
+
+/* The dial face alone, at true scale, centred on 0,0. Safe for both the app and export. */
+function dialFaceSvg(dl) {
+  var rr = dl.dia / 2;
+  var s = '<circle r="' + rr + '" fill="' + dl.color + '"/>';
+  var i;
+
+  if (dl.texture === 'sunray' || dl.texture === 'fume') {
+    for (i = 0; i < 72; i++) {
+      s += '<line x1="0" y1="0" x2="0" y2="' + (-rr) + '" transform="rotate(' + (i * 5) + ')" stroke="#fff" stroke-opacity=".035" stroke-width="0.34"/>';
+    }
+  }
+  if (dl.texture === 'fume') {
+    s += '<circle r="' + rr + '" fill="url(#dialSheen)" opacity=".9"/>';
+  } else {
+    s += '<ellipse cy="' + (-rr * 0.32) + '" rx="' + rr + '" ry="' + (rr * 0.66) + '" fill="url(#dialSheen)"/>';
+  }
+
+  if (dl.track !== false) {
+    for (i = 0; i < 60; i++) {
+      var major = i % 5 === 0;
+      s += '<line x1="0" y1="' + (-(rr - 0.55)) + '" x2="0" y2="' + (-(rr - (major ? 1.35 : 0.95))) + '" transform="rotate(' + (i * 6) + ')" stroke="' + dl.accent + '" stroke-opacity="' + (major ? '.7' : '.42') + '" stroke-width="' + (major ? '.18' : '.1') + '"/>';
+    }
+  }
+
+  s += dialIndexSvg(dl, rr);
+  s += dialGmtTrackSvg(dl, rr);
+  s += dialSubdialsSvg(dl);
+  s += dialDateSvg(dl, rr);
+  s += dialTextSvg(dl, rr);
+  s += dialLogoSvg(dl);
+  return s;
+}
+
+/* Written specification a dial maker can work from. */
+function dialSpecText(part, mv, state) {
+  var fit = DIAL_FIT[mv.family] || { dia: part.dia, hole: null, feet: 'confirm with maker' };
+  var lines = [];
+  function row(label, value) {
+    lines.push((label + ' ').padEnd(19, '.') + ' ' + value);
+  }
+  var dateLine;
+  if (part.date === 'none') dateLine = part.hideDate ? 'None (date wheel hidden)' : 'None';
+  else if (part.date === 'date430') dateLine = 'At 4:30';
+  else if (part.date === 'daydate3') dateLine = 'Day-date at 3';
+  else dateLine = "At 3 o'clock";
+
+  lines.push('CUSTOM DIAL — MANUFACTURING SPEC');
+  lines.push('Generated ' + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }));
+  lines.push('');
+  lines.push('DESIGN');
+  row('Name', part.name);
+  row('Base colour', String(part.color).toUpperCase());
+  row('Finish', labelOf(DIAL_FINISHES, part.texture));
+  row('Indices', labelOf(DIAL_INDICES, part.indices));
+  row('Index / print', labelOf(DIAL_METALS, part.accent) + ' (' + String(part.accent).toUpperCase() + ')');
+  row('Lume', labelOf(DIAL_LUME, part.lume || 'none'));
+  row('Minute track', part.track === false ? 'No' : 'Yes');
+  row('Text at 12', (part.brand || '—') + ' (' + (part.font === 'serif' ? 'serif' : 'sans-serif') + ')');
+  row('Text at 6', part.sub || '—');
+  row('Date window', dateLine);
+  row('Registers', part.subdials ? dialLayoutLabel(part.subdials) + ' (per movement)' : 'None');
+  lines.push('');
+  lines.push('COLOUR REFERENCES');
+  row('Base colour', colourRefLine(part.color));
+  var printRef = nearestColourRef(part.accent);
+  row('Print / indices', labelOf(DIAL_METALS, part.accent) + ' · ' +
+    (DIAL_PRINT_METALS[String(part.accent).toLowerCase()] || 'match to the swatch') +
+    (printRef ? ' · ' + printRef.ral : ''));
+  var lumeHex = dialLumeColor(part.lume || 'none');
+  row('Lume', !lumeHex ? 'None' : labelOf(DIAL_LUME, part.lume) + ' · ' +
+    colourRefLine(lumeHex).split(' · ').slice(1).join(' · '));
+  var discRef = nearestColourRef('#f1efe8');
+  row('Date disc', part.date === 'none' ? 'None' : 'Pantone ' + discRef.pantone + ' · ' + discRef.ral);
+  lines.push('  Nearest match from the screen colour. Post a physical Pantone Solid Coated');
+  lines.push('  swatch (RAL Classic for painted parts): the maker matches the swatch, not');
+  lines.push('  the hex value. Metallic print is a separate ink family (see Print).');
+  lines.push('');
+  lines.push('LOGO');
+  if (part.logo && part.logo.data) {
+    var lg = part.logo;
+    var where = lg.pos === 'bottom' ? 'Below the text at 6' : lg.pos === 'center' ? 'Dial centre' :
+      lg.pos === 'custom' ? 'Custom (' + Number(lg.x || 0).toFixed(1) + ' mm, ' + Number(lg.y || 0).toFixed(1) + ' mm)' :
+        'Above the text at 12';
+    row('File', lg.name || 'logo');
+    row('Format', /^data:image\/svg/i.test(lg.data) ? 'vector (SVG), embedded' : 'raster (PNG), embedded');
+    row('Placement', where);
+    row('Width', Number(lg.size || 6).toFixed(1) + ' mm (proportional)');
+    row('Colour', 'As supplied — confirm single-colour print or full colour');
+  } else {
+    row('Logo', 'None');
+  }
+  lines.push('');
+  lines.push('FIT — ' + mv.name);
+  row('Dial diameter', 'Ø' + fit.dia.toFixed(2) + ' mm');
+  row('Thickness', '0.40 mm');
+  row('Centre hole', fit.hole ? 'Ø' + fit.hole.toFixed(2) + ' mm (' + fit.holeNote + ')' : fit.holeNote);
+  row('Date aperture', part.date === 'none' ? 'None' :
+    part.date === 'date430' ? '4:30 — VK63 standard cutout' :
+      part.date === 'daydate3' ? '3 o\'clock — NH36 day-date cutout' : '3 o\'clock — NH35 standard cutout');
+  lines.push('');
+  lines.push('DIAL FEET');
+  var fs = fit.feetSet;
+  if (fs) {
+    row('Feet', !fs.count ? 'None' : fs.count + (fs.used ? ' cast, ' + fs.used + ' used' : ''));
+    var pairs = feetPairs(fs);
+    if (pairs.length) {
+      pairs.forEach(function (g) {
+        row(g.pair, g.items.map(function (p) { return p.clock; }).join(' and ') + ' — ' +
+          g.items.map(function (p) { return p.deg + '°'; }).join(' / ') + ' clockwise from 12');
+      });
+    }
+    if (fs.size) row('Foot size', fs.size);
+    lines.push('  ' + fs.note);
+  } else {
+    row('Feet', 'confirm with the maker');
+  }
+  lines.push('');
+  lines.push('BUILD CONTEXT');
+  if (state && typeof partOf === 'function') {
+    var cs = partOf(state, 'case');
+    var cr = partOf(state, 'crystal');
+    var hd = partOf(state, 'hands');
+    row('Case', cs ? cs.name : 'not chosen');
+    row('Crystal', cr ? cr.name : 'not chosen');
+    row('Hands', hd ? hd.name : 'not chosen');
+  } else {
+    row('Case', '—');
+  }
+  lines.push('');
+  lines.push('ARTWORK');
+  lines.push('dial-' + dialSlug(part.name) + '.svg — 1 unit = 1 mm, true scale, complete circle.');
+  lines.push('Dashed guides mark the trim line, centre hole, date aperture and dial feet');
+  lines.push('(feet numbered 1-4 on the guide).');
+  lines.push('No holes are cut in the artwork: the maker cuts them.');
+  if (part.logo && part.logo.data) {
+    lines.push('The logo is embedded as an image; send the original logo file too.');
+  }
+  lines.push('');
+  lines.push('BUDGET GUIDE (Dec 2026)');
+  lines.push('UV-printed one-off dial ......... from about $40');
+  lines.push('Applied indices, hand-finished .. from about $150');
+  lines.push('Bespoke hand-made dial .......... $500+');
+  lines.push('');
+  lines.push('CONFIRM BEFORE PRODUCTION');
+  lines.push('- Centre hole, feet positions and date aperture against the maker\'s movement holder.');
+  lines.push('- Base and print colours by physical Pantone/RAL swatch (hex is a screen reference).');
+  lines.push('- Applied index height and hand clearance under the crystal.');
+  lines.push('- Artwork proof and a physical sample signed off before the run.');
+  return lines.join('\n');
+}
+
+/* Standalone true-scale SVG for the maker: white proof sheet, artwork, guides. */
+function dialExportSvg(part, mv) {
+  var rr = part.dia / 2;
+  var size = part.dia + 16;
+  var half = size / 2;
+  var fit = DIAL_FIT[mv.family] || {};
+  var hole = fit.hole;
+  var s = '<?xml version="1.0" encoding="UTF-8"?>\n';
+  s += '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="' + size.toFixed(2) + 'mm" height="' + size.toFixed(2) +
+    'mm" viewBox="' + (-half).toFixed(2) + ' ' + (-half).toFixed(2) + ' ' + size.toFixed(2) + ' ' + size.toFixed(2) + '">';
+  s += '<title>' + dialEsc(part.name) + ' — dial artwork</title>';
+  var feetDesc = '';
+  var feetPositions = (fit.feetSet && fit.feetSet.positions) || [];
+  if (feetPositions.length) {
+    feetDesc = ' Dial feet: ' + feetPositions.map(function (p, i) {
+      return (i + 1) + ' at ' + p.clock + ' (' + p.pair.toLowerCase() + ') ' + p.deg + '°';
+    }).join('; ') + '.';
+  } else if (fit.feetSet && !fit.feetSet.count) {
+    feetDesc = ' No dial feet: this dial seats on the movement spacer.';
+  }
+  s += '<desc>' + dialEsc('True-scale dial artwork for ' + mv.name + '. 1 unit = 1 mm. Dial Ø' +
+    part.dia.toFixed(2) + ' mm, 0.40 mm thick. Complete circle; dashed guides mark the cuts.' +
+    feetDesc) + '</desc>';
+  s += dialDefsSvg();
+  s += '<rect x="' + (-half).toFixed(2) + '" y="' + (-half).toFixed(2) + '" width="' + size.toFixed(2) +
+    '" height="' + size.toFixed(2) + '" fill="#ffffff"/>';
+  s += '<g id="artwork">' + dialFaceSvg(part) + '</g>';
+  s += '<g id="guides" fill="none" stroke="#c0392b" stroke-width="0.12" stroke-dasharray="0.8 0.6">';
+  s += '<circle r="' + rr + '"/>';
+  if (hole) s += '<circle r="' + (hole / 2).toFixed(3) + '"/>';
+  s += '<line x1="' + (-rr - 2) + '" y1="0" x2="' + (rr + 2) + '" y2="0"/>';
+  s += '<line x1="0" y1="' + (-rr - 2) + '" x2="0" y2="' + (rr + 2) + '"/>';
+  feetPositions.forEach(function (p, i) {
+    s += '<g transform="rotate(' + p.deg + ')">' +
+      '<line x1="0" y1="' + (-(rr - 0.5)) + '" x2="0" y2="' + (-(rr - 3.6)) + '"/>' +
+      '<circle cy="' + (-(rr - 3.6)) + '" r="0.34" fill="#c0392b" stroke="none"/>' +
+      '</g>';
+    s += '<g transform="rotate(' + p.deg + ')"><text y="' + (-(rr - 5.2)) +
+      '" text-anchor="middle" font-size="1.15" fill="#c0392b" stroke="none">' + (i + 1) + '</text></g>';
+  });
+  var dr = null;
+  if (part.date === 'date3') dr = { x: rr * 0.46, y: -1.45, w: 3.4, h: 2.7 };
+  if (part.date === 'date430') dr = { x: rr * 0.44 - 1.7, y: rr * 0.44 - 1.35, w: 3.4, h: 2.7 };
+  if (dr) s += '<rect x="' + dr.x.toFixed(2) + '" y="' + dr.y.toFixed(2) + '" width="' + dr.w + '" height="' + dr.h + '"/>';
+  s += '</g>';
+  s += '<g font-family="Helvetica, Arial, sans-serif" font-size="1.7" fill="#c0392b">';
+  s += '<text x="0" y="' + (rr + 3.2).toFixed(2) + '" text-anchor="middle">Ø ' + part.dia.toFixed(2) + ' mm — trim line</text>';
+  if (hole) s += '<text x="0" y="' + (rr + 5.4).toFixed(2) + '" text-anchor="middle">cut Ø ' + hole.toFixed(2) + ' mm centre hole</text>';
+  if (dr) s += '<text x="0" y="' + (rr + (hole ? 7.6 : 5.4)).toFixed(2) + '" text-anchor="middle">' +
+    (part.date === 'date430' ? 'date aperture at 4:30' : 'date aperture at 3') + '</text>';
+  s += '</g>';
+  s += '<g font-family="Helvetica, Arial, sans-serif" font-size="1.45" fill="#5b6670">';
+  s += '<text x="0" y="' + (-rr - 1.2).toFixed(2) + '" text-anchor="middle">' +
+    dialEsc(part.name) + ' · 0.40 mm · 1 unit = 1 mm</text>';
+  if (feetPositions.length) {
+    s += '<text x="0" y="' + (-rr - 3.0).toFixed(2) + '" text-anchor="middle">feet ' +
+      feetPositions.map(function (p, i) { return (i + 1) + ' ' + p.clock; }).join(' · ') + '</text>';
+  }
+  s += '</g>';
+  s += '</svg>';
+  return s;
+}

@@ -1,0 +1,1798 @@
+/* Watch Studio — UI + true-scale SVG rendering.
+ * The SVG viewBox is in millimetres (56 x 74), so every part is drawn at its
+ * real size: proportions come out right by construction, not by eye.
+ */
+(function () {
+  'use strict';
+
+  var CX = 28, CY = 37;
+  var GMT_OFFSET = 2; // the preview GMT hand reads local time + 2 h
+
+  var state = {
+    style: 'diver',
+    movement: 'nh35',
+    case: 'c40diver',
+    dial: 'd_black_sun',
+    hands: 'h_baton',
+    bezel: 'b_dive_black',
+    crystal: 'x_sapph_dome',
+    crown: 'w_sii_dt',
+    strap: 's_bracelet',
+    time: { h: 10, m: 10, s: 38 },
+    tools: false,
+    library: [],         // saved dial designs: [{ id, design }] — the only place one lives
+    designs: []          // saved watches: [{ id, name, savedAt, build }] — parts, never artwork
+  };
+
+  var activeTab = 'movement';
+  var LIB_MAX = 8;       // every design can carry an uploaded logo, so the file stays small
+  var toastTimer = null;
+
+  var el = {
+    builds: document.getElementById('builds'),
+    tabs: document.getElementById('tabs'),
+    trayhint: document.getElementById('trayhint'),
+    cards: document.getElementById('cards'),
+    canvas: document.getElementById('canvas'),
+    dimline: document.getElementById('dimline'),
+    layers: document.getElementById('layers'),
+    fitnotes: document.getElementById('fitnotes'),
+    bombody: document.getElementById('bombody'),
+    bomcount: document.getElementById('bomcount'),
+    suppliers: document.getElementById('suppliers'),
+    total: document.getElementById('total'),
+    clock: document.getElementById('clock'),
+    tools: document.getElementById('tools'),
+    toast: document.getElementById('toast'),
+    designer: document.getElementById('designer'),
+    dcard: document.getElementById('dcard'),
+    dpreview: document.getElementById('dpreview'),
+    dcontrols: document.getElementById('dcontrols'),
+    dmeta: document.getElementById('dmeta'),
+    dcontext: document.getElementById('dcontext'),
+    designname: document.getElementById('designname'),
+    designsavebtn: document.getElementById('designsavebtn'),
+    designlist: document.getElementById('designlist')
+  };
+
+  /* ---------------- state ---------------- */
+
+  /* build-state.json in the app's user data folder is the only place the build is
+   * saved. The main process writes it on every change, so a hard kill cannot lose
+   * the last one, and there is no second copy to fall out of step. */
+  function load() {
+    var saved = null;
+    if (window.desktop && typeof window.desktop.loadState === 'function') {
+      try { saved = window.desktop.loadState(); } catch (e) { saved = null; }
+    }
+
+    if (!saved || typeof saved !== 'object') return;
+    try {
+      Object.keys(state).forEach(function (k) {
+        if (saved[k] !== undefined) state[k] = saved[k];
+      });
+      if (!state.time || typeof state.time.h !== 'number') state.time = { h: 10, m: 10, s: 38 };
+
+      /* A save from before styles existed has no style of its own: work it out from the
+       * parts rather than leaving the movement list unfiltered. */
+      var knownStyle = false;
+      if (state.style && typeof BUILDS !== 'undefined') {
+        for (var i = 0; i < BUILDS.length; i++) if (BUILDS[i].id === state.style) knownStyle = true;
+      }
+      if (!knownStyle) state.style = inferStyle(state);
+      /* Saved designs. Only the design is stored: the part is cut for the movement in
+       * the build at registration, so opening an old save cannot leave a stale one. */
+      var lib = Array.isArray(state.library) ? state.library : [];
+      state.library = [];
+      lib.forEach(function (e) {
+        if (!e || typeof e !== 'object' || typeof e.id !== 'string') return;
+        if (!e.design || typeof e.design !== 'object') return;
+        if (libraryEntry(e.id)) return;
+        state.library.push({ id: e.id, design: Object.assign(defaultDialDesign(), e.design) });
+      });
+
+      /* Older saves kept one design in `custom` (and its part id in `customId`): fold it in
+       * so the library is the only place a design lives. The part id has to survive — a bench
+       * saved pointing at it would otherwise lose a dial that is still here. */
+      if (saved.custom && typeof saved.custom === 'object') {
+        var legacyId = typeof saved.customId === 'string' ? saved.customId : null;
+        if (!legacyId || !libraryEntry(legacyId)) {
+          legacyId = legacyId || newLibraryId();
+          state.library.push({ id: legacyId, design: Object.assign(defaultDialDesign(), saved.custom) });
+        }
+        if (state.dial === 'custom') state.dial = legacyId;
+      }
+      /* Saved watches. A design is the bench — style, parts, time, tools — and points at a
+       * library dial rather than copying its artwork, so the library stays the one place a
+       * dial design lives and a deleted dial simply leaves its designs without one. */
+      var savedDesigns = Array.isArray(saved.designs) ? saved.designs : [];
+      state.designs = [];
+      savedDesigns.forEach(function (d) {
+        if (!d || typeof d !== 'object' || typeof d.id !== 'string') return;
+        if (!d.build || typeof d.build !== 'object') return;
+        state.designs.push({
+          id: d.id,
+          name: String(d.name || 'Watch design').slice(0, 30),
+          savedAt: typeof d.savedAt === 'string' ? d.savedAt : '',
+          build: d.build
+        });
+      });
+
+      if (state.dial === 'custom') state.dial = null;
+      if (isLibraryDial(state.dial) && !libraryEntry(state.dial)) state.dial = null;
+    } catch (e) { /* a corrupt save just means defaults */ }
+  }
+
+  function canWrite() {
+    return !!(window.desktop && typeof window.desktop.saveState === 'function');
+  }
+
+  /* Hand the current state to the main process, which owns the file: it keeps the
+   * newest text and writes it at most every 150 ms, and once more when the window
+   * closes. Nothing is buffered here, so closing mid-drag cannot drop the last
+   * nudge, and a hard kill loses at most the write in flight. */
+  function save() {
+    if (!canWrite()) return;
+    try {
+      window.desktop.saveState(state).then(null, function () {
+        /* the previous copy of the file is still good; the next change retries */
+      });
+    } catch (e) { /* bridge gone */ }
+  }
+
+  /* For the one place that reports whether the build was kept: send now, then have
+   * the main process write it out before answering. */
+  function saveNow() {
+    if (!canWrite()) return Promise.resolve(false);
+    return window.desktop.saveState(state)
+      .then(function () { return window.desktop.flushState(); })
+      .then(function (ok) { return ok === true; }, function () { return false; });
+  }
+
+  function toast(msg) {
+    el.toast.textContent = msg;
+    el.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.toast.classList.remove('show'); }, 4200);
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>\"]/g, function (c) {
+      return c === '&' ? '&amp;' : c === '<' ? '&lt;' : c === '>' ? '&gt;' : '&quot;';
+    });
+  }
+
+  function shade(hex, amt) {
+    var n = parseInt(hex.slice(1), 16);
+    var r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    function f(v) { v = Math.round(v + 255 * amt); return Math.max(0, Math.min(255, v)); }
+    return '#' + ((1 << 24) + (f(r) << 16) + (f(g) << 8) + f(b)).toString(16).slice(1);
+  }
+
+  function fmtTime() {
+    var h = state.time.h % 12;
+    if (h === 0) h = 12;
+    return h + ':' + String(state.time.m).padStart(2, '0');
+  }
+
+  /* ---------------- SVG helpers ---------------- */
+
+  function ring(rOut, rIn, fill) {
+    return '<path fill-rule="evenodd" fill="' + fill + '" d="' +
+      'M0,' + (-rOut) + ' A' + rOut + ',' + rOut + ' 0 1,0 0,' + rOut +
+      ' A' + rOut + ',' + rOut + ' 0 1,0 0,' + (-rOut) + ' Z ' +
+      'M0,' + (-rIn) + ' A' + rIn + ',' + rIn + ' 0 1,0 0,' + rIn +
+      ' A' + rIn + ',' + rIn + ' 0 1,0 0,' + (-rIn) + ' Z"/>';
+  }
+
+  function halfRing(rOut, rIn, fill, side) {
+    var sweepOut = side === 'top' ? 1 : 0;
+    var sweepIn = side === 'top' ? 0 : 1;
+    return '<path fill-rule="evenodd" fill="' + fill + '" d="' +
+      'M' + (-rOut) + ',0 A' + rOut + ',' + rOut + ' 0 0 ' + sweepOut + ' ' + rOut + ',0 ' +
+      'L' + rIn + ',0 A' + rIn + ',' + rIn + ' 0 0 ' + sweepIn + ' ' + (-rIn) + ',0 Z"/>';
+  }
+
+  function defs() {
+    return '<defs>' +
+      '<linearGradient id="steel" x1="0" y1="0" x2="0.25" y2="1">' +
+        '<stop offset="0" stop-color="#e3e8ed"/><stop offset=".26" stop-color="#a9b2bc"/>' +
+        '<stop offset=".5" stop-color="#828b95"/><stop offset=".74" stop-color="#adb6c0"/>' +
+        '<stop offset="1" stop-color="#dde3e9"/></linearGradient>' +
+      '<linearGradient id="steelRing" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="#f4f7fa"/><stop offset=".45" stop-color="#98a1ab"/>' +
+        '<stop offset="1" stop-color="#e4e9ee"/></linearGradient>' +
+      '<linearGradient id="gold" x1="0" y1="0" x2="0.3" y2="1">' +
+        '<stop offset="0" stop-color="#f0dba8"/><stop offset=".5" stop-color="#c9a45c"/>' +
+        '<stop offset="1" stop-color="#8d6f39"/></linearGradient>' +
+      '<linearGradient id="rehaut" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="#2e353d"/><stop offset=".5" stop-color="#0d1115"/>' +
+        '<stop offset="1" stop-color="#272e35"/></linearGradient>' +
+      '<radialGradient id="glass" cx=".38" cy=".3" r=".8">' +
+        '<stop offset="0" stop-color="#ffffff" stop-opacity=".06"/>' +
+        '<stop offset=".7" stop-color="#ffffff" stop-opacity=".012"/>' +
+        '<stop offset="1" stop-color="#ffffff" stop-opacity=".17"/></radialGradient>' +
+      '<radialGradient id="sheen" cx=".5" cy=".5" r=".5">' +
+        '<stop offset="0" stop-color="#ffffff" stop-opacity=".6"/>' +
+        '<stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>' +
+      '<radialGradient id="dialSheen" cx=".5" cy=".34" r=".62">' +
+        '<stop offset="0" stop-color="#ffffff" stop-opacity=".15"/>' +
+        '<stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>' +
+      '<filter id="softBlur" x="-40%" y="-40%" width="180%" height="180%">' +
+        '<feGaussianBlur stdDeviation="2.4"/></filter>' +
+      '<filter id="handShadow" x="-40%" y="-40%" width="180%" height="180%">' +
+        '<feDropShadow dx="0.22" dy="0.5" stdDeviation="0.4" flood-color="#000" flood-opacity=".55"/></filter>' +
+      '<filter id="caseShadow" x="-25%" y="-25%" width="150%" height="150%">' +
+        '<feDropShadow dx="0" dy="0.8" stdDeviation="0.9" flood-color="#000" flood-opacity=".45"/></filter>' +
+      '</defs>';
+  }
+
+  function strapPath(half, y1, y2) {
+    var inset = 1.1;
+    return 'M' + (-(half - inset)) + ',' + y1 +
+      ' L' + (half - inset) + ',' + y1 +
+      ' L' + half + ',' + y2 +
+      ' L' + (-half) + ',' + y2 + ' Z';
+  }
+
+  function strapSvg(st, r, lugW) {
+    if (!st) return '';
+    var half = lugW / 2;
+    var top = -42, bot = 42;
+    var gTop = -r + 1.6, gBot = r - 1.6;
+    var c = st.color;
+    var dark = shade(c, -0.16);
+    var s = '';
+
+    if (st.type === 'bracelet') {
+      var i, w, y1, y2, h = 6.1;
+      s += '<rect x="' + (-half) + '" y="' + (-42) + '" width="' + (lugW) + '" height="' + (42 - r + 2) + '" fill="url(#steelRing)"/>';
+      s += '<rect x="' + (-half) + '" y="' + (r - 2) + '" width="' + (lugW) + '" height="' + (42 - r + 2) + '" fill="url(#steelRing)"/>';
+      for (i = 0; i < 7; i++) {
+        w = half - i * 0.3;
+        y1 = gTop - (i + 1) * h;
+        s += '<rect x="' + (-w) + '" y="' + y1 + '" width="' + (2 * w) + '" height="' + (h - 0.8) + '" rx="0.6" fill="url(#steel)"/>';
+        y2 = gBot + i * h;
+        s += '<rect x="' + (-w) + '" y="' + y2 + '" width="' + (2 * w) + '" height="' + (h - 0.8) + '" rx="0.6" fill="url(#steel)"/>';
+      }
+      return s;
+    }
+
+    if (st.type === 'nato') {
+      s += '<rect x="' + (-half) + '" y="' + top + '" width="' + (2 * half) + '" height="' + (bot - top) + '" fill="' + c + '"/>';
+      s += '<rect x="' + (-half) + '" y="' + (top + 8) + '" width="' + (2 * half) + '" height="2.4" fill="' + dark + '"/>';
+      s += '<rect x="' + (-half - 0.9) + '" y="' + (top + 4) + '" width="' + (2 * half + 1.8) + '" height="1.1" rx="0.5" fill="url(#steel)"/>';
+      for (var k = 0; k < 34; k++) {
+        var yy = top + 3 + k * 2.2;
+        if (yy > bot) break;
+        s += '<line x1="' + (-half + 0.6) + '" y1="' + yy + '" x2="' + (half - 0.6) + '" y2="' + yy + '" stroke="#000" stroke-opacity=".14" stroke-width="0.25"/>';
+      }
+      return s;
+    }
+
+    s += '<path d="' + strapPath(half, top, gTop) + '" fill="' + c + '"/>';
+    s += '<path d="' + strapPath(half, gBot, bot) + '" fill="' + c + '"/>';
+
+    if (st.type === 'rubber') {
+      for (var g = 0; g < 5; g++) {
+        s += '<line x1="' + (-half + 0.7) + '" y1="' + (gTop - 2.6 - g * 2.4) + '" x2="' + (half - 0.7) + '" y2="' + (gTop - 2.6 - g * 2.4) + '" stroke="' + dark + '" stroke-width="0.5"/>';
+        s += '<line x1="' + (-half + 0.7) + '" y1="' + (gBot + 2.6 + g * 2.4) + '" x2="' + (half - 0.7) + '" y2="' + (gBot + 2.6 + g * 2.4) + '" stroke="' + dark + '" stroke-width="0.5"/>';
+      }
+    } else {
+      var i2;
+      for (i2 = 0; i2 < 2; i2++) {
+        var x = (i2 === 0 ? -1 : 1) * (half - 0.85);
+        s += '<line x1="' + x + '" y1="' + (top + 2) + '" x2="' + x + '" y2="' + (gTop - 1.5) + '" stroke="#e6d7b6" stroke-opacity=".4" stroke-width="0.22" stroke-dasharray="0.8 1.1"/>';
+        s += '<line x1="' + x + '" y1="' + (gBot + 1.5) + '" x2="' + x + '" y2="' + (bot - 2) + '" stroke="#e6d7b6" stroke-opacity=".4" stroke-width="0.22" stroke-dasharray="0.8 1.1"/>';
+      }
+    }
+    return s;
+  }
+
+  function crownSvg(cw, cs, r) {
+    if (!cw || !cs) return '';
+    var x = r - 0.6, w = 2.5, h = 4.3;
+    var s = '<g><rect x="' + x + '" y="' + (-h / 2) + '" width="' + w + '" height="' + h + '" rx="0.7" fill="url(#steel)"/>';
+    for (var i = 1; i < 8; i++) {
+      s += '<line x1="' + (x + i * w / 8) + '" y1="' + (-h / 2 + 0.4) + '" x2="' + (x + i * w / 8) + '" y2="' + (h / 2 - 0.4) + '" stroke="#6d757e" stroke-width="0.14"/>';
+    }
+    s += '<rect x="' + (x + w) + '" y="' + (-h / 2 + 0.5) + '" width="0.9" height="' + (h - 1) + '" rx="0.4" fill="url(#steelRing)"/>';
+    s += '</g>';
+    return s;
+  }
+
+  function pusherSvg(cs, r) {
+    if (!cs || !cs.pushers) return '';
+    var s = '';
+    [-32, 32].forEach(function (deg) {
+      s += '<g transform="rotate(' + deg + ')">' +
+        '<rect x="' + (r - 0.8) + '" y="-1.15" width="2.4" height="2.3" rx="0.55" fill="url(#steel)"/>' +
+        '<circle cx="' + (r + 1.5) + '" cy="0" r="1.0" fill="url(#steelRing)" stroke="#6d757e" stroke-width="0.12"/>' +
+        '</g>';
+    });
+    return s;
+  }
+
+  function caseSvg(cs, r, lugW) {
+    if (!cs) {
+      return '<circle r="' + r + '" fill="#0f1317" stroke="#2a323a" stroke-width="0.4"/>';
+    }
+    var w = 3.4, lugOut = r + 6.2, lugX = lugW / 2;
+    var lh = lugOut - r + 6;
+    var s = '<g filter="url(#caseShadow)">';
+    s += '<rect x="' + (-lugX - w) + '" y="' + (-lugOut) + '" width="' + w + '" height="' + lh + '" rx="1.4" fill="url(#steel)"/>';
+    s += '<rect x="' + lugX + '" y="' + (-lugOut) + '" width="' + w + '" height="' + lh + '" rx="1.4" fill="url(#steel)"/>';
+    s += '<rect x="' + (-lugX - w) + '" y="' + (r - 6) + '" width="' + w + '" height="' + lh + '" rx="1.4" fill="url(#steel)"/>';
+    s += '<rect x="' + lugX + '" y="' + (r - 6) + '" width="' + w + '" height="' + lh + '" rx="1.4" fill="url(#steel)"/>';
+    s += '<line x1="' + (-lugX) + '" y1="' + (-lugOut + 2.6) + '" x2="' + lugX + '" y2="' + (-lugOut + 2.6) + '" stroke="#6c757f" stroke-width="0.55"/>';
+    s += '<line x1="' + (-lugX) + '" y1="' + (lugOut - 2.6) + '" x2="' + lugX + '" y2="' + (lugOut - 2.6) + '" stroke="#6c757f" stroke-width="0.55"/>';
+    s += '<circle r="' + r + '" fill="url(#steel)"/>';
+    s += '<circle r="' + (r - 0.16) + '" fill="none" stroke="#f6f9fb" stroke-opacity=".5" stroke-width="0.3"/>';
+    s += '<circle r="' + (r - 3.2) + '" fill="none" stroke="#59626c" stroke-opacity=".45" stroke-width="0.22"/>';
+    s += '</g>';
+    return s;
+  }
+
+  function rehautSvg(dl, crR) {
+    if (!dl) return '';
+    var inner = dl.dia / 2 + 0.15;
+    var outer = crR + 0.45;
+    if (outer <= inner) return '';
+    return ring(outer, inner, 'url(#rehaut)') +
+      '<circle r="' + outer + '" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="0.3"/>';
+  }
+
+  function dialSvg(dl) {
+    if (!dl) return '<circle r="14" fill="#0b0e10"/>';
+    return dialFaceSvg(dl);
+  }
+
+  function bezelSvg(bz, cs, r, crR) {
+    if (!cs) return '';
+    var rIn = crR + 0.55;
+
+    if (!bz) {
+      var rIn2 = Math.max(rIn, r - 3.4);
+      return ring(r - 0.45, rIn2, 'url(#steelRing)') +
+        '<circle r="' + rIn2 + '" fill="none" stroke="#6b747d" stroke-opacity=".55" stroke-width="0.18"/>';
+    }
+
+    var rOut = Math.min(bz.outer / 2, r - 0.4);
+    var rTxt = rOut - (rOut - rIn) * 0.52;
+    var s = '';
+    var i;
+
+    if (bz.coin) {
+      s += ring(rOut, rIn, 'url(#steel)');
+      for (var c = 0; c < 60; c++) {
+        s += '<line x1="0" y1="' + (-(rOut - 0.1)) + '" x2="0" y2="' + (-(rOut - 1.1)) + '" transform="rotate(' + (c * 6) + ')" stroke="#5f6872" stroke-opacity=".5" stroke-width="0.28"/>';
+      }
+    } else if (bz.scale === 'gmt') {
+      s += halfRing(rOut, rIn, bz.face2 || '#7a1f1c', 'top');
+      s += halfRing(rOut, rIn, bz.face || '#0b0e12', 'bottom');
+      for (i = 0; i < 24; i++) {
+        var gm = i % 2 === 0;
+        s += '<line x1="0" y1="' + (-(rOut - 0.45)) + '" x2="0" y2="' + (-(rOut - 0.45 - (gm ? 1.9 : 1.05))) + '" transform="rotate(' + (i * 15) + ')" stroke="' + (bz.accent || '#f0f2f4') + '" stroke-opacity="' + (gm ? '.95' : '.5') + '" stroke-width="' + (gm ? '.26' : '.14') + '"/>';
+      }
+      for (i = 2; i <= 24; i += 2) {
+        s += '<g transform="rotate(' + (((i % 24) * 15)) + ')"><text y="' + (-rTxt) + '" text-anchor="middle" dominant-baseline="middle" font-size="1.85" font-family="ui-sans-serif,system-ui" fill="' + (bz.accent || '#f0f2f4') + '">' + i + '</text></g>';
+      }
+      s += '<polygon points="0,' + (-(rOut - 0.45)) + ' -1.6,' + (-(rOut - 2.7)) + ' 1.6,' + (-(rOut - 2.7)) + '" fill="' + (bz.accent || '#f0f2f4') + '"/>';
+    } else if (bz.scale === 'tach') {
+      s += ring(rOut, rIn, bz.face || '#c7ced6');
+      for (i = 0; i < 60; i++) {
+        var tm = i % 5 === 0;
+        s += '<line x1="0" y1="' + (-(rOut - 0.4)) + '" x2="0" y2="' + (-(rOut - 0.4 - (tm ? 1.4 : 0.7))) + '" transform="rotate(' + (i * 6) + ')" stroke="' + (bz.accent || '#22262b') + '" stroke-opacity="' + (tm ? '.7' : '.35') + '" stroke-width="' + (tm ? '.2' : '.1') + '"/>';
+      }
+      // a real tachymeter is laid out by time, not by even angles: 3600/n seconds
+      [400, 300, 240, 200, 180, 160, 140, 120, 100, 80, 60].forEach(function (n) {
+        var deg = 21600 / n;
+        s += '<g transform="rotate(' + deg + ')"><text y="' + (-(rOut - (rOut - rIn) * 0.42)) + '" text-anchor="middle" dominant-baseline="middle" font-size="1.65" font-family="ui-sans-serif,system-ui" fill="' + (bz.accent || '#22262b') + '">' + n + '</text></g>';
+      });
+      s += '<polygon points="0,' + (-(rOut - 0.4)) + ' -1.5,' + (-(rOut - 2.4)) + ' 1.5,' + (-(rOut - 2.4)) + '" fill="' + (bz.accent || '#22262b') + '"/>';
+    } else {
+      s += ring(rOut, rIn, bz.face || '#0b0e12');
+      for (i = 0; i < 60; i++) {
+        var major = i % 5 === 0;
+        s += '<line x1="0" y1="' + (-(rOut - 0.45)) + '" x2="0" y2="' + (-(rOut - 0.45 - (major ? 2.1 : 1.15))) + '" transform="rotate(' + (i * 6) + ')" stroke="' + (bz.accent || '#e8ebe6') + '" stroke-opacity="' + (major ? '.95' : '.5') + '" stroke-width="' + (major ? '.28' : '.15') + '"/>';
+      }
+      s += '<polygon points="0,' + (-(rOut - 0.45)) + ' -1.5,' + (-(rOut - 2.6)) + ' 1.5,' + (-(rOut - 2.6)) + '" fill="' + (bz.accent || '#e8ebe6') + '"/>';
+      s += '<circle cy="' + (-(rOut - 1.4)) + '" r="0.4" fill="#d8e6b8"/>';
+      [10, 20, 30, 40, 50].forEach(function (n) {
+        s += '<g transform="rotate(' + (n * 6) + ')"><text y="' + (-rTxt) + '" text-anchor="middle" dominant-baseline="middle" font-size="2.0" font-family="ui-sans-serif,system-ui" fill="' + (bz.accent || '#e8ebe6') + '">' + n + '</text></g>';
+      });
+    }
+    s += '<circle r="' + rOut + '" fill="none" stroke="#f4f7fa" stroke-opacity=".3" stroke-width="0.26"/>';
+    if (bz.scale === 'gmt') {
+      s += '<line x1="' + (-rOut) + '" y1="0" x2="' + (-rIn) + '" y2="0" stroke="#000" stroke-opacity=".55" stroke-width=".5"/>';
+      s += '<line x1="' + rIn + '" y1="0" x2="' + rOut + '" y2="0" stroke="#000" stroke-opacity=".55" stroke-width=".5"/>';
+    }
+    return s;
+  }
+
+  function glassSvg(cr, crR) {
+    var style = cr ? cr.style : 'flat';
+    var s = '<circle r="' + crR + '" fill="url(#glass)" stroke="rgba(255,255,255,.3)" stroke-width="' + (style === 'domed' ? '.45' : '.18') + '"/>';
+    var sxp = -crR * 0.3, syp = -crR * 0.42;
+    s += '<ellipse cx="' + sxp + '" cy="' + syp + '" rx="' + (crR * 0.6) + '" ry="' + (crR * 0.3) + '" fill="url(#sheen)" opacity=".3" transform="rotate(-28 ' + sxp + ' ' + syp + ')"/>';
+    if (style === 'domed' || style === 'box') {
+      s += '<circle r="' + (crR - 0.6) + '" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="0.3"/>';
+    }
+    return s;
+  }
+
+  function handShape(len, style, color, k) {
+    var w = 1.9 * k, s = '';
+    if (style === 'mercedes') {
+      s += '<rect x="' + (-w * 0.32) + '" y="' + (-len) + '" width="' + (w * 0.64) + '" height="' + (len + 1.6) + '" rx="' + (w * 0.2) + '" fill="' + color + '"/>';
+      s += '<circle cy="' + (-len * 0.6) + '" r="' + (w * 0.62) + '" fill="' + color + '" stroke="#000" stroke-opacity=".3" stroke-width="0.14"/>';
+      s += '<circle cy="' + (-len * 0.6) + '" r="' + (w * 0.28) + '" fill="none" stroke="#000" stroke-opacity=".24" stroke-width="0.13"/>';
+    } else if (style === 'snowflake') {
+      s += '<rect x="' + (-w * 0.34) + '" y="' + (-len + 2.2) + '" width="' + (w * 0.68) + '" height="' + (len + 0.4) + '" fill="' + color + '"/>';
+      s += '<rect x="' + (-w * 0.58) + '" y="' + (-len) + '" width="' + (w * 1.16) + '" height="2.7" rx="0.16" fill="' + color + '"/>';
+      s += '<circle cy="' + (-len + 1.35) + '" r="0.48" fill="#cddcae"/>';
+    } else if (style === 'pencil') {
+      s += '<rect x="' + (-w * 0.22) + '" y="' + (-len) + '" width="' + (w * 0.44) + '" height="' + (len + 1.4) + '" rx="' + (w * 0.22) + '" fill="' + color + '"/>';
+    } else if (style === 'dauphine') {
+      s += '<polygon points="0,' + (-len) + ' ' + (w * 0.5) + ',1.4 ' + (w * 0.14) + ',2.0 ' + (-w * 0.14) + ',2.0 ' + (-w * 0.5) + ',1.4" fill="' + color + '"/>';
+      s += '<polygon points="0,' + (-len) + ' ' + (w * 0.5) + ',1.4 ' + (w * 0.1) + ',1.8 0,1.2" fill="#000" opacity=".16"/>';
+    } else if (style === 'leaf') {
+      s += '<path d="M0,' + (-len) + ' C' + (w * 0.58) + ',' + (-len * 0.52) + ' ' + (w * 0.46) + ',1.2 0,2.2 C' +
+        (-w * 0.46) + ',1.2 ' + (-w * 0.58) + ',' + (-len * 0.52) + ' 0,' + (-len) + ' Z" fill="' + color + '"/>';
+      s += '<path d="M0,' + (-len + 0.9) + ' C' + (w * 0.3) + ',' + (-len * 0.5) + ' ' + (w * 0.22) + ',0.6 0,1.2 Z" fill="#000" opacity=".14"/>';
+    } else {
+      s += '<rect x="' + (-w * 0.3) + '" y="' + (-len) + '" width="' + (w * 0.6) + '" height="' + (len + 1.6) + '" rx="0.12" fill="' + color + '"/>';
+      s += '<rect x="' + (-w * 0.15) + '" y="' + (-len + 1.1) + '" width="' + (w * 0.3) + '" height="' + (len - 3.2) + '" fill="#cddcae" opacity=".9"/>';
+    }
+    return s;
+  }
+
+  function gmtHandSvg(len, color) {
+    return '<rect x="-0.34" y="-1.2" width="0.68" height="' + (len + 1.2) + '" rx="0.16" fill="' + color + '"/>' +
+      '<polygon points="0,' + (-len) + ' -1.75,' + (-len + 3) + ' 0,' + (-len + 2) + ' 1.75,' + (-len + 3) + '" fill="' + color + '"/>' +
+      '<circle cy="' + (-len + 3.2) + '" r="0.5" fill="#cddcae" opacity=".85"/>';
+  }
+
+  function subHandsSvg(h, dl, time) {
+    if (!h || !dl || !dl.subdials) return '';
+    var rr = dl.dia / 2;
+    var rSub = rr * 0.28;
+    var dist = rr * 0.52;
+    function at(deg) {
+      var a = deg * Math.PI / 180;
+      return { x: Math.sin(a) * dist, y: -Math.cos(a) * dist };
+    }
+    function needle(p, ang, color) {
+      return '<g transform="translate(' + p.x + ',' + p.y + ') rotate(' + ang + ')">' +
+        '<line x1="0" y1="0.6" x2="0" y2="' + (-(rSub * 0.78)) + '" stroke="' + color +
+        '" stroke-width="0.24" stroke-linecap="round"/></g>';
+    }
+    var s = '';
+    var secs = (time.s || 0) * 6;
+
+    if (dl.subdials === '369') {
+      s += needle(at(180), secs, h.color);                                   // small seconds at 6
+      s += needle(at(270), 0, h.chronoColor || '#c0392b');                   // 60-min counter at 9
+      s += needle(at(90), (((time.h + GMT_OFFSET) % 24) + time.m / 60) * 15, h.color); // 24 h at 3
+    } else {
+      s += needle(at(270), secs, h.color);                                   // small seconds at 9
+      s += needle(at(90), 0, h.chronoColor || '#c0392b');                    // 30-min counter at 3
+    }
+    return s;
+  }
+
+  function handsSvg(h, dl, mv, time) {
+    if (!h) return '';
+    var ha = (time.h % 12) * 30 + time.m * 0.5;
+    var ma = time.m * 6;
+    var sa = (time.s || 0) * 6;
+    var isChrono = !!(mv && mv.chrono);
+    var s = '<g filter="url(#handShadow)">';
+    s += '<g transform="rotate(' + ha + ')">' + handShape(h.len.h, h.style, h.color, 1.05) + '</g>';
+    s += '<g transform="rotate(' + ma + ')">' + handShape(h.len.m, h.style, h.color, 0.8) + '</g>';
+
+    if (isChrono) {
+      // a chronograph rests at 12; the running seconds live on a subdial
+      s += '<g transform="rotate(0)">' +
+        '<line x1="0" y1="2.6" x2="0" y2="' + (-h.len.s) + '" stroke="' + (h.chronoColor || '#c0392b') + '" stroke-width="0.3" stroke-linecap="round"/>' +
+        '<circle cy="' + (-h.len.s * 0.78) + '" r="0.55" fill="' + (h.chronoColor || '#c0392b') + '"/>' +
+        '<circle cy="1.9" r="0.8" fill="' + (h.chronoColor || '#c0392b') + '"/></g>';
+      s += subHandsSvg(h, dl, time);
+    } else {
+      s += '<g transform="rotate(' + sa + ')">' +
+        '<line x1="0" y1="2.8" x2="0" y2="' + (-h.len.s) + '" stroke="' + h.color + '" stroke-width="0.34" stroke-linecap="round"/>' +
+        '<circle cy="' + (-h.len.s * 0.74) + '" r="0.6" fill="' + h.color + '"/>' +
+        '<circle cy="2.1" r="0.85" fill="' + h.color + '"/></g>';
+    }
+
+    if (mv && mv.gmt && h.bores && h.bores.gmt) {
+      var gmtAng = (((time.h + GMT_OFFSET) % 24) + time.m / 60) * 15;
+      s += '<g transform="rotate(' + gmtAng + ')">' + gmtHandSvg(h.len.gmt, h.gmtColor || h.color) + '</g>';
+    }
+
+    s += '<circle r="1.15" fill="' + h.color + '" stroke="#000" stroke-opacity=".28" stroke-width="0.12"/>';
+    s += '<circle r="0.42" fill="#20252b"/>';
+    s += '</g>';
+    return s;
+  }
+
+  /* ---------------- canvas ---------------- */
+
+  function renderCanvas() {
+    var cs = partOf(state, 'case');
+    var dl = partOf(state, 'dial');
+    var hd = partOf(state, 'hands');
+    var bz = partOf(state, 'bezel');
+    var cr = partOf(state, 'crystal');
+    var cw = partOf(state, 'crown');
+    var st = partOf(state, 'strap');
+    var mv = partOf(state, 'movement');
+
+    var r = cs ? cs.dia / 2 : 20;
+    var lugW = cs ? cs.lugWidth : 20;
+    var crR = cr ? cr.dia / 2 : (cs ? cs.crystalDia / 2 : 15.75);
+
+    var out = [];
+    out.push('<svg class="watchsvg" viewBox="0 0 56 74" preserveAspectRatio="xMidYMid meet">');
+    out.push(defs());
+    out.push('<g transform="translate(' + CX + ',' + CY + ')">');
+    out.push('<ellipse cx="0" cy="' + (r * 0.6) + '" rx="' + (r * 1.3) + '" ry="3.4" fill="#000" opacity=".55" filter="url(#softBlur)"/>');
+    out.push(strapSvg(st, r, lugW));
+    out.push(crownSvg(cw, cs, r));
+    out.push(pusherSvg(cs, r));
+    out.push(caseSvg(cs, r, lugW));
+    out.push(rehautSvg(dl, crR));
+    out.push(dialSvg(dl));
+    out.push(bezelSvg(bz, cs, r, crR));
+    if (cr) out.push(glassSvg(cr, crR));
+    out.push('<g id="hands">' + handsSvg(hd, dl, mv, state.time) + '</g>');
+    out.push('</g></svg>');
+
+    el.canvas.innerHTML = out.join('');
+    bindCanvas();
+  }
+
+  /* Dragging changes nothing but the time, so only the hands are redrawn. Rebuilding
+   * the whole dial on each pointer move re-parses the case, strap and dial — and an
+   * uploaded logo with it, which is megabytes — and that is what makes a drag fall
+   * behind the pointer on a custom dial. */
+  function renderHands() {
+    var g = el.canvas.querySelector('#hands');
+    if (!g) return false;
+    g.innerHTML = handsSvg(partOf(state, 'hands'), partOf(state, 'dial'),
+      partOf(state, 'movement'), state.time);
+    return true;
+  }
+
+  function bindCanvas() {
+    var svg = el.canvas.querySelector('svg');
+    if (!svg) return;
+    var dragging = false;
+
+    function setTime(e) {
+      var ctm = svg.getScreenCTM();
+      if (!ctm) return;
+      var p = svg.createSVGPoint();
+      p.x = e.clientX;
+      p.y = e.clientY;
+      var q = p.matrixTransform(ctm.inverse());
+      var dx = q.x - CX, dy = q.y - CY;
+      if (Math.abs(dx) < 0.4 && Math.abs(dy) < 0.4) return;
+      var ang = Math.atan2(dx, -dy) * 180 / Math.PI;
+      if (ang < 0) ang += 360;
+      var mins = Math.round(ang / 360 * 720);
+      if (mins >= 720) mins = 0;
+      state.time.h = Math.floor(mins / 60) % 12;
+      state.time.m = mins % 60;
+      if (!renderHands()) renderCanvas();
+      renderClock();
+      save();
+    }
+
+    svg.addEventListener('pointerdown', function (e) {
+      dragging = true;
+      try { svg.setPointerCapture(e.pointerId); } catch (err) {}
+      setTime(e);
+    });
+    svg.addEventListener('pointermove', function (e) { if (dragging) setTime(e); });
+    svg.addEventListener('pointerup', function () { dragging = false; });
+    svg.addEventListener('pointercancel', function () { dragging = false; });
+  }
+
+  function renderClock() {
+    el.clock.textContent = fmtTime();
+  }
+
+  /* ---------------- build presets ---------------- */
+
+  function renderBuilds() {
+    if (!el.builds || typeof BUILDS === 'undefined') return;
+    el.builds.innerHTML = BUILDS.map(function (b) {
+      return '<button class="build' + (state.style === b.id ? ' on' : '') + '" data-build="' + b.id +
+        '" title="' + esc(b.blurb) + '">' +
+        '<span class="bname">' + esc(b.name) + '</span>' +
+        '<span class="bblurb">' + esc(b.blurb) + '</span></button>';
+    }).join('');
+  }
+
+  function applyBuild(id) {
+    var b = null;
+    for (var i = 0; i < BUILDS.length; i++) if (BUILDS[i].id === id) b = BUILDS[i];
+    if (!b) return;
+    state.style = b.id;
+    CATEGORIES.forEach(function (c) { state[c.key] = b.parts[c.key] || null; });
+    /* keep the saved dials selectable on the new style's movement */
+    syncLibraryDials();
+    state.time = { h: 10, m: 10, s: 38 };
+    /* the style is step one; the movement list it filters is what comes next */
+    activeTab = 'movement';
+    save();
+    renderAll();
+    toast('Started from the ' + b.name + ' build — ' + b.blurb + '.');
+  }
+
+  /* ---------------- tray ---------------- */
+
+  function cardHtml(o) {
+    var cls = 'card' + (o.sel ? ' sel' : '') + (o.res.level === 'block' ? ' blocked' : '');
+    var fit = o.res.level === 'block'
+      ? '<span class="fit block">won\'t fit</span>'
+      : o.res.level === 'warn'
+        ? '<span class="fit warn">check fit</span>'
+        : '<span class="fit ok">fits</span>';
+    var reason = '';
+    if (o.res.level === 'block') reason = '<div class="preason">' + esc(o.res.msg) + '</div>';
+    else if (o.res.level === 'warn') reason = '<div class="preason warn">' + esc(o.res.msg) + '</div>';
+
+    return '<button class="' + cls + '" data-cat="' + o.cat + '" data-id="' + o.id + '"' +
+      (o.res.level === 'block' ? ' aria-disabled="true"' : '') + '>' +
+      '<div class="ptop"><span class="pname">' + esc(o.name) + '</span>' +
+      '<span class="pprice">' + (o.price ? money(o.price) : (o.quote ? 'quote' : '—')) + '</span></div>' +
+      '<div class="pspec">' + esc(o.spec) + '</div>' +
+      '<div class="pfoot"><span class="chip">' + esc(o.supplier) + '</span>' + fit + '</div>' +
+      reason + '</button>';
+  }
+
+  function renderTabs() {
+    var html = CATEGORIES.map(function (c) {
+      var chosen = partOf(state, c.key);
+      return '<button class="tab' + (c.key === activeTab ? ' on' : '') + '" data-tab="' + c.key + '">' +
+        c.label + (chosen ? '' : '<span class="dot"></span>') + '</button>';
+    }).join('');
+    el.tabs.innerHTML = html;
+  }
+
+  function renderCards() {
+    var cat = activeTab;
+    var catDef = null;
+    CATEGORIES.forEach(function (c) { if (c.key === cat) catDef = c; });
+    var hint = catDef ? catDef.hint : '';
+    if (cat === 'movement') {
+      var sb = styleBuild(state);
+      if (sb && sb.needs) {
+        hint += ' ' + sb.name + ' style — only ' + FUNC_LABEL[sb.needs] + ' movements are listed.';
+      }
+    }
+    el.trayhint.textContent = hint;
+
+    var html = '';
+
+    if (cat === 'dial') {
+      if (state.library.length) {
+        html += '<div class="libstrip"><div class="libhead">' +
+          '<span>Your saved dials</span><span>' + state.library.length + ' / ' + LIB_MAX + '</span></div>' +
+          state.library.map(function (e) {
+            var nm = esc(e.design.name || 'Custom dial');
+            var armed = armedDelete === e.id;
+            return '<div class="librow"><span class="libname" title="' + nm + '">' + nm + '</span>' +
+              '<button class="ghost tiny' + (armed ? ' arming' : '') + '" data-lib-del="' + esc(e.id) + '">' +
+              (armed ? 'Sure?' : 'Delete') + '</button></div>';
+          }).join('') +
+          '</div>';
+      }
+      var fittedDial = libraryEntry(state.dial);
+      var gate = designGate();
+      html += '<button class="card designcard' + (gate.ok ? '' : ' blocked') + '" data-action="design"' +
+        (gate.ok ? '' : ' aria-disabled="true"') + '>' +
+        '<div class="ptop"><span class="pname">' + (fittedDial ? 'Edit your custom dial' : 'Design your own dial') +
+        '</span><span class="pprice">spec + SVG</span></div>' +
+        '<div class="pspec">' + (fittedDial
+          ? esc(fittedDial.design.name || 'Custom dial') + ' — open to tweak it, save a variant or export the maker sheet'
+          : state.library.length
+            ? state.library.length + ' saved — the designer starts from the dial you have fitted'
+            : 'Colour, finish, indices and text — export a maker-ready sheet') +
+        '</div>' +
+        '<div class="pfoot"><span class="chip">Custom maker</span><span class="fit ok">design</span></div>' +
+        (gate.ok ? '' : '<div class="preason">Choose ' + gate.missing.join(' and ') +
+          ' first — the dial is cut to fit them.</div>') + '</button>';
+    }
+
+    if (cat === 'bezel' || cat === 'crown') {
+      var res = { level: 'ok', msg: '' };
+      if (cat === 'bezel') {
+        var cs = partOf(state, 'case');
+        if (cs && cs.bezelRecess) {
+          res = { level: 'warn', msg: 'This case has a ' + cs.bezelRecess + ' mm bezel recess — leaving it bare shows a polished ring.' };
+        }
+      }
+      html += cardHtml({
+        cat: cat, id: '', name: 'No ' + cat, price: 0, supplier: '—',
+        spec: cat === 'bezel' ? 'Leave the case ring bare' : 'Use the crown that came with the case',
+        sel: !state[cat], res: res
+      });
+    }
+
+    var list = (cat === 'movement' ? movementsForStyle(state) : listFor(cat)).slice();
+    if (cat === 'movement') {
+      /* never hide the movement that is already fitted, even if the style changed */
+      var cur = partOf(state, 'movement');
+      if (cur && !list.some(function (m) { return m.id === cur.id; })) list.unshift(cur);
+    }
+    var scored = list.map(function (p) {
+      return { p: p, res: compat(cat, p, state) };
+    });
+    scored.sort(function (a, b) {
+      var rank = { ok: 0, warn: 1, block: 2 };
+      return rank[a.res.level] - rank[b.res.level];
+    });
+
+    scored.forEach(function (x) {
+      html += cardHtml({
+        cat: cat, id: x.p.id, name: x.p.name, price: x.p.price, supplier: x.p.supplier,
+        spec: x.p.spec, quote: x.p.quote, sel: state[cat] === x.p.id, res: x.res
+      });
+    });
+
+    el.cards.innerHTML = html;
+  }
+
+  /* ---------------- layers + fit notes ---------------- */
+
+  function renderLayers() {
+    var html = CATEGORIES.map(function (c) {
+      var p = partOf(state, c.key);
+      var res = p ? compat(c.key, p, state) : { level: 'none', msg: '' };
+      var label = !p ? (c.required ? 'not chosen' : 'none') : p.name;
+      var badge = !p
+        ? '<span class="badge none">' + (c.required ? 'missing' : 'optional') + '</span>'
+        : '<span class="badge ' + res.level + '">' +
+          (res.level === 'ok' ? 'fits' : res.level === 'warn' ? 'check' : 'no fit') + '</span>';
+      return '<button class="layer' + (c.key === activeTab ? ' active' : '') + '" data-goto="' + c.key + '">' +
+        '<span><span class="lname">' + c.label + '</span>' +
+        '<span class="lpart' + (p ? '' : ' empty') + '">' + esc(label) + '</span></span>' +
+        badge + '</button>';
+    }).join('');
+    el.layers.innerHTML = html;
+  }
+
+  function fitNotes() {
+    var notes = [];
+    CATEGORIES.forEach(function (c) {
+      var p = partOf(state, c.key);
+      if (!p) {
+        if (c.required) notes.push({ level: 'block', text: c.label + ' not chosen yet.' });
+        return;
+      }
+      var res = compat(c.key, p, state);
+      if (res.level === 'warn') notes.push({ level: 'warn', text: c.label + ': ' + res.msg });
+    });
+
+    if (!notes.length) {
+      var h = buildHeight(state);
+      notes.push({ level: 'ok', text: 'Everything on the bench fits' + (h ? ' — about ' + h + ' mm thick on the wrist.' : '.') });
+    }
+    return notes;
+  }
+
+  function renderFitNotes() {
+    el.fitnotes.innerHTML = fitNotes().map(function (n) {
+      return '<div class="note ' + n.level + '">' + esc(n.text) + '</div>';
+    }).join('');
+  }
+
+  /* ---------------- watch designs ---------------- */
+
+  function buildSnapshot() {
+    var parts = {};
+    CATEGORIES.forEach(function (c) { parts[c.key] = state[c.key] || null; });
+    return {
+      style: state.style,
+      parts: parts,
+      time: { h: state.time.h, m: state.time.m, s: state.time.s || 0 },
+      tools: !!state.tools
+    };
+  }
+
+  function designName() {
+    var e = libraryEntry(state.dial);
+    if (e && e.design.name) return e.design.name;
+    var b = styleBuild(state);
+    return (b ? b.name : 'Watch') + ' build';
+  }
+
+  /* One line under the name: which style it was, its first two parts, when it was kept.
+   * `partOf` already answers "what part is this id" against a parts object. */
+  function designSubline(d) {
+    var b = d.build || {};
+    var style = styleBuild({ style: b.style });
+    var names = CATEGORIES.map(function (c) { return partOf(b.parts || {}, c.key); })
+      .filter(Boolean).map(function (p) { return p.name; });
+    var when = d.savedAt ? new Date(d.savedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
+    return [style ? style.name : '', names.slice(0, 2).join(' · '), when].filter(Boolean).join(' · ');
+  }
+
+  function renderDesigns() {
+    if (!state.designs.length) {
+      el.designlist.innerHTML = '<p class="hint">Nothing saved yet — a design keeps the style, parts, dial and time.</p>';
+      return;
+    }
+    el.designlist.innerHTML = state.designs.map(function (d) {
+      var armed = armedDesign === d.id;
+      return '<div class="designitem">' +
+        '<button class="designload" data-design="' + esc(d.id) + '" title="Load ' + esc(d.name) + '">' +
+        '<span class="dname">' + esc(d.name) + '</span>' +
+        '<span class="dsub">' + esc(designSubline(d)) + '</span></button>' +
+        '<button class="ghost tiny' + (armed ? ' arming' : '') + '" data-design-del="' + esc(d.id) + '">' +
+        (armed ? 'Sure?' : 'Delete') + '</button></div>';
+    }).join('');
+  }
+
+  /* Same two-step as a saved dial: the first click only names the button "Sure?", so a
+   * design cannot be lost to one stray click. */
+  function markArmedDesign(id) {
+    armedDesign = id;
+    var btns = el.designlist.querySelectorAll('[data-design-del]');
+    for (var i = 0; i < btns.length; i++) {
+      var on = btns[i].getAttribute('data-design-del') === id;
+      btns[i].textContent = on ? 'Sure?' : 'Delete';
+      btns[i].classList.toggle('arming', on);
+    }
+  }
+
+  function deleteWatchDesign(id) {
+    var name = '';
+    state.designs = state.designs.filter(function (d) {
+      if (d.id !== id) return true;
+      name = d.name;
+      return false;
+    });
+    armedDesign = null;
+    renderDesigns();
+    refocus(state.designs.length ? '.designload' : '#designname');
+    save();
+    toast('Deleted “' + name + '” from the saved watches.');
+  }
+
+  function saveWatchDesign() {
+    var name = el.designname.value.trim() || designName();
+    state.designs.push({
+      id: 'wd_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      name: name,
+      savedAt: new Date().toISOString(),
+      build: buildSnapshot()
+    });
+    el.designname.value = '';
+    renderDesigns();
+    save();
+    toast('Saved “' + name + '”.');
+  }
+
+  /* Loading puts the saved parts back on the bench. Anything whose part has left the
+   * catalogue is dropped rather than left pointing at nothing, and the fit rules run
+   * again so a design saved before a change cannot bring back a broken build. */
+  function loadWatchDesign(id) {
+    var d = null;
+    state.designs.forEach(function (x) { if (x.id === id) d = x; });
+    var b = d.build || {};
+    if (styleBuild({ style: b.style })) state.style = b.style;
+    CATEGORIES.forEach(function (c) {
+      state[c.key] = partOf(b.parts || {}, c.key) ? b.parts[c.key] : null;
+    });
+    if (isLibraryDial(state.dial) && !libraryEntry(state.dial)) state.dial = null;
+    if (b.time) state.time = { h: b.time.h, m: b.time.m, s: b.time.s || 0 };
+    state.tools = !!b.tools;
+    el.tools.checked = state.tools;
+    syncLibraryDials();
+    autoPrune(state, null);
+    renderAll();
+    save();
+    refocus('[data-design="' + id + '"]');
+    toast('Loaded “' + d.name + '”.');
+  }
+
+  /* ---------------- parts list ---------------- */
+
+  function renderBOM() {
+    var res = pricedList(state, state.tools);
+    var chosen = 0;
+    CATEGORIES.forEach(function (c) { if (partOf(state, c.key)) chosen++; });
+    el.bomcount.textContent = '· ' + chosen + ' of ' + CATEGORIES.length + ' chosen';
+
+    var html = '<div class="bomrow head"><span>Layer</span><span>Part</span><span>Supplier</span><span class="r">Price</span></div>';
+    res.lines.forEach(function (l) {
+      html += '<div class="bomrow' + (l.name ? '' : ' miss') + '">' +
+        '<span class="cl">' + l.label + '</span>' +
+        '<span>' + (l.name ? esc(l.name) : (l.missing ? 'not chosen' : '—')) + '</span>' +
+        '<span class="sup">' + (l.name ? esc(l.supplier) : '') + '</span>' +
+        '<span class="r">' + (l.name ? (l.quote ? 'quote' : money(l.price)) : '—') + '</span></div>';
+    });
+    el.bombody.innerHTML = html;
+    var hasQuote = res.lines.some(function (l) { return l.quote; });
+    el.total.textContent = money(res.total) + (hasQuote ? ' + dial quote' : '');
+
+    var by = {};
+    res.lines.forEach(function (l) {
+      if (l.name && l.price && !l.quote) by[l.supplier] = (by[l.supplier] || 0) + l.price;
+    });
+    el.suppliers.innerHTML = Object.keys(by).map(function (k) {
+      return '<span class="chip">' + esc(k) + ' ' + money(by[k]) + '</span>';
+    }).join('');
+  }
+
+  /* ---------------- render all ---------------- */
+
+  function renderAll() {
+    renderBuilds();
+    renderTabs();
+    renderCards();
+    renderLayers();
+    renderFitNotes();
+    renderDesigns();
+    renderCanvas();
+    renderBOM();
+    renderClock();
+  }
+
+  function applyChange(skipCat) {
+    var removed = autoPrune(state, skipCat);
+    if (removed.length) {
+      var names = removed.map(function (r) { return r.label.toLowerCase(); });
+      toast('Cleared ' + names.join(', ') + ' — ' + removed[0].msg);
+    }
+    save();
+    renderAll();
+  }
+
+  /* ---------------- events ---------------- */
+
+  function selectPart(cat, id) {
+    var p = null;
+    if (id) {
+      var list = listFor(cat);
+      for (var i = 0; i < list.length; i++) if (list[i].id === id) p = list[i];
+      if (!p) return;
+      if (compat(cat, p, state).level === 'block') return;
+    }
+    if (cat === 'movement' && p) {
+      var need = styleNeed(state);
+      if (need && movementFunc(p) !== need) {
+        toast('The ' + styleBuild(state).name + ' style needs a ' + FUNC_LABEL[need] + ' movement.');
+        return;
+      }
+    }
+    state[cat] = id || null;
+    if (cat === 'movement') syncLibraryDials();
+    applyChange(cat);
+  }
+
+  if (el.builds) {
+    el.builds.addEventListener('click', function (e) {
+      var btn = e.target.closest('.build');
+      if (!btn) return;
+      applyBuild(btn.getAttribute('data-build'));
+    });
+  }
+
+  el.cards.addEventListener('click', function (e) {
+    var del = e.target.closest('[data-lib-del]');
+    if (del) {
+      var delId = del.getAttribute('data-lib-del');
+      if (armedDelete === delId) { markArmed(null); deleteLibraryDial(delId); }
+      else { markArmed(delId); }
+      return;
+    }
+    markArmed(null);
+    var card = e.target.closest('.card');
+    if (!card) return;
+    if (card.getAttribute('aria-disabled') === 'true') {
+      var why = card.querySelector('.preason');
+      if (why) toast(why.textContent);
+      return;
+    }
+    if (card.getAttribute('data-action') === 'design') {
+      openDesigner();
+      return;
+    }
+    selectPart(card.getAttribute('data-cat'), card.getAttribute('data-id'));
+  });
+
+  el.tabs.addEventListener('click', function (e) {
+    var tab = e.target.closest('.tab');
+    if (!tab) return;
+    activeTab = tab.getAttribute('data-tab');
+    renderTabs();
+    renderCards();
+    renderLayers();
+  });
+
+  el.layers.addEventListener('click', function (e) {
+    var row = e.target.closest('.layer');
+    if (!row) return;
+    activeTab = row.getAttribute('data-goto');
+    renderTabs();
+    renderCards();
+    renderLayers();
+  });
+
+  el.tools.addEventListener('change', function () {
+    state.tools = el.tools.checked;
+    save();
+    renderBOM();
+    if (state.tools) toast('Starter toolkit added — ' + money(CATALOG.tools.reduce(function (a, t) { return a + t.price; }, 0)) + ' of bench tools.');
+  });
+
+  document.getElementById('preset').addEventListener('click', function () {
+    state.time.h = 10;
+    state.time.m = 10;
+    renderCanvas();
+    renderClock();
+    save();
+  });
+
+  document.getElementById('reset').addEventListener('click', function () {
+    applyBuild('diver');
+    state.tools = false;
+    el.tools.checked = false;
+    activeTab = 'movement';
+    save();
+    renderAll();
+    toast('Back to the starting build.');
+  });
+
+  function buildText() {
+    var res = pricedList(state, state.tools);
+    var lines = ['WATCH BUILD — ' + fmtTime(), ''];
+    res.lines.forEach(function (l) {
+      if (!l.name) return;
+      lines.push(l.label.padEnd(10, ' ') + '  ' + l.name + '  ·  ' + l.supplier + '  ·  ' + (l.quote ? 'quote' : money(l.price)));
+    });
+    lines.push('');
+    lines.push('TOTAL  ' + money(res.total) + (res.lines.some(function (l) { return l.quote; }) ? ' + custom dial quote' : ''));
+    lines.push('');
+    lines.push('Dimensions from supplier data — verify bores, diameters and threads before ordering.');
+    return lines.join('\n');
+  }
+
+  document.getElementById('copy').addEventListener('click', function () {
+    var text = buildText();
+    function done() { toast('Parts list copied to the clipboard.'); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else {
+      fallback();
+    }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { toast('Could not copy — select the list and copy it manually.'); }
+      document.body.removeChild(ta);
+    }
+  });
+
+  /* ---------------- build sheet (PDF) ---------------- */
+
+  /* A4, portrait, light. The sheet is printed by the main process in a window that
+   * never shows; links in it become real PDF link annotations, which is how a part
+   * reaches its supplier from the sheet. */
+  var SHEET_CSS = [
+    '@page { size: A4; margin: 14mm 13mm; }',
+    '* { box-sizing: border-box; }',
+    'body { margin: 0; color: #1c2228; font: 10.5pt/1.5 "Segoe UI", system-ui, sans-serif; }',
+    'header { border-bottom: 2px solid #1c2228; padding-bottom: 6px; margin-bottom: 12px; }',
+    'h1 { margin: 0; font-size: 20pt; letter-spacing: .01em; }',
+    '.sub { margin: 2px 0 0; color: #5b6670; font-size: 9.5pt; }',
+    'h2 { font-size: 10.5pt; letter-spacing: .08em; text-transform: uppercase; margin: 15px 0 5px; color: #3c454e; break-after: avoid; }',
+    '.hero { display: flex; gap: 14px; align-items: flex-start; }',
+    '.dialdesign { display: flex; gap: 12px; align-items: flex-start; }',
+    '.dialart { margin: 0; flex: 0 0 auto; }',
+    '.dialart svg { display: block; }',
+    '.dialart figcaption { margin-top: 2mm; font-size: 8.5pt; color: #5b6670; }',
+    '.dialdesign .spec { flex: 1; min-width: 0; }',
+    '.shot { width: 62mm; flex: 0 0 62mm; border: 1px solid #d6dbe0; border-radius: 6px; padding: 4mm; background: #f4f6f8; }',
+    '.shot svg { width: 100%; height: auto; display: block; }',
+    'table { width: 100%; border-collapse: collapse; }',
+    'th, td { text-align: left; padding: 3px 6px; vertical-align: top; }',
+    '.facts th { width: 24mm; color: #5b6670; font-weight: 400; }',
+    '.facts td { font-weight: 600; }',
+    '.spec th { width: 34mm; color: #5b6670; font-weight: 400; border-bottom: 1px solid #e5e9ec; }',
+    '.spec td { border-bottom: 1px solid #e5e9ec; }',
+    '.partsblock { break-inside: avoid; }',
+    '.parts { font-size: 9.5pt; }',
+    '.parts thead { display: table-header-group; }',
+    '.parts thead th { font-size: 8pt; letter-spacing: .08em; text-transform: uppercase; color: #5b6670; border-bottom: 1.5px solid #1c2228; }',
+    '.parts td { border-bottom: 1px solid #e5e9ec; }',
+    '.parts tbody tr:last-child td { border-bottom: 0; }',
+    'tr { break-inside: avoid; }',
+    '.grandtotal { display: flex; justify-content: space-between; gap: 12px; border-top: 1.5px solid #1c2228; padding: 4px 6px 0; font-weight: 600; }',
+    '.r { text-align: right; font-variant-numeric: tabular-nums; }',
+    '.miss { color: #8b949e; font-style: italic; }',
+    'a { color: #1d5f9c; text-decoration: none; }',
+    '.note { font-size: 8.5pt; color: #5b6670; margin: 6px 0 0; }',
+    'ul.fit { margin: 0; padding-left: 16px; }',
+    'ul.fit li { margin: 2px 0; }',
+    'ul.fit li.warn { color: #8a5a00; }',
+    'ul.fit li.block { color: #a02c22; }',
+    'footer { margin-top: 18px; border-top: 1px solid #d6dbe0; padding-top: 6px; font-size: 8.5pt; color: #5b6670; }'
+  ].join('\n');
+
+  /* The sheet is the whole watch: the picture, what the dial is cut to, every part with
+   * a link to its supplier's search for it, and the notes that would stop a build. */
+  function buildSheetHtml() {
+    var mv = partOf(state, 'movement');
+    var cs = partOf(state, 'case');
+    var hd = partOf(state, 'hands');
+    var style = styleBuild(state);
+    var entry = libraryEntry(state.dial);
+    var part = entry && mv ? customDialPart(entry.design, mv) : null;
+    var res = pricedList(state, state.tools);
+    var svg = el.canvas.querySelector('svg');
+    var title = designName();
+    var today = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+    var total = money(res.total) + (res.lines.some(function (l) { return l.quote; }) ? ' + dial quote' : '');
+
+    function row(k, v) {
+      return '<tr><th>' + esc(k) + '</th><td>' + esc(v) + '</td></tr>';
+    }
+
+    var facts = row('Style', style ? style.name + ' — ' + style.blurb : 'not chosen') +
+      row('Movement', mv ? mv.name : 'not chosen') +
+      row('Case', cs ? cs.name : 'not chosen') +
+      row('Dial', part ? part.name : 'catalogue dial') +
+      row('Hands', hd ? hd.name : 'not chosen') +
+      row('Total', total);
+
+    var dialRows = '';
+    var artwork = '';
+    if (part) {
+      var dateText = part.date === 'none' ? 'None'
+        : part.date === 'date430' ? 'At 4:30'
+          : part.date === 'daydate3' ? 'Day-date at 3'
+            : "At 3 o'clock";
+      var fit = DIAL_FIT[mv.family] || {};
+      var feet = (fit.feetSet && fit.feetSet.positions) || [];
+      var ref = nearestColourRef(part.color);
+      dialRows = row('Name', part.name) +
+        row('Base colour', String(part.color).toUpperCase() +
+          (ref ? ' · Pantone ' + ref.pantone + ' · ' + ref.ral : '')) +
+        row('Finish', labelOf(DIAL_FINISHES, part.texture)) +
+        row('Indices', labelOf(DIAL_INDICES, part.indices)) +
+        row('Index / print', (labelOf(DIAL_METALS, part.accent) === part.accent ? 'Match to swatch' : labelOf(DIAL_METALS, part.accent)) +
+          ' (' + String(part.accent).toUpperCase() + ')') +
+        row('Lume', labelOf(DIAL_LUME, part.lume || 'none')) +
+        row('Minute track', part.track === false ? 'No' : 'Yes') +
+        row('Date window', dateText) +
+        row('Registers', part.subdials ? dialLayoutLabel(part.subdials) + ' (per movement)' : 'None') +
+        row('Text at 12', (part.brand || '—') + ' (' + (part.font === 'serif' ? 'serif' : 'sans-serif') + ')') +
+        row('Text at 6', part.sub || '—') +
+        row('Logo', part.logo ? part.logo.name + ' · ' + Number(part.logo.size || 6).toFixed(1) + ' mm wide' : 'None') +
+        row('Dial size', 'Ø' + part.dia.toFixed(2) + ' mm · 0.40 mm thick · ' +
+          (fit.hole ? 'centre hole Ø' + fit.hole.toFixed(2) + ' mm' : 'centre hole per maker cutout')) +
+        row('Dial feet', feet.length
+          ? feet.map(function (p) { return p.clock + ' (' + p.pair.toLowerCase() + ')'; }).join(', ')
+          : (fit.feetSet && !fit.feetSet.count ? 'None — the dial seats on the spacer' : 'Confirm with the maker')) +
+        row('Case opening', cs
+          ? 'Ø' + cs.dialOpening + ' mm — ' + (part.dia <= cs.dialOpening + 0.3 ? 'the dial passes' : 'the dial will not pass')
+          : 'No case chosen');
+
+      /* The face at 1:1: the viewBox spans the dial plus a millimetre of margin, and the
+       * element is that many millimetres wide, so the print measures true. */
+      var wide = part.dia + 2;
+      artwork = '<figure class="dialart">' +
+        '<svg viewBox="' + (-wide / 2).toFixed(2) + ' ' + (-wide / 2).toFixed(2) + ' ' +
+        wide.toFixed(2) + ' ' + wide.toFixed(2) + '" width="' + wide.toFixed(2) + 'mm" height="' +
+        wide.toFixed(2) + 'mm">' + dialDefsSvg() + dialFaceSvg(part) +
+        '<g fill="none" stroke="#c0392b" stroke-width="0.12" stroke-dasharray="0.8 0.6">' +
+        '<circle r="' + (part.dia / 2).toFixed(2) + '"/>' +
+        (fit.hole ? '<circle r="' + (fit.hole / 2).toFixed(3) + '"/>' : '') +
+        '</g></svg>' +
+        '<figcaption>True scale · Ø' + part.dia.toFixed(2) + ' mm</figcaption></figure>';
+    }
+
+    var parts = res.lines.map(function (l) {
+      if (!l.name) {
+        return '<tr><td>' + esc(l.label) + '</td><td colspan="3" class="miss">not chosen</td></tr>';
+      }
+      var url = supplierUrl(l.supplier, l.name);
+      var name = url ? '<a href="' + esc(url) + '">' + esc(l.name) + '</a>' : esc(l.name);
+      var shop = url ? '<a href="' + esc(url) + '">' + esc(l.supplier) + '</a>' : esc(l.supplier);
+      return '<tr><td>' + esc(l.label) + '</td><td>' + name + '</td><td>' + shop + '</td><td class="r">' +
+        (l.quote ? 'dial quote' : money(l.price)) + '</td></tr>';
+    }).join('');
+
+    var notes = fitNotes().map(function (n) {
+      return '<li class="' + n.level + '">' + esc(n.text) + '</li>';
+    }).join('');
+
+    return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">' +
+      '<title>' + esc(title) + ' — build sheet</title><style>' + SHEET_CSS + '</style></head><body>' +
+      '<header><h1>Watch build sheet</h1><p class="sub">' + esc(title) + ' · ' + esc(today) + '</p></header>' +
+      '<div class="hero"><div class="shot">' + svg.outerHTML + '</div>' +
+      '<table class="facts">' + facts + '</table></div>' +
+      '<h2>Dial design</h2>' +
+      (part ? '<div class="dialdesign">' + artwork + '<table class="spec">' + dialRows + '</table></div>'
+        : '<p class="note">No custom dial is fitted — the catalogue dial in the parts list is on the bench.</p>') +
+      '<section class="partsblock"><h2>Parts list</h2><table class="parts"><thead><tr><th>Layer</th>' +
+      '<th>Part</th><th>Supplier</th><th class="r">Price</th></tr></thead><tbody>' + parts + '</tbody></table>' +
+      '<div class="grandtotal"><span>Total</span><span>' + esc(total) + '</span></div></section>' +
+      '<p class="note">Each part links to its supplier\'s search for that part. Listings move, so check the ' +
+      'exact bore, diameter and thread on the listing before ordering.</p>' +
+      '<h2>Fit check</h2><ul class="fit">' + notes + '</ul>' +
+      '<footer>Watch Studio · dimensions from supplier data — verify bores, diameters and threads before ordering.</footer>' +
+      '</body></html>';
+  }
+
+  function exportBuildSheet() {
+    toast('Laying out the build sheet…');
+    window.desktop.exportPdf({ design: designName(), content: buildSheetHtml() })
+      .then(function (res) {
+        if (res && res.saved) toast('Build sheet saved.');
+        else if (res && res.error) toast('The build sheet could not be saved.');
+      }, function () { toast('The build sheet could not be saved.'); });
+  }
+
+  /* One click: straight into the remembered folder, then the folder opens with the file
+   * selected. No dialog, and nothing leaves this computer. */
+  function copyBuildSheet() {
+    toast('Laying out the build sheet…');
+    window.desktop.copyPdf({ design: designName(), content: buildSheetHtml() })
+      .then(function (res) {
+        if (res && res.saved) toast('Build sheet copied to ' + res.folder);
+        else if (res && res.error) toast('The build sheet could not be copied.');
+      }, function () { toast('The build sheet could not be copied.'); });
+  }
+
+  function chooseExportFolder() {
+    window.desktop.chooseExportFolder().then(function (res) {
+      if (res && res.chosen) toast('Build sheets now copy to ' + res.folder);
+    }, function () { /* a cancelled dialog needs no message */ });
+  }
+
+  /* A check run (WS_USER_DATA) reads the sheet a PDF would carry straight from the page,
+   * so it can assert what goes into the file without a native save dialog. */
+  if (window.desktop.testMode) window.__buildSheet = buildSheetHtml;
+
+  el.designsavebtn.addEventListener('click', saveWatchDesign);
+  el.designname.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); saveWatchDesign(); }
+  });
+  el.designlist.addEventListener('click', function (e) {
+    var del = e.target.closest('[data-design-del]');
+    if (del) {
+      var delId = del.getAttribute('data-design-del');
+      if (armedDesign === delId) deleteWatchDesign(delId);
+      else markArmedDesign(delId);
+      return;
+    }
+    var item = e.target.closest('[data-design]');
+    if (item) loadWatchDesign(item.getAttribute('data-design'));
+  });
+
+  /* An armed Delete goes back to "Delete" as soon as the click lands anywhere else, the
+   * way a dial row disarms: the button cannot sit there a click away from deleting while
+   * the attention has moved on. The click that lands on the button itself is not that. */
+  document.addEventListener('click', function (e) {
+    if (armedDesign && !e.target.closest('[data-design-del]')) markArmedDesign(null);
+  });
+  document.getElementById('pdfcopy').addEventListener('click', copyBuildSheet);
+  document.getElementById('pdf').addEventListener('click', exportBuildSheet);
+
+  /* ---------------- dial designer ---------------- */
+
+  var draft = null;
+  var restoreFocus = null; // what had focus before the designer opened
+  var armedDelete = null;  // dial awaiting a second click on Delete
+  var armedDesign = null;  // saved watch awaiting a second click on Delete
+
+  /* Repainting the tray throws away the control that had focus and a closed dialog has
+   * nothing to hand it back to, so each caller names the control that takes it next. */
+  function refocus(selector) {
+    var next = document.querySelector(selector);
+    if (next) next.focus();
+  }
+
+  function libraryEntry(id) {
+    if (!id) return null;
+    for (var i = 0; i < state.library.length; i++) if (state.library[i].id === id) return state.library[i];
+    return null;
+  }
+
+  function newLibraryId() {
+    var n = 1;
+    while (libraryEntry('cd_' + n)) n++;
+    return 'cd_' + n;
+  }
+
+  function isLibraryDial(id) {
+    return String(id || '').indexOf('cd_') === 0;
+  }
+
+  /* Every saved design is cut for the movement in the build and put in the dial tray
+   * under its own id, so it can be picked like any catalogue dial on any style. The
+   * dial is cut for one calibre — opening, date window, registers, GMT track — so a
+   * part registered for the old movement would read "won't fit" forever. */
+  function syncLibraryDials() {
+    CATALOG.dials = CATALOG.dials.filter(function (d) { return !isLibraryDial(d.id); });
+    var mv = partOf(state, 'movement');
+    if (!mv) return;
+    state.library.forEach(function (e) {
+      CATALOG.dials.push(customDialPart(e.design, mv, e.id));
+    });
+  }
+
+  /* "Sure?" is the button's own label, so the one row that is armed is relabelled in place
+   * instead of repainting the tray — the click keeps its focus, and this is the only place
+   * that writes `armedDelete`, so the label and the arming always change together. */
+  function markArmed(id) {
+    armedDelete = id;
+    var btns = el.cards.querySelectorAll('[data-lib-del]');
+    for (var i = 0; i < btns.length; i++) {
+      var on = btns[i].getAttribute('data-lib-del') === id;
+      btns[i].textContent = on ? 'Sure?' : 'Delete';
+      btns[i].classList.toggle('arming', on);
+    }
+  }
+
+  /* Removing a design takes its card out of every style's tray; if it was the dial on
+   * the bench the build is left without one rather than pointing at a missing part. */
+  function deleteLibraryDial(id) {
+    if (!libraryEntry(id)) return;
+    state.library = state.library.filter(function (e) { return e.id !== id; });
+    if (state.dial === id) state.dial = null;
+    syncLibraryDials();
+    renderAll();
+    refocus('#cards .card[data-action="design"]');
+    save();
+    toast('Saved dial deleted — it is gone from every style\'s tray.');
+  }
+
+  function seedDesign(mv) {
+    var d = defaultDialDesign();
+    var dl = partOf(state, 'dial');
+    if (dl) {
+      d.color = dl.color || d.color;
+      d.metal = dl.accent || d.metal;
+      d.finish = dl.texture === 'fume' ? 'fume' : dl.texture === 'matte' ? 'matte' : 'sunray';
+      d.indices = dl.indices === 'applied' ? 'applied' : 'printed';
+      d.showDate = dl.date !== 'none';
+      d.gmtTrack = !!dl.gmtTrack;
+    }
+    if (!mv.gmt) d.gmtTrack = false;
+    if (mv.date === 'none') d.showDate = false;
+    return d;
+  }
+
+  function optionList(list, value) {
+    return list.map(function (o) {
+      return '<option value="' + o.v + '"' + (o.v === value ? ' selected' : '') + '>' + o.label + '</option>';
+    }).join('');
+  }
+
+  function renderDesignerControls() {
+    var mv = partOf(state, 'movement');
+    var d = draft;
+    var swatches = ['#132a45', '#10141a', '#efe7d8', '#c88f74', '#16342a', '#3a2418', '#9dc3d4', '#7a1f1c'];
+    var html = '';
+
+    html += '<div class="dgroup"><label class="dlabel">Design name</label>' +
+      '<input class="dinput" data-field="name" maxlength="24" value="' + esc(d.name) + '"></div>';
+
+    html += '<div class="dgroup"><label class="dlabel">Font</label>' +
+      '<select class="dinput" data-field="font">' + optionList(DIAL_FONTS, d.font) + '</select></div>';
+
+    html += '<div class="dgroup full"><label class="dlabel">Base colour <span class="dval">' +
+      String(d.color).toUpperCase() + '</span></label><div class="dcolors">' +
+      swatches.map(function (c) {
+        return '<button class="dswatch' + (c.toLowerCase() === String(d.color).toLowerCase() ? ' on' : '') +
+          '" data-color="' + c + '" style="background:' + c + '" title="' + c + '"></button>';
+      }).join('') +
+      '<input type="color" class="dcolor" data-field="color" value="' + d.color + '"></div></div>';
+
+    html += '<div class="dgroup"><label class="dlabel">Finish</label>' +
+      '<select class="dinput" data-field="finish">' + optionList(DIAL_FINISHES, d.finish) + '</select></div>';
+
+    html += '<div class="dgroup"><label class="dlabel">Indices</label>' +
+      '<select class="dinput" data-field="indices">' + optionList(DIAL_INDICES, d.indices) + '</select></div>';
+
+    html += '<div class="dgroup"><label class="dlabel">Index / print</label>' +
+      '<select class="dinput" data-field="metal">' + optionList(DIAL_METALS, d.metal) + '</select></div>';
+
+    html += '<div class="dgroup"><label class="dlabel">Lume</label>' +
+      '<select class="dinput" data-field="lume">' + optionList(DIAL_LUME, d.lume) + '</select></div>';
+
+    html += '<div class="dgroup"><label class="dlabel">Text at 12</label>' +
+      '<input class="dinput" data-field="brand" maxlength="14" value="' + esc(d.brand) + '"></div>';
+
+    html += '<div class="dgroup"><label class="dlabel">Text at 6</label>' +
+      '<input class="dinput" data-field="sub" maxlength="18" value="' + esc(d.sub) + '"></div>';
+
+    var lg = d.logo;
+    html += '<div class="dgroup full dlogo"><label class="dlabel">Logo</label>' +
+      '<div class="dlogorow"><label class="dfile">' + (lg ? 'Replace logo' : 'Upload logo') +
+      '<input type="file" id="dlogoinput" accept="image/svg+xml,image/png,image/jpeg,image/webp"></label>' +
+      (lg ? '<span class="dlogoname" title="' + esc(lg.name) + '">' + esc(lg.name) + '</span>' +
+        '<button class="ghost tiny" id="dlogoremove" type="button">Remove</button>'
+        : '<span class="dlogohint">SVG, PNG or JPG · max 800 KB</span>') +
+      '</div>';
+    if (lg) {
+      var posOptions = [{ v: 'top', label: 'Above the 12 text' }, { v: 'bottom', label: 'Below the 6 text' },
+        { v: 'center', label: 'Dial centre' }, { v: 'custom', label: 'Custom position' }];
+      html += '<div class="dlogoedit">' +
+        '<div class="dlogopreview"><img src="' + esc(lg.data) + '" alt="Logo"></div>' +
+        '<div class="dlogofields">' +
+        '<label class="dlabel">Placement</label><select class="dinput" id="dlgopos">' + optionList(posOptions, lg.pos || 'top') + '</select>' +
+        '<label class="dlabel">Width <span class="dval" id="dlgosizeval">' + Number(lg.size || 6).toFixed(1) + ' mm</span></label>' +
+        '<input class="dinput drange" id="dlgosize" type="range" min="3" max="14" step="0.5" value="' + Number(lg.size || 6) + '">' +
+        (lg.pos === 'custom' ?
+          '<label class="dlabel">Offset X / Y (mm)</label><div class="dpair">' +
+          '<input class="dinput drange" id="dlgox" type="range" min="-13" max="13" step="0.5" value="' + Number(lg.x || 0) + '">' +
+          '<input class="dinput drange" id="dlgoy" type="range" min="-13" max="13" step="0.5" value="' + Number(lg.y || 0) + '"></div>'
+          : '') +
+        '</div></div>';
+    }
+    html += '</div>';
+
+    html += '<div class="dgroup full dchecks">' +
+      '<label class="dcheck"><input type="checkbox" data-field="track"' + (d.track ? ' checked' : '') + '> Minute track</label>';
+    if (mv.gmt) {
+      html += '<label class="dcheck"><input type="checkbox" data-field="gmtTrack"' + (d.gmtTrack ? ' checked' : '') + '> 24-hour track</label>';
+    }
+    if (mv.date !== 'none') {
+      html += '<label class="dcheck"><input type="checkbox" data-field="showDate"' + (d.showDate ? ' checked' : '') + '> Date window</label>';
+    }
+    html += '</div>';
+
+    el.dcontrols.innerHTML = html;
+  }
+
+  function syncColorUI() {
+    if (!el.dcontrols || !draft) return;
+    var val = el.dcontrols.querySelector('.dval');
+    if (val) val.textContent = String(draft.color).toUpperCase();
+    var inp = el.dcontrols.querySelector('.dcolor');
+    if (inp) inp.value = draft.color;
+    Array.prototype.forEach.call(el.dcontrols.querySelectorAll('.dswatch'), function (b) {
+      b.classList.toggle('on', b.getAttribute('data-color').toLowerCase() === String(draft.color).toLowerCase());
+    });
+  }
+
+  function updatePreview() {
+    var mv = partOf(state, 'movement');
+    var cs = partOf(state, 'case');
+    var style = styleBuild(state);
+    var part = customDialPart(draft, mv);
+    var span = part.dia + 12;
+    el.dpreview.innerHTML = '<svg class="designsvg" viewBox="' + (-span / 2) + ' ' + (-span / 2) + ' ' + span + ' ' + span + '">' +
+      dialDefsSvg() +
+      '<circle r="' + (part.dia / 2 + 3.2) + '" fill="#0d1115" stroke="#242b33" stroke-width="0.2"/>' +
+      dialFaceSvg(part) +
+      '<circle r="' + (part.dia / 2) + '" fill="none" stroke="#8c97a2" stroke-width="0.09" stroke-dasharray="0.6 0.5" stroke-opacity=".8"/>' +
+      '</svg>';
+    var passes = !cs || part.dia <= cs.dialOpening + 0.3;
+    el.dcontext.textContent = (style ? style.name + ' style' : 'No style chosen') + ' · ' + mv.name +
+      (cs ? ' · ' + cs.name + ', Ø' + cs.dialOpening + ' mm opening' : '') +
+      (cs ? (passes ? ' — the dial passes' : ' — this dial will not pass') : '');
+    el.dmeta.textContent = dialFitNote(mv) +
+      (part.subdials ? ' · ' + dialLayoutLabel(part.subdials) + ' registers' : ' · no registers');
+  }
+
+  /* The dial is cut to the movement, sized to the case opening and seeded from the style
+   * build, so all three have to be on the bench before the designer opens. */
+  function designGate() {
+    var missing = [];
+    if (!styleBuild(state)) missing.push('a style');
+    if (!partOf(state, 'movement')) missing.push('a movement');
+    if (!partOf(state, 'case')) missing.push('a case');
+    return { ok: missing.length === 0, missing: missing };
+  }
+
+  function openDesigner() {
+    var gate = designGate();
+    if (!gate.ok) {
+      toast('Choose ' + gate.missing.join(' and ') + ' before designing a dial — the dial is cut to fit them.');
+      return;
+    }
+    var mv = partOf(state, 'movement');
+    /* edit the saved design that is fitted, else start from the fitted catalogue dial */
+    var fitted = libraryEntry(state.dial);
+    draft = fitted ? JSON.parse(JSON.stringify(fitted.design)) : seedDesign(mv);
+    restoreFocus = document.activeElement;
+    el.designer.hidden = false;
+    document.body.classList.add('designing');
+    setPageInert(true);
+    renderDesignerControls();
+    updatePreview();
+    el.dcard.focus();
+  }
+
+  function closeDesigner() {
+    el.designer.hidden = true;
+    document.body.classList.remove('designing');
+    setPageInert(false);
+    if (restoreFocus && document.contains(restoreFocus)) restoreFocus.focus();
+    restoreFocus = null;
+  }
+
+  /* The dialog is modal: everything behind it is inert, so no tray card can be clicked
+   * or tabbed to while a draft is open, and only the dialog's own controls are in the
+   * tab order. `restoreFocus` hands the keyboard back to the card that opened it. */
+  function setPageInert(on) {
+    var page = document.querySelectorAll('.topbar, .layout, .bom');
+    for (var i = 0; i < page.length; i++) page[i].inert = on;
+  }
+
+  /* Applying saves the design into the library and fits it. `fork` always adds a new
+   * entry, so a variant can be kept beside the dial it was started from. */
+  function applyDesign(fork) {
+    var mv = partOf(state, 'movement');
+    var cs = partOf(state, 'case');
+    if (!draft || !mv || !cs) return;
+    /* The diameter is cut to the movement, so the case opening is the one thing that can
+     * still refuse the design. */
+    var part = customDialPart(draft, mv);
+    if (part.dia > cs.dialOpening + 0.3) {
+      toast('This dial Ø' + part.dia + ' mm will not pass the ' + cs.dialOpening + ' mm case opening.');
+      return;
+    }
+    /* The dialog is modal, so the dial on the bench cannot change while a draft is open:
+     * the entry the draft came from is still whatever is fitted. */
+    var entry = fork ? null : libraryEntry(state.dial);
+    if (!entry) {
+      if (state.library.length >= LIB_MAX) {
+        toast('The dial library holds ' + LIB_MAX + ' designs — delete one before saving another.');
+        return;
+      }
+      entry = { id: newLibraryId(), design: null };
+      state.library.push(entry);
+    }
+    entry.design = JSON.parse(JSON.stringify(draft));
+    state.dial = entry.id;
+    syncLibraryDials();
+    renderAll();
+    closeDesigner();
+    refocus('#cards .card[data-id="' + entry.id + '"]');
+    saveNow().then(function (saved) {
+      toast(saved
+        ? (fork ? 'Saved as a new dial and fitted — ' : 'Dial saved and fitted — ') + 'spec and SVG are ready to send.'
+        : 'Dial applied, but the build could not be saved — download the files before closing.');
+    });
+  }
+
+  function downloadText(filename, text, mime) {
+    var isSvg = /svg/i.test(mime || '') || /\.svg$/i.test(filename || '');
+
+    // Desktop build: the main process owns the save dialog and the write.
+    if (window.desktop && typeof window.desktop.saveFile === 'function') {
+      window.desktop.saveFile({ name: filename, kind: isSvg ? 'svg' : 'txt', content: String(text) })
+        .then(function (res) {
+          if (res && res.saved) toast('Saved ' + filename + '.');
+          else if (res && res.error) toast('Could not save ' + filename + ' — try again.');
+        })
+        .catch(function () { toast('Could not save ' + filename + ' — try again.'); });
+      return;
+    }
+
+    // Browser fallback, so the same files still run as a plain web page.
+    var blob = new Blob([text], { type: mime || 'text/plain;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 600);
+  }
+
+  function currentSpec() {
+    var mv = partOf(state, 'movement');
+    return dialSpecText(customDialPart(draft, mv), mv, state);
+  }
+
+  function dataUrlText(url) {
+    var i = url.indexOf(',');
+    if (i < 0) return '';
+    var meta = url.slice(0, i), body = url.slice(i + 1);
+    try {
+      if (/;base64/i.test(meta)) {
+        var bin = atob(body);
+        var bytes = new Uint8Array(bin.length);
+        for (var k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+        return new TextDecoder('utf-8').decode(bytes);
+      }
+      return decodeURIComponent(body);
+    } catch (e) { return ''; }
+  }
+
+  function svgRatio(url) {
+    var w = 1, h = 1;
+    try {
+      var doc = new DOMParser().parseFromString(dataUrlText(url), 'image/svg+xml');
+      var root = doc.documentElement;
+      if (root && root.nodeName.toLowerCase() === 'svg') {
+        var wa = parseFloat(String(root.getAttribute('width') || '').replace(/[^0-9.]/g, ''));
+        var ha = parseFloat(String(root.getAttribute('height') || '').replace(/[^0-9.]/g, ''));
+        if (wa > 0 && ha > 0) { w = wa; h = ha; }
+        else {
+          var vb = String(root.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+          if (vb.length === 4 && vb[2] > 0 && vb[3] > 0) { w = vb[2]; h = vb[3]; }
+        }
+      }
+    } catch (e) {}
+    return { w: w, h: h };
+  }
+
+  function finishLogo() {
+    if (!draft || !draft.logo) return;
+    draft.logo.size = draft.logo.size || 6;
+    renderDesignerControls();
+    updatePreview();
+    toast('Logo added — ' + draft.logo.name + '.');
+  }
+
+  function handleLogoFile(file) {
+    if (!file || !draft) return;
+    var isSvg = /svg/i.test(file.type || '') || /\.svg$/i.test(file.name || '');
+    var limit = isSvg ? 800 * 1024 : 1200 * 1024;
+    if (file.size > limit) {
+      toast('That file is too big — keep it under ' + (isSvg ? '800 KB' : '1.2 MB') + '.');
+      return;
+    }
+    var reader = new FileReader();
+    reader.onerror = function () { toast('That file could not be read.'); };
+    reader.onload = function () {
+      var data = String(reader.result || '');
+      if (isSvg) {
+        var dims = svgRatio(data);
+        draft.logo = { data: data, name: file.name, w: dims.w, h: dims.h, size: 6, pos: 'top', x: 0, y: 0 };
+        finishLogo();
+        return;
+      }
+      var img = new Image();
+      img.onerror = function () { toast('That image could not be read.'); };
+      img.onload = function () {
+        var max = 720;
+        var scale = Math.min(1, max / Math.max(img.width, img.height));
+        var w = Math.max(1, Math.round(img.width * scale));
+        var h = Math.max(1, Math.round(img.height * scale));
+        var canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        draft.logo = { data: canvas.toDataURL('image/png'), name: file.name, w: w, h: h, size: 6, pos: 'top', x: 0, y: 0 };
+        finishLogo();
+      };
+      img.src = data;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  if (el.designer) {
+    el.dcontrols.addEventListener('change', function (e) {
+      if (e.target.id === 'dlogoinput') handleLogoFile(e.target.files && e.target.files[0]);
+    });
+
+    el.dcontrols.addEventListener('input', function (e) {
+      if (!draft) return;
+      if (e.target.id === 'dlgosize' && draft.logo) {
+        draft.logo.size = parseFloat(e.target.value) || 6;
+        var lv = document.getElementById('dlgosizeval');
+        if (lv) lv.textContent = draft.logo.size.toFixed(1) + ' mm';
+        updatePreview();
+        return;
+      }
+      if (e.target.id === 'dlgox' && draft.logo) {
+        draft.logo.x = parseFloat(e.target.value) || 0;
+        updatePreview();
+        return;
+      }
+      if (e.target.id === 'dlgoy' && draft.logo) {
+        draft.logo.y = parseFloat(e.target.value) || 0;
+        updatePreview();
+        return;
+      }
+      if (e.target.id === 'dlgopos' && draft.logo) {
+        draft.logo.pos = e.target.value;
+        renderDesignerControls();
+        updatePreview();
+        return;
+      }
+      var f = e.target.getAttribute('data-field');
+      if (!f) return;
+      draft[f] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+      if (f === 'color') syncColorUI();
+      updatePreview();
+    });
+
+    el.dcontrols.addEventListener('click', function (e) {
+      if (e.target.closest('#dlogoremove')) {
+        if (draft) draft.logo = null;
+        renderDesignerControls();
+        updatePreview();
+        toast('Logo removed.');
+        return;
+      }
+      var sw = e.target.closest('.dswatch');
+      if (!sw || !draft) return;
+      draft.color = sw.getAttribute('data-color');
+      syncColorUI();
+      updatePreview();
+    });
+
+    document.getElementById('dclose').addEventListener('click', closeDesigner);
+    document.getElementById('dapply').addEventListener('click', function () { applyDesign(false); });
+    document.getElementById('dsaveas').addEventListener('click', function () { applyDesign(true); });
+
+    document.getElementById('dcopy').addEventListener('click', function () {
+      if (!draft) return;
+      var text = currentSpec();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { toast('Dial spec copied.'); },
+          function () { downloadText('dial-spec-' + dialSlug(draft.name) + '.txt', text); });
+      } else {
+        downloadText('dial-spec-' + dialSlug(draft.name) + '.txt', text);
+      }
+    });
+
+    document.getElementById('dspec').addEventListener('click', function () {
+      if (!draft) return;
+      downloadText('dial-spec-' + dialSlug(draft.name) + '.txt', currentSpec());
+    });
+
+    document.getElementById('dsvg').addEventListener('click', function () {
+      if (!draft) return;
+      var mv = partOf(state, 'movement');
+      downloadText('dial-' + dialSlug(draft.name) + '.svg',
+        dialExportSvg(customDialPart(draft, mv), mv), 'image/svg+xml;charset=utf-8');
+    });
+
+    el.designer.addEventListener('click', function (e) {
+      if (e.target === el.designer) closeDesigner();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !el.designer.hidden) closeDesigner();
+    });
+  }
+
+  /* ---------------- desktop menu ---------------- */
+
+  // File → Export in the Windows menu reaches the same buttons the designer uses,
+  // opening the designer first if it is closed.
+  function exportFromMenu(id) {
+    var btn = document.getElementById(id);
+    if (!btn) return;
+    if (!el.designer.hidden) { btn.click(); return; }
+    openDesigner();
+    if (draft) btn.click();
+  }
+
+  if (window.desktop && typeof window.desktop.onMenu === 'function') {
+    window.desktop.onMenu(function (action) {
+      if (action === 'export-pdf') exportBuildSheet();
+      else if (action === 'copy-pdf') copyBuildSheet();
+      else if (action === 'choose-folder') chooseExportFolder();
+      else if (action === 'export-spec') exportFromMenu('dspec');
+      else if (action === 'export-svg') exportFromMenu('dsvg');
+    });
+  }
+
+  /* ---------------- start ---------------- */
+
+  load();
+  syncLibraryDials();
+  el.tools.checked = !!state.tools;
+  autoPrune(state, null);
+  renderAll();
+})();

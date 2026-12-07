@@ -1,0 +1,662 @@
+'use strict';
+
+/* Fit and quartz-build checks in the real window.
+ *
+ *   npm run test:ui               (node test/ui-check.js)
+ *   WS_PORT=9400 npm run test:ui   a different DevTools port
+ *
+ * Starts this folder's app on a throwaway profile, drives it with real mouse and key
+ * events over the DevTools protocol, checks the style -> movement -> quartz-build flow,
+ * the dial library (Save as new, Use this dial, the two-step Delete by mouse and by
+ * Enter, Escape handing focus back, Tab staying inside the designer), that the designer
+ * waits for a style, movement and case, that a watch design saves to disk and loads
+ * back, and what the build-sheet PDF carries, then closes it and deletes the profile.
+ * WS_USER_DATA is what keeps it away
+ * from the build saved in your own profile: that file is never read or written.
+ *
+ * Needs Node 22 or newer for the built-in fetch and WebSocket.
+ */
+
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawn, execFileSync } = require('node:child_process');
+
+const ROOT = path.join(__dirname, '..');
+const PORT = Number(process.env.WS_PORT || 9339);
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+if (typeof fetch !== 'function' || typeof WebSocket !== 'function') {
+  console.error('These checks need Node 22 or newer (built-in fetch and WebSocket).');
+  process.exit(1);
+}
+
+class CDP {
+  constructor(url) {
+    this.url = url;
+    this.id = 0;
+    this.pending = new Map();
+  }
+  async connect() {
+    this.ws = new WebSocket(this.url);
+    await new Promise((resolve, reject) => {
+      this.ws.onopen = () => resolve();
+      this.ws.onerror = () => reject(new Error('could not open the DevTools socket'));
+    });
+    this.ws.onmessage = (event) => {
+      const message = JSON.parse(event.data);
+      const waiting = message.id && this.pending.get(message.id);
+      if (!waiting) return;
+      this.pending.delete(message.id);
+      if (message.error) waiting.reject(new Error(message.error.message || 'DevTools error'));
+      else waiting.resolve(message.result);
+    };
+    return this;
+  }
+  send(method, params) {
+    const id = ++this.id;
+    return new Promise((resolve, reject) => {
+      this.pending.set(id, { resolve, reject });
+      this.ws.send(JSON.stringify({ id, method, params: params || {} }));
+    });
+  }
+  close() {
+    try { this.ws.close(); } catch (error) { /* already gone */ }
+  }
+}
+
+let failed = 0;
+function check(name, ok, detail) {
+  if (!ok) failed += 1;
+  console.log((ok ? 'PASS ' : 'FAIL ') + name + (detail === undefined ? '' : '  -> ' + detail));
+}
+
+function launch(profile) {
+  let binary = '';
+  try { binary = require('electron'); } catch (error) { binary = ''; }
+  if (typeof binary !== 'string' || !fs.existsSync(binary)) {
+    throw new Error('electron is not installed here — run "npm install" first');
+  }
+  return spawn(binary, [ROOT, '--remote-debugging-port=' + PORT], {
+    env: Object.assign({}, process.env, { WS_USER_DATA: profile }),
+    stdio: 'ignore'
+  });
+}
+
+async function attach() {
+  for (let attempt = 0; attempt < 160; attempt++) {
+    try {
+      const targets = await (await fetch('http://127.0.0.1:' + PORT + '/json/list')).json();
+      const page = targets.find((target) =>
+        target.type === 'page' && String(target.url).indexOf('index.html') !== -1);
+      if (page && page.webSocketDebuggerUrl) {
+        const cdp = await new CDP(page.webSocketDebuggerUrl).connect();
+        await cdp.send('Runtime.enable');
+        return cdp;
+      }
+    } catch (error) { /* the app is still starting */ }
+    await sleep(250);
+  }
+  throw new Error('the app never opened a page on port ' + PORT);
+}
+
+function stop(child) {
+  if (!child || child.exitCode !== null) return;
+  try {
+    if (process.platform === 'win32') {
+      execFileSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
+    } else {
+      child.kill('SIGKILL');
+    }
+  } catch (error) {
+    try { child.kill(); } catch (ignored) { /* already gone */ }
+  }
+}
+
+async function run(cdp, profile) {
+  const evaluate = async (expression) => {
+    const result = await cdp.send('Runtime.evaluate', {
+      expression, returnByValue: true, awaitPromise: true, userGesture: true
+    });
+    if (result.exceptionDetails) {
+      const details = result.exceptionDetails;
+      throw new Error('page threw: ' +
+        ((details.exception && details.exception.description) || details.text));
+    }
+    return result.result.value;
+  };
+
+  const rect = (selector) => evaluate(`(() => { const node = document.querySelector(${JSON.stringify(selector)});
+    if (!node) return null; const box = node.getBoundingClientRect();
+    return { x: box.x, y: box.y, w: box.width, h: box.height }; })()`);
+
+  const click = async (selector) => {
+    await evaluate(`(() => { const node = document.querySelector(${JSON.stringify(selector)});
+      if (!node) return false; node.scrollIntoView({ block: 'center', inline: 'center' }); return true; })()`);
+    await sleep(90);
+    const box = await rect(selector);
+    if (!box) throw new Error('no element: ' + selector);
+    const x = box.x + box.w / 2;
+    const y = box.y + box.h / 2;
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1 });
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: 1 });
+    await sleep(180);
+  };
+
+  const cardState = (id) => evaluate(`(() => { const card = document.querySelector('#cards .card[data-id="${id}"]');
+    if (!card) return 'absent';
+    return card.getAttribute('aria-disabled') === 'true' ? 'blocked' : 'selectable'; })()`);
+
+  const layers = () => evaluate(`[...document.querySelectorAll('.layer')].map((row) => ({
+    name: row.querySelector('.lname').textContent.trim(),
+    badge: row.querySelector('.badge').textContent.trim() }))`);
+
+  const badgeOf = (list, name) => (list.find((row) => row.name === name) || {}).badge;
+  const total = () => evaluate(`document.querySelector('#total').textContent.trim()`);
+  const movementNames = () => evaluate(`[...document.querySelectorAll('#cards .card[data-cat="movement"]')]
+    .map((card) => card.querySelector('.pname').textContent.trim())`);
+
+  /* Where focus sits, by region, so a Tab that leaves the dialog is visible at a glance. */
+  const focusWhere = `(() => { const active = document.activeElement; if (!active) return 'none';
+    const zone = active.closest('#designer') ? 'dialog' : active.closest('.layout') ? 'tray' : 'page';
+    return zone + ':' + active.tagName.toLowerCase() + (active.id ? '#' + active.id : ''); })()`;
+
+  const library = () => evaluate(`(() => { const strip = document.querySelector('.libstrip');
+    if (!strip) return null;
+    return [...strip.querySelectorAll('.librow')].map((row) => ({
+      name: row.querySelector('.libname').textContent.trim(),
+      btn: row.querySelector('button').textContent.trim() })); })()`);
+
+  const dialLayer = () => evaluate(`(() => { const row = document.querySelector('.layer[data-goto="dial"]');
+    return row.querySelector('.lpart').textContent.trim() + ' / ' + row.querySelector('.badge').textContent.trim(); })()`);
+
+  const typeName = async (text) => {
+    await click('#dcontrols [data-field="name"]');
+    await evaluate(`document.querySelector('#dcontrols [data-field="name"]').select()`);
+    await cdp.send('Input.insertText', { text });
+  };
+
+  /* One key as the window sees it. A button only activates on Enter when the event
+   * carries the carriage-return text, so that arrives as a keydown. */
+  const press = async (key, code, vk, extra) => {
+    const base = Object.assign({ key, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk }, extra);
+    await cdp.send('Input.dispatchKeyEvent', Object.assign({}, base, { type: base.text ? 'keyDown' : 'rawKeyDown' }));
+    await cdp.send('Input.dispatchKeyEvent', Object.assign({}, base,
+      { type: 'keyUp', text: undefined, unmodifiedText: undefined }));
+    await sleep(100);
+  };
+
+  const tab = (shift) => press('Tab', 'Tab', 9, { modifiers: shift ? 8 : 0 });
+  const enter = () => press('Enter', 'Enter', 13, { text: '\r', unmodifiedText: '\r' });
+
+  const ready = async () => {
+    for (let attempt = 0; attempt < 120; attempt++) {
+      const up = await evaluate(`document.readyState === 'complete' && !!document.querySelector('#canvas svg')`).catch(() => false);
+      if (up) return;
+      await sleep(200);
+    }
+    throw new Error('the page never finished loading');
+  };
+
+  await ready();
+
+  /* ---------------- step one is the style ---------------- */
+
+  check('the tray starts with the style step',
+    (await evaluate(`document.querySelector('.trayhead').textContent.trim()`)) === 'Start with a style');
+  check('the style buttons sit above the part tabs',
+    await evaluate(`(() => { const head = document.querySelector('.trayhead'), builds = document.querySelector('#builds'),
+      tabs = document.querySelector('.tabs');
+      if (!head || !builds || !tabs) return false;
+      return !!(head.compareDocumentPosition(builds) & Node.DOCUMENT_POSITION_FOLLOWING) &&
+             !!(builds.compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING); })()`));
+
+  await click('.build[data-build="diver"]');
+  check('choosing a style opens its movement list',
+    await evaluate(`!!document.querySelector('.tab[data-tab="movement"].on')`));
+  check('the movement hint names the style',
+    /Diver style/.test(await evaluate(`document.querySelector('#trayhint').textContent`)));
+
+  let names = await movementNames();
+  check('Diver lists mechanical three-hand movements',
+    ['Seiko NH35A', 'Seiko NH36A', 'Seiko NH38', 'Miyota 9015'].every((name) => names.includes(name)), names);
+  check('Diver lists quartz movements too',
+    ['Seiko VH31 quartz', 'Ronda 515 quartz'].every((name) => names.includes(name)), names);
+  check('Diver hides calibres its style cannot use',
+    !names.includes('TMI VK63 meca-quartz') && !names.includes('Ronda 515.24H GMT quartz'));
+
+  /* ---------------- mechanical hands are family-tagged too ---------------- */
+
+  await click('.tab[data-tab="hands"]');
+  check('the NH35 hand set is offered', (await cardState('h_baton')) === 'selectable');
+  check('a GMT hand set is blocked, not merely "check fit"',
+    (await cardState('h_gmt_arrow')) === 'blocked', await cardState('h_gmt_arrow'));
+  check('the block names the hand family',
+    /bored for/.test(await evaluate(`document.querySelector('#cards .card[data-id="h_gmt_arrow"] .preason').textContent`)));
+  check('an ST19 hand set is blocked', (await cardState('h_st19')) === 'blocked');
+  check('the Miyota hand set is blocked', (await cardState('h_miyota')) === 'blocked');
+
+  /* ---------------- the VH31 build ---------------- */
+
+  await click('.tab[data-tab="movement"]');
+  await click('#cards .card[data-id="vh31"]');
+  check('the VH31 can be fitted to the style',
+    await evaluate(`!!document.querySelector('#cards .card[data-id="vh31"].sel')`));
+
+  let rows = await layers();
+  check('moving to quartz clears the mechanical case, dial and hands',
+    ['Case', 'Dial', 'Hands'].every((name) => badgeOf(rows, name) === 'missing'),
+    rows.map((row) => row.name + '=' + row.badge).join(' '));
+
+  await click('.tab[data-tab="case"]');
+  await click('#cards .card[data-id="c36quartz"]');
+  rows = await layers();
+  check('the shared case mount takes the VH31', badgeOf(rows, 'Case') === 'fits');
+
+  await click('.tab[data-tab="dial"]');
+  check('the VH31 no-date dial is offered', (await cardState('d_qt_black')) === 'selectable');
+  check('the Ronda dial is not offered to the VH31', (await cardState('d_qt_ivory')) === 'blocked');
+  check('the Ronda GMT dial is not offered to the VH31', (await cardState('d_qt_gmt')) === 'blocked');
+  await click('#cards .card[data-id="d_qt_black"]');
+
+  await click('.tab[data-tab="hands"]');
+  check('the VH31 hand set is offered', (await cardState('h_vh31_baton')) === 'selectable');
+  check('Ronda hands are not offered to the VH31', (await cardState('h_ronda_baton')) === 'blocked');
+  check('mechanical GMT hands are blocked for the VH31', (await cardState('h_gmt_arrow')) === 'blocked');
+  check('mechanical chrono hands are blocked for the VH31', (await cardState('h_chrono_panda')) === 'blocked');
+  await click('#cards .card[data-id="h_vh31_baton"]');
+
+  await click('.tab[data-tab="crystal"]');
+  await click('#cards .card[data-id="x_sapph_flat30"]');
+  await click('.tab[data-tab="strap"]');
+  await click('#cards .card[data-id="s_leather_18"]');
+
+  rows = await layers();
+  check('every layer fits on the VH31 build',
+    rows.every((row) => !/no fit|missing/.test(row.badge)), rows.map((row) => row.name + '=' + row.badge).join(' '));
+  check('the fit check reports a clean bench',
+    /Everything on the bench fits/.test(await evaluate(`document.querySelector('#fitnotes').textContent`)));
+  check('the VH31 build prices at $154.00', (await total()) === '$154.00', await total());
+  check('the watch still renders', await evaluate(`!!document.querySelector('#canvas svg')`));
+
+  /* ---------------- switching calibre shares only the mount ---------------- */
+
+  await click('.tab[data-tab="movement"]');
+  await click('#cards .card[data-id="r515"]');
+  rows = await layers();
+  check('the shared case mount survives a calibre change', badgeOf(rows, 'Case') === 'fits');
+  check('the Ronda clears the VH31 dial and hands',
+    badgeOf(rows, 'Dial') === 'missing' && badgeOf(rows, 'Hands') === 'missing');
+
+  await click('.tab[data-tab="dial"]');
+  check('the VH31 dial now reads won\'t fit for the Ronda', (await cardState('d_qt_black')) === 'blocked');
+  check('the Ronda dial is offered', (await cardState('d_qt_ivory')) === 'selectable');
+  await click('#cards .card[data-id="d_qt_ivory"]');
+
+  await click('.tab[data-tab="hands"]');
+  check('the VH31 hand set now reads won\'t fit for the Ronda', (await cardState('h_vh31_baton')) === 'blocked');
+  await click('#cards .card[data-id="h_ronda_baton"]');
+
+  rows = await layers();
+  check('every layer fits on the Ronda build',
+    rows.every((row) => !/no fit|missing/.test(row.badge)), rows.map((row) => row.name + '=' + row.badge).join(' '));
+  check('the Ronda build prices at $164.00', (await total()) === '$164.00', await total());
+
+  /* ---------------- the quartz GMT ---------------- */
+
+  await click('.build[data-build="gmt"]');
+  names = await movementNames();
+  check('GMT offers the mechanical and quartz GMTs',
+    names.includes('Seiko NH34A GMT') && names.includes('Ronda 515.24H GMT quartz'), names);
+
+  await click('#cards .card[data-id="r515_24h"]');
+  await click('.tab[data-tab="case"]');
+  await click('#cards .card[data-id="c36quartz"]');
+  rows = await layers();
+  check('the quartz GMT does not get the NH34 height note', badgeOf(rows, 'Case') === 'fits');
+
+  await click('.tab[data-tab="dial"]');
+  check('the Ronda GMT dial is offered', (await cardState('d_qt_gmt')) === 'selectable');
+  await click('#cards .card[data-id="d_qt_gmt"]');
+
+  await click('.tab[data-tab="hands"]');
+  await click('#cards .card[data-id="h_ronda_gmt"]');
+  await click('.tab[data-tab="crystal"]');
+  await click('#cards .card[data-id="x_sapph_flat30"]');
+  await click('.tab[data-tab="strap"]');
+  await click('#cards .card[data-id="s_leather_18"]');
+
+  rows = await layers();
+  check('every layer fits on the quartz GMT build',
+    rows.every((row) => !/no fit|missing/.test(row.badge)), rows.map((row) => row.name + '=' + row.badge).join(' '));
+  check('the quartz GMT build prices at $188.00', (await total()) === '$188.00', await total());
+
+  /* ---------------- the remaining style ---------------- */
+
+  await click('.build[data-build="chrono"]');
+  names = await movementNames();
+  check('Chrono offers meca-quartz and mechanical',
+    names.includes('TMI VK63 meca-quartz') && names.includes('Seagull ST1901'), names);
+
+  /* ---------------- the designer is a modal ---------------- */
+
+  await click('.tab[data-tab="dial"]');
+  check('a fresh profile starts with no saved dials', (await library()) === null);
+
+  await click('#cards .card[data-action="design"]');
+  check('the designer opens as a dialog',
+    (await evaluate(`document.querySelector('#designer').hidden`)) === false);
+  check('the dialog takes focus itself', (await evaluate(focusWhere)) === 'dialog:div#dcard',
+    await evaluate(focusWhere));
+  check('the page behind the dialog is inert',
+    await evaluate(`[...document.querySelectorAll('.topbar, .layout, .bom')].every((node) => node.inert)`));
+
+  const forward = [];
+  for (let step = 0; step < 30; step++) { await tab(false); forward.push(await evaluate(focusWhere)); }
+  check('30 Tabs stay inside the designer', forward.every((at) => at.indexOf('dialog:') === 0),
+    [...new Set(forward)].join(' '));
+  check('Tab moves between the designer controls', new Set(forward).size >= 4, new Set(forward).size + ' controls');
+
+  const backward = [];
+  for (let step = 0; step < 12; step++) { await tab(true); backward.push(await evaluate(focusWhere)); }
+  check('12 Shift+Tabs stay inside the designer', backward.every((at) => at.indexOf('dialog:') === 0),
+    [...new Set(backward)].join(' '));
+
+  /* ---------------- save as new ---------------- */
+
+  await click('#dcontrols [data-field="name"]');
+  await evaluate(`document.querySelector('#dcontrols [data-field="name"]').select()`);
+  await cdp.send('Input.insertText', { text: 'Bench Dial' });
+  check('the name field takes the typed name',
+    (await evaluate(`document.querySelector('#dcontrols [data-field="name"]').value`)) === 'Bench Dial');
+
+  await click('#dsaveas');
+  check('Save as new closes the dialog', (await evaluate(`document.querySelector('#designer').hidden`)) === true);
+
+  let shelf = await library();
+  check('the library gains the saved dial', !!shelf && shelf.length === 1, shelf && shelf.length);
+  check('the library row carries the design name', !!shelf && shelf[0].name === 'Bench Dial', shelf && shelf[0].name);
+  check('the saved dial is fitted on the bench', (await dialLayer()).indexOf('Bench Dial') === 0, await dialLayer());
+  check('focus lands on the fitted dial card',
+    await evaluate(`(() => { const active = document.activeElement;
+      return !!active && active.classList.contains('card') && active.classList.contains('sel'); })()`));
+
+  let said = '';
+  for (let attempt = 0; attempt < 20 && !/Saved as a new dial/.test(said); attempt++) {
+    await sleep(100);
+    said = await evaluate(`document.querySelector('#toast').textContent`);
+  }
+  check('the toast says it was saved as a new dial', /Saved as a new dial/.test(said), said);
+
+  /* ---------------- delete takes two clicks ---------------- */
+
+  await click('.librow button');
+  shelf = await library();
+  check('the first Delete click only arms the button',
+    !!shelf && shelf.length === 1 && shelf[0].btn === 'Sure?', shelf && shelf[0].btn);
+  check('arming keeps focus on the armed button',
+    await evaluate(`document.activeElement === document.querySelector('.librow button')`));
+
+  await click('.librow .libname');
+  shelf = await library();
+  check('clicking elsewhere disarms without deleting',
+    !!shelf && shelf.length === 1 && shelf[0].btn === 'Delete', shelf && shelf[0].btn);
+
+  await click('.librow button');
+  await click('.librow button');
+  shelf = await library();
+  check('the second Delete click removes the design', shelf === null, shelf && shelf.length);
+  check('the deleted dial leaves the dial tray',
+    !(await evaluate(`[...document.querySelectorAll('#cards .card')]
+      .some((card) => card.querySelector('.pname').textContent.trim() === 'Bench Dial')`)));
+  check('the bench is left without a dial', (await dialLayer()).indexOf('not chosen') === 0, await dialLayer());
+  check('focus returns to the dial card after the delete',
+    await evaluate(`document.activeElement === document.querySelector('#cards .card[data-action="design"]')`));
+
+  /* ---------------- use this dial ---------------- */
+
+  await click('#cards .card[data-action="design"]');
+  await typeName('Refit Dial');
+
+  await click('#dapply');
+  shelf = await library();
+  check('Use this dial saves and fits the design',
+    !!shelf && shelf.length === 1 && (await dialLayer()).indexOf('Refit Dial') === 0, await dialLayer());
+
+  /* With a design already fitted the same button edits that entry, so a tweak does not
+   * pile up a row per save. */
+  await click('#cards .card[data-action="design"]');
+  await typeName('Refit Dial II');
+  await click('#dapply');
+  shelf = await library();
+  check('Use this dial edits the fitted design in place, not a second row',
+    !!shelf && shelf.length === 1 && shelf[0].name === 'Refit Dial II',
+    shelf && shelf.map((row) => row.name).join(', '));
+
+  /* ---------------- the library works from the keyboard ---------------- */
+
+  await evaluate(`document.querySelector('.librow button').focus()`);
+  await enter();
+  shelf = await library();
+  check('Enter on the Delete button arms it', !!shelf && shelf[0].btn === 'Sure?', shelf && shelf[0].btn);
+
+  await enter();
+  check('Enter on the armed button deletes the dial', (await library()) === null);
+
+  /* ---------------- Escape puts the keyboard back ---------------- */
+
+  await click('#cards .card[data-action="design"]');
+  await press('Escape', 'Escape', 27);
+  check('Escape closes the designer', (await evaluate(`document.querySelector('#designer').hidden`)) === true);
+  check('Escape hands focus back to the design card',
+    await evaluate(`document.activeElement === document.querySelector('#cards .card[data-action="design"]')`),
+    await evaluate(focusWhere));
+  check('the page works again after Escape',
+    await evaluate(`[...document.querySelectorAll('.topbar, .layout, .bom')].every((node) => !node.inert)`));
+
+  /* ---------------- save as new keeps the dial it was forked from ---------------- */
+
+  await click('#cards .card[data-action="design"]');
+  await typeName('Keep Dial');
+  await click('#dapply');
+
+  await click('#cards .card[data-action="design"]');
+  await typeName('Copy Dial');
+  await click('#dsaveas');
+  shelf = await library();
+  check('Save as new on a fitted design adds a second row and keeps the first',
+    !!shelf && shelf.length === 2 && shelf[0].name === 'Keep Dial' && shelf[1].name === 'Copy Dial',
+    shelf && shelf.map((row) => row.name).join(', '));
+
+  /* ---------------- the designer waits for a watch design ---------------- */
+
+  const layered = (key) => evaluate(`document.querySelector('.layer[data-goto="${key}"] .lpart').textContent.trim()`);
+
+  /* A case the new movement cannot mount is cleared, which is how a build loses a part
+   * the designer is supposed to wait for. */
+  await click('.build[data-build="chrono"]');
+  await click('.layer[data-goto="movement"]');
+  await click('#cards .card[data-cat="movement"][data-id="st1901"]');
+  check('a movement the case cannot mount leaves the case off the bench',
+    (await layered('case')).indexOf('not chosen') === 0, await layered('case'));
+
+  await click('.tab[data-tab="dial"]');
+  check('without a case the designer is not available',
+    await evaluate(`document.querySelector('#cards .card[data-action="design"]').getAttribute('aria-disabled') === 'true'`));
+  await click('#cards .card[data-action="design"]');
+  check('asking anyway says what is missing',
+    /a case/.test(await evaluate(`document.querySelector('#toast').textContent`)));
+
+  await click('.build[data-build="diver"]');
+  await click('.tab[data-tab="dial"]');
+  check('with a style, movement and case the designer is available again',
+    await evaluate(`document.querySelector('#cards .card[data-action="design"]').getAttribute('aria-disabled') !== 'true'`));
+
+  /* ---------------- a watch design saves and loads ---------------- */
+
+  const savedMovement = await layered('movement');
+  await click('#designname');
+  await cdp.send('Input.insertText', { text: 'Bench Save' });
+  await click('#designsavebtn');
+  check('the bench saves under its own name',
+    (await evaluate(`[...document.querySelectorAll('.designitem .dname')].map((n) => n.textContent.trim()).join(',')`)) === 'Bench Save');
+
+  /* The design has to survive the app closing, so it is checked where it was written. */
+  let onDisk = null;
+  for (let attempt = 0; attempt < 30 && !onDisk; attempt++) {
+    await sleep(150);
+    try {
+      const parsed = JSON.parse(fs.readFileSync(path.join(profile, 'build-state.json'), 'utf8'));
+      if (Array.isArray(parsed.designs) && parsed.designs.length) onDisk = parsed.designs;
+    } catch (error) { /* not written yet */ }
+  }
+  check('the saved design is written to the build file',
+    !!onDisk && onDisk.some((d) => d.name === 'Bench Save' && d.build && d.build.parts),
+    onDisk && onDisk.length);
+
+  await click('.designitem [data-design-del]');
+  check('arming a design delete renames that button',
+    (await evaluate(`document.querySelector('.designitem [data-design-del]').textContent.trim()`)) === 'Sure?');
+  await click('.tab[data-tab="hands"]');
+  check('clicking elsewhere disarms the design delete',
+    (await evaluate(`document.querySelector('.designitem [data-design-del]').textContent.trim()`)) === 'Delete' &&
+      (await evaluate(`document.querySelectorAll('.designitem').length`)) === 1);
+
+  await click('.build[data-build="dress"]');
+  check('a style change moves the movement off the saved one', (await layered('movement')) !== savedMovement);
+
+  await click('.designload[data-design]');
+  check('loading the saved design puts its movement back', (await layered('movement')) === savedMovement,
+    await layered('movement'));
+  check('loading it also puts its style back',
+    (await evaluate(`(document.querySelector('.build.on') || {}).textContent || ''`)).indexOf('Diver') === 0);
+
+  /* ---------------- the build sheet PDF ---------------- */
+
+  /* a custom dial on the bench, so the sheet has dial specs to carry */
+  await click('.tab[data-tab="dial"]');
+  await click('#cards .card[data-action="design"]');
+  await click('#dapply');
+
+  check('the parts list offers the PDF', await evaluate(`!!document.getElementById('pdf')`));
+
+  /* One click writes the sheet into the remembered folder. A check run's folder is the
+   * throwaway profile's own exports directory, so nothing reaches the real OneDrive. */
+  const exportDir = path.join(profile, 'exports');
+  await click('#pdfcopy');
+  let copied = [];
+  for (let attempt = 0; attempt < 60 && !copied.length; attempt++) {
+    await sleep(250);
+    try { copied = fs.readdirSync(exportDir).filter((n) => /\.pdf$/.test(n)); } catch (error) { /* not written yet */ }
+  }
+  const copiedFile = copied[0] || '';
+  check('the copy command writes a dated and timed sheet into the export folder',
+    /^Watch build sheet( - .+)? - \d{4}-\d{2}-\d{2} \d{2}-\d{2}-\d{2}(?: \(\d+\))?\.pdf$/.test(copiedFile),
+    copiedFile || '(nothing written)');
+  check('the copied file is a PDF',
+    copied.length === 1 &&
+      fs.readFileSync(path.join(exportDir, copiedFile)).slice(0, 5).toString() === '%PDF-');
+
+  /* Two clicks straight after each other: both prints are in flight at once, and the
+   * same design must still end up as three sheets rather than one. */
+  await click('#pdfcopy');
+  await click('#pdfcopy');
+  for (let attempt = 0; attempt < 80; attempt++) {
+    await sleep(250);
+    try { copied = fs.readdirSync(exportDir).filter((n) => /\.pdf$/.test(n)); } catch (error) { /* not written yet */ }
+    if (copied.length > 2) break;
+  }
+  check('rapid copies of one design all keep a sheet of their own',
+    copied.length === 3 &&
+      copied.every((n) => /^Watch build sheet( - .+)? - \d{4}-\d{2}-\d{2} \d{2}-\d{2}-\d{2}(?: \(\d+\))?\.pdf$/.test(n)),
+    copied.join(' | '));
+  const sheet = await evaluate(`typeof window.__buildSheet === 'function' ? window.__buildSheet() : ''`);
+  check('the sheet names the design and the parts list',
+    /Watch build sheet/.test(sheet) && /Dial design/.test(sheet) && /Parts list/.test(sheet));
+  check('the sheet draws the watch', /<svg/.test(sheet));
+  check('the sheet draws the dial artwork at true scale',
+    /class="dialart"/.test(sheet) && /<svg[^>]*width="30\.50mm"[^>]*height="30\.50mm"/.test(sheet));
+  check('every part links to its supplier',
+    /href="https:\/\/www\.aliexpress\.com\/wholesale\?SearchText=/.test(sheet) &&
+    /href="https:\/\/www\.namokimods\.com\/search\?q=/.test(sheet));
+  check('the sheet carries the dial specs and the case opening',
+    /Dial size/.test(sheet) && /Case opening/.test(sheet));
+
+  await click('.designitem [data-design-del]');
+  check('the first click arms the design delete',
+    (await evaluate(`document.querySelector('.designitem [data-design-del]').textContent.trim()`)) === 'Sure?');
+  await click('.designitem [data-design-del]');
+  check('the second click removes the saved design',
+    (await evaluate(`document.querySelectorAll('.designitem').length`)) === 0);
+  check('focus moves to the name field once the list is empty',
+    await evaluate(`document.activeElement === document.getElementById('designname')`));
+}
+
+/* A save written before the dial library: the design in `custom`, the bench pointing at it
+ * with the `custom` sentinel, or at the part id the older save kept in `customId`. */
+const LEGACY = {
+  movement: 'vk63', case: 'c39daytona', hands: 'h_chrono_gold',
+  bezel: 'b_tach_steel', crystal: 'x_sapph_dome', crown: 'w_sii_dt', strap: 's_bracelet',
+  time: { h: 10, m: 10, s: 38 }, tools: false,
+  custom: {
+    name: 'Legacy Dial', color: '#ece9e1', finish: 'matte', indices: 'printed',
+    metal: '#22262b', lume: 'C3', track: true, showDate: true, gmtTrack: false,
+    brand: 'AURORA', sub: 'AUTOMATIC', font: 'sans', logo: null
+  }
+};
+
+async function legacySave(profile, seed, label) {
+  fs.writeFileSync(path.join(profile, 'build-state.json'), JSON.stringify(seed));
+  const child = launch(profile);
+  let cdp = null;
+  try {
+    cdp = await attach();
+    await sleep(1200);
+    const result = await cdp.send('Runtime.evaluate', {
+      expression: `window.__buildSheet ? window.__buildSheet() : ''`,
+      returnByValue: true, awaitPromise: true, userGesture: true
+    });
+    const sheet = (result.result && result.result.value) || '';
+    /* The subtitle carries the design name only when its part is on the bench. */
+    check(label, /class="sub"[^>]*>Legacy Dial/.test(sheet),
+      (sheet.match(/class="sub"[^>]*>([^<]*)</) || [])[1]);
+  } finally {
+    if (cdp) cdp.close();
+    stop(child);
+    await sleep(500);
+  }
+}
+
+async function main() {
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'watch-studio-check-'));
+  let child = null;
+  let cdp = null;
+  try {
+    child = launch(profile);
+    cdp = await attach();
+    await run(cdp, profile);
+
+    cdp.close();
+    cdp = null;
+    stop(child);
+    child = null;
+    await sleep(500);
+
+    await legacySave(profile, Object.assign({}, LEGACY, { dial: 'custom' }),
+      'an old save with the custom sentinel keeps its dial');
+    await legacySave(profile, Object.assign({}, LEGACY, { dial: 'cd_legacy', customId: 'cd_legacy' }),
+      'an old save pointing at its custom part id keeps its dial');
+  } finally {
+    if (cdp) cdp.close();
+    stop(child);
+    await sleep(400);
+    try { fs.rmSync(profile, { recursive: true, force: true }); } catch (error) { /* Windows may still hold a file */ }
+  }
+  console.log('\n' + (failed ? failed + ' window check(s) failed' : 'all window checks passed'));
+  process.exitCode = failed ? 1 : 0;
+}
+
+main().catch((error) => {
+  console.error('check run failed: ' + (error && error.message ? error.message : error));
+  process.exitCode = 1;
+});

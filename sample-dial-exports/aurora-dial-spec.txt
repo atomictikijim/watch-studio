@@ -1,0 +1,67 @@
+CUSTOM DIAL — MANUFACTURING SPEC
+Generated 5 December 2026
+
+DESIGN
+Name .............. Aurora
+Base colour ....... #16342A
+Finish ............ Sunray brushed
+Indices ........... Applied batons
+Index / print ..... Gold (#D8B46A)
+Lume .............. BGW9 (blue-white)
+Minute track ...... Yes
+Text at 12 ........ MERIDIAN (sans-serif)
+Text at 6 ......... AUTOMATIC
+Date window ....... At 3 o'clock
+Registers ......... None
+
+COLOUR REFERENCES
+Base colour ....... #16342A · Pantone 5535 C · RAL 6009 Fir green
+Print / indices ... Gold · Pantone 871 C (metallic gold) · RAL 1002 Sand yellow
+Lume .............. BGW9 (blue-white) · Pantone 545 C · RAL 5024 Pastel blue
+Date disc ......... Pantone 7527 C · RAL 9001 Cream
+  Nearest match from the screen colour. Post a physical Pantone Solid Coated
+  swatch (RAL Classic for painted parts): the maker matches the swatch, not
+  the hex value. Metallic print is a separate ink family (see Print).
+
+LOGO
+File .............. meridian-mark.svg
+Format ............ vector (SVG), embedded
+Placement ......... Above the text at 12
+Width ............. 6.0 mm (proportional)
+Colour ............ As supplied — confirm single-colour print or full colour
+
+FIT — Seiko NH35A
+Dial diameter ..... Ø28.50 mm
+Thickness ......... 0.40 mm
+Centre hole ....... Ø2.05 mm (NH35 standard)
+Date aperture ..... 3 o'clock — NH35 standard cutout
+
+DIAL FEET
+Feet .............. 4 cast, 2 used
+Crown at 3 ........ 12:08 and 12:38 — 48° / 228° clockwise from 12
+Crown at 4 ........ 12:12 and 12:42 — 72° / 252° clockwise from 12
+Foot size ......... about Ø0.6 × 2.4 mm (confirm with the holder)
+  Four feet cast in two pairs — clip the pair that does not match the case.
+
+BUILD CONTEXT
+Case .............. 40 mm diver case, 316L
+Crystal ........... Domed sapphire, Ø31.5
+Hands ............. Lumed baton hands
+
+ARTWORK
+dial-aurora.svg — 1 unit = 1 mm, true scale, complete circle.
+Dashed guides mark the trim line, centre hole, date aperture and dial feet
+(feet numbered 1-4 on the guide).
+No holes are cut in the artwork: the maker cuts them.
+The logo is embedded as an image; send the original logo file too.
+
+BUDGET GUIDE (Dec 2026)
+UV-printed one-off dial ......... from about $40
+Applied indices, hand-finished .. from about $150
+Bespoke hand-made dial .......... $500+
+
+CONFIRM BEFORE PRODUCTION
+- Centre hole, feet positions and date aperture against the maker's movement holder.
+- Base and print colours by physical Pantone/RAL swatch (hex is a screen reference).
+- Applied index height and hand clearance under the crystal.
+- Artwork proof and a physical sample signed off before the run.

@@ -1,0 +1,12 @@
+# dependencies and packaged builds
+node_modules/
+dist/
+*.log
+
+# build sheets copied out locally, and check scratch
+watch-studio-win/*.pdf
+.pdf-check/
+*.tmp
+
+# the app's own profile file, if one is ever copied in here
+build-state.json

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Watch Studio — design a watch</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="mark" aria-hidden="true"></span>
+    <div class="brandtext">
+      <h1>Watch Studio</h1>
+      <p id="subtitle">True-scale prototype · NH35 / NH34 GMT · Miyota · VK63 / ST19 chrono · VH31 / Ronda quartz</p>
+    </div>
+  </div>
+  <div class="topright">
+    <div class="timebox">
+      <span id="clock">10:10</span>
+      <button class="chipbtn" id="preset" title="Set the hands to 10:10">Set 10:10</button>
+    </div>
+    <button class="ghost" id="reset">Reset</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="panel tray" aria-label="Parts">
+    <h2 class="ph trayhead">Start with a style</h2>
+    <div class="builds" id="builds"></div>
+    <div class="tabs" id="tabs"></div>
+    <p class="hint" id="trayhint"></p>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <section class="stage" aria-label="Watch preview">
+    <div class="canvas" id="canvas"></div>
+    <div class="stagefoot">
+      <div class="dimline" id="dimline"></div>
+      <div class="hint">Drag on the watch to set the time</div>
+    </div>
+  </section>
+
+  <aside class="panel layers" aria-label="Build and fit check">
+    <h2 class="ph">Build</h2>
+    <div id="layers" class="layerlist"></div>
+    <h2 class="ph">Fit check</h2>
+    <div id="fitnotes" class="fitnotes"></div>
+
+    <h2 class="ph">Watch designs</h2>
+    <div class="designsave">
+      <input id="designname" class="designinput" maxlength="30" placeholder="Name this watch">
+      <button class="ghost" id="designsavebtn">Save</button>
+    </div>
+    <div id="designlist" class="designlist"></div>
+  </aside>
+</main>
+
+<section class="panel bom" aria-label="Parts list">
+  <div class="bomhead">
+    <h2 class="ph">Parts list <span id="bomcount" class="muted"></span></h2>
+    <div class="bomactions">
+      <label class="toolkit"><input type="checkbox" id="tools"> Add starter toolkit</label>
+      <button class="ghost" id="pdfcopy" title="Write the sheet into the export folder and open it there">Copy build sheet</button>
+      <button class="ghost" id="pdf">Build sheet PDF…</button>
+      <button class="ghost" id="copy">Copy list</button>
+    </div>
+  </div>
+  <div id="bombody" class="bombody"></div>
+  <div class="bomfoot">
+    <div id="suppliers" class="suppliers"></div>
+    <div class="total"><span>Total</span><strong id="total">$0.00</strong></div>
+  </div>
+</section>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<div id="designer" class="designer" hidden>
+  <div class="designercard" id="dcard" role="dialog" aria-modal="true" aria-labelledby="dtitle" tabindex="-1">
+    <div class="dhead">
+      <div>
+        <h2 id="dtitle">Dial designer</h2>
+        <p class="hint">True scale. Export a vector and a spec sheet for a dial maker.</p>
+      </div>
+      <button class="ghost" id="dclose">Close</button>
+    </div>
+    <div class="dbody">
+      <div class="dpreviewwrap">
+        <div class="dpreview" id="dpreview"></div>
+        <p class="dmeta" id="dmeta"></p>
+        <p class="dmeta" id="dcontext"></p>
+      </div>
+      <div class="dcontrols" id="dcontrols"></div>
+    </div>
+    <div class="dfoot">
+      <p class="dnote">The SVG is 1 unit = 1 mm, a complete circle, with dashed cut guides. The spec lists the movement hole, feet, apertures and Pantone/RAL references. Both save wherever you choose.</p>
+      <div class="dactions">
+        <button class="ghost" id="dcopy">Copy spec</button>
+        <button class="ghost" id="dspec">Save spec…</button>
+        <button class="ghost" id="dsvg">Save SVG…</button>
+        <button class="ghost" id="dsaveas">Save as new</button>
+        <button class="primary" id="dapply">Use this dial</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="catalog.js"></script>
+<script src="engine.js"></script>
+<script src="dial.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+{
+  "name": "watch-studio",
+  "productName": "Watch Studio",
+  "version": "0.1.0",
+  "description": "Plan and price watch builds, and design a custom dial for a dial maker.",
+  "private": true,
+  "license": "UNLICENSED",
+  "author": "Watch Studio",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder --win nsis --x64",
+    "test": "node test/fit-check.js",
+    "test:ui": "node test/ui-check.js"
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "studio.watch.app",
+    "productName": "Watch Studio",
+    "copyright": "Copyright © 2026 Watch Studio",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "build/icon.png",
+      "package.json",
+      "!**/*.map"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "Watch-Studio-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Watch Studio",
+      "uninstallDisplayName": "Watch Studio"
+    }
+  }
+}

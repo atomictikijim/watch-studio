@@ -1,0 +1,55 @@
+'use strict';
+
+/* The only surface the page can reach. Deliberately tiny: no Node, no paths,
+ * no arbitrary file reads. Anything a maker export needs goes through saveFile,
+ * where the main process owns the dialog and the write.
+ */
+
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('desktop', {
+  /** True only in a check run, which points WS_USER_DATA at a throwaway profile:
+   *  the page then lends itself a read-only handle for the checks. */
+  testMode: Boolean(process.env.WS_USER_DATA),
+
+  /** Ask for a save location and write UTF-8 text there. */
+  saveFile: (payload) => ipcRenderer.invoke('file:save', {
+    name: payload && payload.name,
+    kind: payload && payload.kind,
+    content: payload && payload.content
+  }),
+
+  /** Print a finished build-sheet document to PDF, with the save dialog. */
+  exportPdf: (payload) => ipcRenderer.invoke('file:pdf', {
+    design: payload && payload.design,
+    html: payload && payload.content
+  }),
+
+  /** Same sheet, into the remembered folder, with no dialog at all. */
+  copyPdf: (payload) => ipcRenderer.invoke('pdf:copy', {
+    design: payload && payload.design,
+    html: payload && payload.content
+  }),
+
+  /** Pick the folder the copy command writes to; remembered for next time. */
+  chooseExportFolder: () => ipcRenderer.invoke('folder:choose'),
+
+  /** The saved build as last written to disk, or null. Read once, before first
+   *  paint, which is why it is synchronous and the write below is not. */
+  loadState: () => {
+    try { return ipcRenderer.sendSync('state:read'); } catch (err) { return null; }
+  },
+
+  /** Hand the newest build to the main process, which owns the file. */
+  saveState: (state) => ipcRenderer.invoke('state:send', state),
+
+  /** Write what is queued right now; resolves true once it is on disk. */
+  flushState: () => ipcRenderer.invoke('state:flush'),
+
+  /** Menu items forward here: 'export-pdf' | 'copy-pdf' | 'choose-folder' |
+   *  'export-spec' | 'export-svg'. */
+  onMenu: (handler) => {
+    if (typeof handler !== 'function') return;
+    ipcRenderer.on('menu', (_event, action) => handler(String(action)));
+  }
+});

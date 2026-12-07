@@ -1,0 +1,164 @@
+'use strict';
+
+/* Fit checks — the rules behind the tray, with no window involved.
+ *
+ *   npm test        (node test/fit-check.js)
+ *
+ * Loads the same catalog.js and engine.js the window loads and asks the engine the
+ * questions the tray asks: do the starting styles fit, do the quartz calibres close,
+ * does a movement only take its own family of dials and hands, and does a wrong bore
+ * block while an extra hand only warns.
+ */
+
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const RENDERER = path.join(__dirname, '..', 'src', 'renderer');
+
+const context = vm.createContext({ console });
+for (const file of ['catalog.js', 'engine.js']) {
+  vm.runInContext(fs.readFileSync(path.join(RENDERER, file), 'utf8'), context, { filename: file });
+}
+
+const CATALOG = context.CATALOG;
+const BUILDS = context.BUILDS;
+const CATEGORIES = context.CATEGORIES;
+const compat = context.compat;
+const partOf = context.partOf;
+const pricedList = context.pricedList;
+const movementsForStyle = context.movementsForStyle;
+
+let failed = 0;
+function check(name, ok, detail) {
+  if (!ok) failed += 1;
+  console.log((ok ? 'PASS ' : 'FAIL ') + name + (detail === undefined ? '' : '  -> ' + detail));
+}
+
+function stateFor(parts) {
+  const state = {};
+  for (const category of CATEGORIES) state[category.key] = parts[category.key] || null;
+  return state;
+}
+
+function totalFor(parts) {
+  return pricedList(stateFor(parts), false).total;
+}
+
+function blocking(parts) {
+  const state = stateFor(parts);
+  const out = [];
+  for (const category of CATEGORIES) {
+    const part = partOf(state, category.key);
+    if (!part) continue;
+    const result = compat(category.key, part, state);
+    if (result.level === 'block') out.push(category.key + ': ' + result.msg);
+  }
+  return out;
+}
+
+function movementIds(style) {
+  return movementsForStyle({ style }).map((movement) => movement.id);
+}
+
+/* ---------------- the six starting styles still fit ---------------- */
+
+for (const build of BUILDS) {
+  const blocked = blocking(build.parts);
+  check('preset "' + build.name + '" has no blocked part', blocked.length === 0, blocked.join(' | '));
+}
+
+/* ---------------- the quartz calibres close and price ---------------- */
+
+const QUARTZ_BUILDS = [
+  {
+    name: 'VH31',
+    total: 154,
+    parts: {
+      movement: 'vh31', case: 'c36quartz', dial: 'd_qt_black', hands: 'h_vh31_baton',
+      bezel: null, crystal: 'x_sapph_flat30', crown: 'w_sii_dt', strap: 's_leather_18'
+    }
+  },
+  {
+    name: 'Ronda 515',
+    total: 164,
+    parts: {
+      movement: 'r515', case: 'c36quartz', dial: 'd_qt_ivory', hands: 'h_ronda_baton',
+      bezel: null, crystal: 'x_sapph_flat30', crown: 'w_sii_dt', strap: 's_leather_18'
+    }
+  },
+  {
+    name: 'Ronda 515.24H',
+    total: 188,
+    parts: {
+      movement: 'r515_24h', case: 'c36quartz', dial: 'd_qt_gmt', hands: 'h_ronda_gmt',
+      bezel: null, crystal: 'x_sapph_flat30', crown: 'w_sii_dt', strap: 's_leather_18'
+    }
+  }
+];
+
+for (const build of QUARTZ_BUILDS) {
+  const blocked = blocking(build.parts);
+  check('quartz build "' + build.name + '" fits end to end', blocked.length === 0, blocked.join(' | '));
+  check('quartz build "' + build.name + '" priced at $' + build.total,
+    totalFor(build.parts) === build.total, '$' + totalFor(build.parts).toFixed(2));
+}
+
+/* ---------------- a style offers quartz and mechanical ---------------- */
+
+for (const style of ['diver', 'dress', 'field']) {
+  const ids = movementIds(style);
+  check('style "' + style + '" offers quartz and mechanical',
+    ids.includes('vh31') && ids.includes('r515') && ids.includes('nh35'), ids.join(','));
+}
+check('style "gmt" offers the quartz GMT with the NH34',
+  movementIds('gmt').includes('r515_24h') && movementIds('gmt').includes('nh34'), movementIds('gmt').join(','));
+check('style "chrono" offers meca-quartz and mechanical',
+  movementIds('chrono').includes('vk63') && movementIds('chrono').includes('st1901'), movementIds('chrono').join(','));
+
+/* ---------------- a movement only takes its own family ---------------- */
+
+for (const movement of CATALOG.movements) {
+  const state = { movement: movement.id };
+  const looseHands = CATALOG.hands.filter((hand) =>
+    compat('hands', hand, state).level !== 'block' && hand.family !== movement.family);
+  const looseDials = CATALOG.dials.filter((dial) =>
+    dial.family && compat('dial', dial, state).level !== 'block' && dial.family !== movement.family);
+  check('hands offered to ' + movement.name + ' belong to ' + movement.family,
+    looseHands.length === 0, looseHands.map((hand) => hand.id).join(','));
+  check('dials offered to ' + movement.name + ' belong to ' + movement.family,
+    looseDials.length === 0, looseDials.map((dial) => dial.id).join(','));
+}
+
+check('every hand set declares a family', CATALOG.hands.every((hand) => !!hand.family),
+  CATALOG.hands.filter((hand) => !hand.family).map((hand) => hand.id).join(','));
+
+/* ---------------- a wrong bore blocks, an extra hand warns ---------------- */
+
+const rondaState = { movement: 'r515' };
+const rondaGmtSet = CATALOG.hands.find((hand) => hand.id === 'h_ronda_gmt');
+const wideBore = Object.assign({}, rondaGmtSet, { bores: { h: 1.20, m: 0.70, s: 0.50, gmt: 0.20 } });
+/* No GMT hand here, so the extra-hand note cannot answer for the loose bore. */
+const looseBore = Object.assign({}, rondaGmtSet, { bores: { h: 1.20, m: 0.70, s: 0.22 } });
+
+const wide = compat('hands', wideBore, rondaState);
+const loose = compat('hands', looseBore, rondaState);
+const extra = compat('hands', rondaGmtSet, rondaState);
+
+check('a bore 0.30 mm off is blocked', wide.level === 'block', wide.msg);
+check('a bore 0.02 mm off only warns', loose.level === 'warn' && /^Loose/.test(loose.msg), loose.msg);
+check('an extra hand on matching bores only warns', extra.level === 'warn', extra.msg);
+
+/* ---------------- the GMT height note is NH34-only ---------------- */
+
+const diverCase = CATALOG.cases.find((item) => item.id === 'c40diver');
+const quartzCase = CATALOG.cases.find((item) => item.id === 'c36quartz');
+
+check('the NH34 on a plain case warns about height',
+  compat('case', diverCase, { movement: 'nh34' }).level === 'warn');
+check('the quartz GMT does not get the NH34 height note',
+  compat('case', quartzCase, { movement: 'r515_24h' }).level === 'ok',
+  compat('case', quartzCase, { movement: 'r515_24h' }).msg);
+
+console.log('\n' + (failed ? failed + ' fit check(s) failed' : 'all fit checks passed'));
+process.exitCode = failed ? 1 : 0;
