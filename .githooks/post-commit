@@ -27,6 +27,7 @@ fi
 marker=$(git rev-parse --git-path pre-push-tests-failed)
 if [ -f "$marker" ] && [ "$(cat "$marker")" = "$(git rev-parse HEAD)" ]; then
   echo "post-commit: the suite failed this commit, so the push was not retried." >&2
+  printf '%s\n' "$error" | sed 's/^/  /' >&2
   echo "post-commit: the commit is safe locally - fix the tests, then commit again." >&2
   exit 0
 fi
