@@ -261,6 +261,59 @@ const fontSpec = context.dialSpecText(FONT_DIAL, NH35, null);
 check('the maker spec names the font and that it is embedded',
   /Georgia/.test(fontSpec) && /installed font, embedded in the SVG/.test(fontSpec));
 
+/* ---------------- engraved fields and a full-dial print ---------------- */
+
+const PATTERN_DIAL = Object.assign({}, FONT_DIAL, { pattern: 'clous', patternSpacing: 4, patternDepth: 0.5, face: null });
+const IMAGE_FACE = {
+  data: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCI+PHJlY3Qgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiBmaWxsPSIjYzM5Ii8+PC9zdmc+',
+  name: 'face.svg', w: 10, h: 10
+};
+
+check('the designer offers the engine-turned fields',
+  context.DIAL_PATTERNS.map((p) => p.v).join(',') === 'none,soleil,vagues,clous,barleycorn,panier',
+  context.DIAL_PATTERNS.map((p) => p.v).join(','));
+
+['soleil', 'vagues', 'clous', 'barleycorn', 'panier'].forEach((field) => {
+  const art = context.dialFaceSvg(Object.assign({}, PATTERN_DIAL, { pattern: field, patternSpacing: 2 }));
+  check('the ' + field + ' field is cut to the dial and drawn twice, dark then lit',
+    /clip-path="url\(#dialPatternClip\)"/.test(art) && (art.match(/<path d="/g) || []).length === 2 &&
+      !/NaN|undefined/.test(art), art.length + ' bytes at 2 mm');
+});
+
+const wideField = context.dialFaceSvg(Object.assign({}, PATTERN_DIAL, { patternSpacing: 2 }));
+const tightField = context.dialFaceSvg(Object.assign({}, PATTERN_DIAL, { patternSpacing: 6 }));
+check('the spacing changes the field', wideField !== tightField);
+check('the field stays a small part of the file', wideField.length < 120000, wideField.length + ' bytes');
+check('the field sits under the markers and the lettering',
+  wideField.indexOf('dialPatternClip') < wideField.lastIndexOf('AURORA'));
+check('a plain dial carries no field',
+  !/dialPatternClip/.test(context.dialFaceSvg(Object.assign({}, PATTERN_DIAL, { pattern: 'none' }))));
+
+const printedDial = context.dialFaceSvg(Object.assign({}, PATTERN_DIAL,
+  { texture: 'sunray', pattern: 'clous', face: IMAGE_FACE }));
+check('a full-dial print covers the circle, cropped rather than letterboxed',
+  /clip-path="url\(#dialFaceClip\)"/.test(printedDial) &&
+    /<image [^>]*preserveAspectRatio="xMidYMid slice"/.test(printedDial) &&
+    printedDial.indexOf(IMAGE_FACE.data) !== -1);
+check('the print is drawn under the markers and the lettering',
+  printedDial.indexOf('<image') < printedDial.lastIndexOf('AURORA'));
+check('an image switches the field and the brushed grain off',
+  !/dialPatternClip/.test(printedDial) && !/stroke-opacity=".035"/.test(printedDial));
+
+const patternSpec = context.dialSpecText(Object.assign({}, PATTERN_DIAL, { id: '' }), NH35, null);
+check('the maker spec names the field and its spacing',
+  /Surface \.+ Clous de Paris \(hobnail\) · 4\.0 mm spacing/.test(patternSpec),
+  (patternSpec.match(/Surface .*/) || [''])[0]);
+const printSpec = context.dialSpecText(Object.assign({}, PATTERN_DIAL, { id: '', face: IMAGE_FACE }), NH35, null);
+check('the maker spec says the face is an embedded UV print',
+  /Surface \.+ Full-dial UV print · face\.svg \(embedded\)/.test(printSpec) && /UV-printed image/.test(printSpec));
+const plainSpec = context.dialSpecText(Object.assign({}, PATTERN_DIAL, { id: '', pattern: 'none' }), NH35, null);
+check('a plain dial says so', /Surface \.+ Plain colour/.test(plainSpec), (plainSpec.match(/Surface .*/) || [''])[0]);
+
+const carried = context.customDialPart(Object.assign({}, PATTERN_DIAL, { face: IMAGE_FACE }), NH35);
+check('the part carries the field and the image into the sheet and the save',
+  carried.pattern === 'clous' && !!carried.face && carried.face.name === 'face.svg');
+
 /* The main process cuts the face down to those characters; a face that will not cut
  * down (or no characters named) comes back whole so the lettering never breaks. */
 const { subsetFace } = require('../src/main/font-subset');

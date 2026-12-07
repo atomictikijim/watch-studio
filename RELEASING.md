@@ -46,6 +46,13 @@ A release is cut whenever a change alters what the app can do — a new feature,
 
 ## Changelog
 
+### 0.4.0-beta.1 — the dial takes a field, or a print
+
+- **Pattern.** The designer gains a Pattern list — Soleil (sunburst), Vagues (waves), Clous de Paris (hobnail), Grain d'orge (barleycorn) and Panier (basketweave) — drawn over the base colour and cut to the dial circle, with spacing (2–9 mm) and engraving contrast (20–90%) sliders. Each field is one path drawn twice, dark then lit, so it reads as cut metal rather than printed ink.
+- **Dial face image.** Upload a PNG, JPG or SVG and it is printed across the whole dial: cropped to the circle with `xMidYMid slice`, never letterboxed, and under the track, indices and text. The field and the brushed grain step aside while it is set. A photograph is scaled to 1200 px and kept as a JPEG in the build; an SVG stays vector.
+- The maker's spec and the build sheet's dial table gain a `Surface` row — the field and its spacing, or that the face is an embedded UV print — and the spec asks for the original image file to be sent with the artwork.
+- Checks: 95 fit + 122 window = 217.
+
 ### 0.3.0-beta.4 — the sheet names the face
 
 - The build sheet's **Text at 12** row read `serif` or `sans-serif` whatever the dial was set in, so a dial lettered in Arial reached the maker labelled `sans-serif`. It now goes through `dialFontLabel`, the same helper the maker's spec text uses, so it reads `AURORA (Arial)` — or `Serif` / `Sans-serif` for the two built-in choices.

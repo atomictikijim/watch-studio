@@ -1232,6 +1232,11 @@
         row('Base colour', String(part.color).toUpperCase() +
           (ref ? ' · Pantone ' + ref.pantone + ' · ' + ref.ral : '')) +
         row('Finish', labelOf(DIAL_FINISHES, part.texture)) +
+        row('Surface', part.face && part.face.data
+          ? 'Full-dial UV print · ' + part.face.name + ' (embedded)'
+          : part.pattern && part.pattern !== 'none'
+            ? labelOf(DIAL_PATTERNS, part.pattern) + ' · ' + Number(part.patternSpacing || 4).toFixed(1) + ' mm spacing'
+            : 'Plain colour') +
         row('Indices', labelOf(DIAL_INDICES, part.indices)) +
         row('Index / print', (labelOf(DIAL_METALS, part.accent) === part.accent ? 'Match to swatch' : labelOf(DIAL_METALS, part.accent)) +
           ' (' + String(part.accent).toUpperCase() + ')') +
@@ -1898,6 +1903,21 @@
     html += '<div class="dgroup"><label class="dlabel">Finish</label>' +
       '<select class="dinput" data-field="finish">' + optionList(DIAL_FINISHES, d.finish) + '</select></div>';
 
+    html += '<div class="dgroup"><label class="dlabel">Pattern</label>' +
+      '<select class="dinput" data-field="pattern">' + optionList(DIAL_PATTERNS, d.pattern || 'none') + '</select></div>';
+
+    if ((d.pattern || 'none') !== 'none') {
+      var spacing = Number(d.patternSpacing) || 4;
+      var contrast = Math.round((Number(d.patternDepth) || 0.5) * 100);
+      html += '<div class="dgroup full dpatterntune">' +
+        '<label class="dlabel">Pattern spacing <span class="dval" id="dpatspaceval">' + spacing.toFixed(1) + ' mm</span></label>' +
+        '<input class="dinput drange" id="dpatspace" type="range" min="2" max="9" step="0.5" value="' + spacing + '">' +
+        '<label class="dlabel">Engraving contrast <span class="dval" id="dpatdepthval">' + contrast + '%</span></label>' +
+        '<input class="dinput drange" id="dpatdepth" type="range" min="20" max="90" step="5" value="' + contrast + '">' +
+        '<p class="dnote">The field is cut to the dial circle and sits under the track, markers and text.</p>' +
+        '</div>';
+    }
+
     html += '<div class="dgroup"><label class="dlabel">Indices</label>' +
       '<select class="dinput" data-field="indices">' + optionList(DIAL_INDICES, d.indices) + '</select></div>';
 
@@ -1936,6 +1956,24 @@
           '<input class="dinput drange" id="dlgoy" type="range" min="-13" max="13" step="0.5" value="' + Number(lg.y || 0) + '"></div>'
           : '') +
         '</div></div>';
+    }
+    html += '</div>';
+
+    /* A photograph or artwork printed over the whole dial. It goes under the track and
+     * markers, so the dial still reads as a watch, and it replaces the colour field. */
+    var fc = d.face;
+    html += '<div class="dgroup full dlogo dface"><label class="dlabel">Dial face image ' +
+      '<span class="dval">UV printed, fills the dial</span></label>' +
+      '<div class="dlogorow"><label class="dfile">' + (fc ? 'Replace image' : 'Upload image') +
+      '<input type="file" id="dfaceinput" accept="image/svg+xml,image/png,image/jpeg,image/webp"></label>' +
+      (fc ? '<span class="dlogoname" title="' + esc(fc.name) + '">' + esc(fc.name) + '</span>' +
+        '<button class="ghost tiny" id="dfaceremove" type="button">Remove</button>'
+        : '<span class="dlogohint">PNG, JPG or SVG · max 1.2 MB</span>') +
+      '</div>';
+    if (fc) {
+      html += '<div class="dlogoedit"><div class="dlogopreview"><img src="' + esc(fc.data) + '" alt="Dial face"></div>' +
+        '<div class="dlogofields"><p class="dnote">Scaled to cover the whole dial, cropped to the circle, ' +
+        'and printed under the indices, track and text. The pattern is switched off while an image is set.</p></div></div>';
     }
     html += '</div>';
 
@@ -2137,6 +2175,52 @@
     return { w: w, h: h };
   }
 
+  function finishFace() {
+    if (!draft || !draft.face) return;
+    renderDesignerControls();
+    updatePreview();
+    toast('Dial image added — ' + draft.face.name + '.');
+  }
+
+  /* A full-dial print: kept large enough to print (1200 px across the dial), shrunk to a
+   * JPEG for photographs so a saved build stays small, and left as vector for an SVG. */
+  function handleFaceFile(file) {
+    if (!file || !draft) return;
+    var isSvg = /svg/i.test(file.type || '') || /\.svg$/i.test(file.name || '');
+    var limit = isSvg ? 800 * 1024 : 1200 * 1024;
+    if (file.size > limit) {
+      toast('That file is too big — keep it under ' + (isSvg ? '800 KB' : '1.2 MB') + '.');
+      return;
+    }
+    var reader = new FileReader();
+    reader.onerror = function () { toast('That file could not be read.'); };
+    reader.onload = function () {
+      var data = String(reader.result || '');
+      if (isSvg) {
+        var dims = svgRatio(data);
+        draft.face = { data: data, name: file.name, w: dims.w, h: dims.h };
+        finishFace();
+        return;
+      }
+      var img = new Image();
+      img.onerror = function () { toast('That image could not be read.'); };
+      img.onload = function () {
+        var max = 1200;
+        var scale = Math.min(1, max / Math.max(img.width, img.height));
+        var w = Math.max(1, Math.round(img.width * scale));
+        var h = Math.max(1, Math.round(img.height * scale));
+        var canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        draft.face = { data: canvas.toDataURL('image/jpeg', 0.92), name: file.name, w: w, h: h };
+        finishFace();
+      };
+      img.src = data;
+    };
+    reader.readAsDataURL(file);
+  }
+
   function finishLogo() {
     if (!draft || !draft.logo) return;
     draft.logo.size = draft.logo.size || 6;
@@ -2185,6 +2269,7 @@
   if (el.designer) {
     el.dcontrols.addEventListener('change', function (e) {
       if (e.target.id === 'dlogoinput') handleLogoFile(e.target.files && e.target.files[0]);
+      if (e.target.id === 'dfaceinput') handleFaceFile(e.target.files && e.target.files[0]);
     });
 
     el.dcontrols.addEventListener('input', function (e) {
@@ -2212,9 +2297,29 @@
         updatePreview();
         return;
       }
+      if (e.target.id === 'dpatspace') {
+        draft.patternSpacing = parseFloat(e.target.value) || 4;
+        var sv = document.getElementById('dpatspaceval');
+        if (sv) sv.textContent = draft.patternSpacing.toFixed(1) + ' mm';
+        updatePreview();
+        return;
+      }
+      if (e.target.id === 'dpatdepth') {
+        draft.patternDepth = (parseFloat(e.target.value) || 50) / 100;
+        var dv = document.getElementById('dpatdepthval');
+        if (dv) dv.textContent = Math.round(draft.patternDepth * 100) + '%';
+        updatePreview();
+        return;
+      }
       var f = e.target.getAttribute('data-field');
       if (!f) return;
       draft[f] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+      if (f === 'pattern') {
+        renderDesignerControls();
+        updatePreview();
+        refocus('#dcontrols [data-field="pattern"]');
+        return;
+      }
       if (f === 'font') {
         /* A font from this PC is embedded by default: the SVG has to look right on a
          * machine that does not have it. The checkbox turns that off. */
@@ -2229,6 +2334,13 @@
     });
 
     el.dcontrols.addEventListener('click', function (e) {
+      if (e.target.closest('#dfaceremove')) {
+        if (draft) draft.face = null;
+        renderDesignerControls();
+        updatePreview();
+        toast('Dial image removed.');
+        return;
+      }
       if (e.target.closest('#dlogoremove')) {
         if (draft) draft.logo = null;
         renderDesignerControls();

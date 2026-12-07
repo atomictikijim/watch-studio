@@ -180,6 +180,17 @@ var DIAL_FONTS = [
   { v: 'serif', label: 'Serif' }
 ];
 
+/* Engine-turned fields, the patterns a rose engine or a straight-line engine cuts into the
+ * metal. Anything but `none` is drawn over the base colour in `dialPatternSvg`. */
+var DIAL_PATTERNS = [
+  { v: 'none', label: 'None (plain)' },
+  { v: 'soleil', label: 'Soleil (sunburst)' },
+  { v: 'vagues', label: 'Vagues (waves)' },
+  { v: 'clous', label: 'Clous de Paris (hobnail)' },
+  { v: 'barleycorn', label: "Grain d'orge (barleycorn)" },
+  { v: 'panier', label: 'Panier (basketweave)' }
+];
+
 /* `font` is either one of the two built-in stacks or the family name of a font
  * installed on this PC, as the designer's picker lists it. A family name is quoted so
  * a name with a space stays one family, and the built-in stack follows it as the
@@ -216,7 +227,11 @@ function defaultDialDesign() {
     sub: 'AUTOMATIC',
     font: 'sans',
     fontEmbed: false,
-    logo: null
+    logo: null,
+    pattern: 'none',
+    patternSpacing: 4,
+    patternDepth: 0.5,
+    face: null
   };
 }
 
@@ -284,6 +299,15 @@ function customDialPart(design, mv, id) {
     sub: d.sub,
     font: d.font,
     fontEmbed: !!d.fontEmbed,
+    pattern: d.pattern || 'none',
+    patternSpacing: Number(d.patternSpacing) || 4,
+    patternDepth: Number(d.patternDepth) || 0.5,
+    face: d.face && d.face.data ? {
+      data: d.face.data,
+      name: d.face.name || 'image',
+      w: d.face.w || 1,
+      h: d.face.h || 1
+    } : null,
     logo: d.logo && d.logo.data ? {
       data: d.logo.data,
       name: d.logo.name || 'logo',
@@ -451,17 +475,135 @@ function dialLogoSvg(dl) {
     '" xlink:href="' + dialEsc(l.data) + '"/>';
 }
 
+/* ---------------- engraved fields ----------------
+ * Each generator returns one path's worth of `d` data, in millimetres, around 0,0. The
+ * whole field is clipped to the dial circle by `dialPatternSvg`, so every shape can be
+ * drawn past the rim and the trim line stays clean. */
+
+function dialPatternRays(rr, step) {
+  var count = Math.max(48, Math.min(360, Math.round(360 / (step * 1.5))));
+  var d = '';
+  for (var i = 0; i < count; i++) {
+    var a = i * 360 / count * Math.PI / 180;
+    d += 'M0 0L' + (Math.sin(a) * rr).toFixed(2) + ' ' + (-Math.cos(a) * rr).toFixed(2);
+  }
+  return d;
+}
+
+function dialPatternWaves(rr, step) {
+  var amp = step * 0.32;
+  var half = step * 1.4;
+  var across = Math.max(0.4, step / 8);
+  var d = '';
+  for (var y = -rr + step / 2; y <= rr; y += step) {
+    var first = true;
+    for (var x = -rr; x <= rr; x += across) {
+      d += (first ? 'M' : 'L') + x.toFixed(2) + ' ' + (y + amp * Math.sin(Math.PI * x / half)).toFixed(2);
+      first = false;
+    }
+  }
+  return d;
+}
+
+function dialPatternHobnail(rr, step) {
+  var span = Math.ceil(rr / step) + 1;
+  var d = '';
+  for (var k = -span; k <= span; k++) {
+    var o = k * step;
+    d += 'M' + (-rr).toFixed(2) + ' ' + (o - rr).toFixed(2) + 'L' + rr.toFixed(2) + ' ' + (o + rr).toFixed(2);
+    d += 'M' + (-rr).toFixed(2) + ' ' + (o + rr).toFixed(2) + 'L' + rr.toFixed(2) + ' ' + (o - rr).toFixed(2);
+  }
+  return d;
+}
+
+function dialPatternBarleycorn(rr, step) {
+  var rx = step * 0.52;
+  var ry = step * 0.28;
+  var rowH = step * 0.62;
+  var d = '';
+  var row = 0;
+  for (var y = -rr; y <= rr + rowH; y += rowH, row++) {
+    var offset = row % 2 ? step / 2 : 0;
+    for (var x = -rr - step; x <= rr + step; x += step) {
+      var cx = x + offset;
+      d += 'M' + (cx - rx).toFixed(2) + ' ' + y.toFixed(2) +
+        'a' + rx.toFixed(2) + ' ' + ry.toFixed(2) + ' 0 1 0 ' + (2 * rx).toFixed(2) + ' 0' +
+        'a' + rx.toFixed(2) + ' ' + ry.toFixed(2) + ' 0 1 0 ' + (-2 * rx).toFixed(2) + ' 0';
+    }
+  }
+  return d;
+}
+
+function dialPatternBasket(rr, step) {
+  var cell = step * 3;
+  var gap = Math.max(0.45, step / 6);
+  var n = Math.ceil(rr / cell) + 1;
+  var d = '';
+  for (var gy = -n; gy <= n; gy++) {
+    for (var gx = -n; gx <= n; gx++) {
+      var x0 = gx * cell;
+      var y0 = gy * cell;
+      var across = ((gx + gy) % 2 + 2) % 2 === 0;
+      for (var t = cell * 0.12; t < cell; t += gap + 0.28) {
+        d += across
+          ? 'M' + (x0 + cell * 0.08).toFixed(2) + ' ' + (y0 + t).toFixed(2) +
+            'L' + (x0 + cell * 0.92).toFixed(2) + ' ' + (y0 + t).toFixed(2)
+          : 'M' + (x0 + t).toFixed(2) + ' ' + (y0 + cell * 0.08).toFixed(2) +
+            'L' + (x0 + t).toFixed(2) + ' ' + (y0 + cell * 0.92).toFixed(2);
+      }
+    }
+  }
+  return d;
+}
+
+/* The field, cut to the dial: one dark pass and one light pass .09 mm off it, which is what
+ * reads as an engraved line rather than a printed one. */
+function dialPatternSvg(dl, rr) {
+  var pattern = dl.pattern || 'none';
+  if (pattern === 'none') return '';
+  if (dl.face && dl.face.data) return '';
+  var step = Math.max(2, Math.min(Number(dl.patternSpacing) || 4, 9));
+  var depth = Math.max(0.2, Math.min(Number(dl.patternDepth) || 0.5, 0.9));
+  var d = pattern === 'soleil' ? dialPatternRays(rr, step)
+    : pattern === 'vagues' ? dialPatternWaves(rr, step)
+      : pattern === 'clous' ? dialPatternHobnail(rr, step)
+        : pattern === 'barleycorn' ? dialPatternBarleycorn(rr, step)
+          : pattern === 'panier' ? dialPatternBasket(rr, step) : '';
+  if (!d) return '';
+  return '<defs><clipPath id="dialPatternClip"><circle r="' + rr + '"/></clipPath></defs>' +
+    '<g clip-path="url(#dialPatternClip)" fill="none" stroke-linecap="round">' +
+    '<path d="' + d + '" stroke="' + dialShade(dl.color, -0.45) + '" stroke-opacity="' +
+    (0.55 * depth).toFixed(2) + '" stroke-width="0.16"/>' +
+    '<path d="' + d + '" stroke="' + dialShade(dl.color, 0.5) + '" stroke-opacity="' +
+    (0.5 * depth).toFixed(2) + '" stroke-width="0.11" transform="translate(0.09 -0.09)"/>' +
+    '</g>';
+}
+
+/* A UV-printed image covering the whole dial. "slice" fills the circle the way a photograph
+ * fills a frame: the shorter side is cropped, never letterboxed. */
+function dialFaceImageSvg(dl, rr) {
+  var f = dl.face;
+  if (!f || !f.data) return '';
+  return '<defs><clipPath id="dialFaceClip"><circle r="' + rr + '"/></clipPath></defs>' +
+    '<g clip-path="url(#dialFaceClip)"><image x="' + (-rr) + '" y="' + (-rr) + '" width="' + (2 * rr) +
+    '" height="' + (2 * rr) + '" preserveAspectRatio="xMidYMid slice" href="' + dialEsc(f.data) +
+    '" xlink:href="' + dialEsc(f.data) + '"/></g>';
+}
+
 /* The dial face alone, at true scale, centred on 0,0. Safe for both the app and export. */
 function dialFaceSvg(dl) {
   var rr = dl.dia / 2;
   var s = '<circle r="' + rr + '" fill="' + dl.color + '"/>';
   var i;
+  var printed = !!(dl.face && dl.face.data);
 
-  if (dl.texture === 'sunray' || dl.texture === 'fume') {
+  if (!printed && (dl.texture === 'sunray' || dl.texture === 'fume')) {
     for (i = 0; i < 72; i++) {
       s += '<line x1="0" y1="0" x2="0" y2="' + (-rr) + '" transform="rotate(' + (i * 5) + ')" stroke="#fff" stroke-opacity=".035" stroke-width="0.34"/>';
     }
   }
+  s += dialPatternSvg(dl, rr);
+  s += dialFaceImageSvg(dl, rr);
   if (dl.texture === 'fume') {
     s += '<circle r="' + rr + '" fill="url(#dialSheen)" opacity=".9"/>';
   } else {
@@ -504,6 +646,11 @@ function dialSpecText(part, mv, state) {
   row('Name', part.name);
   row('Base colour', String(part.color).toUpperCase());
   row('Finish', labelOf(DIAL_FINISHES, part.texture));
+  row('Surface', part.face && part.face.data
+    ? 'Full-dial UV print · ' + (part.face.name || 'image') + ' (embedded)'
+    : part.pattern && part.pattern !== 'none'
+      ? labelOf(DIAL_PATTERNS, part.pattern) + ' · ' + Number(part.patternSpacing || 4).toFixed(1) + ' mm spacing'
+      : 'Plain colour');
   row('Indices', labelOf(DIAL_INDICES, part.indices));
   row('Index / print', labelOf(DIAL_METALS, part.accent) + ' (' + String(part.accent).toUpperCase() + ')');
   row('Lume', labelOf(DIAL_LUME, part.lume || 'none'));
@@ -590,6 +737,10 @@ function dialSpecText(part, mv, state) {
   lines.push('No holes are cut in the artwork: the maker cuts them.');
   if (part.logo && part.logo.data) {
     lines.push('The logo is embedded as an image; send the original logo file too.');
+  }
+  if (part.face && part.face.data) {
+    lines.push('The dial face is a UV-printed image, embedded here and under every marker:');
+    lines.push('send the original file too, at the size it should print.');
   }
   lines.push('');
   lines.push('BUDGET GUIDE (Dec 2026)');

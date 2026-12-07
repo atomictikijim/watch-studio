@@ -449,6 +449,58 @@ async function run(cdp, profile) {
     lettering.count > 4 && lettering.differ.length === 0,
     lettering.count + ' characters, differing: ' + (lettering.differ.join('') || 'none'));
 
+  /* ---------------- engraved fields and a full-dial print ---------------- */
+
+  const fieldOptions = await evaluate(`(() => { const sel = document.querySelector('#dcontrols [data-field="pattern"]');
+    return sel ? [...sel.options].map((o) => o.value).join(',') : 'no picker'; })()`);
+  check('the designer lists the engine-turned fields',
+    fieldOptions === 'none,soleil,vagues,clous,barleycorn,panier', fieldOptions);
+
+  await evaluate(`(() => { const sel = document.querySelector('#dcontrols [data-field="pattern"]');
+    sel.value = 'clous';
+    sel.dispatchEvent(new Event('input', { bubbles: true }));
+    return sel.value; })()`);
+  await sleep(220);
+  const fieldPreview = () => evaluate(`document.querySelector('#dpreview svg').outerHTML`);
+  check('choosing a field cuts it into the dial preview',
+    /dialPatternClip/.test(await fieldPreview()) && /<path d="/.test(await fieldPreview()));
+  check('a field offers its spacing and how deep it is cut',
+    await evaluate(`!!document.querySelector('#dpatspace') && !!document.querySelector('#dpatdepth')`));
+
+  const cutDepth = () => evaluate(`(document.querySelector('#dpreview svg').outerHTML
+    .match(/stroke-opacity="[0-9.]+"/g) || []).join(' ')`);
+  const shallow = await cutDepth();
+  await evaluate(`(() => { const r = document.querySelector('#dpatdepth');
+    r.value = '80';
+    r.dispatchEvent(new Event('input', { bubbles: true }));
+    return r.value; })()`);
+  await sleep(200);
+  check('the contrast slider changes how deep the field reads', (await cutDepth()) !== shallow,
+    shallow.slice(0, 40) + ' -> ' + (await cutDepth()).slice(0, 40));
+
+  /* A full-dial print: the file input is filled the way the picker would fill it. */
+  const faceArt = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><rect width="20" height="20" fill="#c94"/></svg>';
+  await evaluate(`(() => { const input = document.getElementById('dfaceinput');
+    const dt = new DataTransfer();
+    dt.items.add(new File([${JSON.stringify(faceArt)}], 'face.svg', { type: 'image/svg+xml' }));
+    input.files = dt.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    return true; })()`);
+  for (let attempt = 0; attempt < 40; attempt++) {
+    if (/<image [^>]*xMidYMid slice/.test(await fieldPreview())) break;
+    await sleep(150);
+  }
+  const printedPreview = await fieldPreview();
+  check('an uploaded image is printed across the whole dial',
+    /<image [^>]*xMidYMid slice/.test(printedPreview) && /dialFaceClip/.test(printedPreview));
+  check('the printed image takes over from the field', !/dialPatternClip/.test(printedPreview));
+  check('the image is named beside the upload control',
+    (await evaluate(`(document.querySelector('#dcontrols .dface .dlogoname') || {}).textContent || ''`)) === 'face.svg');
+  await click('#dfaceremove');
+  check('removing the image leaves the dial on its field again',
+    /dialPatternClip/.test(await fieldPreview()) &&
+      !(await evaluate(`!!document.querySelector('#dcontrols .dface .dlogoname')`)));
+
   /* ---------------- save as new ---------------- */
 
   await click('#dcontrols [data-field="name"]');
