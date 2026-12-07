@@ -506,22 +506,49 @@ check('a quick-release strap says so in the parts list',
 
 const handClearance = context.handClearance;
 const roomy = stateFor({ movement: 'nh35', case: 'c40diver', dial: 'd_petrol', hands: 'h_baton', crystal: 'x_sapph_flat' });
-const slim = stateFor({ movement: 'nh35', case: 'c36dress', dial: 'd_petrol', hands: 'h_baton', crystal: 'x_sapph_flat30' });
+const slim = stateFor({ movement: 'nh35', case: 'c39dress', dial: 'd_petrol', hands: 'h_baton', crystal: 'x_sapph_306' });
 check('a roomy case is not warned about its hand stack',
   handClearance(roomy).warn === false, handClearance(roomy).mm + ' mm free');
-check('a slim case warns with under 0.4 mm over the tallest hand',
-  handClearance(slim).warn === true && handClearance(slim).mm > 0, handClearance(slim).mm + ' mm free');
-check('the clearance is reported as a warning, not a block',
-  handClearance(slim).msg.indexOf('0.4 mm is the safe minimum') !== -1, handClearance(slim).msg.slice(0, 40));
+check('a slim case warns that the published stack does not clear',
+  handClearance(slim).warn === true && handClearance(slim).mm < 0, handClearance(slim).mm + ' mm free');
+check('the warning says the hand would sit in the crystal',
+  /sit in the crystal/.test(handClearance(slim).msg), handClearance(slim).msg.slice(0, 40));
 check('nothing is measured until the bench has a crystal',
   handClearance(stateFor({ movement: 'nh35', case: 'c40diver', hands: 'h_baton' })) === null);
+check('the stacks are the maker figures, and the hand sets claim none of their own',
+  CATALOG.movements.every((m) => m.stack > 0 && m.stack < 3) &&
+    CATALOG.hands.every((h) => h.stack === undefined),
+  CATALOG.movements.map((m) => m.id + '=' + m.stack).join(' '));
 const gmtTerm = Math.abs(
   handClearance(stateFor({ movement: 'nh35', case: 'c39dress', hands: 'h_gmt_arrow', crystal: 'x_sapph_flat' })).mm -
   handClearance(stateFor({ movement: 'nh34', case: 'c39dress', hands: 'h_gmt_arrow', crystal: 'x_sapph_flat' })).mm - 0.4) < 0.005;
 check('the NH34 fourth pinion costs the same 0.4 mm of clearance', gmtTerm);
-check('a hand set with more stack reads worse in the same case',
-  handClearance(stateFor({ movement: 'nh35', case: 'c39dress', hands: 'h_gmt_snow', crystal: 'x_sapph_flat' })).mm <
-  handClearance(stateFor({ movement: 'nh35', case: 'c39dress', hands: 'h_pencil', crystal: 'x_sapph_flat' })).mm);
+check('a domed crystal does not add its dome to the seat depth',
+  handClearance(stateFor({ movement: 'nh35', case: 'c40diver', hands: 'h_baton', crystal: 'x_sapph_dome' })).mm ===
+  handClearance(stateFor({ movement: 'nh35', case: 'c40diver', hands: 'h_baton', crystal: 'x_sapph_flat' })).mm);
+
+/* ---------------- insert profile and material ---------------- */
+
+const bezelOf = (id) => CATALOG.bezels.find((b) => b.id === id);
+const slopedUnderFlat = stateFor({ movement: 'nh35', case: 'c40diver', dial: 'd_petrol', hands: 'h_baton', bezel: 'b_dive_black', crystal: 'x_sapph_flat' });
+const slopedUnderDome = stateFor({ movement: 'nh35', case: 'c40diver', dial: 'd_petrol', hands: 'h_baton', bezel: 'b_dive_black', crystal: 'x_sapph_dome' });
+const flatUnderDome = stateFor({ movement: 'nh35', case: 'c40diver', dial: 'd_petrol', hands: 'h_baton', bezel: 'b_gmt_coke', crystal: 'x_sapph_dome' });
+check('every insert declares a profile and a material',
+  CATALOG.bezels.every((b) => ['flat', 'slope'].includes(b.profile) &&
+    ['ceramic', 'aluminium', 'steel', 'glass'].includes(b.material)),
+  CATALOG.bezels.map((b) => b.id + '=' + b.material + '/' + b.profile).join(' '));
+check('a sloped insert warns under a flat crystal',
+  compat('bezel', bezelOf('b_dive_black'), slopedUnderFlat).level === 'warn',
+  compat('bezel', bezelOf('b_dive_black'), slopedUnderFlat).msg);
+check('a sloped insert is happy under a domed crystal',
+  compat('bezel', bezelOf('b_dive_black'), slopedUnderDome).level === 'ok');
+check('a flat insert under a domed crystal needs no note',
+  compat('bezel', bezelOf('b_gmt_coke'), flatUnderDome).level === 'ok');
+check('the parts list carries the insert material and profile',
+  pricedList(stateFor({ movement: 'nh35', case: 'c40diver', dial: 'd_petrol', hands: 'h_baton', bezel: 'b_dive_black', crystal: 'x_sapph_dome' }), false)
+    .lines.find((line) => line.cat === 'bezel').detail === 'ceramic · sloped insert',
+  pricedList(stateFor({ movement: 'nh35', case: 'c40diver', dial: 'd_petrol', hands: 'h_baton', bezel: 'b_dive_black', crystal: 'x_sapph_dome' }), false)
+    .lines.find((line) => line.cat === 'bezel').detail);
 
 /* The main process cuts the face down to those characters; a face that will not cut
  * down (or no characters named) comes back whole so the lettering never breaks. */

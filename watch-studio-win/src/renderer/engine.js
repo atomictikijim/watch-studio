@@ -300,6 +300,12 @@ function compat(cat, p, state) {
     d = Math.abs(p.outer - cs.bezelRecess);
     if (d > TOL.bezelMax) return block('Insert Ø' + p.outer + ' mm against a ' + cs.bezelRecess + ' mm recess.');
     if (d > TOL.bezel) return warn('Close fit (' + d.toFixed(2) + ' mm off) — may need a different gasket.');
+    /* A sloped insert rises towards the glass; under a flat crystal its inner edge ends in a
+     * step. A flat insert under a domed crystal is the common build and needs no note. */
+    var ccr = partOf(state, 'crystal');
+    if (ccr && p.profile === 'slope' && p.scale !== 'none' && ccr.style === 'flat') {
+      return warn('A sloped insert steps down to a flat crystal — it is cut to follow a domed or box one.');
+    }
     return ok();
   }
 
@@ -371,6 +377,16 @@ function strapDetail(p) {
   return bits.join(' · ');
 }
 
+/* What an insert is made of and how it meets the glass, in the words the parts list and
+ * the sheet use. */
+function bezelDetail(p) {
+  if (!p) return '';
+  var bits = [];
+  if (p.material) bits.push(p.material);
+  if (p.scale !== 'none') bits.push(p.profile === 'slope' ? 'sloped insert' : 'flat insert');
+  return bits.join(' · ');
+}
+
 /* Priced bill of materials. */
 function pricedList(state, includeTools) {
   var lines = [];
@@ -381,7 +397,8 @@ function pricedList(state, includeTools) {
     var p = partOf(state, c.key);
     if (p) {
       lines.push({ cat: c.key, label: c.label, name: p.name, supplier: p.supplier, price: p.price,
-        quote: !!p.quote, url: p.url || '', detail: c.key === 'strap' ? strapDetail(p) : '' });
+        quote: !!p.quote, url: p.url || '',
+        detail: c.key === 'strap' ? strapDetail(p) : c.key === 'bezel' ? bezelDetail(p) : '' });
       total += p.price;
     } else {
       lines.push({ cat: c.key, label: c.label, name: null, missing: c.required });
@@ -399,10 +416,11 @@ function pricedList(state, includeTools) {
   return { lines: lines, total: total };
 }
 
-/* What a case spends below the dial and around the movement — caseback, gasket and the
- * movement spacer — and how thick a printed dial is. The same across the catalogue, so one
- * figure each rather than a field repeated on every part. */
-var CASE_BACK = 1.0;
+/* What a case spends below the dial on a thin build: caseback floor and gasket. Derived
+ * from the published figures for the slimmest real NH case — 10.0 mm overall less 7.59 mm
+ * of movement and hand stack, a 1.2 mm crystal and the usual 0.4 mm dial leaves about
+ * 0.2 mm of hand clearance, which is exactly where the makers say it gets tight. */
+var CASEBACK_FLOOR = 0.8;
 var DIAL_THICKNESS = 0.4;
 
 /* The part of a crystal that sits down inside the seat. A dome or a box adds its height
@@ -419,19 +437,21 @@ function crystalSeat(cr) {
  * case, a movement, a hand set and a crystal to measure. This is a warning and never a
  * block: the maker's figures are nominal, and a domed crystal buys a little room.
  *
- *   clearance = case height − caseback − movement height − dial − hand stack − crystal seat
+ *   clearance = case height − caseback floor − movement height − dial − published hand stack
+ *               − crystal seat
  *
- * The NH34's fourth pinion stands 0.4 mm above a three-hand stack, the same 0.4 mm the
- * case note mentions. */
+ * The hand stack is the movement's own, from the maker drawings (2.267 mm for the NH35 / 36
+ * / 38, 2.667 mm for the NH34's fourth pinion, 2.10 for the Miyota 9015), not a figure per
+ * hand set: a set sits on those pinions, so its lume and shape add nothing the drawings
+ * do not already have. */
 function handClearance(state) {
   var cs = partOf(state, 'case');
   var mv = partOf(state, 'movement');
   var hd = partOf(state, 'hands');
   var cr = partOf(state, 'crystal');
   if (!cs || !mv || !hd || !cr) return null;
-  var stack = hd.stack || 1.0;
-  var mvHeight = mv.height + (mv.gmt ? 0.4 : 0);
-  var room = cs.height - CASE_BACK - mvHeight - DIAL_THICKNESS - stack - crystalSeat(cr);
+  var stack = (mv.stack == null ? (mv.gmt ? 2.67 : 2.27) : mv.stack);
+  var room = cs.height - CASEBACK_FLOOR - mv.height - DIAL_THICKNESS - stack - crystalSeat(cr);
   room = Math.round(room * 100) / 100;
   return {
     mm: room,

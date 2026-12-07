@@ -32,63 +32,63 @@ var CATALOG = {
 
   movements: [
     {
-      id: 'nh35', name: 'Seiko NH35A', family: 'nh35', mount: 'nh35', dia: 27.4, height: 5.32,
+      id: 'nh35', name: 'Seiko NH35A', family: 'nh35', mount: 'nh35', dia: 27.4, height: 5.32, stack: 2.27,
       handBores: { h: 1.50, m: 0.90, s: 0.20 }, date: 'date3',
       price: 34.00, supplier: 'AliExpress',
       spec: 'Ø27.40 · 5.32 mm · 21,600 vph · date at 3'
     },
     {
-      id: 'nh36', name: 'Seiko NH36A', family: 'nh35', mount: 'nh35', dia: 27.4, height: 5.32,
+      id: 'nh36', name: 'Seiko NH36A', family: 'nh35', mount: 'nh35', dia: 27.4, height: 5.32, stack: 2.27,
       handBores: { h: 1.50, m: 0.90, s: 0.20 }, date: 'daydate3',
       price: 41.00, supplier: 'AliExpress',
       spec: 'Ø27.40 · 5.32 mm · 21,600 vph · day-date at 3'
     },
     {
-      id: 'nh38', name: 'Seiko NH38', family: 'nh35', mount: 'nh35', dia: 27.4, height: 5.32,
+      id: 'nh38', name: 'Seiko NH38', family: 'nh35', mount: 'nh35', dia: 27.4, height: 5.32, stack: 2.27,
       handBores: { h: 1.50, m: 0.90, s: 0.20 }, date: 'none',
       price: 38.00, supplier: 'AliExpress',
       spec: 'Ø27.40 · 5.32 mm · 21,600 vph · no date'
     },
     {
-      id: 'nh34', name: 'Seiko NH34A GMT', family: 'nh34', mount: 'nh35', dia: 27.4, height: 5.32,
+      id: 'nh34', name: 'Seiko NH34A GMT', family: 'nh34', mount: 'nh35', dia: 27.4, height: 5.32, stack: 2.67,
       gmt: true, handBores: { h: 1.50, m: 0.88, s: 0.20, gmt: 2.20 }, date: 'date3',
       price: 59.00, supplier: 'AliExpress',
       spec: 'Ø27.40 · 5.32 mm · 4 hands · GMT 2.20 bore · 2.7–2.88 mm dial hole'
     },
     {
-      id: 'm9015', name: 'Miyota 9015', family: 'miyota9015', mount: 'miyota9015', dia: 26.0, height: 3.90,
+      id: 'm9015', name: 'Miyota 9015', family: 'miyota9015', mount: 'miyota9015', dia: 26.0, height: 3.90, stack: 2.10,
       handBores: { h: 1.52, m: 1.00, s: 0.17 }, date: 'date3',
       price: 52.00, supplier: 'AliExpress',
       spec: 'Ø26.00 · 3.90 mm · 28,800 vph · date at 3'
     },
     {
-      id: 'vk63', name: 'TMI VK63 meca-quartz', family: 'vk63', mount: 'vk63', dia: 30.8, height: 5.10,
+      id: 'vk63', name: 'TMI VK63 meca-quartz', family: 'vk63', mount: 'vk63', dia: 30.8, height: 5.10, stack: 1.50,
       chrono: true, subdials: '369', pushers: 2, date: 'date430',
       handBores: { h: 1.50, m: 0.90, s: 0.32, chrono: 0.20, sub: 0.32 },
       price: 27.00, supplier: 'AliExpress',
       spec: 'Ø30.80 × 5.10 mm · 3-6-9 registers · date at 4:30'
     },
     {
-      id: 'st1901', name: 'Seagull ST1901', family: 'st1901', mount: 'st1901', dia: 31.3, height: 5.85,
+      id: 'st1901', name: 'Seagull ST1901', family: 'st1901', mount: 'st1901', dia: 31.3, height: 5.85, stack: 2.05,
       chrono: true, subdials: '39', pushers: 2, date: 'none',
       handBores: { h: 1.40, m: 0.95, s: 0.28, chrono: 0.29, sub: 0.25 },
       price: 115.00, supplier: 'AliExpress',
       spec: 'Ø31.30 × 5.85 mm · manual · small sec at 9, 30-min at 3'
     },
     {
-      id: 'vh31', name: 'Seiko VH31 quartz', family: 'vh31', mount: 'qt25', dia: 25.6, height: 3.45,
+      id: 'vh31', name: 'Seiko VH31 quartz', family: 'vh31', mount: 'qt25', dia: 25.6, height: 3.45, stack: 1.50,
       handBores: { h: 1.20, m: 0.70, s: 0.17 }, date: 'none',
       price: 12.00, supplier: 'AliExpress',
       spec: 'Ø25.60 · 3.45 mm · sweeping seconds · no date'
     },
     {
-      id: 'r515', name: 'Ronda 515 quartz', family: 'ronda515', mount: 'qt25', dia: 25.6, height: 3.00,
+      id: 'r515', name: 'Ronda 515 quartz', family: 'ronda515', mount: 'qt25', dia: 25.6, height: 3.00, stack: 1.50,
       handBores: { h: 1.20, m: 0.70, s: 0.20 }, date: 'date3',
       price: 18.00, supplier: 'Cousins UK',
       spec: 'Ø25.60 · 3.00 mm · date at 3 · Swiss quartz'
     },
     {
-      id: 'r515_24h', name: 'Ronda 515.24H GMT quartz', family: 'ronda515', mount: 'qt25', dia: 25.6, height: 3.10,
+      id: 'r515_24h', name: 'Ronda 515.24H GMT quartz', family: 'ronda515', mount: 'qt25', dia: 25.6, height: 3.10, stack: 1.50,
       gmt: true, handBores: { h: 1.20, m: 0.70, s: 0.20, gmt: 0.20 }, date: 'date3',
       price: 26.00, supplier: 'Cousins UK',
       spec: 'Ø25.60 · 3.10 mm · 4 hands · GMT 0.20 bore · quartz'
@@ -538,49 +538,42 @@ var CATALOG = {
     {
       id: 'h_mercedes', name: 'Mercedes hands, steel', family: 'nh35', bores: { h: 1.50, m: 0.90, s: 0.20 },
       style: 'mercedes', color: '#d7dce2', len: { h: 8.6, m: 12.4, s: 12.2 },
-      stack: 1.0,
       price: 26.00, supplier: 'AliExpress',
       spec: 'Bores 1.50/0.90/0.20 · lume'
     },
     {
       id: 'h_baton', name: 'Lumed baton hands', family: 'nh35', bores: { h: 1.50, m: 0.90, s: 0.20 },
       style: 'baton', color: '#d7dce2', len: { h: 8.8, m: 12.6, s: 12.4 },
-      stack: 1.1,
       price: 22.00, supplier: 'Namoki Mods',
       spec: 'Bores 1.50/0.90/0.20 · lume'
     },
     {
       id: 'h_dauphine', name: 'Polished dauphine', family: 'nh35', bores: { h: 1.50, m: 0.90, s: 0.20 },
       style: 'dauphine', color: '#e2e7ec', len: { h: 8.4, m: 12.2, s: 12.0 },
-      stack: 0.8,
       price: 18.00, supplier: 'AliExpress',
       spec: 'Bores 1.50/0.90/0.20 · no lume'
     },
     {
       id: 'h_snow', name: 'Snowflake hands, lume', family: 'nh35', bores: { h: 1.50, m: 0.90, s: 0.20 },
       style: 'snowflake', color: '#dfe4e9', len: { h: 8.2, m: 12.0, s: 11.8 },
-      stack: 1.2,
       price: 31.00, supplier: 'Esslinger',
       spec: 'Bores 1.50/0.90/0.20 · lume'
     },
     {
       id: 'h_pencil', name: 'Blued pencil hands', family: 'nh35', bores: { h: 1.50, m: 0.90, s: 0.20 },
       style: 'pencil', color: '#3b5b8c', len: { h: 8.9, m: 12.7, s: 12.5 },
-      stack: 0.7,
       price: 28.00, supplier: 'Cousins UK',
       spec: 'Bores 1.50/0.90/0.20 · heat-blued'
     },
     {
       id: 'h_miyota', name: 'Slim dress hands (Miyota)', family: 'miyota9015', bores: { h: 1.52, m: 1.00, s: 0.17 },
       style: 'baton', color: '#cfd5db', len: { h: 8.0, m: 11.6, s: 11.4 },
-      stack: 0.6,
       price: 24.00, supplier: 'Namoki Mods',
       spec: 'Bores 1.52/1.00/0.17 · no lume'
     },
     {
       id: 'h_leaf', name: 'Blued leaf hands', family: 'nh35', bores: { h: 1.50, m: 0.90, s: 0.20 },
       style: 'leaf', color: '#3b5b8c', len: { h: 8.2, m: 11.8, s: 11.6 },
-      stack: 0.7,
       price: 32.00, supplier: 'Cousins UK',
       spec: 'Bores 1.50/0.90/0.20 · heat-blued leaf'
     },
@@ -589,7 +582,6 @@ var CATALOG = {
       bores: { h: 1.50, m: 0.88, s: 0.20, gmt: 2.20 },
       style: 'baton', color: '#d9dee4', gmtColor: '#c0392b',
       len: { h: 8.8, m: 12.6, s: 12.4, gmt: 11.4 },
-      stack: 1.3,
       price: 34.00, supplier: 'AliExpress',
       spec: 'Bores 1.50/0.88/0.20 + 2.20 GMT · lume'
     },
@@ -598,7 +590,6 @@ var CATALOG = {
       bores: { h: 1.50, m: 0.88, s: 0.20, gmt: 2.20 },
       style: 'snowflake', color: '#dfe4e9', gmtColor: '#dfe4e9',
       len: { h: 8.2, m: 12.0, s: 11.8, gmt: 11.0 },
-      stack: 1.4,
       price: 41.00, supplier: 'Esslinger',
       spec: 'Bores 1.50/0.88/0.20 + 2.20 GMT · lume'
     },
@@ -607,7 +598,6 @@ var CATALOG = {
       bores: { h: 1.50, m: 0.90, s: 0.32, chrono: 0.20, sub: 0.32 },
       style: 'baton', color: '#dfe4e9', chronoColor: '#c0392b',
       len: { h: 9.0, m: 12.8, s: 12.6 },
-      stack: 1.2,
       price: 36.00, supplier: 'AliExpress',
       spec: 'Bores 1.50/0.90 · subdial 0.32 · red centre hand'
     },
@@ -616,7 +606,6 @@ var CATALOG = {
       bores: { h: 1.50, m: 0.90, s: 0.32, chrono: 0.20, sub: 0.32 },
       style: 'baton', color: '#d8b46a', chronoColor: '#c0392b',
       len: { h: 9.0, m: 12.8, s: 12.6 },
-      stack: 1.2,
       price: 42.00, supplier: 'Namoki Mods',
       spec: 'Bores 1.50/0.90 · subdial 0.32 · gilt finish'
     },
@@ -625,7 +614,6 @@ var CATALOG = {
       bores: { h: 1.40, m: 0.95, s: 0.28, chrono: 0.29, sub: 0.25 },
       style: 'baton', color: '#e4e8ec', chronoColor: '#c0392b',
       len: { h: 9.4, m: 13.2, s: 13.0 },
-      stack: 1.3,
       price: 38.00, supplier: 'Esslinger',
       spec: 'Bores 1.40/0.95/0.28 · chrono 0.29/0.25'
     },
@@ -633,7 +621,6 @@ var CATALOG = {
       id: 'h_vh31_baton', name: 'VH31 baton hands', family: 'vh31',
       bores: { h: 1.20, m: 0.70, s: 0.17 },
       style: 'baton', color: '#d7dce2', len: { h: 8.0, m: 11.2, s: 11.0 },
-      stack: 0.9,
       price: 16.00, supplier: 'AliExpress',
       spec: 'Bores 1.20/0.70/0.17 · VH31 seconds pinion · lume'
     },
@@ -641,7 +628,6 @@ var CATALOG = {
       id: 'h_ronda_baton', name: 'Ronda baton hands', family: 'ronda515',
       bores: { h: 1.20, m: 0.70, s: 0.20 },
       style: 'baton', color: '#d7dce2', len: { h: 8.0, m: 11.2, s: 11.0 },
-      stack: 0.9,
       price: 16.00, supplier: 'Cousins UK',
       spec: 'Bores 1.20/0.70/0.20 · Ronda seconds pinion · lume'
     },
@@ -650,7 +636,6 @@ var CATALOG = {
       bores: { h: 1.20, m: 0.70, s: 0.20, gmt: 0.20 },
       style: 'baton', color: '#dfe4e9', gmtColor: '#c0392b',
       len: { h: 8.0, m: 11.2, s: 11.0, gmt: 10.2 },
-      stack: 1.0,
       price: 24.00, supplier: 'Namoki Mods',
       spec: 'Bores 1.20/0.70/0.20 + 0.20 GMT · Ronda 515.24H · lume'
     }
@@ -658,49 +643,49 @@ var CATALOG = {
 
   bezels: [
     {
-      id: 'b_dive_black', name: 'Dive insert, black', outer: 38.0, scale: 'dive',
+      id: 'b_dive_black', name: 'Dive insert, black', outer: 38.0, profile: 'slope', material: 'ceramic', scale: 'dive',
       face: '#0b0e12', accent: '#e8ebe6',
       price: 19.00, supplier: 'AliExpress',
       spec: 'Ø38.0 · 60-minute dive scale'
     },
     {
-      id: 'b_dive_navy', name: 'Dive insert, navy', outer: 38.0, scale: 'dive',
+      id: 'b_dive_navy', name: 'Dive insert, navy', outer: 38.0, profile: 'flat', material: 'aluminium', scale: 'dive',
       face: '#173052', accent: '#e8ebe6',
       price: 21.00, supplier: 'AliExpress',
       spec: 'Ø38.0 · 60-minute dive scale'
     },
     {
-      id: 'b_bronze', name: 'Bronze-tone dive insert', outer: 38.0, scale: 'dive',
+      id: 'b_bronze', name: 'Bronze-tone dive insert', outer: 38.0, profile: 'flat', material: 'aluminium', scale: 'dive',
       face: '#4a3524', accent: '#e2c89a',
       price: 27.00, supplier: 'Namoki Mods',
       spec: 'Ø38.0 · gilt print'
     },
     {
-      id: 'b_coin', name: 'Coin-edge steel bezel', outer: 38.0, scale: 'none',
+      id: 'b_coin', name: 'Coin-edge steel bezel', outer: 38.0, profile: 'flat', material: 'steel', scale: 'none',
       face: '#aeb6bf', accent: '#2b323a', coin: true,
       price: 34.00, supplier: 'Esslinger',
       spec: 'Ø38.0 · plain steel, no insert'
     },
     {
-      id: 'b_gmt_coke', name: 'GMT insert, Coke', outer: 38.0, scale: 'gmt',
+      id: 'b_gmt_coke', name: 'GMT insert, Coke', outer: 38.0, profile: 'flat', material: 'ceramic', scale: 'gmt',
       face: '#0b0e12', face2: '#7a1f1c', accent: '#f0f2f4',
       price: 32.00, supplier: 'AliExpress',
       spec: 'Ø38.0 · 24 h · black / red halves'
     },
     {
-      id: 'b_gmt_batman', name: 'GMT insert, Batman', outer: 38.0, scale: 'gmt',
+      id: 'b_gmt_batman', name: 'GMT insert, Batman', outer: 38.0, profile: 'flat', material: 'ceramic', scale: 'gmt',
       face: '#0b1220', face2: '#1c3f6e', accent: '#eef2f6',
       price: 34.00, supplier: 'Namoki Mods',
       spec: 'Ø38.0 · 24 h · blue / black halves'
     },
     {
-      id: 'b_tach_steel', name: 'Tachymeter bezel, steel', outer: 38.0, scale: 'tach',
+      id: 'b_tach_steel', name: 'Tachymeter bezel, steel', outer: 38.0, profile: 'flat', material: 'steel', scale: 'tach',
       face: '#c7ced6', accent: '#22262b',
       price: 29.00, supplier: 'AliExpress',
       spec: 'Ø38.0 · tachymeter · stainless'
     },
     {
-      id: 'b_tach_black', name: 'Tachymeter bezel, ceramic', outer: 38.0, scale: 'tach',
+      id: 'b_tach_black', name: 'Tachymeter bezel, ceramic', outer: 38.0, profile: 'flat', material: 'ceramic', scale: 'tach',
       face: '#11151a', accent: '#e8ebe6',
       price: 26.00, supplier: 'AliExpress',
       spec: 'Ø38.0 · tachymeter · ceramic'

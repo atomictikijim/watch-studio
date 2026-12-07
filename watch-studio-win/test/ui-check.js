@@ -1066,6 +1066,26 @@ async function run(cdp, profile) {
       !/Buckle width/.test(braceletSheet),
     (braceletSheet.match(/(Clasp|Buckle) width<\/th><td>[^<]*/) || [''])[0]);
 
+  /* ---------------- insert profile and material ---------------- */
+
+  await click('.tab[data-tab="case"]');
+  await click('#cards .card[data-id="c40diver"]');
+  await click('.tab[data-tab="bezel"]');
+  await click('#cards .card[data-id="b_dive_black"]');
+  await click('.tab[data-tab="crystal"]');
+  await click('#cards .card[data-id="x_sapph_flat"]');
+  check('a sloped insert warns against a flat crystal',
+    /Bezel: A sloped insert steps down to a flat crystal/.test(await evaluate(`document.querySelector('#fitnotes').textContent`)));
+  const bezSheet = await evaluate(`window.__buildSheet()`);
+  check('the sheet gives the insert its material and profile',
+    /<h2>Bezel<\/h2>/.test(bezSheet) && /Material<\/th><td>ceramic, sloped<\/td>/.test(bezSheet),
+    (bezSheet.match(/Material<\/th><td>[^<]*/) || [''])[0]);
+  check('the parts row carries the insert detail',
+    /<div class="partsub">ceramic · sloped insert<\/div>/.test(bezSheet));
+  await click('#cards .card[data-id="x_sapph_dome"]');
+  check('a domed crystal clears the slope warning',
+    !/Bezel: A sloped insert/.test(await evaluate(`document.querySelector('#fitnotes').textContent`)));
+
   /* ---------------- hand stack clearance ---------------- */
 
   await click('.tab[data-tab="movement"]');
@@ -1081,11 +1101,11 @@ async function run(cdp, profile) {
   await click('.tab[data-tab="strap"]');
   await click('#cards .card[data-id="s_leather_18"]');
   const slimNotes = await evaluate(`document.querySelector('#fitnotes').textContent`);
-  check('a slim case warns that the hand stack clears under 0.4 mm',
-    /Hand clearance: Only 0\.4 mm left over the tallest hand/.test(slimNotes), slimNotes);
+  check('a slim case warns that the published hand stack does not clear',
+    /Hand clearance: The tallest hand has 0\.6 mm more stack/.test(slimNotes), slimNotes);
   const slimSheet = await evaluate(`window.__buildSheet()`);
   check('the clearance warning reaches the build sheet',
-    /Hand clearance: Only 0\.4 mm left over the tallest hand/.test(slimSheet));
+    /Hand clearance: The tallest hand has 0\.6 mm more stack/.test(slimSheet));
 
   await click('.tab[data-tab="case"]');
   await click('#cards .card[data-id="c36explorer"]');

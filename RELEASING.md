@@ -46,6 +46,13 @@ A release is cut whenever a change alters what the app can do — a new feature,
 
 ## Changelog
 
+### 0.10.0-beta.1 — real clearance figures, and an insert that knows its profile
+
+- **The clearance numbers are the makers' now.** The 1.0 mm caseback allowance, the 0.4 mm dial and the 0.6–1.4 mm hand stacks were guesses. The dial figure was right (0.40 mm is Seiko's spec, ±0.04), the caseback floor drops to 0.8 mm — derived from the slimmest real NH case, 10.0 mm overall less 7.59 mm of movement and stack, a 1.2 mm crystal and the dial — and the hand stack is no longer a property of the hand set at all: it is the movement's published figure, 2.267 mm for the NH35/36/38, 2.667 mm for the NH34, 2.10 mm for the Miyota 9015 and 2.05 mm for the ST19, measured dial seat to seconds-hand top. The quartz calibres publish nothing, so 1.50 mm is the one figure assumed, and it says so in the code.
+- **The catalogue gets honest.** A 12.4 mm diver with an NH35 leaves 2.41 mm over the hands. The 9.8 mm and 9.4 mm dress cases now report −0.49 mm and −0.59 mm with an NH movement and warn, because a real NH case bottoms out at about 10.0 mm — the fit panel says so instead of the build looking fine.
+- **Inserts have a profile and a material.** Every bezel part now names ceramic, aluminium, steel or glass and a flat or sloped profile. A sloped insert warns under a flat crystal (it is cut to follow a domed or box one); a flat insert under a dome, the common build, needs no note. The sloped insert is drawn with a bevel ring at its edge, the parts list reads `ceramic · sloped insert`, and the build sheet gains a Bezel section with the insert size, material, profile and how it meets the glass.
+- Checks: 149 fit + 166 window = 315.
+
 ### 0.9.0-beta.1 — a warning when the hands sit too close to the glass
 
 - **Hand stack clearance.** A build now knows how much room the tallest hand leaves under the crystal: case height less the caseback, the movement, the dial (0.4 mm), the hand set's own stack and the part of the crystal that sits in the seat. Under 0.4 mm it warns in the fit panel and the build sheet; it never blocks, because the maker's figures are nominal and a domed crystal buys room. The NH34's fourth pinion counts the same 0.4 mm the case note already mentions. Every hand set gained a `stack` height and every crystal a `t` thickness.

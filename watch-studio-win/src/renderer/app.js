@@ -668,6 +668,12 @@
     var s = '';
     var i;
 
+    /* a sloped insert rises towards the glass, so its outer edge gets a bevel highlight */
+    if (bz.profile === 'slope' && bz.scale !== 'none') {
+      s += ring(rOut, rOut - 0.95, 'url(#steelRing)');
+      s += '<circle r="' + (rOut - 0.95) + '" fill="none" stroke="#0a0c0f" stroke-opacity=".4" stroke-width="0.16"/>';
+    }
+
     if (bz.coin) {
       s += ring(rOut, rIn, 'url(#steel)');
       for (var c = 0; c < 60; c++) {
@@ -851,7 +857,10 @@
     out.push(dialSvg(dl));
     /* the ring laps over the dial edge, so it is drawn after the dial */
     out.push(chapterSvg(partOf(state, 'chapter'), crR));
-    out.push(bezelSvg(bz, cs, r, crR));
+    out.push(bz
+      ? '<g data-bezel="' + (bz.scale || 'none') + '" data-profile="' + (bz.profile || 'flat') +
+        '" data-material="' + (bz.material || 'steel') + '">' + bezelSvg(bz, cs, r, crR) + '</g>'
+      : bezelSvg(bz, cs, r, crR));
     if (cr) out.push(glassSvg(cr, crR));
     out.push('<g id="hands">' + handsSvg(hd, dl, mv, state.time) + '</g>');
     out.push('</g></svg>');
@@ -1597,6 +1606,19 @@
     var strapBlock = strap
       ? '<section><h2>Strap</h2><table class="spec">' + strapRows + '</table></section>' : '';
 
+    /* The insert's own pair: what it is made of and how it meets the glass. */
+    var bez = partOf(state, 'bezel');
+    var bezRows = bez ? row('Part', bez.name) +
+      row('Insert', bez.scale === 'none' ? 'Bezel ring only' : 'Ø' + bez.outer + ' mm') +
+      row('Material', (bez.material || 'steel') +
+        (bez.scale === 'none' ? '' : ', ' + (bez.profile === 'slope' ? 'sloped' : 'flat'))) +
+      row('Against the glass', bez.scale === 'none'
+        ? 'No insert'
+        : (bez.profile === 'slope' ? 'Rises to a domed or box crystal' : 'Sits flat under any crystal'))
+      : '';
+    var bezBlock = bez
+      ? '<section><h2>Bezel</h2><table class="spec">' + bezRows + '</table></section>' : '';
+
     var notes = fitNotes().map(function (n) {
       return '<li class="' + n.level + '">' + esc(n.text) + '</li>';
     }).join('');
@@ -1609,6 +1631,7 @@
       '<h2>Dial design</h2>' +
       (part ? '<div class="dialdesign">' + artwork + '<table class="spec">' + dialRows + '</table></div>'
         : '<p class="note">No custom dial is fitted — the catalogue dial in the parts list is on the bench.</p>') +
+      bezBlock +
       strapBlock +
       '<section class="partsblock"><h2>Parts list</h2><table class="parts"><thead><tr><th>Layer</th>' +
       '<th>Part</th><th>Supplier</th><th class="r">Price</th></tr></thead><tbody>' + parts + '</tbody></table>' +
