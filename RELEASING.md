@@ -46,6 +46,11 @@ A release is cut whenever a change alters what the app can do — a new feature,
 
 ## Changelog
 
+### 0.3.0-beta.3 — the designer says where the font actually goes
+
+- The note under **Embed … in the exported SVG** promised the same thing of the build sheet. The sheet carries no face of its own: the SVG embeds it, while the sheet is printed on this PC and Chromium puts its own subset of the face into the PDF. The note now says that instead of promising an embedding the sheet does not do.
+- Nothing else changed.
+
 ### 0.3.0-beta.2 — the dial's font stays small
 
 - The face carried inside an exported dial SVG is now cut down to the letters the artwork actually uses: only those glyphs travel, so the file that was about 1.4 MB for Arial is now about 80 KB (the face itself about 30 KB of it). Nothing on the dial changes — the same characters draw the same shapes, which the window checks prove character by character.

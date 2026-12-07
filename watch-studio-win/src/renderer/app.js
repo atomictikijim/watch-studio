@@ -1883,7 +1883,8 @@
         '<input type="checkbox" data-field="fontEmbed"' + (d.fontEmbed !== false ? ' checked' : '') + '> ' +
         'Embed ' + esc(d.font) + ' in the exported SVG</label>' +
         '<p class="dnote">The face travels inside the file, so the maker sees the dial as you drew it ' +
-        'without installing the font. Same for the build sheet.</p></div>';
+        'without installing the font. The build sheet needs no such help: it is printed on this PC, ' +
+        'so the PDF carries the lettering in the same face.</p></div>';
     }
 
     html += '<div class="dgroup full"><label class="dlabel">Base colour <span class="dval">' +
