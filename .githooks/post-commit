@@ -28,7 +28,7 @@ if git pull --quiet --rebase --autostash origin main >/dev/null 2>&1 &&
   exit 0
 fi
 
-echo "post-commit: could not push to origin/main — the commit is safe locally." >&2
+echo "post-commit: could not push to origin/main - the commit is safe locally." >&2
 printf '%s\n' "$error" | sed 's/^/  /' >&2
 echo "post-commit: it will go up with the next commit, or run 'git sync'." >&2
 exit 0
