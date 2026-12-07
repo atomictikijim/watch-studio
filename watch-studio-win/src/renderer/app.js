@@ -1237,6 +1237,7 @@
           : part.pattern && part.pattern !== 'none'
             ? labelOf(DIAL_PATTERNS, part.pattern) + ' · ' + Number(part.patternSpacing || 4).toFixed(1) + ' mm spacing'
             : 'Plain colour') +
+        (part.face && part.face.data ? row('Print crop', dialFaceCropText(part)) : '') +
         row('Indices', labelOf(DIAL_INDICES, part.indices)) +
         row('Index / print', (labelOf(DIAL_METALS, part.accent) === part.accent ? 'Match to swatch' : labelOf(DIAL_METALS, part.accent)) +
           ' (' + String(part.accent).toUpperCase() + ')') +
@@ -1971,9 +1972,24 @@
         : '<span class="dlogohint">PNG, JPG or SVG · max 1.2 MB</span>') +
       '</div>';
     if (fc) {
+      var fslack = faceSlack(fc.zoom);
+      var fx = faceClamp(fc.x, fslack);
+      var fy = faceClamp(fc.y, fslack);
       html += '<div class="dlogoedit"><div class="dlogopreview"><img src="' + esc(fc.data) + '" alt="Dial face"></div>' +
-        '<div class="dlogofields"><p class="dnote">Scaled to cover the whole dial, cropped to the circle, ' +
-        'and printed under the indices, track and text. The pattern is switched off while an image is set.</p></div></div>';
+        '<div class="dlogofields">' +
+        '<label class="dlabel">Zoom <span class="dval" id="dfacezoomval">' + Math.round(faceZoom(fc.zoom) * 100) + '%</span></label>' +
+        '<input class="dinput drange" id="dfacezoom" type="range" min="100" max="300" step="5" value="' +
+          Math.round(faceZoom(fc.zoom) * 100) + '">' +
+        '<label class="dlabel">Shift X <span class="dval" id="dfacexval">' + facePct(fx) + '</span></label>' +
+        '<input class="dinput drange" id="dfacex" type="range" min="' + (-fslack) + '" max="' + fslack +
+          '" step="1" value="' + fx + '"' + (fslack ? '' : ' disabled') + '>' +
+        '<label class="dlabel">Shift Y <span class="dval" id="dfaceyval">' + facePct(fy) + '</span></label>' +
+        '<input class="dinput drange" id="dfacey" type="range" min="' + (-fslack) + '" max="' + fslack +
+          '" step="1" value="' + fy + '"' + (fslack ? '' : ' disabled') + '>' +
+        '<button class="ghost tiny" id="dfacereset" type="button">Reset framing</button>' +
+        '<p class="dnote">Scaled to cover the dial and cropped to the circle, then printed under the ' +
+        'indices, track and text. Zoom in for headroom, then shift to choose the crop: the print always ' +
+        'covers the circle, and the pattern is switched off while an image is set.</p></div></div>';
     }
     html += '</div>';
 
@@ -2175,6 +2191,47 @@
     return { w: w, h: h };
   }
 
+  /* The print's framing: zoom 100–300%, shift a percentage of the dial's radius. The shift
+   * only has the room the zoom gives it, which is what keeps the image over the whole dial. */
+  function faceZoom(v) {
+    return Math.max(1, Math.min(Number(v) || 1, 3));
+  }
+  function faceSlack(v) {
+    return Math.round((faceZoom(v) - 1) * 100);
+  }
+  function faceClamp(v, slack) {
+    return Math.max(-slack, Math.min(Math.round(Number(v) || 0), slack));
+  }
+  function facePct(v) {
+    var n = Math.round(Number(v) || 0);
+    return (n > 0 ? '+' : '') + n + '%';
+  }
+
+  /* Zoom and shift read back together: a bigger zoom widens the shift sliders' ends, a
+   * smaller one pulls the stored shift back inside them. */
+  function syncFaceFrame() {
+    if (!draft || !draft.face) return;
+    var zoom = faceZoom(draft.face.zoom);
+    var slack = faceSlack(zoom);
+    draft.face.zoom = zoom;
+    draft.face.x = faceClamp(draft.face.x, slack);
+    draft.face.y = faceClamp(draft.face.y, slack);
+    var zv = document.getElementById('dfacezoomval');
+    if (zv) zv.textContent = Math.round(zoom * 100) + '%';
+    var xv = document.getElementById('dfacexval');
+    if (xv) xv.textContent = facePct(draft.face.x);
+    var yv = document.getElementById('dfaceyval');
+    if (yv) yv.textContent = facePct(draft.face.y);
+    [['dfacex', draft.face.x], ['dfacey', draft.face.y]].forEach(function (pair) {
+      var s = document.getElementById(pair[0]);
+      if (!s) return;
+      s.min = String(-slack);
+      s.max = String(slack);
+      s.disabled = slack === 0;
+      s.value = String(pair[1]);
+    });
+  }
+
   function finishFace() {
     if (!draft || !draft.face) return;
     renderDesignerControls();
@@ -2198,7 +2255,7 @@
       var data = String(reader.result || '');
       if (isSvg) {
         var dims = svgRatio(data);
-        draft.face = { data: data, name: file.name, w: dims.w, h: dims.h };
+        draft.face = { data: data, name: file.name, w: dims.w, h: dims.h, zoom: 1, x: 0, y: 0 };
         finishFace();
         return;
       }
@@ -2213,7 +2270,7 @@
         canvas.width = w;
         canvas.height = h;
         canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-        draft.face = { data: canvas.toDataURL('image/jpeg', 0.92), name: file.name, w: w, h: h };
+        draft.face = { data: canvas.toDataURL('image/jpeg', 0.92), name: file.name, w: w, h: h, zoom: 1, x: 0, y: 0 };
         finishFace();
       };
       img.src = data;
@@ -2297,6 +2354,26 @@
         updatePreview();
         return;
       }
+      if (e.target.id === 'dfacezoom' && draft.face) {
+        draft.face.zoom = (parseFloat(e.target.value) || 100) / 100;
+        syncFaceFrame();
+        updatePreview();
+        return;
+      }
+      if (e.target.id === 'dfacex' && draft.face) {
+        draft.face.x = faceClamp(e.target.value, faceSlack(draft.face.zoom));
+        var fxv = document.getElementById('dfacexval');
+        if (fxv) fxv.textContent = facePct(draft.face.x);
+        updatePreview();
+        return;
+      }
+      if (e.target.id === 'dfacey' && draft.face) {
+        draft.face.y = faceClamp(e.target.value, faceSlack(draft.face.zoom));
+        var fyv = document.getElementById('dfaceyval');
+        if (fyv) fyv.textContent = facePct(draft.face.y);
+        updatePreview();
+        return;
+      }
       if (e.target.id === 'dpatspace') {
         draft.patternSpacing = parseFloat(e.target.value) || 4;
         var sv = document.getElementById('dpatspaceval');
@@ -2334,6 +2411,16 @@
     });
 
     el.dcontrols.addEventListener('click', function (e) {
+      if (e.target.closest('#dfacereset')) {
+        if (draft && draft.face) {
+          draft.face.zoom = 1;
+          draft.face.x = 0;
+          draft.face.y = 0;
+        }
+        renderDesignerControls();
+        updatePreview();
+        return;
+      }
       if (e.target.closest('#dfaceremove')) {
         if (draft) draft.face = null;
         renderDesignerControls();

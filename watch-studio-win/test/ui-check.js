@@ -496,6 +496,47 @@ async function run(cdp, profile) {
   check('the printed image takes over from the field', !/dialPatternClip/.test(printedPreview));
   check('the image is named beside the upload control',
     (await evaluate(`(document.querySelector('#dcontrols .dface .dlogoname') || {}).textContent || ''`)) === 'face.svg');
+
+  /* Framing: zoom first, which is what gives the shift its room. */
+  const printFrame = () => evaluate(`(() => { const im = document.querySelector('#dpreview svg image');
+    return im ? im.getAttribute('x') + ' ' + im.getAttribute('y') + ' ' + im.getAttribute('width') : ''; })()`);
+  const restFrame = await printFrame();
+  check('the shift sliders wait until the zoom gives them room',
+    await evaluate(`document.getElementById('dfacex').disabled &&
+      document.getElementById('dfacey').disabled &&
+      document.getElementById('dfacezoomval').textContent === '100%'`));
+  await evaluate(`(() => { const r = document.getElementById('dfacezoom');
+    r.value = '180';
+    r.dispatchEvent(new Event('input', { bubbles: true }));
+    return r.value; })()`);
+  await sleep(250);
+  const zoomedFrame = await printFrame();
+  check('the zoom slider scales the printed image up', zoomedFrame !== restFrame,
+    restFrame + ' -> ' + zoomedFrame);
+  check('the zoom reads back and opens the shift sliders',
+    (await evaluate(`document.getElementById('dfacezoomval').textContent`)) === '180%' &&
+      !(await evaluate(`document.getElementById('dfacex').disabled`)));
+  await evaluate(`(() => { const r = document.getElementById('dfacex');
+    r.value = r.max;
+    r.dispatchEvent(new Event('input', { bubbles: true }));
+    return r.value; })()`);
+  await sleep(250);
+  check('the shift slider moves the printed image across the dial',
+    (await printFrame()) !== zoomedFrame &&
+      (await evaluate(`document.getElementById('dfacexval').textContent`)) === '+80%');
+  check('the print still covers the whole dial at the end of the shift',
+    await evaluate(`(() => { const svg = document.querySelector('#dpreview svg');
+      const im = svg.querySelector('image');
+      const rr = parseFloat(svg.querySelector('clipPath circle').getAttribute('r'));
+      const x = parseFloat(im.getAttribute('x')), y = parseFloat(im.getAttribute('y'));
+      const w = parseFloat(im.getAttribute('width')), h = parseFloat(im.getAttribute('height'));
+      return x <= -rr + 0.01 && y <= -rr + 0.01 && x + w >= rr - 0.01 && y + h >= rr - 0.01; })()`));
+  await click('#dfacereset');
+  await sleep(200);
+  check('reset returns the print to the centre at full size', (await printFrame()) === restFrame,
+    restFrame + ' -> ' + (await printFrame()));
+  check('the shift sliders close again at full size',
+    await evaluate(`document.getElementById('dfacex').disabled`));
   await click('#dfaceremove');
   check('removing the image leaves the dial on its field again',
     /dialPatternClip/.test(await fieldPreview()) &&

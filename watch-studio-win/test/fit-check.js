@@ -300,6 +300,43 @@ check('the print is drawn under the markers and the lettering',
 check('an image switches the field and the brushed grain off',
   !/dialPatternClip/.test(printedDial) && !/stroke-opacity=".035"/.test(printedDial));
 
+/* Framing the print: zoom about the centre, then shift, never far enough to uncover
+ * the dial. The image square grows with the zoom, so its size is the dial's diameter
+ * times the zoom and its corner sits half a square back from the shifted centre. */
+const printTag = (svg) => (svg.match(/<image [^>]*>/) || [''])[0];
+const printAttr = (svg, name) => {
+  const m = printTag(svg).match(new RegExp(name + '="(-?[0-9.]+)"'));
+  return m ? Number(m[1]) : NaN;
+};
+const DIAL_RADIUS = Number((printedDial.match(/dialFaceClip"><circle r="([0-9.]+)"/) || [0, 0])[1]);
+const near = (a, b) => Math.abs(a - b) < 0.01;
+
+check('a print at rest covers the dial square exactly',
+  near(printAttr(printedDial, 'width'), DIAL_RADIUS * 2) &&
+    near(printAttr(printedDial, 'x'), -DIAL_RADIUS) && near(printAttr(printedDial, 'y'), -DIAL_RADIUS),
+  printTag(printedDial));
+
+const ZOOMED_FACE = Object.assign({}, IMAGE_FACE, { zoom: 1.6, x: 20, y: -10 });
+const zoomedPrint = context.dialFaceSvg(Object.assign({}, PATTERN_DIAL, { face: ZOOMED_FACE }));
+check('zooming scales the print up about the dial centre',
+  near(printAttr(zoomedPrint, 'width'), DIAL_RADIUS * 3.2) &&
+    near(printAttr(zoomedPrint, 'x'), DIAL_RADIUS * 0.2 - DIAL_RADIUS * 1.6),
+  printTag(zoomedPrint));
+check('the shift moves the print over the dial',
+  near(printAttr(zoomedPrint, 'y'), -DIAL_RADIUS * 0.1 - DIAL_RADIUS * 1.6));
+
+const shovedPrint = context.dialFaceSvg(Object.assign({}, PATTERN_DIAL,
+  { face: Object.assign({}, IMAGE_FACE, { zoom: 1.4, x: 400, y: -400 }) }));
+check('the shift stops where the print would uncover the dial',
+  near(printAttr(shovedPrint, 'x'), -DIAL_RADIUS) &&
+    printAttr(shovedPrint, 'x') + printAttr(shovedPrint, 'width') > DIAL_RADIUS &&
+    printAttr(shovedPrint, 'y') < -DIAL_RADIUS &&
+    near(printAttr(shovedPrint, 'y') + printAttr(shovedPrint, 'height'), DIAL_RADIUS),
+  printTag(shovedPrint));
+check('a zoom past 300% is held to it',
+  near(printAttr(context.dialFaceSvg(Object.assign({}, PATTERN_DIAL,
+    { face: Object.assign({}, IMAGE_FACE, { zoom: 9 }) })), 'width'), DIAL_RADIUS * 6));
+
 const patternSpec = context.dialSpecText(Object.assign({}, PATTERN_DIAL, { id: '' }), NH35, null);
 check('the maker spec names the field and its spacing',
   /Surface \.+ Clous de Paris \(hobnail\) · 4\.0 mm spacing/.test(patternSpec),
@@ -307,6 +344,16 @@ check('the maker spec names the field and its spacing',
 const printSpec = context.dialSpecText(Object.assign({}, PATTERN_DIAL, { id: '', face: IMAGE_FACE }), NH35, null);
 check('the maker spec says the face is an embedded UV print',
   /Surface \.+ Full-dial UV print · face\.svg \(embedded\)/.test(printSpec) && /UV-printed image/.test(printSpec));
+const cropSpec = context.dialSpecText(Object.assign({}, PATTERN_DIAL, { id: '', face: ZOOMED_FACE }), NH35, null);
+check('the maker spec says how the print is cropped',
+  /Print crop \.+ Zoom 160% · shifted \+20% \/ -10% of the radius/.test(cropSpec),
+  (cropSpec.match(/Print crop .*/) || [''])[0]);
+const centredSpec = context.dialSpecText(Object.assign({}, PATTERN_DIAL, { id: '', face: IMAGE_FACE }), NH35, null);
+check('a print at rest is reported as centred', /Print crop \.+ Zoom 100% · centred/.test(centredSpec));
+const framedPart = context.customDialPart(Object.assign({}, PATTERN_DIAL, { face: ZOOMED_FACE }), NH35);
+check('the part carries the framing into the sheet and the save',
+  !!framedPart.face && framedPart.face.zoom === 1.6 && framedPart.face.x === 20 && framedPart.face.y === -10);
+
 const plainSpec = context.dialSpecText(Object.assign({}, PATTERN_DIAL, { id: '', pattern: 'none' }), NH35, null);
 check('a plain dial says so', /Surface \.+ Plain colour/.test(plainSpec), (plainSpec.match(/Surface .*/) || [''])[0]);
 

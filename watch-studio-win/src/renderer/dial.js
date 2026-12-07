@@ -306,7 +306,10 @@ function customDialPart(design, mv, id) {
       data: d.face.data,
       name: d.face.name || 'image',
       w: d.face.w || 1,
-      h: d.face.h || 1
+      h: d.face.h || 1,
+      zoom: Number(d.face.zoom) || 1,
+      x: Number(d.face.x) || 0,
+      y: Number(d.face.y) || 0
     } : null,
     logo: d.logo && d.logo.data ? {
       data: d.logo.data,
@@ -579,14 +582,48 @@ function dialPatternSvg(dl, rr) {
     '</g>';
 }
 
-/* A UV-printed image covering the whole dial. "slice" fills the circle the way a photograph
- * fills a frame: the shorter side is cropped, never letterboxed. */
+/* How the printed image sits on the dial: zoomed about the centre, then shifted, but never
+ * far enough to uncover the dial — the print always fills the circle. Zoom runs 100–300%,
+ * the shift is a percentage of the dial's radius, and its room grows with the zoom. */
+function dialFaceFrame(dl) {
+  var rr = Number(dl.dia) / 2 || 0;
+  var f = dl.face || {};
+  var zoom = Math.max(1, Math.min(Number(f.zoom) || 1, 3));
+  var slack = rr * (zoom - 1);
+  function clamp(v) { return Math.max(-slack, Math.min(Number(v) / 100 * rr || 0, slack)); }
+  return {
+    rr: rr,
+    zoom: zoom,
+    half: rr * zoom,
+    x: clamp(f.x),
+    y: clamp(f.y)
+  };
+}
+
+/* The frame in words, for the maker's spec and the build sheet. */
+function dialFaceCropText(part) {
+  var fr = dialFaceFrame(part);
+  function pct(v) {
+    var n = Math.round(v / (fr.rr || 1) * 100);
+    return (n > 0 ? '+' : '') + n + '%';
+  }
+  return 'Zoom ' + Math.round(fr.zoom * 100) + '% · ' +
+    (fr.x || fr.y ? 'shifted ' + pct(fr.x) + ' / ' + pct(fr.y) + ' of the radius' : 'centred');
+}
+
+/* A UV-printed image covering the whole dial. "slice" fills the square the way a photograph
+ * fills a frame: the shorter side is cropped, never letterboxed. Zooming grows that square,
+ * so more of the image fills the circle; the shift slides it inside the zoom's headroom. */
 function dialFaceImageSvg(dl, rr) {
   var f = dl.face;
   if (!f || !f.data) return '';
+  var fr = dialFaceFrame({ dia: rr * 2, face: f });
+  var size = Number((fr.half * 2).toFixed(3));
+  var x = Number((fr.x - fr.half).toFixed(3));
+  var y = Number((fr.y - fr.half).toFixed(3));
   return '<defs><clipPath id="dialFaceClip"><circle r="' + rr + '"/></clipPath></defs>' +
-    '<g clip-path="url(#dialFaceClip)"><image x="' + (-rr) + '" y="' + (-rr) + '" width="' + (2 * rr) +
-    '" height="' + (2 * rr) + '" preserveAspectRatio="xMidYMid slice" href="' + dialEsc(f.data) +
+    '<g clip-path="url(#dialFaceClip)"><image x="' + x + '" y="' + y + '" width="' + size +
+    '" height="' + size + '" preserveAspectRatio="xMidYMid slice" href="' + dialEsc(f.data) +
     '" xlink:href="' + dialEsc(f.data) + '"/></g>';
 }
 
@@ -651,6 +688,7 @@ function dialSpecText(part, mv, state) {
     : part.pattern && part.pattern !== 'none'
       ? labelOf(DIAL_PATTERNS, part.pattern) + ' · ' + Number(part.patternSpacing || 4).toFixed(1) + ' mm spacing'
       : 'Plain colour');
+  if (part.face && part.face.data) row('Print crop', dialFaceCropText(part));
   row('Indices', labelOf(DIAL_INDICES, part.indices));
   row('Index / print', labelOf(DIAL_METALS, part.accent) + ' (' + String(part.accent).toUpperCase() + ')');
   row('Lume', labelOf(DIAL_LUME, part.lume || 'none'));

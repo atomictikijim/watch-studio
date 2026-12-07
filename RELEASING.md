@@ -46,6 +46,13 @@ A release is cut whenever a change alters what the app can do — a new feature,
 
 ## Changelog
 
+### 0.5.0-beta.1 — the print can be framed
+
+- **Zoom and shift.** The dial face image is no longer only centre-cropped: the designer gains a **Zoom** slider (100–300%) that scales the image about the dial centre, and **Shift X** / **Shift Y** sliders that move it. Because the print has to cover the dial, the shift only has the room the zoom leaves — `radius × (zoom − 1)` — and the sliders stay disabled at 100%. Whichever way it is framed, the image never uncovers the circle, and **Reset framing** puts it back to the centre at full size.
+- **The spec says how it is cropped.** The maker's spec and the build sheet's dial table gain a `Print crop` row under `Surface` — `Zoom 160% · shifted +20% / -10% of the radius`, or `Zoom 100% · centred` — alongside the artwork that already carries the exact frame.
+- A saved design carries the framing (`zoom`, `x`, `y` on the face) and the shift is stored as a percentage of the radius, so the same design frames the same way on a dial of another footprint.
+- Checks: 103 fit + 129 window = 232.
+
 ### 0.4.0-beta.1 — the dial takes a field, or a print
 
 - **Pattern.** The designer gains a Pattern list — Soleil (sunburst), Vagues (waves), Clous de Paris (hobnail), Grain d'orge (barleycorn) and Panier (basketweave) — drawn over the base colour and cut to the dial circle, with spacing (2–9 mm) and engraving contrast (20–90%) sliders. Each field is one path drawn twice, dark then lit, so it reads as cut metal rather than printed ink.
