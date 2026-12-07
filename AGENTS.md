@@ -25,9 +25,9 @@ This repo is the Watch Studio handover bundle: the Electron app in `watch-studio
 
 ## Versioning and releases
 
-The app is in beta: versions carry a `-beta.N` suffix (`0.3.0-beta.3` now) and GitHub releases are marked prerelease. `watch-studio-win/package.json` is the only place the number lives.
+The app is in beta: versions carry a `-beta.N` suffix (`0.3.0-beta.4` now) and GitHub releases are marked prerelease. `watch-studio-win/package.json` is the only place the number lives.
 
-A change that alters what the app can do — a new feature, export or workflow, or a fix testers need — gets a release with an installer attached for testers to download. Bump the minor for new functionality (`0.4.0-beta.1`) and the beta counter for fixes on top of the current version (`0.3.0-beta.3`); internal commits ride along with the next release instead of getting one. `RELEASING.md` has the steps; the short version is bump, green `npm test`, `npm run dist`, update the version named in `README.md` and `PLAN.md`, then tag `v<version>` and `gh release create --prerelease` with the `.exe` attached. A tag with no installer asset is not a finished release.
+A change that alters what the app can do — a new feature, export or workflow, or a fix testers need — gets a release with an installer attached for testers to download. Bump the minor for new functionality (`0.4.0-beta.1`) and the beta counter for fixes on top of the current version (`0.3.0-beta.4`); internal commits ride along with the next release instead of getting one. `RELEASING.md` has the steps; the short version is bump, green `npm test`, `npm run dist`, update the version named in `README.md` and `PLAN.md`, then tag `v<version>` and `gh release create --prerelease` with the `.exe` attached. A tag with no installer asset is not a finished release.
 
 ## Commits
 

@@ -1239,7 +1239,7 @@
         row('Minute track', part.track === false ? 'No' : 'Yes') +
         row('Date window', dateText) +
         row('Registers', part.subdials ? dialLayoutLabel(part.subdials) + ' (per movement)' : 'None') +
-        row('Text at 12', (part.brand || '—') + ' (' + (part.font === 'serif' ? 'serif' : 'sans-serif') + ')') +
+        row('Text at 12', (part.brand || '—') + ' (' + dialFontLabel(part.font) + ')') +
         row('Text at 6', part.sub || '—') +
         row('Logo', part.logo ? part.logo.name + ' · ' + Number(part.logo.size || 6).toFixed(1) + ' mm wide' : 'None') +
         row('Dial size', 'Ø' + part.dia.toFixed(2) + ' mm · 0.40 mm thick · ' +

@@ -633,9 +633,21 @@ async function run(cdp, profile) {
 
   /* ---------------- the build sheet PDF ---------------- */
 
-  /* a custom dial on the bench, so the sheet has dial specs to carry */
+  /* a custom dial on the bench, so the sheet has dial specs to carry. It is set in an
+   * installed family, so the sheet has a real face to name and not just a category. */
   await click('.tab[data-tab="dial"]');
   await click('#cards .card[data-action="design"]');
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const listed = await evaluate(`[...document.querySelectorAll('#dcontrols [data-field="font"] option')]
+      .some((o) => o.value === ${JSON.stringify(pick.family)})`);
+    if (listed) break;
+    await sleep(150);
+  }
+  await evaluate(`(() => { const sel = document.querySelector('#dcontrols [data-field="font"]');
+    sel.value = ${JSON.stringify(pick.family)};
+    sel.dispatchEvent(new Event('input', { bubbles: true }));
+    return sel.value; })()`);
+  await sleep(150);
   await click('#dapply');
 
   check('the parts list offers the PDF', await evaluate(`!!document.getElementById('pdf')`));
@@ -681,6 +693,9 @@ async function run(cdp, profile) {
     /href="https:\/\/www\.namokimods\.com\/search\?q=/.test(sheet));
   check('the sheet carries the dial specs and the case opening',
     /Dial size/.test(sheet) && /Case opening/.test(sheet));
+  check('the sheet names the face the lettering is set in',
+    new RegExp('Text at 12</th><td>[^<]*\\(' + wonky + '\\)</td>').test(sheet),
+    (sheet.match(/Text at 12<\/th><td>([^<]*)</) || [])[1]);
 
   /* ---------------- a part added from a supplier link ---------------- */
 
