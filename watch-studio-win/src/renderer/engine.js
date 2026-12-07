@@ -6,6 +6,7 @@ var KEY = {
   movement: 'movements',
   case: 'cases',
   dial: 'dials',
+  chapter: 'chapters',
   hands: 'hands',
   bezel: 'bezels',
   crystal: 'crystals',
@@ -17,6 +18,7 @@ var CATEGORIES = [
   { key: 'movement', label: 'Movement', required: true,  hint: 'Pick a style above first — it decides which movements are offered.' },
   { key: 'case',     label: 'Case',     required: true,  hint: 'Must take this movement footprint (and its pushers).' },
   { key: 'dial',     label: 'Dial',     required: true,  hint: 'Feet, centre hole, date window and subdial openings must match.' },
+  { key: 'chapter',  label: 'Chapter ring', required: false, hint: 'Sits in the crystal seat between dial and glass — outside must meet the seat, inside must leave the dial readable.' },
   { key: 'hands',    label: 'Hands',    required: true,  hint: 'Every pinion needs a hand: hours, minutes, seconds, GMT or chrono.' },
   { key: 'bezel',    label: 'Bezel',    required: false, hint: 'Only cases with a rotating bezel take an insert.' },
   { key: 'crystal',  label: 'Crystal',  required: true,  hint: 'Diameter must match the case seat.' },
@@ -24,7 +26,8 @@ var CATEGORIES = [
   { key: 'strap',    label: 'Strap',    required: true,  hint: 'Width must match the lug width.' }
 ];
 
-var TOL = { bore: 0.01, boreLoose: 0.03, crystal: 0.05, crystalMax: 0.2, bezel: 0.2, bezelMax: 0.5, lug: 1 };
+var TOL = { bore: 0.01, boreLoose: 0.03, crystal: 0.05, crystalMax: 0.2, bezel: 0.2, bezelMax: 0.5, lug: 1,
+  ring: 0.4, ringLoose: 0.1, ringCover: 1.0, ringGap: 0.8 };
 
 var BORE_NAME = {
   h: 'hour', m: 'minute', s: 'seconds', gmt: 'GMT / 24-hour', chrono: 'chronograph seconds', sub: 'subdial'
@@ -216,6 +219,27 @@ function compat(cat, p, state) {
     }
     if (cs && p.dia > cs.dialOpening + 0.3) {
       return block('Dial Ø' + p.dia + ' mm will not pass a ' + cs.dialOpening + ' mm case opening.');
+    }
+    return ok();
+  }
+
+  if (cat === 'chapter') {
+    if (!cs) return ok();
+    d = Math.abs(p.od - cs.crystalDia);
+    if (d > TOL.ring) return block('Ring Ø' + p.od + ' mm against a Ø' + cs.crystalDia + ' mm crystal seat.');
+    if (d > TOL.ringLoose) return warn('Sits ' + d.toFixed(2) + ' mm off the seat — it may not press in.');
+    if (dl) {
+      /* A ring normally overlaps the dial edge by a few tenths, so only a ring that eats
+       * into the print is a stop; one that leaves daylight shows the case through. */
+      if (p.inner < dl.dia - TOL.ringCover) {
+        return block('A Ø' + p.inner + ' mm opening covers the ' + dl.dia + ' mm dial past its edge.');
+      }
+      if (p.inner > dl.dia + TOL.ringGap) {
+        return warn('A ' + (p.inner - dl.dia).toFixed(1) + ' mm gap between ring and dial shows the case.');
+      }
+    }
+    if (p.scale === '24h' && mv && !mv.gmt) {
+      return warn('A 24-hour ring has nothing to read against without a GMT hand.');
     }
     return ok();
   }

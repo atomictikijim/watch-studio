@@ -13,6 +13,7 @@
     movement: 'nh35',
     case: 'c40diver',
     dial: 'd_black_sun',
+    chapter: null,
     hands: 'h_baton',
     bezel: 'b_dive_black',
     crystal: 'x_sapph_dome',
@@ -257,9 +258,13 @@
       ' L' + (-half) + ',' + y2 + ' Z';
   }
 
-  /* One row of a linked bracelet: the links sit side by side with a gap either side of each,
-   * which is what tells an Oyster's three broad links from a Jubilee's five narrow ones. */
-  function braceletLinks(w, y, h, fracs, gap, polished) {
+  /* One row of a linked bracelet. An Oyster row is three broad links — a wide brushed
+   * centre between two narrower ones — and a Jubilee row is five narrow links with the
+   * middle three polished, so the two read as the products they are even at tray size. */
+  function braceletRow(kind, w, y, h) {
+    var jubilee = kind === 'jubilee';
+    var fracs = jubilee ? [0.14, 0.185, 0.24, 0.185, 0.14] : [0.265, 0.47, 0.265];
+    var gap = jubilee ? 0.22 : 0.3;
     var usable = 2 * w - (fracs.length - 1) * gap;
     var sum = 0, i;
     for (i = 0; i < fracs.length; i++) sum += fracs[i];
@@ -267,10 +272,21 @@
     var s = '', x = -w;
     for (i = 0; i < fracs.length; i++) {
       var lw = usable * fracs[i] / sum;
+      var centre = jubilee ? Math.abs(i - mid) <= 1 : i === mid;
       s += '<rect x="' + (x + 0.01) + '" y="' + (y + 0.01) + '" width="' + (lw - 0.02) +
-        '" height="' + (h - 0.02) + '" rx="' + (polished ? 0.35 : 0.5) +
-        '" fill="url(#' + (polished && i === mid ? 'steelRing' : 'steel') +
-        ')" stroke="#6f7780" stroke-width="0.09" stroke-opacity=".8"/>';
+        '" height="' + (h - 0.02) + '" rx="' + (jubilee ? 0.42 : 0.5) +
+        '" fill="url(#' + (centre ? 'steelRing' : 'steel') +
+        ')" stroke="#6b737c" stroke-width="0.08" stroke-opacity=".85"/>';
+      /* a bright bevel along the top of each link, and a shadow under it */
+      s += '<rect x="' + (x + 0.1) + '" y="' + (y + 0.12) + '" width="' + (lw - 0.2) +
+        '" height="0.34" rx="0.17" fill="#f6f9fc" fill-opacity="' + (centre ? '.42' : '.2') + '"/>';
+      s += '<rect x="' + (x + 0.1) + '" y="' + (y + h - 0.62) + '" width="' + (lw - 0.2) +
+        '" height="0.42" rx="0.18" fill="#20262c" fill-opacity=".15"/>';
+      /* the outer links of a Jubilee are brushed, so they sit back from the polished centre */
+      if (jubilee && !centre) {
+        s += '<rect x="' + (x + 0.01) + '" y="' + (y + 0.01) + '" width="' + (lw - 0.02) +
+          '" height="' + (h - 0.02) + '" rx="0.42" fill="#5c6670" fill-opacity=".22"/>';
+      }
       x += lw + gap;
     }
     return s;
@@ -319,22 +335,24 @@
     var s = '';
 
     if (st.type === 'bracelet') {
-      var i, w, y1, y2, h = 6.1;
+      var i, w, y1, y2;
       var weave = st.weave === 'mesh' ? 'mesh' : (st.weave === 'jubilee' ? 'jubilee' : 'oyster');
+      var h = weave === 'jubilee' ? 4.7 : 6.1;
       s += '<g data-weave="' + weave + '">';
       s += '<rect x="' + (-half) + '" y="' + (-42) + '" width="' + (lugW) + '" height="' + (42 - r + 2) + '" fill="url(#steelRing)"/>';
       s += '<rect x="' + (-half) + '" y="' + (r - 2) + '" width="' + (lugW) + '" height="' + (42 - r + 2) + '" fill="url(#steelRing)"/>';
       if (weave === 'mesh') {
         s += meshSvg(half, gTop, gBot);
       } else {
-        var fracs = weave === 'oyster' ? [0.265, 0.47, 0.265] : [0.145, 0.19, 0.24, 0.19, 0.145];
-        var gap = weave === 'oyster' ? 0.24 : 0.28;
-        for (i = 0; i < 7; i++) {
-          w = half - i * 0.3;
+        var kind = weave === 'jubilee' ? 'jubilee' : 'oyster';
+        var rows = Math.ceil(44 / h);
+        for (i = 0; i < rows; i++) {
+          w = half - i * (weave === 'jubilee' ? 0.22 : 0.3);
+          if (w < half * 0.45) break;
           y1 = gTop - (i + 1) * h;
           y2 = gBot + i * h;
-          s += braceletLinks(w, y1, h - 0.8, fracs, gap, weave === 'jubilee');
-          s += braceletLinks(w, y2, h - 0.8, fracs, gap, weave === 'jubilee');
+          s += braceletRow(kind, w, y1, h - 0.7);
+          s += braceletRow(kind, w, y2, h - 0.7);
         }
       }
       return s + '</g>';
@@ -422,6 +440,66 @@
     if (outer <= inner) return '';
     return ring(outer, inner, 'url(#rehaut)') +
       '<circle r="' + outer + '" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="0.3"/>';
+  }
+
+  /* A chapter ring is a part, not a gap: its outside presses into the crystal seat and its
+   * inside sets how much dial shows. What is printed on it follows the ring bought — a
+   * minute track, a 05–60 scale, 24 hours, or plain steel. */
+  function chapterSvg(ch, crR) {
+    if (!ch) return '';
+    var outer = Math.min(ch.od / 2, crR + 0.06);
+    var inner = ch.inner / 2;
+    if (outer <= inner) return '';
+    var width = outer - inner;
+    var rTxt = inner + width * 0.52;
+    var ink = ch.ink || '#dfe4e8';
+    var i, major;
+    var s = '<g data-chapter="' + ch.scale + '">';
+    s += ring(outer, inner, ch.face || 'url(#rehaut)');
+
+    if (ch.scale === 'minutes' || ch.scale === '0560') {
+      for (i = 0; i < 60; i++) {
+        major = i % 5 === 0;
+        s += '<line x1="0" y1="' + (-(outer - 0.1)) + '" x2="0" y2="' +
+          (-(outer - 0.1 - (major ? Math.min(1.4, width * 0.5) : Math.min(0.72, width * 0.26)))) +
+          '" transform="rotate(' + (i * 6) + ')" stroke="' + ink + '" stroke-opacity="' +
+          (major ? '.95' : '.62') + '" stroke-width="' + (major ? '.22' : '.14') + '"/>';
+      }
+      if (ch.lumed) {
+        for (i = 0; i < 12; i++) {
+          s += '<circle cx="0" cy="' + (-(rTxt + width * 0.04)) + '" r="' + Math.min(0.42, width * 0.2) +
+            '" fill="#cddcae" opacity=".9" transform="rotate(' + (i * 30) + ')"/>';
+        }
+      }
+    }
+
+    if (ch.scale === '0560') {
+      for (i = 1; i <= 12; i++) {
+        s += '<g transform="rotate(' + (i * 30) + ')"><text y="' + (-rTxt) +
+          '" text-anchor="middle" dominant-baseline="middle" font-size="' + Math.min(1.7, width * 0.74) +
+          '" font-family="ui-sans-serif,system-ui" fill="' + ink + '">' +
+          (i === 12 ? '60' : (i * 5 < 10 ? '0' : '') + (i * 5)) + '</text></g>';
+      }
+    }
+
+    if (ch.scale === '24h') {
+      for (i = 0; i < 24; i++) {
+        major = i % 2 === 0;
+        s += '<line x1="0" y1="' + (-(outer - 0.1)) + '" x2="0" y2="' +
+          (-(outer - 0.1 - (major ? Math.min(1.2, width * 0.45) : Math.min(0.6, width * 0.22)))) +
+          '" transform="rotate(' + (i * 15) + ')" stroke="' + ink + '" stroke-opacity="' +
+          (major ? '.85' : '.4') + '" stroke-width="' + (major ? '.18' : '.1') + '"/>';
+      }
+      for (i = 2; i <= 24; i += 2) {
+        s += '<g transform="rotate(' + ((i % 24) * 15) + ')"><text y="' + (-rTxt) +
+          '" text-anchor="middle" dominant-baseline="middle" font-size="' + Math.min(1.5, width * 0.66) +
+          '" font-family="ui-sans-serif,system-ui" fill="' + ink + '">' + i + '</text></g>';
+      }
+    }
+
+    s += '<circle r="' + outer + '" fill="none" stroke="#f4f7fa" stroke-opacity=".3" stroke-width="0.24"/>';
+    s += '<circle r="' + inner + '" fill="none" stroke="#000" stroke-opacity=".45" stroke-width="0.3"/>';
+    return s + '</g>';
   }
 
   function dialSvg(dl) {
@@ -623,8 +701,10 @@
     out.push(crownSvg(cw, cs, r));
     out.push(pusherSvg(cs, r));
     out.push(caseSvg(cs, r, lugW));
-    out.push(rehautSvg(dl, crR));
+    if (!partOf(state, 'chapter')) out.push(rehautSvg(dl, crR));
     out.push(dialSvg(dl));
+    /* the ring laps over the dial edge, so it is drawn after the dial */
+    out.push(chapterSvg(partOf(state, 'chapter'), crR));
     out.push(bezelSvg(bz, cs, r, crR));
     if (cr) out.push(glassSvg(cr, crR));
     out.push('<g id="hands">' + handsSvg(hd, dl, mv, state.time) + '</g>');
@@ -804,7 +884,7 @@
           ' first — the dial is cut to fit them.</div>') + '</button>';
     }
 
-    if (cat === 'bezel' || cat === 'crown') {
+    if (cat === 'bezel' || cat === 'crown' || cat === 'chapter') {
       var res = { level: 'ok', msg: '' };
       if (cat === 'bezel') {
         var cs = partOf(state, 'case');
@@ -813,9 +893,11 @@
         }
       }
       html += cardHtml({
-        cat: cat, id: '', name: 'No ' + cat, price: 0, supplier: '—',
-        spec: cat === 'bezel' ? 'Leave the case ring bare' : 'Use the crown that came with the case',
-        sel: !state[cat], res: res
+        cat: cat, id: '', price: 0, supplier: '—', sel: !state[cat], res: res,
+        name: cat === 'chapter' ? 'No chapter ring' : 'No ' + cat,
+        spec: cat === 'bezel' ? 'Leave the case ring bare'
+          : cat === 'chapter' ? 'Leave the crystal seat bare'
+            : 'Use the crown that came with the case'
       });
     }
 
@@ -1258,6 +1340,7 @@
     var mv = partOf(state, 'movement');
     var cs = partOf(state, 'case');
     var hd = partOf(state, 'hands');
+    var chapter = partOf(state, 'chapter');
     var style = styleBuild(state);
     var entry = libraryEntry(state.dial);
     var part = entry && mv ? customDialPart(entry.design, mv) : null;
@@ -1276,6 +1359,7 @@
       row('Case', cs ? cs.name : 'not chosen') +
       row('Dial', part ? part.name : 'catalogue dial') +
       row('Hands', hd ? hd.name : 'not chosen') +
+      row('Chapter ring', chapter ? chapter.name : 'none') +
       row('Total', total);
 
     var dialRows = '';
@@ -1306,6 +1390,7 @@
         row('Lume', labelOf(DIAL_LUME, part.lume || 'none')) +
         row('Minute track', part.track === false ? 'No' : 'Yes') +
         row('Date window', dateText) +
+        row('Chapter ring', chapter ? chapter.name + ' · Ø' + chapter.od + ' / ' + chapter.inner + ' mm' : 'None') +
         row('Registers', part.subdials ? dialLayoutLabel(part.subdials) + ' (per movement)' : 'None') +
         row('Text at 12', (part.brand || '—') + ' (' + dialFontLabel(part.font) + ')') +
         row('Text at 6', part.sub || '—') +

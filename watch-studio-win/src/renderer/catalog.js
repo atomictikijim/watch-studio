@@ -692,6 +692,56 @@ var CATALOG = {
     }
   ],
 
+  /* Chapter rings, sold by the case family they press into: the outside meets the crystal
+   * seat and the inside sets how much dial shows. Sizes from the SKX/SRP/SRPE families. */
+  chapters: [
+    {
+      id: 'ch_31_min', name: 'Minute-track chapter ring, 31.5', od: 31.5, inner: 28.2, scale: 'minutes', face: '#20262c',
+      ink: '#dfe4e8', price: 18.00, supplier: 'AliExpress',
+      spec: 'Ø31.5 / 29.7 · printed minute track'
+    },
+    {
+      id: 'ch_31_lume', name: 'Lumed minute ring, 31.5', od: 31.5, inner: 28.2, scale: 'minutes', face: '#20262c', lumed: true,
+      ink: '#e8ebe6', price: 24.00, supplier: 'Namoki Mods',
+      spec: 'Ø31.5 / 29.7 · C3 pips at every five minutes'
+    },
+    {
+      id: 'ch_31_0560', name: '05–60 chapter ring, 31.5', od: 31.5, inner: 28.2, scale: '0560', face: '#20262c',
+      ink: '#e8ebe6', price: 21.00, supplier: 'AliExpress',
+      spec: 'Ø31.5 / 29.6 · 05–60 numerals'
+    },
+    {
+      id: 'ch_30_min', name: 'Minute-track chapter ring, 30.0', od: 30.0, inner: 27.9, scale: 'minutes', face: '#20262c',
+      ink: '#dfe4e8', price: 16.00, supplier: 'Cousins UK',
+      spec: 'Ø30.0 / 28.3 · printed minute track'
+    },
+    {
+      id: 'ch_30_plain', name: 'Plain steel chapter ring, 30.0', od: 30.0, inner: 27.8, scale: 'plain',
+      price: 14.00, supplier: 'Esslinger',
+      spec: 'Ø30.0 / 28.2 · polished, no print'
+    },
+    {
+      id: 'ch_305_min', name: 'Minute-track chapter ring, 30.5', od: 30.5, inner: 28.2, scale: 'minutes', face: '#242a30',
+      ink: '#e2e7ea', price: 18.00, supplier: 'Namoki Mods',
+      spec: 'Ø30.5 / 28.8 · angled, printed track'
+    },
+    {
+      id: 'ch_306_min', name: 'Minute-track chapter ring, 30.6', od: 30.6, inner: 28.3, scale: 'minutes', face: '#242a30',
+      ink: '#e2e7ea', price: 19.00, supplier: 'AliExpress',
+      spec: 'Ø30.6 / 29.0 · printed track'
+    },
+    {
+      id: 'ch_33_24h', name: '24-hour chapter ring, 33.0', od: 33.0, inner: 30.6, scale: '24h', face: '#11151a',
+      ink: '#f0f2f4', price: 26.00, supplier: 'Namoki Mods',
+      spec: 'Ø33.0 / 31.2 · 24 h numerals, two-tone'
+    },
+    {
+      id: 'ch_284_slim', name: 'Slim chapter ring, 28.4 (SKX013)', od: 28.4, inner: 24.4, scale: 'minutes', face: '#20262c',
+      ink: '#dfe4e8', price: 22.00, supplier: 'Cousins UK',
+      spec: 'Ø28.4 / 25.6 · slim ring, more dial shows'
+    }
+  ],
+
   crystals: [
     {
       id: 'x_sapph_flat', name: 'Flat sapphire, Ø31.5', dia: 31.5, style: 'flat',

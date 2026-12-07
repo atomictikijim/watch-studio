@@ -46,6 +46,13 @@ A release is cut whenever a change alters what the app can do — a new feature,
 
 ## Changelog
 
+### 0.7.0-beta.1 — a chapter ring of its own
+
+- **Chapter ring as a part.** The layer between the dial and the glass is now something you choose. Nine rings cover the popular seats — 31.5 / 28.2, 30.5 / 28.2, 30.6 / 28.3, 30.0 / 27.9 and 28.4 / 24.4 mm — in four prints: a minute track, a 05–60 scale, 24 hours, or plain steel, with a lumed minute ring among them. Each is priced, appears in the parts list and the build sheet, and is drawn on the canvas as the ring you bought: a dark flange with its own ticks, numerals or lume pips.
+- **The ring is checked against the case.** Its outside has to meet the case's crystal seat (0.4 mm is a stop, 0.1 mm a warning) and its inside has to leave the dial readable — a ring that would cover the print blocks, one that leaves daylight warns. A 24-hour ring warns when the movement has no GMT hand. Nine rings and the whole catalogue still pass the "every case has one that seats" check.
+- **The bracelets are drawn as the products again.** The Oyster-style bracelet draws three broad links to a row with a brushed wide centre, and the Jubilee five narrow ones with the middle three polished and the outer two set back, each link with its own bevel rather than a flat tile — so the two no longer read as the same picture, and the Milanese mesh stays the woven band it was.
+- Checks: 131 fit + 151 window = 282.
+
 ### 0.6.0-beta.2 — the bracelets look like the bracelets
 
 - **Three bracelet drawings.** The Milanese mesh, the Oyster-style bracelet and the Jubilee all drew as the same stack of plain links, so the canvas picture said nothing about what you had chosen. The mesh is now a woven band of fine bright and dark lines with a polished edge, the Oyster three broad links to a row, and the Jubilee five narrow links with a polished centre — each reads at a glance, and the canvas follows the part's own `weave`.

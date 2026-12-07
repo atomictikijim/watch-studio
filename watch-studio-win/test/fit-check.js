@@ -445,6 +445,39 @@ const threeFit = compat('dial', context.customDialPart(Object.assign({}, FONT_DI
 check('a 3 o\'clock dial is not burdened with the same warning',
   threeFit.level !== 'warn' || !/overlay/.test(threeFit.msg || ''), threeFit.msg);
 
+/* ---------------- the chapter ring presses into the crystal seat ---------------- */
+
+const ringOf = (id) => CATALOG.chapters.find((ring) => ring.id === id);
+const ringFits = (id, parts) => compat('chapter', ringOf(id),
+  stateFor(Object.assign({ case: 'c40diver', dial: 'd_black_sun' }, parts)));
+
+check('a ring that matches the crystal seat fits on the diver case',
+  ringFits('ch_31_min').level === 'ok', ringFits('ch_31_min').msg);
+check('a 30 mm ring is blocked by a 31.5 mm seat',
+  ringFits('ch_30_min').level === 'block', ringFits('ch_30_min').msg);
+check('a ring 0.2 mm off the seat only warns',
+  compat('chapter', Object.assign({}, ringOf('ch_31_min'), { od: 31.3 }),
+    stateFor({ case: 'c40diver', dial: 'd_black_sun' })).level === 'warn');
+check('a ring that would eat into the dial print is blocked',
+  compat('chapter', Object.assign({}, ringOf('ch_31_min'), { inner: 26.0 }),
+    stateFor({ case: 'c40diver', dial: 'd_black_sun' })).level === 'block',
+  compat('chapter', Object.assign({}, ringOf('ch_31_min'), { inner: 26.0 }),
+    stateFor({ case: 'c40diver', dial: 'd_black_sun' })).msg);
+check('a ring that leaves daylight round the dial warns',
+  compat('chapter', Object.assign({}, ringOf('ch_31_min'), { inner: 30.0 }),
+    stateFor({ case: 'c40diver', dial: 'd_black_sun' })).level === 'warn');
+check('a 24-hour ring wants a GMT hand',
+  compat('chapter', ringOf('ch_33_24h'), stateFor({ case: 'c42pilot', movement: 'nh35' })).level === 'warn' &&
+    compat('chapter', ringOf('ch_33_24h'), stateFor({ case: 'c42pilot', movement: 'nh34' })).level === 'ok');
+check('the ring is priced into the parts list',
+  pricedList(stateFor({ chapter: 'ch_31_min' }), false).lines
+    .find((line) => line.cat === 'chapter').price === 18);
+check('every case has a chapter ring that seats in it',
+  CATALOG.cases.every((item) => CATALOG.chapters.some((ring) =>
+    compat('chapter', ring, stateFor({ case: item.id })).level !== 'block')),
+  CATALOG.cases.filter((item) => !CATALOG.chapters.some((ring) =>
+    compat('chapter', ring, stateFor({ case: item.id })).level !== 'block')).map((c) => c.id).join(','));
+
 /* The main process cuts the face down to those characters; a face that will not cut
  * down (or no characters named) comes back whole so the lettering never breaks. */
 const { subsetFace } = require('../src/main/font-subset');

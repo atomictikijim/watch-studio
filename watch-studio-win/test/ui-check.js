@@ -732,7 +732,44 @@ async function run(cdp, profile) {
   check('no two of the three bracelets share a drawing',
     meshDraw !== oysterDraw && oysterDraw !== jubileeDraw && meshDraw !== jubileeDraw,
     meshDraw + ' · ' + oysterDraw + ' · ' + jubileeDraw);
+  /* A chapter ring is a part of its own, between the dial and the glass, and it is drawn
+   * with the scale it was bought with rather than as a bare gap. */
   await click('#cards .card[data-id="s_bracelet"]');
+  await click('.tab[data-tab="chapter"]');
+  check('the tray has a chapter-ring layer',
+    /Chapter ring/.test(await evaluate(`document.querySelector('.tab[data-tab="chapter"]').textContent`)));
+  check('a bare crystal seat is what the bench starts with',
+    (await evaluate(`document.querySelector('.layer[data-goto="chapter"] .lpart').textContent.trim()`)) === 'none');
+  check('the chapter-ring catalogue is listed',
+    (await evaluate(`document.querySelectorAll('#cards .card[data-cat="chapter"]').length`)) >= 5,
+    await evaluate(`document.querySelectorAll('#cards .card[data-cat="chapter"]').length`));
+
+  await click('#cards .card[data-id="ch_31_min"]');
+  check('a 31.5 mm ring seats on the 40 mm diver case',
+    (await evaluate(`document.querySelector('.layer[data-goto="chapter"] .badge').textContent.trim()`)) === 'fits',
+    await evaluate(`document.querySelector('.layer[data-goto="chapter"] .badge').textContent.trim()`));
+
+  const ringDraw = () => evaluate(`(() => { const g = document.querySelector('.watchsvg [data-chapter]');
+    return g ? g.getAttribute('data-chapter') + ':' + g.querySelectorAll('line,text').length : 'none'; })()`);
+  const minuteRing = await ringDraw();
+  check('the minute ring is drawn with a 60-tick track',
+    minuteRing.indexOf('minutes:') === 0 && Number(minuteRing.split(':')[1]) >= 60, minuteRing);
+
+  await click('#cards .card[data-id="ch_31_0560"]');
+  const numeralRing = await ringDraw();
+  check('the 05–60 ring is drawn with its twelve numbers',
+    numeralRing.indexOf('0560:') === 0 && Number(numeralRing.split(':')[1]) >= 72, numeralRing);
+  check('choosing a different ring redraws the watch', numeralRing !== minuteRing,
+    minuteRing + ' -> ' + numeralRing);
+
+  check('a 33 mm ring will not go on a 31.5 mm seat',
+    (await evaluate(`document.querySelector('#cards .card[data-id="ch_33_24h"]').getAttribute('aria-disabled')`)) === 'true');
+  await click('#cards .card[data-id="ch_33_24h"]');
+  check('clicking the blocked ring leaves the fitted one',
+    (await evaluate(`document.querySelector('.layer[data-goto="chapter"] .lpart').textContent.trim()`)) === '05–60 chapter ring, 31.5',
+    await evaluate(`document.querySelector('.layer[data-goto="chapter"] .lpart').textContent.trim()`));
+
+  await click('#cards .card[data-id="ch_31_min"]');
   await click('.tab[data-tab="dial"]');
 
   /* ---------------- a watch design saves and loads ---------------- */
@@ -867,6 +904,11 @@ async function run(cdp, profile) {
   check("the sheet carries the 6 o'clock window and the overlay it needs",
     /<tr><th>Date window<\/th><td>At 6 o'clock · date-wheel overlay<\/td><\/tr>/.test(sheet),
     (sheet.match(/Date window<\/th><td>([^<]*)</) || [])[1]);
+  check('the sheet carries the chapter ring and the sizes it presses into',
+    /Chapter ring<\/th><td>[^<]*Ø31\.5 \/ 28\.2 mm/.test(sheet),
+    (sheet.match(/Chapter ring<\/th><td>([^<]*)</) || [])[1]);
+  check('the parts list has a chapter-ring row with its price',
+    /<td>Chapter ring<\/td><td><a [^>]*>Minute-track chapter ring, 31\.5<\/a><\/td>/.test(sheet));
   check('the sheet names the face the lettering is set in',
     new RegExp('Text at 12</th><td>[^<]*\\(' + wonky + '\\)</td>').test(sheet),
     (sheet.match(/Text at 12<\/th><td>([^<]*)</) || [])[1]);
