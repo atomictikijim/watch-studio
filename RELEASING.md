@@ -9,7 +9,7 @@ A release is cut whenever a change alters what the app can do — a new feature,
 | Change | Version |
 | --- | --- |
 | New functionality (a phase, or a feature inside one) | `0.2.0-beta.1` — bump the minor, restart the counter |
-| Fixes or polish on top of the current version | `0.1.0-beta.2` — bump the counter |
+| Fixes or polish on top of the current version | `0.2.0-beta.2` — bump the counter |
 | Beta finished | `1.0.0` — no suffix, published as a normal release |
 
 `watch-studio-win/package.json` is the only place the number lives: the installer file name (`Watch-Studio-Setup-<version>.exe`) and **Help → About** both read it from there. The number goes in the repo's git tag too, prefixed with `v`.
@@ -24,13 +24,15 @@ A release is cut whenever a change alters what the app can do — a new feature,
 6. Tag it and publish it with the installer attached:
 
    ```bash
-   git tag -a v0.1.0-beta.1 -m "Watch Studio 0.1.0 beta 1"
-   git push origin v0.1.0-beta.1
-   gh release create v0.1.0-beta.1 --prerelease \
-     --title "Watch Studio 0.1.0 beta 1" \
+   git tag -a v0.2.0-beta.2 -m "Watch Studio 0.2.0 beta 2"
+   git push origin v0.2.0-beta.2
+   gh release create v0.2.0-beta.2 --prerelease \
+     --title "Watch Studio 0.2.0 beta 2" \
      --notes "What changed in this beta, in the testers' words." \
-     "watch-studio-win/dist/Watch-Studio-Setup-0.1.0-beta.1.exe"
+     "watch-studio-win/dist/Watch-Studio-Setup-0.2.0-beta.2.exe"
    ```
+
+   (The numbers in that block are the ones current when this was written — swap them for the version being cut.)
 
 7. Open the release page and confirm the `.exe` is listed as an asset — that file is what testers download. A tag without an asset is not a release.
 
@@ -43,6 +45,11 @@ A release is cut whenever a change alters what the app can do — a new feature,
 - A new release installs over the old one and keeps saved builds, which live in `%APPDATA%\Watch Studio`.
 
 ## Changelog
+
+### 0.2.0-beta.2 — the designer keeps your work
+
+- A click beside the dial designer used to close it and throw away everything typed into the draft; it now leaves the dialog and the draft alone. It closes from **Close**, **Escape** or **Use this dial**, and the same rule covers the add-a-part dialog.
+- Nothing else changed.
 
 ### 0.2.0-beta.1 — a deeper catalogue, and parts from a supplier link
 

@@ -1686,9 +1686,8 @@
     document.getElementById('pclose').addEventListener('click', closePartDialog);
     document.getElementById('pcancel').addEventListener('click', closePartDialog);
     document.getElementById('padd').addEventListener('click', addPartFromForm);
-    el.partadd.addEventListener('click', function (e) {
-      if (e.target === el.partadd) closePartDialog();
-    });
+    /* Same rule as the designer: a stray click beside the dialog must not throw away the
+     * part half typed into it. */
     el.pcontrols.addEventListener('input', function (e) {
       var field = e.target.getAttribute('data-field');
       if (field === 'url') {
@@ -2163,9 +2162,9 @@
         dialExportSvg(customDialPart(draft, mv), mv), 'image/svg+xml;charset=utf-8');
     });
 
-    el.designer.addEventListener('click', function (e) {
-      if (e.target === el.designer) closeDesigner();
-    });
+    /* A click on the backdrop used to close the designer and throw the draft away, which
+     * turned a stray click beside the dialog into a lost design. The dialog closes from
+     * its own Close button, Escape or Use this dial now; the backdrop does nothing. */
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && !el.designer.hidden) closeDesigner();
     });

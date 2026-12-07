@@ -370,6 +370,19 @@ async function run(cdp, profile) {
   check('the name field takes the typed name',
     (await evaluate(`document.querySelector('#dcontrols [data-field="name"]').value`)) === 'Bench Dial');
 
+  /* A click beside the dialog must not end the design: the backdrop used to close it and
+   * throw the typed draft away. */
+  const cardBox = await evaluate(`(() => { const box = document.getElementById('dcard').getBoundingClientRect();
+    return { x: box.x, y: box.y }; })()`);
+  const awayX = Math.max(3, cardBox.x / 2);
+  const awayY = Math.max(3, cardBox.y / 2);
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: awayX, y: awayY, button: 'left', buttons: 1, clickCount: 1 });
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: awayX, y: awayY, button: 'left', buttons: 0, clickCount: 1 });
+  await sleep(160);
+  check('a click beside the dialog keeps it open with the draft',
+    await evaluate(`!document.getElementById('designer').hidden &&
+      document.querySelector('#dcontrols [data-field="name"]').value === 'Bench Dial'`));
+
   await click('#dsaveas');
   check('Save as new closes the dialog', (await evaluate(`document.querySelector('#designer').hidden`)) === true);
 

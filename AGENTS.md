@@ -15,7 +15,7 @@ This repo is the Watch Studio handover bundle: the Electron app in `watch-studio
 
 ## Check facts rather than recalling them
 
-- Check counts and current behaviour: `cd watch-studio-win && npm test` — the fit suite (`test/fit-check.js`) prints a PASS line per check with no window, then the window suite (`test/ui-check.js`) drives the real app over the DevTools protocol. 66 fit + 105 window at the time of writing.
+- Check counts and current behaviour: `cd watch-studio-win && npm test` — the fit suite (`test/fit-check.js`) prints a PASS line per check with no window, then the window suite (`test/ui-check.js`) drives the real app over the DevTools protocol. 66 fit + 106 window at the time of writing.
 - Parts added from a supplier link live in `build-state.json` under `customParts` and are merged into the catalogue lists at startup; the page cannot navigate, so a listing opens through the main process (`link:open`).
 - The window suite owns its profile through `WS_USER_DATA` (`WS_PORT` for the DevTools port). It must never read or write the real `%APPDATA%\Watch Studio\build-state.json`.
 - Installer: `npm run dist` writes `watch-studio-win/dist/Watch-Studio-Setup-<version>.exe` (not committed). The installed copy is `%LOCALAPPDATA%\Programs\Watch Studio`; app data is `%APPDATA%\Watch Studio`.
