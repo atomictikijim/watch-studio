@@ -1,5 +1,5 @@
 CUSTOM DIAL — MANUFACTURING SPEC
-Generated 5 December 2026
+Generated 7 December 2026
 
 DESIGN
 Name .............. Aurora
@@ -9,8 +9,9 @@ Indices ........... Applied batons
 Index / print ..... Gold (#D8B46A)
 Lume .............. BGW9 (blue-white)
 Minute track ...... Yes
-Text at 12 ........ MERIDIAN (sans-serif)
+Text at 12 ........ MERIDIAN (Sans-serif)
 Text at 6 ......... AUTOMATIC
+Font .............. Sans-serif · built-in stack
 Date window ....... At 3 o'clock
 Registers ......... None
 
