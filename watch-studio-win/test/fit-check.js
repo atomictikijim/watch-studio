@@ -17,7 +17,7 @@ const vm = require('node:vm');
 const RENDERER = path.join(__dirname, '..', 'src', 'renderer');
 
 const context = vm.createContext({ console });
-for (const file of ['catalog.js', 'engine.js']) {
+for (const file of ['catalog.js', 'engine.js', 'dial.js']) {
   vm.runInContext(fs.readFileSync(path.join(RENDERER, file), 'utf8'), context, { filename: file });
 }
 
@@ -214,6 +214,39 @@ check('a part added from a link carries its listing into the parts list',
   !!probeLine && probeLine.url === linkProbe.url && probeLine.quote === true,
   probeLine && (probeLine.url + ' / quote=' + probeLine.quote));
 CATALOG.straps = CATALOG.straps.filter((part) => part.id !== linkProbe.id);
+
+/* ---------------- an installed font travels with the artwork ---------------- */
+
+const FONT_DIAL = {
+  name: 'Font Dial', family: 'nh35', dia: 28.5, date: 'date3', hideDate: false,
+  subdials: null, gmtTrack: false, color: '#10141a', accent: '#dfe6ee', texture: 'matte',
+  indices: 'applied', lume: 'C3', track: true, brand: 'AURORA', sub: 'AUTOMATIC',
+  font: 'Georgia', fontEmbed: true, logo: null
+};
+const NH35 = CATALOG.movements.find((m) => m.id === 'nh35');
+
+check('the two built-in font stacks stay generic',
+  context.dialFontFamily('sans') === 'ui-sans-serif, system-ui' &&
+  context.dialFontFamily('serif') === 'Georgia, Times, serif');
+check('an installed family is quoted as one CSS family',
+  context.dialFontFamily('Palatino Linotype') === "'Palatino Linotype', ui-sans-serif, system-ui",
+  context.dialFontFamily('Palatino Linotype'));
+
+const plainArtwork = context.dialExportSvg(FONT_DIAL, NH35);
+check('the artwork names the installed font', /font-family="'Georgia'/.test(plainArtwork));
+check('without embedding no face is carried', !/@font-face/.test(plainArtwork));
+
+const embeddedArtwork = context.dialExportSvg(FONT_DIAL, NH35,
+  { family: 'Georgia', data: 'AAABAAEA', format: 'truetype' });
+check('the embedded face is carried in the SVG',
+  /@font-face\{font-family:"Georgia";src:url\(data:font\/truetype;base64,AAABAAEA\) format\("truetype"\);\}/.test(embeddedArtwork),
+  (embeddedArtwork.match(/@font-face[^}]*}/) || [''])[0].slice(0, 90));
+check('the artwork says the font travels with it',
+  /embedded in this file/.test(embeddedArtwork));
+
+const fontSpec = context.dialSpecText(FONT_DIAL, NH35, null);
+check('the maker spec names the font and that it is embedded',
+  /Georgia/.test(fontSpec) && /installed font, embedded in the SVG/.test(fontSpec));
 
 console.log('\n' + (failed ? failed + ' fit check(s) failed' : 'all fit checks passed'));
 process.exitCode = failed ? 1 : 0;

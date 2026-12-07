@@ -1326,7 +1326,12 @@
 
   /* A check run (WS_USER_DATA) reads the sheet a PDF would carry straight from the page,
    * so it can assert what goes into the file without a native save dialog. */
-  if (window.desktop.testMode) window.__buildSheet = buildSheetHtml;
+  if (window.desktop.testMode) {
+    window.__buildSheet = buildSheetHtml;
+    window.__dialSvgText = function () {
+      return dialSvgText().then(function (out) { return out.text; });
+    };
+  }
 
   el.designsavebtn.addEventListener('click', saveWatchDesign);
   el.designname.addEventListener('keydown', function (e) {
@@ -1785,6 +1790,81 @@
     }).join('');
   }
 
+  /* ---------------- fonts installed on this PC ---------------- */
+
+  var fontList = null; // [{ family, style, file }] from the main process, read once
+
+  function ensureFonts() {
+    if (fontList) return Promise.resolve(fontList);
+    if (!window.desktop || typeof window.desktop.listFonts !== 'function') {
+      fontList = [];
+      return Promise.resolve(fontList);
+    }
+    return window.desktop.listFonts().then(function (list) {
+      fontList = Array.isArray(list) ? list : [];
+      return fontList;
+    }, function () {
+      fontList = [];
+      return fontList;
+    });
+  }
+
+  function fontEntry(family) {
+    if (!fontList || !family) return null;
+    for (var i = 0; i < fontList.length; i++) if (fontList[i].family === family) return fontList[i];
+    return null;
+  }
+
+  /* The two built-in stacks stay at the top — they always render — and every family the
+   * machine has follows. A design saved on another PC keeps its family as an option even
+   * when this machine does not have it, so opening it does not silently change the font. */
+  function fontOptions(current) {
+    var html = DIAL_FONTS.map(function (o) {
+      return '<option value="' + esc(o.v) + '"' + (o.v === current ? ' selected' : '') + '>' +
+        esc(o.label) + '</option>';
+    }).join('');
+    if (fontList && fontList.length) {
+      html += '<optgroup label="Installed on this PC">' + fontList.map(function (f) {
+        return '<option value="' + esc(f.family) + '"' + (f.family === current ? ' selected' : '') + '>' +
+          esc(f.family) + '</option>';
+      }).join('') + '</optgroup>';
+    }
+    if (isSystemFont(current) && !fontEntry(current)) {
+      html += '<option value="' + esc(current) + '" selected>' + esc(current) + '</option>';
+    }
+    return html;
+  }
+
+  /* The dial's SVG for a custom dial. With a font from this PC and embedding on, the
+   * file carries the face itself, so the maker sees the design as it was drawn even
+   * without that font installed; without it the SVG still names the family. */
+  function dialSvgText() {
+    var mv = partOf(state, 'movement');
+    var part = customDialPart(draft, mv);
+    var entry = fontEntry(part.font);
+    var plain = { text: dialExportSvg(part, mv), embedded: false };
+    if (!part.fontEmbed || !entry) return Promise.resolve(plain);
+    if (!window.desktop || typeof window.desktop.readFont !== 'function') return Promise.resolve(plain);
+    return window.desktop.readFont(entry.file).then(function (res) {
+      if (!res || !res.ok || !res.data) return plain;
+      return {
+        text: dialExportSvg(part, mv, { family: part.font, data: res.data, format: res.format }),
+        embedded: true
+      };
+    }, function () { return plain; });
+  }
+
+  function saveDialSvg() {
+    if (!draft) return;
+    var filename = 'dial-' + dialSlug(draft.name) + '.svg';
+    dialSvgText().then(function (out) {
+      downloadText(filename, out.text, 'image/svg+xml;charset=utf-8');
+      if (draft.fontEmbed && isSystemFont(draft.font) && !out.embedded) {
+        toast('The font could not be embedded — send the font file with the SVG.');
+      }
+    });
+  }
+
   function renderDesignerControls() {
     var mv = partOf(state, 'movement');
     var d = draft;
@@ -1795,7 +1875,15 @@
       '<input class="dinput" data-field="name" maxlength="24" value="' + esc(d.name) + '"></div>';
 
     html += '<div class="dgroup"><label class="dlabel">Font</label>' +
-      '<select class="dinput" data-field="font">' + optionList(DIAL_FONTS, d.font) + '</select></div>';
+      '<select class="dinput" data-field="font">' + fontOptions(d.font) + '</select></div>';
+
+    if (isSystemFont(d.font)) {
+      html += '<div class="dgroup full dchecks"><label class="dcheck">' +
+        '<input type="checkbox" data-field="fontEmbed"' + (d.fontEmbed !== false ? ' checked' : '') + '> ' +
+        'Embed ' + esc(d.font) + ' in the exported SVG</label>' +
+        '<p class="dnote">The face travels inside the file, so the maker sees the dial as you drew it ' +
+        'without installing the font. Same for the build sheet.</p></div>';
+    }
 
     html += '<div class="dgroup full"><label class="dlabel">Base colour <span class="dval">' +
       String(d.color).toUpperCase() + '</span></label><div class="dcolors">' +
@@ -1920,6 +2008,15 @@
     renderDesignerControls();
     updatePreview();
     el.dcard.focus();
+
+    /* The font list comes from the main process; the dialog opens at once and the
+     * picker fills in when it arrives. */
+    ensureFonts().then(function () {
+      if (draft && el.designer && !el.designer.hidden) {
+        renderDesignerControls();
+        updatePreview();
+      }
+    });
   }
 
   function closeDesigner() {
@@ -2116,6 +2213,15 @@
       var f = e.target.getAttribute('data-field');
       if (!f) return;
       draft[f] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+      if (f === 'font') {
+        /* A font from this PC is embedded by default: the SVG has to look right on a
+         * machine that does not have it. The checkbox turns that off. */
+        draft.fontEmbed = isSystemFont(draft.font);
+        renderDesignerControls();
+        updatePreview();
+        refocus('#dcontrols [data-field="font"]');
+        return;
+      }
       if (f === 'color') syncColorUI();
       updatePreview();
     });
@@ -2155,12 +2261,7 @@
       downloadText('dial-spec-' + dialSlug(draft.name) + '.txt', currentSpec());
     });
 
-    document.getElementById('dsvg').addEventListener('click', function () {
-      if (!draft) return;
-      var mv = partOf(state, 'movement');
-      downloadText('dial-' + dialSlug(draft.name) + '.svg',
-        dialExportSvg(customDialPart(draft, mv), mv), 'image/svg+xml;charset=utf-8');
-    });
+    document.getElementById('dsvg').addEventListener('click', saveDialSvg);
 
     /* A click on the backdrop used to close the designer and throw the draft away, which
      * turned a stray click beside the dialog into a lost design. The dialog closes from

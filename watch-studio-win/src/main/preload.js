@@ -50,6 +50,12 @@ contextBridge.exposeInMainWorld('desktop', {
    *  and a check run never opens anything. */
   openLink: (url) => ipcRenderer.invoke('link:open', { url: String(url || '') }),
 
+  /** The fonts installed on this PC: [{ family, style, file }], one per family. */
+  listFonts: () => ipcRenderer.invoke('fonts:list'),
+
+  /** One font's bytes as base64, so an exported SVG can carry the face itself. */
+  readFont: (file) => ipcRenderer.invoke('fonts:data', { file: String(file || '') }),
+
   /** Menu items forward here: 'export-pdf' | 'copy-pdf' | 'choose-folder' |
    *  'export-spec' | 'export-svg'. */
   onMenu: (handler) => {

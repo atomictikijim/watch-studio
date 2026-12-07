@@ -9,7 +9,7 @@ A release is cut whenever a change alters what the app can do — a new feature,
 | Change | Version |
 | --- | --- |
 | New functionality (a phase, or a feature inside one) | `0.2.0-beta.1` — bump the minor, restart the counter |
-| Fixes or polish on top of the current version | `0.2.0-beta.2` — bump the counter |
+| Fixes or polish on top of the current version | `0.3.0-beta.2` — bump the counter |
 | Beta finished | `1.0.0` — no suffix, published as a normal release |
 
 `watch-studio-win/package.json` is the only place the number lives: the installer file name (`Watch-Studio-Setup-<version>.exe`) and **Help → About** both read it from there. The number goes in the repo's git tag too, prefixed with `v`.
@@ -24,12 +24,12 @@ A release is cut whenever a change alters what the app can do — a new feature,
 6. Tag it and publish it with the installer attached:
 
    ```bash
-   git tag -a v0.2.0-beta.2 -m "Watch Studio 0.2.0 beta 2"
-   git push origin v0.2.0-beta.2
-   gh release create v0.2.0-beta.2 --prerelease \
-     --title "Watch Studio 0.2.0 beta 2" \
+   git tag -a v0.3.0-beta.1 -m "Watch Studio 0.3.0 beta 1"
+   git push origin v0.3.0-beta.1
+   gh release create v0.3.0-beta.1 --prerelease \
+     --title "Watch Studio 0.3.0 beta 1" \
      --notes "What changed in this beta, in the testers' words." \
-     "watch-studio-win/dist/Watch-Studio-Setup-0.2.0-beta.2.exe"
+     "watch-studio-win/dist/Watch-Studio-Setup-0.3.0-beta.1.exe"
    ```
 
    (The numbers in that block are the ones current when this was written — swap them for the version being cut.)
@@ -45,6 +45,12 @@ A release is cut whenever a change alters what the app can do — a new feature,
 - A new release installs over the old one and keeps saved builds, which live in `%APPDATA%\Watch Studio`.
 
 ## Changelog
+
+### 0.3.0-beta.1 — the dial lettering uses your fonts
+
+- The designer's **Font** list now holds the two built-in stacks and every font installed on the PC (357 families on this machine), read from the Windows font registry with the family name taken from each file.
+- Choosing an installed font sets the dial lettering in it, and the designer offers **Embed in the exported SVG** — on by default for an installed font, so the maker sees the dial as drawn without installing anything. The face is written into the SVG as a base64 `@font-face` (about 1.4 MB for Arial).
+- The maker spec names the font and says whether the SVG carries it.
 
 ### 0.2.0-beta.2 — the designer keeps your work
 

@@ -362,6 +362,37 @@ async function run(cdp, profile) {
   check('12 Shift+Tabs stay inside the designer', backward.every((at) => at.indexOf('dialog:') === 0),
     [...new Set(backward)].join(' '));
 
+  /* ---------------- fonts installed on this PC ---------------- */
+
+  const fontChoices = await evaluate(`window.desktop.listFonts()`);
+  check('the app lists the fonts installed on this PC',
+    Array.isArray(fontChoices) && fontChoices.length > 5, fontChoices && fontChoices.length);
+
+  const pick = (fontChoices || []).find((f) => /^arial$/i.test(f.family)) || (fontChoices || [])[0] || { family: 'Arial' };
+  /* The picker fills in when the main process answers, so wait for the option itself. */
+  for (let attempt = 0; attempt < 60; attempt++) {
+    const listed = await evaluate(`[...document.querySelectorAll('#dcontrols [data-field="font"] option')]
+      .some((o) => o.value === ${JSON.stringify(pick.family)})`);
+    if (listed) break;
+    await sleep(250);
+  }
+  await evaluate(`(() => { const sel = document.querySelector('#dcontrols [data-field="font"]');
+    sel.value = ${JSON.stringify(pick.family)};
+    sel.dispatchEvent(new Event('input', { bubbles: true }));
+    return sel.value; })()`);
+  await sleep(150);
+  check('an installed family can be chosen for the dial lettering',
+    (await evaluate(`document.querySelector('#dcontrols [data-field="font"]').value`)) === pick.family, pick.family);
+  check('choosing an installed font offers to embed it, and starts checked',
+    await evaluate(`(() => { const box = document.querySelector('#dcontrols [data-field="fontEmbed"]');
+      return !!box && box.checked; })()`));
+
+  const fontSvg = await evaluate(`window.__dialSvgText()`);
+  const wonky = pick.family.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  check('the exported artwork carries the chosen face itself',
+    /@font-face/.test(fontSvg) && new RegExp('font-family:"' + wonky + '"').test(fontSvg),
+    (fontSvg.match(/@font-face[^}]*}/) || [''])[0].slice(0, 90));
+
   /* ---------------- save as new ---------------- */
 
   await click('#dcontrols [data-field="name"]');

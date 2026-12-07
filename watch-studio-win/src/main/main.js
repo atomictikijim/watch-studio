@@ -11,6 +11,7 @@ const { app, BrowserWindow, Menu, dialog, ipcMain, shell, screen } = require('el
 const fs = require('node:fs');
 const fsp = fs.promises;
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 
 const APP_NAME = 'Watch Studio';
 const isDev = process.argv.includes('--dev');
@@ -590,6 +591,154 @@ ipcMain.handle('link:open', async (event, payload) => {
     return { opened: true };
   } catch (err) {
     return { opened: false };
+  }
+});
+
+/* ---------------- the fonts installed on this PC ---------------- */
+
+/* Windows lists its faces in the registry, one value per file. Reading that here — and
+ * the family name out of the file itself — is what lets the designer offer every font
+ * on the machine and, when a maker sheet has to stand alone, carry the font inside the
+ * SVG. Only .ttf and .otf are used: an .ttc collection cannot be embedded by face.
+ */
+
+const FONT_REG_KEYS = [
+  'HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Fonts',
+  'HKCU\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Fonts'
+];
+
+function fontDirs() {
+  const dirs = [];
+  if (process.env.WINDIR) dirs.push(path.join(process.env.WINDIR, 'Fonts'));
+  if (process.env.LOCALAPPDATA) dirs.push(path.join(process.env.LOCALAPPDATA, 'Microsoft', 'Windows', 'Fonts'));
+  return dirs.filter((dir) => { try { return fs.statSync(dir).isDirectory(); } catch (err) { return false; } });
+}
+
+/* The family and style out of the font's own name table: the registry label carries
+ * "(TrueType)" and style words that are not family names, and a family name is what CSS
+ * matches on. Reads only the table directory and the name table, never the whole file
+ * (some Windows faces are 20 MB). */
+function readFontNames(file) {
+  let fd = null;
+  try {
+    fd = fs.openSync(file, 'r');
+    const head = Buffer.alloc(Math.min(4096, fs.fstatSync(fd).size));
+    fs.readSync(fd, head, 0, head.length, 0);
+    if (head.length < 12) return null;
+
+    let base = 0;
+    if (head.toString('latin1', 0, 4) === 'ttcf') {
+      if (head.length < 16) return null;
+      base = head.readUInt32BE(12);
+    }
+    if (base + 12 > head.length) return null;
+
+    const numTables = head.readUInt16BE(base + 4);
+    let offset = 0;
+    let length = 0;
+    for (let i = 0; i < numTables; i++) {
+      const rec = base + 12 + i * 16;
+      if (rec + 16 > head.length) break;
+      if (head.toString('latin1', rec, rec + 4) === 'name') {
+        offset = head.readUInt32BE(rec + 8);
+        length = head.readUInt32BE(rec + 12);
+        break;
+      }
+    }
+    if (!offset || !length || length > 1024 * 1024) return null;
+
+    const table = Buffer.alloc(length);
+    fs.readSync(fd, table, 0, length, offset);
+    if (table.length < 6) return null;
+
+    const count = table.readUInt16BE(2);
+    const strings = table.readUInt16BE(4);
+    let family = '';
+    let style = '';
+    for (let i = 0; i < count; i++) {
+      const rec = 6 + i * 12;
+      if (rec + 12 > table.length) break;
+      const platform = table.readUInt16BE(rec);
+      const encoding = table.readUInt16BE(rec + 2);
+      const nameId = table.readUInt16BE(rec + 6);
+      const len = table.readUInt16BE(rec + 8);
+      const at = strings + table.readUInt16BE(rec + 10);
+      if (nameId !== 1 && nameId !== 2) continue;
+      /* Windows strings here are UTF-16 big-endian; Node decodes little-endian, so the
+       * bytes are swapped before decoding — reading them straight turned "Wagara Solid"
+       * into CJK glyphs and lost every family name. */
+      if (!(platform === 3 && encoding === 1) && platform !== 0) continue;
+      if (at + len > table.length || len % 2 !== 0) continue;
+      const raw = Buffer.from(table.subarray(at, at + len));
+      raw.swap16();
+      const text = raw.toString('utf16le').replace(/\u0000/g, '').trim();
+      if (nameId === 1 && !family) family = text;
+      if (nameId === 2 && !style) style = text;
+    }
+    return family ? { family, style } : null;
+  } catch (err) {
+    return null;
+  } finally {
+    if (fd !== null) { try { fs.closeSync(fd); } catch (err) { /* already closed */ } }
+  }
+}
+
+let fontCache = null;
+
+/* One entry per family, the regular face where there is a choice, so the picker lists a
+ * font once and the file beside it is the one to embed. */
+function installedFonts() {
+  if (fontCache) return fontCache;
+  const dirs = fontDirs();
+  const seen = new Map();
+
+  for (const key of FONT_REG_KEYS) {
+    let listing = '';
+    try {
+      listing = execFileSync('reg.exe', ['query', key], { encoding: 'utf8', windowsHide: true });
+    } catch (err) {
+      continue;
+    }
+    for (const line of String(listing).split(/\r?\n/)) {
+      const match = line.match(/^\s{4}(.+?)\s+REG_SZ\s+(.+?)\s*$/);
+      if (!match) continue;
+      const label = match[1];
+      const name = match[2];
+      if (!/\.(ttf|otf)$/i.test(name)) continue;
+      const full = path.isAbsolute(name) ? name : (dirs[0] ? path.join(dirs[0], name) : '');
+      if (!full) continue;
+      try { if (!fs.statSync(full).isFile()) continue; } catch (err) { continue; }
+
+      const names = readFontNames(full);
+      const family = names && names.family ? names.family : label.replace(/\s*\(.*\)\s*$/, '').trim();
+      const style = names && names.style ? names.style : '';
+      if (!family) continue;
+      const id = family.toLowerCase();
+      if (!seen.has(id) || /^regular$/i.test(style)) seen.set(id, { family, style, file: full });
+    }
+  }
+
+  fontCache = [...seen.values()].sort((a, b) => a.family.localeCompare(b.family));
+  return fontCache;
+}
+
+ipcMain.handle('fonts:list', () => installedFonts());
+
+/* The bytes for one face, so the page can carry it inside an exported SVG. Only files
+ * inside the system or per-user font folder are read, and only up to a sane size. */
+ipcMain.handle('fonts:data', async (event, payload) => {
+  const wanted = String((payload && payload.file) || '');
+  if (!wanted) return { ok: false };
+  const resolved = path.resolve(wanted);
+  const inside = fontDirs().some((dir) => resolved.toLowerCase().startsWith(path.resolve(dir).toLowerCase() + path.sep));
+  if (!inside) return { ok: false };
+  try {
+    const stat = fs.statSync(resolved);
+    if (!stat.isFile() || stat.size > 24 * 1024 * 1024) return { ok: false };
+    const format = path.extname(resolved).toLowerCase() === '.otf' ? 'opentype' : 'truetype';
+    return { ok: true, format, data: fs.readFileSync(resolved).toString('base64') };
+  } catch (err) {
+    return { ok: false };
   }
 });
 

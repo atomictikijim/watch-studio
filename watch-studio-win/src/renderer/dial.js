@@ -180,6 +180,27 @@ var DIAL_FONTS = [
   { v: 'serif', label: 'Serif' }
 ];
 
+/* `font` is either one of the two built-in stacks or the family name of a font
+ * installed on this PC, as the designer's picker lists it. A family name is quoted so
+ * a name with a space stays one family, and the built-in stack follows it as the
+ * fallback for a machine that does not have that font. */
+function dialFontFamily(font) {
+  var name = String(font == null ? '' : font).trim();
+  if (!name || name === 'sans') return 'ui-sans-serif, system-ui';
+  if (name === 'serif') return 'Georgia, Times, serif';
+  return "'" + name.replace(/'/g, '') + "', ui-sans-serif, system-ui";
+}
+
+function dialFontLabel(font) {
+  if (!font || font === 'sans') return 'Sans-serif';
+  if (font === 'serif') return 'Serif';
+  return String(font);
+}
+
+function isSystemFont(font) {
+  return !!font && font !== 'sans' && font !== 'serif';
+}
+
 function defaultDialDesign() {
   return {
     name: 'Custom dial',
@@ -194,6 +215,7 @@ function defaultDialDesign() {
     brand: 'AURORA',
     sub: 'AUTOMATIC',
     font: 'sans',
+    fontEmbed: false,
     logo: null
   };
 }
@@ -261,6 +283,7 @@ function customDialPart(design, mv, id) {
     brand: d.brand,
     sub: d.sub,
     font: d.font,
+    fontEmbed: !!d.fontEmbed,
     logo: d.logo && d.logo.data ? {
       data: d.logo.data,
       name: d.logo.name || 'logo',
@@ -354,7 +377,7 @@ function dialIndexSvg(dl, rr) {
 
   if (style === 'roman' || style === 'arabic') {
     var roman = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
-    var family = style === 'roman' || dl.font === 'serif' ? 'Georgia, Times, serif' : 'ui-sans-serif, system-ui';
+    var family = style === 'roman' ? 'Georgia, Times, serif' : dialFontFamily(dl.font);
     for (i = 0; i < 12; i++) {
       if (dl.date === 'date3' && i === 3) continue;
       var ang = i * 30 * Math.PI / 180;
@@ -396,7 +419,7 @@ function dialGmtTrackSvg(dl, rr) {
 }
 
 function dialTextSvg(dl, rr) {
-  var family = dl.font === 'serif' ? 'Georgia, Times, serif' : 'ui-sans-serif, system-ui';
+  var family = dialFontFamily(dl.font);
   var s = '';
   if (dl.brand) {
     s += '<text y="' + (-(rr * 0.5)).toFixed(2) + '" text-anchor="middle" dominant-baseline="middle" font-size="' +
@@ -485,8 +508,11 @@ function dialSpecText(part, mv, state) {
   row('Index / print', labelOf(DIAL_METALS, part.accent) + ' (' + String(part.accent).toUpperCase() + ')');
   row('Lume', labelOf(DIAL_LUME, part.lume || 'none'));
   row('Minute track', part.track === false ? 'No' : 'Yes');
-  row('Text at 12', (part.brand || '—') + ' (' + (part.font === 'serif' ? 'serif' : 'sans-serif') + ')');
+  row('Text at 12', (part.brand || '—') + ' (' + dialFontLabel(part.font) + ')');
   row('Text at 6', part.sub || '—');
+  row('Font', dialFontLabel(part.font) + (isSystemFont(part.font)
+    ? (part.fontEmbed ? ' · installed font, embedded in the SVG' : ' · installed font, not embedded')
+    : ' · built-in stack'));
   row('Date window', dateLine);
   row('Registers', part.subdials ? dialLayoutLabel(part.subdials) + ' (per movement)' : 'None');
   lines.push('');
@@ -579,8 +605,11 @@ function dialSpecText(part, mv, state) {
   return lines.join('\n');
 }
 
-/* Standalone true-scale SVG for the maker: white proof sheet, artwork, guides. */
-function dialExportSvg(part, mv) {
+/* Standalone true-scale SVG for the maker: white proof sheet, artwork, guides.
+ * `embedded` is { family, data (base64), format } when the chosen installed font is
+ * carried inside the file, so the artwork still sets in that face on a machine that
+ * does not have the font. */
+function dialExportSvg(part, mv, embedded) {
   var rr = part.dia / 2;
   var size = part.dia + 16;
   var half = size / 2;
@@ -601,8 +630,17 @@ function dialExportSvg(part, mv) {
   }
   s += '<desc>' + dialEsc('True-scale dial artwork for ' + mv.name + '. 1 unit = 1 mm. Dial Ø' +
     part.dia.toFixed(2) + ' mm, 0.40 mm thick. Complete circle; dashed guides mark the cuts.' +
+    (isSystemFont(part.font)
+      ? ' Lettering is set in ' + part.font + (embedded && embedded.data ? ', embedded in this file.' : ', which the maker will need supplied as a font file.')
+      : '') +
     feetDesc) + '</desc>';
   s += dialDefsSvg();
+  if (embedded && embedded.data && embedded.family) {
+    var face = String(embedded.family).replace(/"/g, '');
+    var fmt = embedded.format === 'opentype' ? 'opentype' : 'truetype';
+    s += '<style type="text/css">@font-face{font-family:"' + face + '";' +
+      'src:url(data:font/' + fmt + ';base64,' + String(embedded.data) + ') format("' + fmt + '");}</style>';
+  }
   s += '<rect x="' + (-half).toFixed(2) + '" y="' + (-half).toFixed(2) + '" width="' + size.toFixed(2) +
     '" height="' + size.toFixed(2) + '" fill="#ffffff"/>';
   s += '<g id="artwork">' + dialFaceSvg(part) + '</g>';
