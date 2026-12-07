@@ -53,8 +53,13 @@ contextBridge.exposeInMainWorld('desktop', {
   /** The fonts installed on this PC: [{ family, style, file }], one per family. */
   listFonts: () => ipcRenderer.invoke('fonts:list'),
 
-  /** One font's bytes as base64, so an exported SVG can carry the face itself. */
-  readFont: (file) => ipcRenderer.invoke('fonts:data', { file: String(file || '') }),
+  /** One font's bytes as base64, so an exported SVG can carry the face itself. Naming
+   *  the characters the dial sets cuts the file down to those glyphs; with none named
+   *  the whole face comes back. */
+  readFont: (file, chars) => ipcRenderer.invoke('fonts:data', {
+    file: String(file || ''),
+    chars: String(chars == null ? '' : chars)
+  }),
 
   /** Menu items forward here: 'export-pdf' | 'copy-pdf' | 'choose-folder' |
    *  'export-spec' | 'export-svg'. */

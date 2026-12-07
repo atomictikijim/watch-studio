@@ -1837,7 +1837,8 @@
 
   /* The dial's SVG for a custom dial. With a font from this PC and embedding on, the
    * file carries the face itself, so the maker sees the design as it was drawn even
-   * without that font installed; without it the SVG still names the family. */
+   * without that font installed; without it the SVG still names the family. Only the
+   * characters this artwork sets travel with it, which is what keeps the file small. */
   function dialSvgText() {
     var mv = partOf(state, 'movement');
     var part = customDialPart(draft, mv);
@@ -1845,7 +1846,7 @@
     var plain = { text: dialExportSvg(part, mv), embedded: false };
     if (!part.fontEmbed || !entry) return Promise.resolve(plain);
     if (!window.desktop || typeof window.desktop.readFont !== 'function') return Promise.resolve(plain);
-    return window.desktop.readFont(entry.file).then(function (res) {
+    return window.desktop.readFont(entry.file, dialSvgChars(plain.text)).then(function (res) {
       if (!res || !res.ok || !res.data) return plain;
       return {
         text: dialExportSvg(part, mv, { family: part.font, data: res.data, format: res.format }),

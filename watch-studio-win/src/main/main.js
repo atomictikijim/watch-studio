@@ -12,6 +12,7 @@ const fs = require('node:fs');
 const fsp = fs.promises;
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
+const { subsetFace } = require('./font-subset');
 
 const APP_NAME = 'Watch Studio';
 const isDev = process.argv.includes('--dev');
@@ -725,10 +726,13 @@ function installedFonts() {
 ipcMain.handle('fonts:list', () => installedFonts());
 
 /* The bytes for one face, so the page can carry it inside an exported SVG. Only files
- * inside the system or per-user font folder are read, and only up to a sane size. */
+ * inside the system or per-user font folder are read, and only up to a sane size. The
+ * page also sends the characters its artwork sets, so what travels is those glyphs and
+ * not the whole face; when a face will not cut down, the whole file goes instead. */
 ipcMain.handle('fonts:data', async (event, payload) => {
   const wanted = String((payload && payload.file) || '');
   if (!wanted) return { ok: false };
+  const chars = String((payload && payload.chars) || '');
   const resolved = path.resolve(wanted);
   const inside = fontDirs().some((dir) => resolved.toLowerCase().startsWith(path.resolve(dir).toLowerCase() + path.sep));
   if (!inside) return { ok: false };
@@ -736,7 +740,10 @@ ipcMain.handle('fonts:data', async (event, payload) => {
     const stat = fs.statSync(resolved);
     if (!stat.isFile() || stat.size > 24 * 1024 * 1024) return { ok: false };
     const format = path.extname(resolved).toLowerCase() === '.otf' ? 'opentype' : 'truetype';
-    return { ok: true, format, data: fs.readFileSync(resolved).toString('base64') };
+    const whole = fs.readFileSync(resolved);
+    const small = chars ? await subsetFace(whole, chars) : null;
+    const bytes = small || whole;
+    return { ok: true, format, data: bytes.toString('base64'), bytes: bytes.length, subset: !!small };
   } catch (err) {
     return { ok: false };
   }

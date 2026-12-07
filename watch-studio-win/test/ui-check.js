@@ -393,6 +393,62 @@ async function run(cdp, profile) {
     /@font-face/.test(fontSvg) && new RegExp('font-family:"' + wonky + '"').test(fontSvg),
     (fontSvg.match(/@font-face[^}]*}/) || [''])[0].slice(0, 90));
 
+  /* What travels inside the file is only the glyphs this dial sets, so the maker gets
+   * the same lettering in a fraction of the size. */
+  const shippedFace = await evaluate(`(async () => {
+    const file = ${JSON.stringify(pick.file || '')};
+    const svg = await window.__dialSvgText();
+    const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
+    const art = doc.getElementById('artwork');
+    const chars = [...new Set([...art.querySelectorAll('text')].map((n) => n.textContent).join(''))].join('');
+    const small = await window.desktop.readFont(file, chars);
+    const whole = await window.desktop.readFont(file, '');
+    return { chars, small: small.data.length, whole: whole.data.length, subset: small.subset === true };
+  })()`);
+  check('only the glyphs the dial uses are carried',
+    shippedFace.subset === true && shippedFace.small * 4 < shippedFace.whole,
+    shippedFace.chars.length + ' characters, ' + shippedFace.small + ' of ' + shippedFace.whole + ' base64 bytes');
+  check('the exported artwork is a fraction of the whole-font size',
+    fontSvg.length < 200000, fontSvg.length + ' bytes');
+
+  const lettering = await evaluate(`(async () => {
+    const file = ${JSON.stringify(pick.file || '')};
+    const svg = await window.__dialSvgText();
+    const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
+    const art = doc.getElementById('artwork');
+    const chars = [...new Set([...art.querySelectorAll('text')].map((n) => n.textContent).join(''))].join('');
+    /* The page's CSP keeps a data: URL out of font-src, so the face is built from the
+     * bytes themselves — the same glyphs the maker's browser will read out of the SVG. */
+    const load = async (name, b64) => {
+      const raw = atob(b64);
+      const bytes = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+      const face = new FontFace(name, bytes.buffer);
+      await face.load();
+      document.fonts.add(face);
+    };
+    const small = await window.desktop.readFont(file, chars);
+    const whole = await window.desktop.readFont(file, '');
+    await load('ws-whole', whole.data);
+    await load('ws-subset', small.data);
+    const canvas = document.createElement('canvas');
+    canvas.width = 160; canvas.height = 160;
+    const ctx = canvas.getContext('2d');
+    const draw = (family, ch) => {
+      ctx.clearRect(0, 0, 160, 160);
+      ctx.font = '110px "' + family + '"';
+      ctx.fillStyle = '#000';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(ch, 12, 84);
+      return canvas.toDataURL();
+    };
+    const differ = [...chars].filter((ch) => draw('ws-whole', ch) !== draw('ws-subset', ch));
+    return { count: [...chars].length, differ };
+  })()`);
+  check('every letter on the dial draws as it did in the whole font',
+    lettering.count > 4 && lettering.differ.length === 0,
+    lettering.count + ' characters, differing: ' + (lettering.differ.join('') || 'none'));
+
   /* ---------------- save as new ---------------- */
 
   await click('#dcontrols [data-field="name"]');

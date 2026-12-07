@@ -236,6 +236,19 @@ const plainArtwork = context.dialExportSvg(FONT_DIAL, NH35);
 check('the artwork names the installed font', /font-family="'Georgia'/.test(plainArtwork));
 check('without embedding no face is carried', !/@font-face/.test(plainArtwork));
 
+const dialChars = context.dialSvgChars(plainArtwork);
+check('the lettering the dial sets is read out of the artwork',
+  /[A-Z]/.test(dialChars) && dialChars.indexOf('1') !== -1 && dialChars.indexOf('<') === -1,
+  dialChars.slice(0, 48));
+check('an entity counts as the one character it draws',
+  (() => {
+    const chars = context.dialSvgChars('<svg><text>A &amp; B</text></svg>');
+    return chars.indexOf('&') !== -1 && chars.indexOf('a') === -1 && chars.indexOf(';') === -1;
+  })(), context.dialSvgChars('<svg><text>A &amp; B</text></svg>'));
+check('markup inside a text element is not lettering',
+  context.dialSvgChars('<svg><text><tspan font-size="2">12</tspan></text></svg>') === '12',
+  context.dialSvgChars('<svg><text><tspan font-size="2">12</tspan></text></svg>'));
+
 const embeddedArtwork = context.dialExportSvg(FONT_DIAL, NH35,
   { family: 'Georgia', data: 'AAABAAEA', format: 'truetype' });
 check('the embedded face is carried in the SVG',
@@ -248,5 +261,32 @@ const fontSpec = context.dialSpecText(FONT_DIAL, NH35, null);
 check('the maker spec names the font and that it is embedded',
   /Georgia/.test(fontSpec) && /installed font, embedded in the SVG/.test(fontSpec));
 
-console.log('\n' + (failed ? failed + ' fit check(s) failed' : 'all fit checks passed'));
-process.exitCode = failed ? 1 : 0;
+/* The main process cuts the face down to those characters; a face that will not cut
+ * down (or no characters named) comes back whole so the lettering never breaks. */
+const { subsetFace } = require('../src/main/font-subset');
+const georgiaFile = 'C:/Windows/Fonts/georgia.ttf';
+const georgia = fs.existsSync(georgiaFile) ? fs.readFileSync(georgiaFile) : null;
+if (!georgia) {
+  console.log('SKIP the font subsetter (no Georgia face on this machine)');
+  console.log('\n' + (failed ? failed + ' fit check(s) failed' : 'all fit checks passed'));
+  process.exitCode = failed ? 1 : 0;
+} else {
+  subsetFace(georgia, dialChars).then((small) => {
+    const whole = georgia.length;
+    console.log((small && small.length * 4 < whole && small.toString('latin1', 0, 4) === '\u0000\u0001\u0000\u0000'
+      ? 'PASS ' : 'FAIL ') + 'the face carried is cut down to the dial\'s own glyphs' +
+      (small ? '  -> ' + small.length + ' of ' + whole + ' bytes' : ''));
+    if (!small || small.length * 4 >= whole || small.toString('latin1', 0, 4) !== '\u0000\u0001\u0000\u0000') failed += 1;
+    return subsetFace(georgia, '');
+  }).then((none) => {
+    check('with no characters named the whole face comes back', none === null);
+    console.log('\n' + (failed ? failed + ' fit check(s) failed' : 'all fit checks passed'));
+    process.exitCode = failed ? 1 : 0;
+  }).catch((err) => {
+    check('the font subsetter runs', false, err && err.message);
+    console.log('\n' + failed + ' fit check(s) failed');
+    process.exitCode = 1;
+  });
+}
+
+

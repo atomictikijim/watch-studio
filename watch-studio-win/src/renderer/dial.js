@@ -605,10 +605,49 @@ function dialSpecText(part, mv, state) {
   return lines.join('\n');
 }
 
+/* Entities back to the characters they draw, so "&amp;" counts as one character in the
+ * lettering and a name with an accent survives as one code point. */
+function decodeDialEntities(text) {
+  var named = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+  return String(text == null ? '' : text).replace(/&(#[xX]?[0-9a-fA-F]+|[a-zA-Z]+);/g, function (whole, body) {
+    if (body.charAt(0) === '#') {
+      var hex = body.charAt(1) === 'x' || body.charAt(1) === 'X';
+      var code = parseInt(hex ? body.slice(2) : body.slice(1), hex ? 16 : 10);
+      return isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
+    }
+    var hit = named[body.toLowerCase()];
+    return hit === undefined ? whole : hit;
+  });
+}
+
+/* The characters the artwork hands to a font: the text inside every <text> element, with
+ * markup stripped and entities decoded. The guides and notes around the dial are set in
+ * Helvetica, so they add a few glyphs the dial itself may not use — cheaper than having
+ * anything on the sheet fall back to another face. This is what the exported face is cut
+ * down to, so the file carries the lettering on this dial and nothing else. */
+function dialSvgChars(svg) {
+  var seen = Object.create(null);
+  var out = [];
+  var blocks = String(svg == null ? '' : svg).match(/<text\b[^>]*>[\s\S]*?<\/text>/gi) || [];
+  blocks.forEach(function (block) {
+    var inner = block.replace(/^<text\b[^>]*>/i, '').replace(/<\/text>$/i, '').replace(/<[^>]*>/g, '');
+    inner = decodeDialEntities(inner);
+    for (var i = 0; i < inner.length; i++) {
+      var ch = inner.charAt(i);
+      if (ch === '\n' || ch === '\r' || ch === '\t') ch = ' ';
+      if (seen[ch]) continue;
+      seen[ch] = true;
+      out.push(ch);
+    }
+  });
+  return out.join('');
+}
+
 /* Standalone true-scale SVG for the maker: white proof sheet, artwork, guides.
  * `embedded` is { family, data (base64), format } when the chosen installed font is
  * carried inside the file, so the artwork still sets in that face on a machine that
- * does not have the font. */
+ * does not have the font. `data` is the face cut down to dialSvgChars() by the main
+ * process, not the whole font file. */
 function dialExportSvg(part, mv, embedded) {
   var rr = part.dia / 2;
   var size = part.dia + 16;
