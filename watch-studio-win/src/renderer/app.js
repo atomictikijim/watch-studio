@@ -250,10 +250,11 @@
       '</defs>';
   }
 
-  function strapPath(half, y1, y2) {
-    var inset = 1.1;
-    return 'M' + (-(half - inset)) + ',' + y1 +
-      ' L' + (half - inset) + ',' + y1 +
+  /* A strap narrows from the lugs to its own buckle width, so the path takes both: the half
+   * width at the case (y2) and the half width at the buckle end (y1). */
+  function strapPath(half, bhalf, y1, y2) {
+    return 'M' + (-bhalf) + ',' + y1 +
+      ' L' + bhalf + ',' + y1 +
       ' L' + half + ',' + y2 +
       ' L' + (-half) + ',' + y2 + ' Z';
   }
@@ -294,11 +295,15 @@
 
   /* A Milanese mesh is a woven band, not a row of links: fine bright and dark lines stacked
    * the whole length, with a polished edge either side. */
-  function meshSvg(half, gTop, gBot) {
-    var s = '<path d="' + strapPath(half, -42, gTop) + '" fill="url(#steel)"/>' +
-      '<path d="' + strapPath(half, gBot, 42) + '" fill="url(#steel)"/>';
+  function meshSvg(half, bhalf, gTop, gBot) {
+    var s = '<path d="' + strapPath(half, bhalf, -42, gTop) + '" fill="url(#steel)"/>' +
+      '<path d="' + strapPath(half, bhalf, gBot, 42) + '" fill="url(#steel)"/>';
+    /* the band narrows with the taper, so each woven line is as wide as the band is there */
+    function widthAt(y, near, far) {
+      var t = Math.max(0, Math.min(1, (y - near) / (far - near)));
+      return half + (bhalf - half) * t;
+    }
     for (var i = 0; i < 40; i++) {
-      var mw = half - 1.2 - i * 0.02;
       var bright = i % 3 === 0;
       var stroke = bright ? '#f1f4f8' : '#79828c';
       var sw = bright ? 0.22 : 0.32;
@@ -307,19 +312,20 @@
       var my2 = gBot + 1.1 + i * 1.15;
       if (my < -42.5 && my2 > 42.5) break;
       if (my > -42.5) {
-        s += '<line x1="' + (-mw) + '" y1="' + my + '" x2="' + mw + '" y2="' + my +
+        var wTop = widthAt(my, gTop, -42) - 0.6;
+        s += '<line x1="' + (-wTop) + '" y1="' + my + '" x2="' + wTop + '" y2="' + my +
           '" stroke="' + stroke + '" stroke-width="' + sw + '" stroke-opacity="' + op + '"/>';
       }
       if (my2 < 42.5) {
-        s += '<line x1="' + (-mw) + '" y1="' + my2 + '" x2="' + mw + '" y2="' + my2 +
+        var wBot = widthAt(my2, gBot, 42) - 0.6;
+        s += '<line x1="' + (-wBot) + '" y1="' + my2 + '" x2="' + wBot + '" y2="' + my2 +
           '" stroke="' + stroke + '" stroke-width="' + sw + '" stroke-opacity="' + op + '"/>';
       }
     }
     [-1, 1].forEach(function (side) {
-      var x = side * (half - 0.38);
-      s += '<line x1="' + x + '" y1="-42" x2="' + x + '" y2="' + gTop +
+      s += '<line x1="' + (side * (bhalf - 0.38)) + '" y1="-42" x2="' + (side * (half - 0.38)) + '" y2="' + gTop +
         '" stroke="#f2f5f8" stroke-opacity=".5" stroke-width="0.5"/>';
-      s += '<line x1="' + x + '" y1="' + gBot + '" x2="' + x + '" y2="42"' +
+      s += '<line x1="' + (side * (half - 0.38)) + '" y1="' + gBot + '" x2="' + (side * (bhalf - 0.38)) + '" y2="42"' +
         ' stroke="#f2f5f8" stroke-opacity=".5" stroke-width="0.5"/>';
     });
     return s;
@@ -344,22 +350,30 @@
     var light = shade(c, 0.22);
     var look = strapLook(st);
     var s = '', i, y;
+    /* The part's own taper, thickness and fitting travel with the drawing so the sheet and
+     * the window suite read the same numbers the canvas was drawn from. */
+    var buckleW = Math.min(lugW, st.buckleWidth || lugW);
+    var bhalf = buckleW / 2;
+    var facts = ' data-taper="' + buckleW + '" data-thick="' + Number(st.thickness || 0).toFixed(1) +
+      '" data-quick="' + (st.quickRelease ? '1' : '0') + '"';
 
     if (st.type === 'bracelet') {
       var i, w, y1, y2;
       var weave = st.weave === 'mesh' ? 'mesh' : (st.weave === 'jubilee' ? 'jubilee' : 'oyster');
       var h = weave === 'jubilee' ? 4.7 : 6.1;
-      s += '<g data-weave="' + weave + '">';
+      s += '<g data-weave="' + weave + '"' + facts + '>';
       s += '<rect x="' + (-half) + '" y="' + (-42) + '" width="' + (lugW) + '" height="' + (42 - r + 2) + '" fill="url(#steelRing)"/>';
       s += '<rect x="' + (-half) + '" y="' + (r - 2) + '" width="' + (lugW) + '" height="' + (42 - r + 2) + '" fill="url(#steelRing)"/>';
       if (weave === 'mesh') {
-        s += meshSvg(half, gTop, gBot);
+        s += meshSvg(half, bhalf, gTop, gBot);
       } else {
         var kind = weave === 'jubilee' ? 'jubilee' : 'oyster';
         var rows = Math.ceil(44 / h);
+        var run = Math.abs(gTop - top);
         for (i = 0; i < rows; i++) {
-          w = half - i * (weave === 'jubilee' ? 0.22 : 0.3);
-          if (w < half * 0.45) break;
+          /* the links narrow towards the clasp, at the part's own taper */
+          w = half + (bhalf - half) * Math.min(1, ((i + 1) * h) / run);
+          if (w < bhalf * 0.95) break;
           y1 = gTop - (i + 1) * h;
           y2 = gBot + i * h;
           s += braceletRow(kind, w, y1, h - 0.7);
@@ -373,7 +387,7 @@
      * holds the tail, so it is drawn at the buckle end; the Bond carries its grey stripes
      * and perlon is a diagonal weave with no keeper at all. */
     if (st.type === 'nato' || look === 'stripe' || look === 'perlon') {
-      s += '<g data-strap="' + look + '">';
+      s += '<g data-strap="' + look + '"' + facts + '>';
       s += '<rect x="' + (-half) + '" y="' + top + '" width="' + (2 * half) + '" height="' + (bot - top) + '" fill="' + c + '"/>';
       if (look === 'stripe') {
         [-0.52, 0.52].forEach(function (f) {
@@ -410,11 +424,11 @@
 
     /* Everything below is a two-piece strap whose shape tapers to the buckle, so the
      * surface work is clipped to the leather itself rather than to the lug width. */
-    s += '<defs><clipPath id="strapClip"><path d="' + strapPath(half, top, gTop) + '"/>' +
-      '<path d="' + strapPath(half, gBot, bot) + '"/></clipPath></defs>';
-    s += '<g data-strap="' + look + '">';
-    s += '<path d="' + strapPath(half, top, gTop) + '" fill="' + c + '"/>';
-    s += '<path d="' + strapPath(half, gBot, bot) + '" fill="' + c + '"/>';
+    s += '<defs><clipPath id="strapClip"><path d="' + strapPath(half, bhalf, top, gTop) + '"/>' +
+      '<path d="' + strapPath(half, bhalf, gBot, bot) + '"/></clipPath></defs>';
+    s += '<g data-strap="' + look + '"' + facts + '>';
+    s += '<path d="' + strapPath(half, bhalf, top, gTop) + '" fill="' + c + '"/>';
+    s += '<path d="' + strapPath(half, bhalf, gBot, bot) + '" fill="' + c + '"/>';
     s += '<g clip-path="url(#strapClip)">';
 
     if (look === 'canvas') {
@@ -1232,7 +1246,8 @@
     res.lines.forEach(function (l) {
       html += '<div class="bomrow' + (l.name ? '' : ' miss') + '">' +
         '<span class="cl">' + l.label + '</span>' +
-        '<span>' + (l.name ? esc(l.name) : (l.missing ? 'not chosen' : '—')) + '</span>' +
+        '<span>' + (l.name ? esc(l.name) : (l.missing ? 'not chosen' : '—')) +
+          (l.detail ? '<span class="muted"> · ' + esc(l.detail) + '</span>' : '') + '</span>' +
         '<span class="sup">' + (l.name ? esc(l.supplier) : '') + '</span>' +
         '<span class="r">' + (l.name ? (l.quote ? 'quote' : money(l.price)) : '—') + '</span></div>';
     });
@@ -1391,7 +1406,8 @@
     var lines = ['WATCH BUILD — ' + fmtTime(), ''];
     res.lines.forEach(function (l) {
       if (!l.name) return;
-      lines.push(l.label.padEnd(10, ' ') + '  ' + l.name + '  ·  ' + l.supplier + '  ·  ' + (l.quote ? 'quote' : money(l.price)));
+      lines.push(l.label.padEnd(10, ' ') + '  ' + l.name + '  ·  ' + l.supplier +
+        (l.detail ? '  ·  ' + l.detail : '') + '  ·  ' + (l.quote ? 'quote' : money(l.price)));
     });
     lines.push('');
     lines.push('TOTAL  ' + money(res.total) + (res.lines.some(function (l) { return l.quote; }) ? ' + custom dial quote' : ''));
@@ -1457,6 +1473,7 @@
     '.grandtotal { display: flex; justify-content: space-between; gap: 12px; border-top: 1.5px solid #1c2228; padding: 4px 6px 0; font-weight: 600; }',
     '.r { text-align: right; font-variant-numeric: tabular-nums; }',
     '.miss { color: #8b949e; font-style: italic; }',
+    '.partsub { font-size: 8pt; color: #5b6670; }',
     'a { color: #1d5f9c; text-decoration: none; }',
     '.note { font-size: 8.5pt; color: #5b6670; margin: 6px 0 0; }',
     'ul.fit { margin: 0; padding-left: 16px; }',
@@ -1556,10 +1573,24 @@
       }
       var url = l.url || supplierUrl(l.supplier, l.name);
       var name = url ? '<a href="' + esc(url) + '">' + esc(l.name) + '</a>' : esc(l.name);
+      if (l.detail) name += '<div class="partsub">' + esc(l.detail) + '</div>';
       var shop = url ? '<a href="' + esc(url) + '">' + esc(l.supplier) + '</a>' : esc(l.supplier);
       return '<tr><td>' + esc(l.label) + '</td><td>' + name + '</td><td>' + shop + '</td><td class="r">' +
         (l.quote ? 'dial quote' : money(l.price)) + '</td></tr>';
     }).join('');
+
+    /* What the strap is cut to, which the parts list cannot say in one cell. */
+    var strap = partOf(state, 'strap');
+    var strapRows = strap ? row('Part', strap.name) +
+      row('Width at the lugs', strap.lugWidth + ' mm') +
+      row('Buckle width', (strap.buckleWidth || strap.lugWidth) + ' mm' +
+        (strap.buckleWidth && strap.buckleWidth !== strap.lugWidth
+          ? ' · ' + (strap.lugWidth - strap.buckleWidth) + ' mm taper'
+          : ' · straight')) +
+      row('Thickness', Number(strap.thickness || 0).toFixed(1) + ' mm') +
+      row('Fitting', strap.quickRelease ? 'Quick release spring bars' : 'Standard spring bars') : '';
+    var strapBlock = strap
+      ? '<section><h2>Strap</h2><table class="spec">' + strapRows + '</table></section>' : '';
 
     var notes = fitNotes().map(function (n) {
       return '<li class="' + n.level + '">' + esc(n.text) + '</li>';
@@ -1573,6 +1604,7 @@
       '<h2>Dial design</h2>' +
       (part ? '<div class="dialdesign">' + artwork + '<table class="spec">' + dialRows + '</table></div>'
         : '<p class="note">No custom dial is fitted — the catalogue dial in the parts list is on the bench.</p>') +
+      strapBlock +
       '<section class="partsblock"><h2>Parts list</h2><table class="parts"><thead><tr><th>Layer</th>' +
       '<th>Part</th><th>Supplier</th><th class="r">Price</th></tr></thead><tbody>' + parts + '</tbody></table>' +
       '<div class="grandtotal"><span>Total</span><span>' + esc(total) + '</span></div></section>' +

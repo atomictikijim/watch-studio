@@ -46,6 +46,13 @@ A release is cut whenever a change alters what the app can do — a new feature,
 
 ## Changelog
 
+### 0.8.0-beta.1 — a strap that tapers to its own buckle
+
+- **Taper, thickness and quick release are part of the strap.** Every strap now declares the width it narrows to at the buckle, how thick it is and whether it takes quick-release bars, taken from the part's own spec: the 20 mm leathers narrow to 18, the 18 mm ones to 16, the 22 mm pilot leather and rubber to 20, the NATOs stay straight at their lug width, and the FKM, tropic and 22 mm pilot rubber take quick-release bars.
+- **The drawing follows the part.** The canvas used one fixed 1.1 mm inset for every strap; it now tapers from the lug width to that strap's own buckle width, so a 16 mm buckle on 18 mm lugs looks slimmer than an 18 mm buckle on 20 mm lugs, and the bracelets narrow towards their clasp the same way. Woven and mesh bands follow the taper too, and the surface work stays clipped to the leather.
+- **It reaches the paperwork.** The parts list row and the copied list say the taper, thickness and fitting (`20 → 18 mm · 2.4 mm thick · quick release`), and the build sheet gains a Strap section with width at the lugs, buckle width and taper, thickness and spring-bar type, with the same line under the strap in the parts table.
+- Checks: 137 fit + 158 window = 295.
+
 ### 0.7.0-beta.2 — every strap drawn as the strap it is
 
 - **No more one-size strap.** The two-piece straps were one generic band with a dashed stitch, so a canvas strap, a rally strap, a suede strap and a plain leather were the same picture in a different colour. Each part now names its own drawing: leather with grain, a centre crease and saddle stitching; a rally strap with its punched holes; suede with its nap and no stitch line; canvas with a woven grid; a NATO with its keeper and polished bar; the Bond with its grey stripes; perlon with a diagonal weave and no keeper; FKM rubber with a smooth centre rib; tropic with raised chevrons; pilot rubber with horizontal channels. The three bracelets keep their own drawings.

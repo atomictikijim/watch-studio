@@ -356,6 +356,21 @@ function autoPrune(state, skipCat) {
   return removed;
 }
 
+/* What a strap is cut to, in the words the parts list and the sheet use: the width at the
+ * lugs, the width it narrows to at the buckle, how thick it is and how it fixes. */
+function strapDetail(p) {
+  if (!p) return '';
+  var bits = [];
+  if (p.lugWidth) {
+    bits.push(p.buckleWidth && p.buckleWidth !== p.lugWidth
+      ? p.lugWidth + ' → ' + p.buckleWidth + ' mm'
+      : p.lugWidth + ' mm');
+  }
+  if (p.thickness) bits.push(Number(p.thickness).toFixed(1) + ' mm thick');
+  if (p.quickRelease) bits.push('quick release');
+  return bits.join(' · ');
+}
+
 /* Priced bill of materials. */
 function pricedList(state, includeTools) {
   var lines = [];
@@ -366,7 +381,7 @@ function pricedList(state, includeTools) {
     var p = partOf(state, c.key);
     if (p) {
       lines.push({ cat: c.key, label: c.label, name: p.name, supplier: p.supplier, price: p.price,
-        quote: !!p.quote, url: p.url || '' });
+        quote: !!p.quote, url: p.url || '', detail: c.key === 'strap' ? strapDetail(p) : '' });
       total += p.price;
     } else {
       lines.push({ cat: c.key, label: c.label, name: null, missing: c.required });

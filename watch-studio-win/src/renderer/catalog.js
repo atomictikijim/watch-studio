@@ -805,138 +805,138 @@ var CATALOG = {
 
   straps: [
     {
-      id: 's_bracelet', name: 'Oyster-style bracelet, 20', lugWidth: 20, type: 'bracelet',
+      id: 's_bracelet', name: 'Oyster-style bracelet, 20', lugWidth: 20, buckleWidth: 18, thickness: 3.2, quickRelease: false, type: 'bracelet',
       weave: 'oyster',
       color: '#c3cad2',
       price: 39.00, supplier: 'AliExpress',
       spec: '20 mm · solid links · brushed'
     },
     {
-      id: 's_leather_black', name: 'Black calf leather, 20', lugWidth: 20, type: 'leather', look: 'leather',
+      id: 's_leather_black', name: 'Black calf leather, 20', lugWidth: 20, buckleWidth: 18, thickness: 2.4, quickRelease: false, type: 'leather', look: 'leather',
       color: '#1c1e21',
       price: 28.00, supplier: 'Cousins UK',
       spec: '20 mm · 18 mm buckle · stitched'
     },
     {
-      id: 's_leather_brown', name: 'Vintage brown leather, 20', lugWidth: 20, type: 'leather', look: 'leather',
+      id: 's_leather_brown', name: 'Vintage brown leather, 20', lugWidth: 20, buckleWidth: 18, thickness: 2.6, quickRelease: false, type: 'leather', look: 'leather',
       color: '#5b3a25',
       price: 26.00, supplier: 'AliExpress',
       spec: '20 mm · 18 mm buckle · stitched'
     },
     {
-      id: 's_nato', name: 'Olive NATO, 20', lugWidth: 20, type: 'nato', look: 'nato',
+      id: 's_nato', name: 'Olive NATO, 20', lugWidth: 20, buckleWidth: 20, thickness: 1.4, quickRelease: false, type: 'nato', look: 'nato',
       color: '#5c6247',
       price: 14.00, supplier: 'AliExpress',
       spec: '20 mm · nylon · brushed hardware'
     },
     {
-      id: 's_canvas_khaki', name: 'Khaki canvas strap, 20', lugWidth: 20, type: 'canvas', look: 'canvas',
+      id: 's_canvas_khaki', name: 'Khaki canvas strap, 20', lugWidth: 20, buckleWidth: 18, thickness: 2.0, quickRelease: false, type: 'canvas', look: 'canvas',
       color: '#8a7a55',
       price: 24.00, supplier: 'Cousins UK',
       spec: '20 mm · two-piece canvas · stitched'
     },
     {
-      id: 's_nato_grey', name: 'Grey NATO, 20', lugWidth: 20, type: 'nato', look: 'nato',
+      id: 's_nato_grey', name: 'Grey NATO, 20', lugWidth: 20, buckleWidth: 20, thickness: 1.2, quickRelease: false, type: 'nato', look: 'nato',
       color: '#6d7378',
       price: 15.00, supplier: 'AliExpress',
       spec: '20 mm · nylon · brushed hardware'
     },
     {
-      id: 's_rubber', name: 'Black FKM rubber, 20', lugWidth: 20, type: 'rubber', look: 'rubber',
+      id: 's_rubber', name: 'Black FKM rubber, 20', lugWidth: 20, buckleWidth: 18, thickness: 2.8, quickRelease: true, type: 'rubber', look: 'rubber',
       color: '#232629',
       price: 22.00, supplier: 'Namoki Mods',
       spec: '20 mm · FKM · quick release'
     },
     {
-      id: 's_leather_22', name: 'Brown pilot leather, 22', lugWidth: 22, type: 'leather', look: 'leather',
+      id: 's_leather_22', name: 'Brown pilot leather, 22', lugWidth: 22, buckleWidth: 20, thickness: 2.8, quickRelease: false, type: 'leather', look: 'leather',
       color: '#4a2f1d',
       price: 31.00, supplier: 'Esslinger',
       spec: '22 mm · 20 mm buckle · stitched'
     },
     {
-      id: 's_leather_18', name: 'Black slim leather, 18', lugWidth: 18, type: 'leather', look: 'leather',
+      id: 's_leather_18', name: 'Black slim leather, 18', lugWidth: 18, buckleWidth: 16, thickness: 2.2, quickRelease: false, type: 'leather', look: 'leather',
       color: '#191b1e',
       price: 25.00, supplier: 'Cousins UK',
       spec: '18 mm · 16 mm buckle · stitched'
     },
     {
-      id: 's_mesh18', name: 'Milanese mesh, 18', lugWidth: 18, type: 'bracelet',
+      id: 's_mesh18', name: 'Milanese mesh, 18', lugWidth: 18, buckleWidth: 18, thickness: 2.6, quickRelease: false, type: 'bracelet',
       weave: 'mesh',
       color: '#c3cad2',
       price: 34.00, supplier: 'Esslinger',
       spec: '18 mm · milanese · adjustable clasp'
     },
     {
-      id: 's_nato18_black', name: 'Black NATO, 18', lugWidth: 18, type: 'nato', look: 'nato',
+      id: 's_nato18_black', name: 'Black NATO, 18', lugWidth: 18, buckleWidth: 18, thickness: 1.2, quickRelease: false, type: 'nato', look: 'nato',
       color: '#22262b',
       price: 13.00, supplier: 'AliExpress',
       spec: '18 mm · nylon · brushed hardware'
     },
     {
-      id: 's_suede18', name: 'Grey suede strap, 18', lugWidth: 18, type: 'leather', look: 'suede',
+      id: 's_suede18', name: 'Grey suede strap, 18', lugWidth: 18, buckleWidth: 16, thickness: 2.0, quickRelease: false, type: 'leather', look: 'suede',
       color: '#6d7378',
       price: 36.00, supplier: 'Cousins UK',
       spec: '18 mm · 16 mm buckle · suede lined'
     },
     {
-      id: 's_jubilee', name: 'Jubilee bracelet, 20', lugWidth: 20, type: 'bracelet',
+      id: 's_jubilee', name: 'Jubilee bracelet, 20', lugWidth: 20, buckleWidth: 18, thickness: 3.4, quickRelease: false, type: 'bracelet',
       weave: 'jubilee',
       color: '#c3cad2',
       price: 44.00, supplier: 'AliExpress',
       spec: '20 mm · five-link · brushed'
     },
     {
-      id: 's_tropic', name: 'Tropic rubber, 20', lugWidth: 20, type: 'rubber', look: 'tropic',
+      id: 's_tropic', name: 'Tropic rubber, 20', lugWidth: 20, buckleWidth: 18, thickness: 2.6, quickRelease: true, type: 'rubber', look: 'tropic',
       color: '#1a1d20',
       price: 24.00, supplier: 'Namoki Mods',
       spec: '20 mm · tropic profile · quick release'
     },
     {
-      id: 's_perlon', name: 'Perlon weave, 20', lugWidth: 20, type: 'nato', look: 'perlon',
+      id: 's_perlon', name: 'Perlon weave, 20', lugWidth: 20, buckleWidth: 20, thickness: 1.2, quickRelease: false, type: 'nato', look: 'perlon',
       color: '#2b3036',
       price: 18.00, supplier: 'Esslinger',
       spec: '20 mm · woven perlon · polished hardware'
     },
     {
-      id: 's_leather_tan', name: 'Tan rally leather, 20', lugWidth: 20, type: 'leather', look: 'rally',
+      id: 's_leather_tan', name: 'Tan rally leather, 20', lugWidth: 20, buckleWidth: 18, thickness: 3.0, quickRelease: false, type: 'leather', look: 'rally',
       color: '#8a6a45',
       price: 33.00, supplier: 'Cousins UK',
       spec: '20 mm · 18 mm buckle · perforated'
     },
     {
-      id: 's_canvas_grey', name: 'Grey canvas strap, 20', lugWidth: 20, type: 'canvas', look: 'canvas',
+      id: 's_canvas_grey', name: 'Grey canvas strap, 20', lugWidth: 20, buckleWidth: 18, thickness: 2.0, quickRelease: false, type: 'canvas', look: 'canvas',
       color: '#7b8085',
       price: 26.00, supplier: 'AliExpress',
       spec: '20 mm · two-piece canvas · stitched'
     },
     {
-      id: 's_nato_bond', name: 'Bond NATO, 20', lugWidth: 20, type: 'nato', look: 'stripe',
+      id: 's_nato_bond', name: 'Bond NATO, 20', lugWidth: 20, buckleWidth: 20, thickness: 1.2, quickRelease: false, type: 'nato', look: 'stripe',
       color: '#2c3136',
       price: 16.00, supplier: 'AliExpress',
       spec: '20 mm · nylon, grey stripe · brushed hardware'
     },
     {
-      id: 's_mesh20', name: 'Milanese mesh, 20', lugWidth: 20, type: 'bracelet',
+      id: 's_mesh20', name: 'Milanese mesh, 20', lugWidth: 20, buckleWidth: 20, thickness: 2.6, quickRelease: false, type: 'bracelet',
       weave: 'mesh',
       color: '#c3cad2',
       price: 38.00, supplier: 'Esslinger',
       spec: '20 mm · milanese · adjustable clasp'
     },
     {
-      id: 's_bracelet22', name: 'Oyster-style bracelet, 22', lugWidth: 22, type: 'bracelet',
+      id: 's_bracelet22', name: 'Oyster-style bracelet, 22', lugWidth: 22, buckleWidth: 20, thickness: 3.2, quickRelease: false, type: 'bracelet',
       weave: 'oyster',
       color: '#c3cad2',
       price: 42.00, supplier: 'AliExpress',
       spec: '22 mm · solid links · brushed'
     },
     {
-      id: 's_rubber22', name: 'Pilot rubber, 22', lugWidth: 22, type: 'rubber', look: 'pilot',
+      id: 's_rubber22', name: 'Pilot rubber, 22', lugWidth: 22, buckleWidth: 20, thickness: 3.0, quickRelease: true, type: 'rubber', look: 'pilot',
       color: '#232629',
       price: 27.00, supplier: 'Namoki Mods',
       spec: '22 mm · FKM · quick release'
     },
     {
-      id: 's_nato22', name: 'Olive NATO, 22', lugWidth: 22, type: 'nato', look: 'nato',
+      id: 's_nato22', name: 'Olive NATO, 22', lugWidth: 22, buckleWidth: 22, thickness: 1.4, quickRelease: false, type: 'nato', look: 'nato',
       color: '#5c6247',
       price: 17.00, supplier: 'AliExpress',
       spec: '22 mm · nylon · brushed hardware'

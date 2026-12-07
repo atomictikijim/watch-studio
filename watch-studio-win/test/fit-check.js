@@ -486,6 +486,21 @@ check('every strap declares the drawing it gets',
 check('the catalogue sells thirteen different strap drawings',
   new Set(CATALOG.straps.map((strap) => strap.weave || strap.look)).size === 13,
   [...new Set(CATALOG.straps.map((strap) => strap.weave || strap.look))].join(','));
+check('every strap declares a taper no wider than its lugs, a thickness and how it fixes',
+  CATALOG.straps.every((strap) => strap.buckleWidth > 0 && strap.buckleWidth <= strap.lugWidth &&
+    strap.thickness > 0 && typeof strap.quickRelease === 'boolean'),
+  CATALOG.straps.filter((strap) => !(strap.buckleWidth > 0 && strap.buckleWidth <= strap.lugWidth &&
+    strap.thickness > 0 && typeof strap.quickRelease === 'boolean')).map((strap) => strap.id).join(','));
+
+const strapLine = (id) => pricedList(stateFor({ strap: id }), false).lines
+  .find((line) => line.cat === 'strap');
+check('the parts list carries the taper and thickness in words',
+  strapLine('s_leather_black').detail === '20 → 18 mm · 2.4 mm thick',
+  strapLine('s_leather_black').detail);
+check('a straight strap is not described as tapering',
+  strapLine('s_nato').detail === '20 mm · 1.4 mm thick', strapLine('s_nato').detail);
+check('a quick-release strap says so in the parts list',
+  strapLine('s_rubber').detail.indexOf('quick release') !== -1, strapLine('s_rubber').detail);
 
 /* The main process cuts the face down to those characters; a face that will not cut
  * down (or no characters named) comes back whole so the lettering never breaks. */

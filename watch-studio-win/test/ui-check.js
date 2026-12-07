@@ -991,16 +991,28 @@ async function run(cdp, profile) {
 
   /* The tray used to draw one generic band for leather, suede, canvas, rally and the
    * NATO family alike. Each part now names the drawing it gets and the canvas follows it. */
-  const strapRows = await evaluate(`CATALOG.straps.map((s) => ({ id: s.id, lug: s.lugWidth, look: s.look || s.weave || s.type }))`);
+  const strapRows = await evaluate(`CATALOG.straps.map((s) => ({ id: s.id, lug: s.lugWidth,
+    buckle: s.buckleWidth, thick: s.thickness, quick: !!s.quickRelease,
+    look: s.look || s.weave || s.type }))`);
   const CASE_FOR_LUG = { 18: 'c36dress', 20: 'c40diver', 22: 'c42pilot' };
   const strapTags = {};
+  const strapDrawn = {};
   for (const strap of strapRows) {
     await click('.tab[data-tab="case"]');
     await click(`#cards .card[data-id="${CASE_FOR_LUG[strap.lug]}"]`);
     await click('.tab[data-tab="strap"]');
     await click(`#cards .card[data-id="${strap.id}"]`);
-    strapTags[strap.id] = await evaluate(`(() => { const g = document.querySelector('.watchsvg [data-weave], .watchsvg [data-strap]');
-      return g ? (g.getAttribute('data-weave') || g.getAttribute('data-strap')) : 'none'; })()`);
+    strapDrawn[strap.id] = await evaluate(`(() => { const g = document.querySelector('.watchsvg [data-weave], .watchsvg [data-strap]');
+      if (!g) return null;
+      const path = g.querySelector('path[d]');
+      const nums = path ? (path.getAttribute('d').match(/-?[0-9.]+/g) || []) : [];
+      return {
+        tag: g.getAttribute('data-weave') || g.getAttribute('data-strap'),
+        taper: Number(g.getAttribute('data-taper')), thick: g.getAttribute('data-thick'),
+        quick: g.getAttribute('data-quick'),
+        endWidth: nums.length ? Math.abs(Number(nums[0])) * 2 : null
+      }; })()`);
+    strapTags[strap.id] = strapDrawn[strap.id] && strapDrawn[strap.id].tag;
   }
   check('every strap in the catalogue is drawn as the product it is',
     strapRows.every((s) => strapTags[s.id] === s.look),
@@ -1011,9 +1023,41 @@ async function run(cdp, profile) {
   check('the thirteen kinds of strap all draw differently',
     new Set(Object.values(onePerLook)).size === Object.keys(onePerLook).length,
     Object.keys(onePerLook).join(','));
+  check('every strap carries its own taper, thickness and fitting into the drawing',
+    strapRows.every((s) => {
+      const d = strapDrawn[s.id];
+      return !!d && Math.abs(d.taper - Math.min(s.lug, s.buckle)) < 0.001 &&
+        Math.abs(Number(d.thick) - s.thick) < 0.001 && d.quick === (s.quick ? '1' : '0');
+    }),
+    strapRows.filter((s) => !strapDrawn[s.id] ||
+      Math.abs(strapDrawn[s.id].taper - Math.min(s.lug, s.buckle)) >= 0.001).map((s) => s.id).join(' '));
+
+  const leatherBand = strapDrawn.s_leather_black;
+  const slimBand = strapDrawn.s_leather_18;
+  check('a strap is drawn tapering to its own buckle width',
+    !!leatherBand && Math.abs(leatherBand.endWidth - 18) < 0.01 &&
+      !!slimBand && Math.abs(slimBand.endWidth - 16) < 0.01,
+    '20 mm leather ends at ' + (leatherBand && leatherBand.endWidth) +
+      ' mm, 18 mm leather at ' + (slimBand && slimBand.endWidth) + ' mm');
 
   await click('.tab[data-tab="case"]');
   await click('#cards .card[data-id="c40diver"]');
+  await click('.tab[data-tab="strap"]');
+  await click('#cards .card[data-id="s_leather_black"]');
+  const strapSheet = await evaluate(`window.__buildSheet()`);
+  check('the build sheet carries the strap taper, thickness and fitting',
+    /<h2>Strap<\/h2>/.test(strapSheet) &&
+      /Buckle width<\/th><td>18 mm · 2 mm taper<\/td>/.test(strapSheet) &&
+      /Thickness<\/th><td>2\.4 mm<\/td>/.test(strapSheet) &&
+      /Fitting<\/th><td>Standard spring bars<\/td>/.test(strapSheet),
+    (strapSheet.match(/Buckle width<\/th><td>[^<]*/) || [''])[0]);
+  check('the parts list row carries the same numbers',
+    /<div class="partsub">20 → 18 mm · 2\.4 mm thick<\/div>/.test(strapSheet));
+
+  await click('#cards .card[data-id="s_rubber"]');
+  const rubberSheet = await evaluate(`window.__buildSheet()`);
+  check('a quick-release strap is named as one in the sheet',
+    /Fitting<\/th><td>Quick release spring bars<\/td>/.test(rubberSheet));
 }
 
 /* A save written before the dial library: the design in `custom`, the bench pointing at it
