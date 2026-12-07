@@ -8,5 +8,8 @@ watch-studio-win/*.pdf
 .pdf-check/
 *.tmp
 
+# probe screenshots, sheet HTML and PDFs kept on disk but out of the repo
+shots/
+
 # the app's own profile file, if one is ever copied in here
 build-state.json
