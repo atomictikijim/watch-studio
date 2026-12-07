@@ -48,7 +48,7 @@ A release is cut whenever a change alters what the app can do — a new feature,
 
 ### 0.6.0-beta.2 — the bracelets look like the bracelets
 
-- **Three bracelet drawings.** The Milanese mesh, the Oyster-style bracelet and the Jubilee all drew as the same stack of plain links, so the tray picture said nothing about what you had chosen. The mesh is now a woven band of fine bright and dark lines with a polished edge, the Oyster three broad links to a row, and the Jubilee five narrow links with a polished centre — each wider than the last reads at a glance, and the tray card, the canvas and the saved build all follow the part's `weave`.
+- **Three bracelet drawings.** The Milanese mesh, the Oyster-style bracelet and the Jubilee all drew as the same stack of plain links, so the canvas picture said nothing about what you had chosen. The mesh is now a woven band of fine bright and dark lines with a polished edge, the Oyster three broad links to a row, and the Jubilee five narrow links with a polished centre — each reads at a glance, and the canvas follows the part's own `weave`.
 - A linked bracelet of any other kind still draws the Oyster layout, so a strap added from a supplier link has a picture.
 - Checks: 123 fit + 140 window = 263.
 
