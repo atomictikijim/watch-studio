@@ -1,0 +1,28 @@
+# The backstop for the local gate: a push made with --no-verify, or from a clone where
+# nobody ran `git config core.hooksPath .githooks`, still gets the full suite here.
+name: CI
+
+on:
+  push:
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: watch-studio-win
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: watch-studio-win/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Fit and window checks
+        run: npm test

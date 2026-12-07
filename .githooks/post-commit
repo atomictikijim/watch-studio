@@ -22,6 +22,15 @@ if error=$(git push --quiet origin main 2>&1); then
   exit 0
 fi
 
+# The suite refused it, so the retry below would only run the same gate and fail it
+# again: that is one suite run per commit, not two. pre-push leaves this marker.
+marker=$(git rev-parse --git-path pre-push-tests-failed)
+if [ -f "$marker" ] && [ "$(cat "$marker")" = "$(git rev-parse HEAD)" ]; then
+  echo "post-commit: the suite failed this commit, so the push was not retried." >&2
+  echo "post-commit: the commit is safe locally - fix the tests, then commit again." >&2
+  exit 0
+fi
+
 # Usually the remote moved ahead: replay the new commits, then try once more.
 if git pull --quiet --rebase --autostash origin main >/dev/null 2>&1 &&
    git push --quiet origin main >/dev/null 2>&1; then

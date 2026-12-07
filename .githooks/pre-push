@@ -18,11 +18,17 @@ done
 
 [ "$pending" = "1" ] || exit 0
 
+# Records which commit the suite refused, so post-commit does not retry the push and
+# pay for a second run of the same tests.
+marker=$(git rev-parse --git-path pre-push-tests-failed)
+
 echo "pre-push: running the full suite (fit + UI) before pushing..." >&2
 if ( cd "$app" && npm test ); then
+  rm -f "$marker"
   exit 0
 fi
 
+git rev-parse HEAD > "$marker"
 echo "" >&2
 echo "pre-push: TESTS FAILED - the push is blocked and nothing left this machine." >&2
 echo "pre-push: fix it and commit again, or bypass this once with: git push --no-verify" >&2
