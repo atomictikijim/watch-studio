@@ -1,0 +1,4 @@
+# Hooks and shell scripts are run by sh. They must keep LF endings in the working copy,
+# or a fresh clone checks out a hook that cannot run (autocrlf would make them CRLF).
+.githooks/* text eol=lf
+*.sh text eol=lf
