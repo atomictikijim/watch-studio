@@ -20,6 +20,12 @@ This repo is the Watch Studio handover bundle: the Electron app in `watch-studio
 - Installer: `npm run dist` writes `watch-studio-win/dist/Watch-Studio-Setup-<version>.exe` (not committed). The installed copy is `%LOCALAPPDATA%\Programs\Watch Studio`; app data is `%APPDATA%\Watch Studio`.
 - Starting styles: the six `BUILDS` in `src/renderer/catalog.js`. UI labels and button ids: `src/renderer/index.html`.
 
+## Versioning and releases
+
+The app is in beta: versions carry a `-beta.N` suffix (`0.1.0-beta.1` now) and GitHub releases are marked prerelease. `watch-studio-win/package.json` is the only place the number lives.
+
+A change that alters what the app can do — a new feature, export or workflow, or a fix testers need — gets a release with an installer attached for testers to download. Bump the minor for new functionality (`0.2.0-beta.1`) and the beta counter for fixes on top of the current version (`0.1.0-beta.2`); internal commits ride along with the next release instead of getting one. `RELEASING.md` has the steps; the short version is bump, green `npm test`, `npm run dist`, update the version named in `README.md` and `PLAN.md`, then tag `v<version>` and `gh release create --prerelease` with the `.exe` attached. A tag with no installer asset is not a finished release.
+
 ## Commits
 
 Hooks live in `.githooks/` with repo-local `core.hooksPath=.githooks`: `post-commit` pushes `origin main`, and `pre-push` runs `npm test` and blocks the push when it fails. Expect a green commit to take about 40 seconds. Do not use `push --no-verify` to get past a red suite — GitHub Actions runs the same `npm ci` + `npm test` on windows-latest for every push.

@@ -1,0 +1,54 @@
+# Releasing Watch Studio
+
+Watch Studio is in beta. Every published version carries a `-beta.N` suffix and every GitHub release is marked **prerelease**, so only testers who deliberately download it get it.
+
+## When a release is cut
+
+A release is cut whenever a change alters what the app can do — a new feature, export or workflow, or a fix a tester needs. Small internal commits ride along with the next release; they do not get one of their own.
+
+| Change | Version |
+| --- | --- |
+| New functionality (a phase, or a feature inside one) | `0.2.0-beta.1` — bump the minor, restart the counter |
+| Fixes or polish on top of the current version | `0.1.0-beta.2` — bump the counter |
+| Beta finished | `1.0.0` — no suffix, published as a normal release |
+
+`watch-studio-win/package.json` is the only place the number lives: the installer file name (`Watch-Studio-Setup-<version>.exe`) and **Help → About** both read it from there. The number goes in the repo's git tag too, prefixed with `v`.
+
+## Cutting a release
+
+1. Set `version` in `watch-studio-win/package.json`.
+2. `cd watch-studio-win && npm test` — both suites green. A red suite means no release.
+3. `npm run dist` — writes `dist/Watch-Studio-Setup-<version>.exe` (about 116 MB).
+4. Update the version named in `README.md` and `PLAN.md` (installer file name, About version) and add the release to the changelog below.
+5. Commit the bump and the docs. The post-commit hook pushes once the suite passes.
+6. Tag it and publish it with the installer attached:
+
+   ```bash
+   git tag -a v0.1.0-beta.1 -m "Watch Studio 0.1.0 beta 1"
+   git push origin v0.1.0-beta.1
+   gh release create v0.1.0-beta.1 --prerelease \
+     --title "Watch Studio 0.1.0 beta 1" \
+     --notes "What changed in this beta, in the testers' words." \
+     "watch-studio-win/dist/Watch-Studio-Setup-0.1.0-beta.1.exe"
+   ```
+
+7. Open the release page and confirm the `.exe` is listed as an asset — that file is what testers download. A tag without an asset is not a release.
+
+`dist/` is not committed, so the `.exe` exists only on the machine that built it and as the release asset.
+
+## What testers need to know
+
+- The installer is unsigned, so Windows shows **Windows protected your PC**: click **More info → Run anyway**.
+- It installs per-user with no admin prompt; uninstall from Settings → Apps (or the uninstaller in `%LOCALAPPDATA%\Programs\Watch Studio`).
+- A new release installs over the old one and keeps saved builds, which live in `%APPDATA%\Watch Studio`.
+
+## Changelog
+
+### 0.1.0-beta.1 — first beta
+
+First version testers get. The Windows app plans watch builds and designs dials:
+
+- Six starting styles (Diver, Dress, Field, GMT, Chrono, Daytona), a parts tray with fit checking and pricing, and a true-scale watch preview.
+- A dial designer with logo upload, and a spec (`.txt`) and artwork (`.svg`) export through the Windows save dialog.
+- A build sheet PDF, plus **Copy build sheet**, which writes a dated-and-timed sheet into a remembered folder.
+- The build and dial survive a restart; the app runs offline and installs per-user without admin rights.

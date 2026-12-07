@@ -49,7 +49,7 @@ Saved state is written by the main process to `%APPDATA%\Watch Studio\build-stat
 
 ## Windows details that matter
 
-- **Installer**: NSIS, per-user (`perMachine: false`), choose-install-folder allowed, desktop shortcut optional, `appId studio.watch.app`. Builds `Watch-Studio-Setup-0.1.0.exe`.
+- **Installer**: NSIS, per-user (`perMachine: false`), choose-install-folder allowed, desktop shortcut optional, `appId studio.watch.app`. Builds `Watch-Studio-Setup-<version>.exe` — `Watch-Studio-Setup-0.1.0-beta.1.exe` at this version. The app is in beta, so versions carry a `-beta.N` suffix and releases are marked prerelease; see `RELEASING.md`.
 - **Architecture**: x64 first; arm64 is one config line and adds a second artefact.
 - **SmartScreen**: an unsigned installer shows "Windows protected your PC" until it earns reputation. Options: (a) accept it and document "More info → Run anyway", (b) buy an OV/EV code-signing certificate, (c) publish through the Microsoft Store. Signing needs a certificate the project does not have yet.
 - **Offline first**: everything (catalogue, dial engine, fonts fall back to system) ships in the package. No network calls at runtime.
@@ -86,7 +86,7 @@ Code signing, arm64, auto-update via `electron-updater`, Windows 11 accent/dark-
 
 ## Status of the work
 
-Built: `npm run dist` writes the per-user NSIS installer, `dist\Watch-Studio-Setup-0.1.0.exe` (116 MB). It has been installed on Windows 11 from this machine and launched from the desktop shortcut, then rebuilt and installed again after changes; the copy in `%LOCALAPPDATA%\Programs\Watch Studio` is that latest build. It installs without an admin prompt, adds the desktop and Start-menu shortcuts, and keeps the build and the window in `%APPDATA%\Watch Studio` (`build-state.json`, `window-state.json`).
+Built: `npm run dist` writes the per-user NSIS installer, `dist\Watch-Studio-Setup-0.1.0-beta.1.exe` (116 MB). It has been installed on Windows 11 from this machine and launched from the desktop shortcut, then rebuilt and installed again after changes; the copy in `%LOCALAPPDATA%\Programs\Watch Studio` is that latest build. It installs without an admin prompt, adds the desktop and Start-menu shortcuts, and keeps the build and the window in `%APPDATA%\Watch Studio` (`build-state.json`, `window-state.json`).
 
 Checked by `npm test` (136 checks, about 40 s):
 
@@ -98,14 +98,14 @@ Not done yet: the first-run checklist below has not been signed off item by item
 
 ## Installing on your PC — first run
 
-The installer is built: `watch-studio-win\dist\Watch-Studio-Setup-0.1.0.exe` (not committed, so a fresh clone builds it). To put the app on another PC, copy that `.exe` across and do step 4; to build it yourself, do steps 2–3 first. It is unsigned, so Windows shows "Windows protected your PC" until it is code-signed.
+The installer is built: `watch-studio-win\dist\Watch-Studio-Setup-0.1.0-beta.1.exe` (not committed, so a fresh clone or the repo's Releases page is where it comes from). To put the app on another PC, copy that `.exe` across and do step 4; to build it yourself, do steps 2–3 first. It is unsigned, so Windows shows "Windows protected your PC" until it is code-signed.
 
 **Part A — get it installed (about 10 minutes)**
 
 1. Extract this bundle to a folder you can find again, e.g. `Documents\Watch Studio`. Extract the inner `watch-studio-win` folder too — it already contains the project.
 2. Install **Node.js LTS**: open https://nodejs.org, download the LTS Windows installer (`.msi`), run it and accept the defaults. Do not tick any extra build tools. *(Not needed if you already have the built installer.)*
 3. Open the `watch-studio-win` folder and double-click **SETUP-WINDOWS.bat**. A black window runs two steps (downloading tools, then building the installer) and opens the `dist` folder when it finishes. First run takes a few minutes.
-4. In `dist`, double-click **Watch-Studio-Setup-0.1.0.exe**. Windows may show "Windows protected your PC" because the installer is unsigned: click **More info → Run anyway**.
+4. In `dist`, double-click **Watch-Studio-Setup-0.1.0-beta.1.exe**. Windows may show "Windows protected your PC" because the installer is unsigned: click **More info → Run anyway**.
 5. In the wizard: choose **Only for me**, keep or change the folder, tick **Create a desktop shortcut**, then **Install**. Launch it from the desktop shortcut or Start menu → **Watch Studio**.
 
 **Part B — what to check the first time it opens**
@@ -120,7 +120,7 @@ The installer is built: `watch-studio-win\dist\Watch-Studio-Setup-0.1.0.exe` (no
 8. **Copy build sheet** → the first time it asks for a folder, then writes `Watch build sheet - <design> - 2026-12-07 14-32-05.pdf` into it, opens the folder, and remembers it for next time; a name already taken gets a `(2)`. **Build sheet PDF…** asks where to save instead. Either way the sheet carries the design at true scale, the parts list with a supplier link per part, the dial specs and the case opening.
 9. Close the window and reopen from the shortcut: the same build and dial are still there, and the window returns at the size you left it.
 10. Press **Ctrl+E**: the File menu's spec export fires (opening the designer first if it was closed) and asks where to save.
-11. Start Watch Studio a second time while it is open: the existing window comes to the front instead of a second one opening. **Help → About** shows version 0.1.0.
+11. Start Watch Studio a second time while it is open: the existing window comes to the front instead of a second one opening. **Help → About** shows version 0.1.0-beta.1.
 
 **If something goes wrong**
 
