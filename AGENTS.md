@@ -1,0 +1,25 @@
+# Watch Studio — notes for agents
+
+This repo is the Watch Studio handover bundle: the Electron app in `watch-studio-win/` is the source of truth, `PLAN.md` says why and how it is built, `README.md` says what the bundle contains.
+
+## Keep PLAN.md current — it records the app as it is
+
+`PLAN.md` is a description of the shipped app, not a wish list. When a change makes any part of it untrue, fix that part in the same commit as the change:
+
+- **Status of the work** — what is built, installed and verified, and what is still open. Take check counts from a real `npm test` run; never carry a number forward from memory or from an older document.
+- **Phases and acceptance** — when a phase's acceptance is met, mark it on the heading and say how; when it is only partly met, say which parts are done and name what remains (for example Phase 2: installer built and installed here, clean-VM run and uninstall still to do). Do not leave a phase looking untouched once work in it has shipped.
+- **Installing on your PC — first run** — the guide and the Part B checklist must match the UI that ships: button labels, how many starting styles there are, dialogs, export file names, the steps a user actually takes. Add a step when a feature lands, renumber the list instead of parking the new step at the end, and drop a step when its feature goes away.
+- **Stack, Architecture, Windows details** — anything there that names a script, path, file name, check count, shortcut or menu command.
+
+`README.md`'s "State of the work" section mirrors this and is updated the same way. If a change invalidates a line you were not asked to touch, fix it or flag it rather than leaving the two documents disagreeing.
+
+## Check facts rather than recalling them
+
+- Check counts and current behaviour: `cd watch-studio-win && npm test` — the fit suite (`test/fit-check.js`) prints a PASS line per check with no window, then the window suite (`test/ui-check.js`) drives the real app over the DevTools protocol.
+- The window suite owns its profile through `WS_USER_DATA` (`WS_PORT` for the DevTools port). It must never read or write the real `%APPDATA%\Watch Studio\build-state.json`.
+- Installer: `npm run dist` writes `watch-studio-win/dist/Watch-Studio-Setup-<version>.exe` (not committed). The installed copy is `%LOCALAPPDATA%\Programs\Watch Studio`; app data is `%APPDATA%\Watch Studio`.
+- Starting styles: the six `BUILDS` in `src/renderer/catalog.js`. UI labels and button ids: `src/renderer/index.html`.
+
+## Commits
+
+Hooks live in `.githooks/` with repo-local `core.hooksPath=.githooks`: `post-commit` pushes `origin main`, and `pre-push` runs `npm test` and blocks the push when it fails. Expect a green commit to take about 40 seconds. Do not use `push --no-verify` to get past a red suite — GitHub Actions runs the same `npm ci` + `npm test` on windows-latest for every push.
