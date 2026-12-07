@@ -197,9 +197,9 @@ var CATALOG = {
     {
       id: 'c42cushion', name: '42 mm cushion diver case', family: 'nh35',
       dia: 42, height: 13.2, lugWidth: 22, crystalDia: 33.0, dialOpening: 31.5,
-      bezelRecess: null, crownThread: 'sii-dt', guards: true, crownTube: 'screw',
+      bezelRecess: null, crownThread: 'sii-dt', shape: 'cushion', guards: true, crownTube: 'screw',
       price: 82.00, supplier: 'AliExpress',
-      spec: 'Ø42 · lug 22 · 33.0 crystal · plain cushion bezel'
+      spec: 'Ø42 · lug 22 · 33.0 crystal · cushion'
     },
     {
       id: 'c40titanium', name: '40 mm titanium diver case', family: 'nh35',
@@ -217,10 +217,10 @@ var CATALOG = {
     },
     {
       id: 'c34vintage', name: '34 mm vintage dress case', family: 'nh35',
-      dia: 34, height: 8.6, lugWidth: 18, crystalDia: 30.0, dialOpening: 28.4,
+      dia: 34, height: 10.4, lugWidth: 18, crystalDia: 30.0, dialOpening: 28.4,
       bezelRecess: null, crownThread: 'sii-dt', crownTube: 'push',
       price: 76.00, supplier: 'Cousins UK',
-      spec: 'Ø34 · lug 18 · 30.0 crystal · 8.6 mm'
+      spec: 'Ø34 · lug 18 · 30.0 crystal · 10.4 mm'
     },
     {
       id: 'c39miyota', name: '39 mm ultra-slim case, Miyota', family: 'miyota9015',

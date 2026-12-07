@@ -506,7 +506,7 @@ check('a quick-release strap says so in the parts list',
 
 const handClearance = context.handClearance;
 const roomy = stateFor({ movement: 'nh35', case: 'c40diver', dial: 'd_petrol', hands: 'h_baton', crystal: 'x_sapph_flat' });
-const slim = stateFor({ movement: 'nh35', case: 'c34vintage', dial: 'd_petrol', hands: 'h_baton', crystal: 'x_sapph_flat30' });
+const slim = stateFor({ movement: 'nh35', case: 'c38dress_slim', dial: 'd_petrol', hands: 'h_baton', crystal: 'x_sapph_306' });
 check('a roomy case is not warned about its hand stack',
   handClearance(roomy).warn === false, handClearance(roomy).mm + ' mm free');
 check('a slim case warns that the published stack does not clear',
@@ -587,6 +587,27 @@ check('a screw-down crown on a push-pull case warns',
 check('guarded cases declare both guards and their tube',
   CATALOG.cases.filter((c) => c.guards).every((c) => c.crownTube === 'screw'),
   CATALOG.cases.filter((c) => c.guards).map((c) => c.id).join(' '));
+/* ---------------- case shapes ---------------- */
+
+const caseDetail = context.caseDetail;
+check('every case declares a shape from the modelled set',
+  CATALOG.cases.every((c) => ['round', 'cushion'].includes(c.shape || 'round')),
+  [...new Set(CATALOG.cases.map((c) => c.shape || 'round'))].join(','));
+check('the cushion case is the one that says so',
+  CATALOG.cases.filter((c) => c.shape === 'cushion').map((c) => c.id).join(',') === 'c42cushion');
+check('the cushion case still takes a round dial and crystal',
+  compat('dial', CATALOG.dials.find((d) => d.id === 'd_petrol'),
+    stateFor({ movement: 'nh35', case: 'c42cushion', dial: 'd_petrol' })).level === 'ok' &&
+  compat('crystal', CATALOG.crystals.find((x) => x.id === 'x_sapph_box33'),
+    stateFor({ movement: 'nh35', case: 'c42cushion', crystal: 'x_sapph_box33' })).level === 'ok');
+check('the parts list words the case shape',
+  caseDetail(CATALOG.cases.find((c) => c.id === 'c42cushion')) === 'Ø42 mm · 13.2 mm thick · cushion' &&
+    caseDetail(CATALOG.cases.find((c) => c.id === 'c40diver')) === 'Ø40 mm · 12.4 mm thick',
+  caseDetail(CATALOG.cases.find((c) => c.id === 'c42cushion')));
+check('the raised vintage case now clears an NH35',
+  handClearance(stateFor({ movement: 'nh35', case: 'c34vintage', dial: 'd_petrol', hands: 'h_baton', crystal: 'x_sapph_flat30' })).mm >= 0.4,
+  handClearance(stateFor({ movement: 'nh35', case: 'c34vintage', dial: 'd_petrol', hands: 'h_baton', crystal: 'x_sapph_flat30' })).mm + ' mm free');
+
 check('the parts list words the crown',
   pricedList(diverCrown, false).lines.find((line) => line.cat === 'crown').detail === '6.0 mm · screw-down',
   pricedList(diverCrown, false).lines.find((line) => line.cat === 'crown').detail);

@@ -46,6 +46,12 @@ A release is cut whenever a change alters what the app can do — a new feature,
 
 ## Changelog
 
+### 0.12.0-beta.1 — the last thin case, and a cushion that draws as one
+
+- **The 34 mm vintage case is a real thickness.** 8.6 → 10.4 mm, the same treatment as the two dress cases, so an NH35 clears it by 0.41 mm. The 38 mm rose dress case at 8.9 mm is the one thin NH case left and still warns at −1.39 mm.
+- **Cushion is a shape now, not a name.** The 42 mm cushion case draws as a rounded square with the round bezel, dial and crystal sitting inside its corners, and it carries `shape: 'cushion'` so the parts list reads `Ø42 mm · 13.2 mm thick · cushion`. This is the first of the new shapes and the smallest one to land end to end: a cushion takes the existing round dials and crystals, so nothing else had to change. Square, tonneau, asymmetric and pocket are still open.
+- Checks: 164 fit + 169 window = 333.
+
 ### 0.11.0-beta.1 — honest dress-case heights, and a crown that fits its guards
 
 - **The slim dress cases are a real thickness now.** The 36 mm dress case goes from 9.4 to 10.4 mm and the 39 mm from 9.8 to 10.8 mm, the slimmest heights that still clear an NH38 by 0.4 mm. The Dress style is clean again at 0.41 mm, and a fit check now requires every starting style to clear its own hand stack. The 34 mm vintage case at 8.6 mm is still too thin for an NH35 and says so.

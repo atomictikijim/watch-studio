@@ -1093,15 +1093,15 @@ async function run(cdp, profile) {
   await click('.tab[data-tab="movement"]');
   await click('#cards .card[data-id="nh35"]');
   await click('.tab[data-tab="case"]');
-  await click('#cards .card[data-id="c34vintage"]');
+  await click('#cards .card[data-id="c38dress_slim"]');
   await click('.tab[data-tab="dial"]');
   await click('#cards .card[data-id="d_petrol"]');
   await click('.tab[data-tab="hands"]');
   await click('#cards .card[data-id="h_baton"]');
   await click('.tab[data-tab="crystal"]');
-  await click('#cards .card[data-id="x_sapph_flat30"]');
+  await click('#cards .card[data-id="x_sapph_306"]');
   await click('.tab[data-tab="strap"]');
-  await click('#cards .card[data-id="s_leather_18"]');
+  await click('#cards .card[data-id="s_leather_black"]');
   const slimNotes = await evaluate(`document.querySelector('#fitnotes').textContent`);
   check('a slim case warns that the published hand stack does not clear',
     /Hand clearance: The tallest hand has 1\.4 mm more stack/.test(slimNotes), slimNotes);
@@ -1113,6 +1113,23 @@ async function run(cdp, profile) {
   await click('#cards .card[data-id="c36explorer"]');
   check('a roomier case drops the clearance warning',
     !/Hand clearance/.test(await evaluate(`document.querySelector('#fitnotes').textContent`)));
+
+  /* ---------------- case shapes ---------------- */
+
+  await click('.tab[data-tab="case"]');
+  await click('#cards .card[data-id="c42cushion"]');
+  const cushion = await evaluate(`(() => { const g = document.querySelector('.watchsvg [data-case]');
+    if (!g) return 'none';
+    return g.getAttribute('data-case') + ':' + g.querySelectorAll('circle').length; })()`);
+  check('a cushion case is drawn as a rounded square, not a circle', cushion === 'cushion:0', cushion);
+  const cushionSheet = await evaluate(`window.__buildSheet()`);
+  check('the sheet tells the case shape',
+    /<div class="partsub">Ø42 mm · 13\.2 mm thick · cushion<\/div>/.test(cushionSheet),
+    (cushionSheet.match(/Ø42 mm[^<]*/) || [''])[0]);
+  await click('#cards .card[data-id="c40diver"]');
+  const roundCase = await evaluate(`(() => { const g = document.querySelector('.watchsvg [data-case]');
+    return g.getAttribute('data-case') + ':' + g.querySelectorAll('circle').length; })()`);
+  check('a round case is still round', roundCase === 'round:3', roundCase);
 }
 
 /* A save written before the dial library: the design in `custom`, the bench pointing at it

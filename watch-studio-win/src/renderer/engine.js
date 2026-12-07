@@ -389,6 +389,17 @@ function strapDetail(p) {
   return bits.join(' · ');
 }
 
+/* The case's own headline figures for the parts list. A shape only shows when it is not the
+ * round default, so the sheet does not repeat "round" on thirty cases. */
+function caseDetail(p) {
+  if (!p) return '';
+  var bits = [];
+  if (p.dia) bits.push('Ø' + p.dia + ' mm');
+  if (p.height) bits.push(Number(p.height).toFixed(1) + ' mm thick');
+  if (p.shape && p.shape !== 'round') bits.push(p.shape);
+  return bits.join(' · ');
+}
+
 /* How wide a crown is and how it seals, in the words the parts list uses. */
 function crownDetail(p) {
   if (!p) return '';
@@ -420,7 +431,7 @@ function pricedList(state, includeTools) {
       lines.push({ cat: c.key, label: c.label, name: p.name, supplier: p.supplier, price: p.price,
         quote: !!p.quote, url: p.url || '',
         detail: c.key === 'strap' ? strapDetail(p) : c.key === 'bezel' ? bezelDetail(p) :
-          c.key === 'crown' ? crownDetail(p) : '' });
+          c.key === 'crown' ? crownDetail(p) : c.key === 'case' ? caseDetail(p) : '' });
       total += p.price;
     } else {
       lines.push({ cat: c.key, label: c.label, name: null, missing: c.required });
