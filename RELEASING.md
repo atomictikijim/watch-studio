@@ -46,6 +46,12 @@ A release is cut whenever a change alters what the app can do — a new feature,
 
 ## Changelog
 
+### 0.7.0-beta.2 — every strap drawn as the strap it is
+
+- **No more one-size strap.** The two-piece straps were one generic band with a dashed stitch, so a canvas strap, a rally strap, a suede strap and a plain leather were the same picture in a different colour. Each part now names its own drawing: leather with grain, a centre crease and saddle stitching; a rally strap with its punched holes; suede with its nap and no stitch line; canvas with a woven grid; a NATO with its keeper and polished bar; the Bond with its grey stripes; perlon with a diagonal weave and no keeper; FKM rubber with a smooth centre rib; tropic with raised chevrons; pilot rubber with horizontal channels. The three bracelets keep their own drawings.
+- **The surface work is clipped to the strap.** Grain, weave, perforations and ribs follow the taper to the buckle and stop at the leather edge instead of running past it to the lug width.
+- Checks: 133 fit + 153 window = 286.
+
 ### 0.7.0-beta.1 — a chapter ring of its own
 
 - **Chapter ring as a part.** The layer between the dial and the glass is now something you choose. Nine rings cover the popular seats — 31.5 / 28.2, 30.5 / 28.2, 30.6 / 28.3, 30.0 / 27.9 and 28.4 / 24.4 mm — in four prints: a minute track, a 05–60 scale, 24 hours, or plain steel, with a lumed minute ring among them. Each is priced, appears in the parts list and the build sheet, and is drawn on the canvas as the ring you bought: a dark flange with its own ticks, numerals or lume pips.

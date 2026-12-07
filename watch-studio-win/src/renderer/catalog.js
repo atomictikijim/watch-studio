@@ -812,49 +812,49 @@ var CATALOG = {
       spec: '20 mm · solid links · brushed'
     },
     {
-      id: 's_leather_black', name: 'Black calf leather, 20', lugWidth: 20, type: 'leather',
+      id: 's_leather_black', name: 'Black calf leather, 20', lugWidth: 20, type: 'leather', look: 'leather',
       color: '#1c1e21',
       price: 28.00, supplier: 'Cousins UK',
       spec: '20 mm · 18 mm buckle · stitched'
     },
     {
-      id: 's_leather_brown', name: 'Vintage brown leather, 20', lugWidth: 20, type: 'leather',
+      id: 's_leather_brown', name: 'Vintage brown leather, 20', lugWidth: 20, type: 'leather', look: 'leather',
       color: '#5b3a25',
       price: 26.00, supplier: 'AliExpress',
       spec: '20 mm · 18 mm buckle · stitched'
     },
     {
-      id: 's_nato', name: 'Olive NATO, 20', lugWidth: 20, type: 'nato',
+      id: 's_nato', name: 'Olive NATO, 20', lugWidth: 20, type: 'nato', look: 'nato',
       color: '#5c6247',
       price: 14.00, supplier: 'AliExpress',
       spec: '20 mm · nylon · brushed hardware'
     },
     {
-      id: 's_canvas_khaki', name: 'Khaki canvas strap, 20', lugWidth: 20, type: 'canvas',
+      id: 's_canvas_khaki', name: 'Khaki canvas strap, 20', lugWidth: 20, type: 'canvas', look: 'canvas',
       color: '#8a7a55',
       price: 24.00, supplier: 'Cousins UK',
       spec: '20 mm · two-piece canvas · stitched'
     },
     {
-      id: 's_nato_grey', name: 'Grey NATO, 20', lugWidth: 20, type: 'nato',
+      id: 's_nato_grey', name: 'Grey NATO, 20', lugWidth: 20, type: 'nato', look: 'nato',
       color: '#6d7378',
       price: 15.00, supplier: 'AliExpress',
       spec: '20 mm · nylon · brushed hardware'
     },
     {
-      id: 's_rubber', name: 'Black FKM rubber, 20', lugWidth: 20, type: 'rubber',
+      id: 's_rubber', name: 'Black FKM rubber, 20', lugWidth: 20, type: 'rubber', look: 'rubber',
       color: '#232629',
       price: 22.00, supplier: 'Namoki Mods',
       spec: '20 mm · FKM · quick release'
     },
     {
-      id: 's_leather_22', name: 'Brown pilot leather, 22', lugWidth: 22, type: 'leather',
+      id: 's_leather_22', name: 'Brown pilot leather, 22', lugWidth: 22, type: 'leather', look: 'leather',
       color: '#4a2f1d',
       price: 31.00, supplier: 'Esslinger',
       spec: '22 mm · 20 mm buckle · stitched'
     },
     {
-      id: 's_leather_18', name: 'Black slim leather, 18', lugWidth: 18, type: 'leather',
+      id: 's_leather_18', name: 'Black slim leather, 18', lugWidth: 18, type: 'leather', look: 'leather',
       color: '#191b1e',
       price: 25.00, supplier: 'Cousins UK',
       spec: '18 mm · 16 mm buckle · stitched'
@@ -867,13 +867,13 @@ var CATALOG = {
       spec: '18 mm · milanese · adjustable clasp'
     },
     {
-      id: 's_nato18_black', name: 'Black NATO, 18', lugWidth: 18, type: 'nato',
+      id: 's_nato18_black', name: 'Black NATO, 18', lugWidth: 18, type: 'nato', look: 'nato',
       color: '#22262b',
       price: 13.00, supplier: 'AliExpress',
       spec: '18 mm · nylon · brushed hardware'
     },
     {
-      id: 's_suede18', name: 'Grey suede strap, 18', lugWidth: 18, type: 'leather',
+      id: 's_suede18', name: 'Grey suede strap, 18', lugWidth: 18, type: 'leather', look: 'suede',
       color: '#6d7378',
       price: 36.00, supplier: 'Cousins UK',
       spec: '18 mm · 16 mm buckle · suede lined'
@@ -886,31 +886,31 @@ var CATALOG = {
       spec: '20 mm · five-link · brushed'
     },
     {
-      id: 's_tropic', name: 'Tropic rubber, 20', lugWidth: 20, type: 'rubber',
+      id: 's_tropic', name: 'Tropic rubber, 20', lugWidth: 20, type: 'rubber', look: 'tropic',
       color: '#1a1d20',
       price: 24.00, supplier: 'Namoki Mods',
       spec: '20 mm · tropic profile · quick release'
     },
     {
-      id: 's_perlon', name: 'Perlon weave, 20', lugWidth: 20, type: 'nato',
+      id: 's_perlon', name: 'Perlon weave, 20', lugWidth: 20, type: 'nato', look: 'perlon',
       color: '#2b3036',
       price: 18.00, supplier: 'Esslinger',
       spec: '20 mm · woven perlon · polished hardware'
     },
     {
-      id: 's_leather_tan', name: 'Tan rally leather, 20', lugWidth: 20, type: 'leather',
+      id: 's_leather_tan', name: 'Tan rally leather, 20', lugWidth: 20, type: 'leather', look: 'rally',
       color: '#8a6a45',
       price: 33.00, supplier: 'Cousins UK',
       spec: '20 mm · 18 mm buckle · perforated'
     },
     {
-      id: 's_canvas_grey', name: 'Grey canvas strap, 20', lugWidth: 20, type: 'canvas',
+      id: 's_canvas_grey', name: 'Grey canvas strap, 20', lugWidth: 20, type: 'canvas', look: 'canvas',
       color: '#7b8085',
       price: 26.00, supplier: 'AliExpress',
       spec: '20 mm · two-piece canvas · stitched'
     },
     {
-      id: 's_nato_bond', name: 'Bond NATO, 20', lugWidth: 20, type: 'nato',
+      id: 's_nato_bond', name: 'Bond NATO, 20', lugWidth: 20, type: 'nato', look: 'stripe',
       color: '#2c3136',
       price: 16.00, supplier: 'AliExpress',
       spec: '20 mm · nylon, grey stripe · brushed hardware'
@@ -930,13 +930,13 @@ var CATALOG = {
       spec: '22 mm · solid links · brushed'
     },
     {
-      id: 's_rubber22', name: 'Pilot rubber, 22', lugWidth: 22, type: 'rubber',
+      id: 's_rubber22', name: 'Pilot rubber, 22', lugWidth: 22, type: 'rubber', look: 'pilot',
       color: '#232629',
       price: 27.00, supplier: 'Namoki Mods',
       spec: '22 mm · FKM · quick release'
     },
     {
-      id: 's_nato22', name: 'Olive NATO, 22', lugWidth: 22, type: 'nato',
+      id: 's_nato22', name: 'Olive NATO, 22', lugWidth: 22, type: 'nato', look: 'nato',
       color: '#5c6247',
       price: 17.00, supplier: 'AliExpress',
       spec: '22 mm · nylon · brushed hardware'

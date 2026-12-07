@@ -325,6 +325,15 @@
     return s;
   }
 
+  /* The drawing a strap gets: `look` names the product (leather, rally, suede, canvas,
+   * nato, stripe, perlon, rubber, tropic, pilot), and a save from before it existed falls
+   * back to the four types the catalogue used to have. */
+  function strapLook(st) {
+    var look = st.look || st.type;
+    if (look === 'bracelet') return st.weave || 'oyster';
+    return look;
+  }
+
   function strapSvg(st, r, lugW) {
     if (!st) return '';
     var half = lugW / 2;
@@ -332,7 +341,9 @@
     var gTop = -r + 1.6, gBot = r - 1.6;
     var c = st.color;
     var dark = shade(c, -0.16);
-    var s = '';
+    var light = shade(c, 0.22);
+    var look = strapLook(st);
+    var s = '', i, y;
 
     if (st.type === 'bracelet') {
       var i, w, y1, y2;
@@ -358,35 +369,156 @@
       return s + '</g>';
     }
 
-    if (st.type === 'nato') {
+    /* A fabric strap: the NATO family. The band runs the whole way and the keeper is what
+     * holds the tail, so it is drawn at the buckle end; the Bond carries its grey stripes
+     * and perlon is a diagonal weave with no keeper at all. */
+    if (st.type === 'nato' || look === 'stripe' || look === 'perlon') {
+      s += '<g data-strap="' + look + '">';
       s += '<rect x="' + (-half) + '" y="' + top + '" width="' + (2 * half) + '" height="' + (bot - top) + '" fill="' + c + '"/>';
-      s += '<rect x="' + (-half) + '" y="' + (top + 8) + '" width="' + (2 * half) + '" height="2.4" fill="' + dark + '"/>';
-      s += '<rect x="' + (-half - 0.9) + '" y="' + (top + 4) + '" width="' + (2 * half + 1.8) + '" height="1.1" rx="0.5" fill="url(#steel)"/>';
-      for (var k = 0; k < 34; k++) {
-        var yy = top + 3 + k * 2.2;
-        if (yy > bot) break;
-        s += '<line x1="' + (-half + 0.6) + '" y1="' + yy + '" x2="' + (half - 0.6) + '" y2="' + yy + '" stroke="#000" stroke-opacity=".14" stroke-width="0.25"/>';
+      if (look === 'stripe') {
+        [-0.52, 0.52].forEach(function (f) {
+          s += '<rect x="' + (f * half - 1.2) + '" y="' + top + '" width="2.4" height="' + (bot - top) +
+            '" fill="' + shade(c, 0.32) + '"/>';
+        });
       }
-      return s;
+      if (look === 'perlon') {
+        for (i = -24; i < 26; i++) {
+          y = top + i * 3.2;
+          s += '<line x1="' + (-half) + '" y1="' + y + '" x2="' + half + '" y2="' + (y + 10) +
+            '" stroke="#000" stroke-opacity=".18" stroke-width=".26"/>';
+          s += '<line x1="' + (-half) + '" y1="' + (y + 5) + '" x2="' + half + '" y2="' + (y - 5) +
+            '" stroke="' + light + '" stroke-opacity=".2" stroke-width=".22"/>';
+        }
+        s += '<rect x="' + (-half - 1) + '" y="' + (bot - 4) + '" width="' + (2 * half + 2) +
+          '" height="3.4" rx="0.8" fill="url(#steelRing)"/>';
+        s += '<rect x="' + (-half - 0.9) + '" y="' + (top + 3) + '" width="' + (2 * half + 1.8) +
+          '" height="1.2" rx="0.5" fill="url(#steel)"/>';
+      } else {
+        for (i = 0; i < 40; i++) {
+          y = top + 3 + i * 2.2;
+          s += '<line x1="' + (-half + 0.4) + '" y1="' + y + '" x2="' + (half - 0.4) + '" y2="' + y +
+            '" stroke="#000" stroke-opacity=".16" stroke-width=".28"/>';
+        }
+        /* the keeper, and the polished bar that sits at the case end */
+        s += '<rect x="' + (-half - 0.6) + '" y="' + (top + 10) + '" width="' + (2 * half + 1.2) +
+          '" height="2.6" rx="0.7" fill="' + shade(c, -0.28) + '" stroke="#000" stroke-opacity=".25" stroke-width=".2"/>';
+        s += '<rect x="' + (-half - 0.9) + '" y="' + (top + 3) + '" width="' + (2 * half + 1.8) +
+          '" height="1.2" rx="0.5" fill="url(#steel)"/>';
+      }
+      return s + '</g>';
     }
 
+    /* Everything below is a two-piece strap whose shape tapers to the buckle, so the
+     * surface work is clipped to the leather itself rather than to the lug width. */
+    s += '<defs><clipPath id="strapClip"><path d="' + strapPath(half, top, gTop) + '"/>' +
+      '<path d="' + strapPath(half, gBot, bot) + '"/></clipPath></defs>';
+    s += '<g data-strap="' + look + '">';
     s += '<path d="' + strapPath(half, top, gTop) + '" fill="' + c + '"/>';
     s += '<path d="' + strapPath(half, gBot, bot) + '" fill="' + c + '"/>';
+    s += '<g clip-path="url(#strapClip)">';
 
-    if (st.type === 'rubber') {
-      for (var g = 0; g < 5; g++) {
-        s += '<line x1="' + (-half + 0.7) + '" y1="' + (gTop - 2.6 - g * 2.4) + '" x2="' + (half - 0.7) + '" y2="' + (gTop - 2.6 - g * 2.4) + '" stroke="' + dark + '" stroke-width="0.5"/>';
-        s += '<line x1="' + (-half + 0.7) + '" y1="' + (gBot + 2.6 + g * 2.4) + '" x2="' + (half - 0.7) + '" y2="' + (gBot + 2.6 + g * 2.4) + '" stroke="' + dark + '" stroke-width="0.5"/>';
+    if (look === 'canvas') {
+      for (i = 0; i < 48; i++) {
+        y = top + i * 1.9;
+        s += '<line x1="' + (-half) + '" y1="' + y + '" x2="' + half + '" y2="' + y +
+          '" stroke="#000" stroke-opacity=".13" stroke-width=".3"/>';
+        s += '<line x1="' + (-half) + '" y1="' + (y + 0.9) + '" x2="' + half + '" y2="' + (y + 0.9) +
+          '" stroke="' + light + '" stroke-opacity=".14" stroke-width=".24"/>';
       }
-    } else {
-      var i2;
-      for (i2 = 0; i2 < 2; i2++) {
-        var x = (i2 === 0 ? -1 : 1) * (half - 0.85);
-        s += '<line x1="' + x + '" y1="' + (top + 2) + '" x2="' + x + '" y2="' + (gTop - 1.5) + '" stroke="#e6d7b6" stroke-opacity=".4" stroke-width="0.22" stroke-dasharray="0.8 1.1"/>';
-        s += '<line x1="' + x + '" y1="' + (gBot + 1.5) + '" x2="' + x + '" y2="' + (bot - 2) + '" stroke="#e6d7b6" stroke-opacity=".4" stroke-width="0.22" stroke-dasharray="0.8 1.1"/>';
+      for (i = 0; i < 16; i++) {
+        var vx = -half + i * (lugW / 16);
+        s += '<line x1="' + vx + '" y1="' + top + '" x2="' + vx + '" y2="' + bot +
+          '" stroke="#000" stroke-opacity=".07" stroke-width=".34"/>';
+      }
+    } else if (look === 'suede') {
+      /* suede has no stitch line on the outside; the nap is what you see */
+      for (i = 0; i < 90; i++) {
+        var sx = -half + ((i * 37) % 100) / 100 * lugW;
+        var sy = top + ((i * 61) % 100) / 100 * (bot - top);
+        s += '<line x1="' + sx + '" y1="' + sy + '" x2="' + (sx + 1.1) + '" y2="' + (sy + 0.7) +
+          '" stroke="' + (i % 2 ? light : '#000') + '" stroke-opacity=".13" stroke-width=".3"/>';
+      }
+      s += '<rect x="' + (-half) + '" y="' + top + '" width="' + (2 * half) + '" height="' + (bot - top) +
+        '" fill="#000" fill-opacity=".08"/>';
+    } else if (look === 'rally') {
+      /* a rally strap is perforated: two columns of punched holes down its length */
+      for (i = 0; i < 8; i++) {
+        [-1.7, 1.7].forEach(function (cx) {
+          [gTop - 4 - i * 2.6, gBot + 4 + i * 2.6].forEach(function (cy) {
+            if (cy < top + 2 || cy > bot - 2) return;
+            s += '<circle cx="' + cx + '" cy="' + cy + '" r="0.92" fill="#12161a" fill-opacity=".7"/>';
+            s += '<circle cx="' + cx + '" cy="' + (cy - 0.3) + '" r="0.9" fill="none" stroke="' + light +
+              '" stroke-opacity=".32" stroke-width=".18"/>';
+          });
+        });
       }
     }
-    return s;
+
+    if (look === 'leather' || look === 'rally' || look === 'canvas') {
+      /* saddle stitching, inset from each edge, running the length of both pieces */
+      [-1, 1].forEach(function (side) {
+        var x = side * (half - 0.85);
+        s += '<line x1="' + x + '" y1="' + (top + 2) + '" x2="' + x + '" y2="' + (gTop - 1.5) +
+          '" stroke="#e6d7b6" stroke-opacity="' + (look === 'canvas' ? '.32' : '.45') +
+          '" stroke-width=".22" stroke-dasharray="0.8 1.1"/>';
+        s += '<line x1="' + x + '" y1="' + (gBot + 1.5) + '" x2="' + x + '" y2="' + (bot - 2) +
+          '" stroke="#e6d7b6" stroke-opacity="' + (look === 'canvas' ? '.32' : '.45') +
+          '" stroke-width=".22" stroke-dasharray="0.8 1.1"/>';
+      });
+    }
+
+    if (look === 'leather') {
+      /* a crease down the centre, then the grain of the hide */
+      s += '<line x1="0" y1="' + (top + 4) + '" x2="0" y2="' + (gTop - 1) + '" stroke="' + dark +
+        '" stroke-opacity=".4" stroke-width=".3"/>';
+      for (i = 0; i < 60; i++) {
+        var gx = -half + ((i * 41) % 100) / 100 * lugW;
+        var gy = top + ((i * 67) % 100) / 100 * (bot - top);
+        s += '<line x1="' + gx + '" y1="' + gy + '" x2="' + (gx + 0.9) + '" y2="' + (gy + 0.25) +
+          '" stroke="' + (i % 3 ? '#000' : light) + '" stroke-opacity=".09" stroke-width=".22"/>';
+      }
+    }
+    s += '</g>';
+
+    /* Rubber is moulded, not stitched: the profile is the picture. */
+    if (look === 'rubber' || look === 'tropic' || look === 'pilot') {
+      var band = '<g clip-path="url(#strapClip)">';
+      if (look === 'tropic') {
+        for (i = 0; i < 8; i++) {
+          [gTop - 2.6 - i * 3.0, gBot + 2.6 + i * 3.0].forEach(function (row) {
+            if (row < top + 1 || row > bot - 1) return;
+            band += '<path d="M' + (-half + 0.8) + ',' + row + ' L0,' + (row - 1.9) + ' L' +
+              (half - 0.8) + ',' + row + '" fill="none" stroke="' + light +
+              '" stroke-opacity=".38" stroke-width=".6"/>';
+            band += '<path d="M' + (-half + 0.8) + ',' + (row + 0.7) + ' L0,' + (row - 1.2) + ' L' +
+              (half - 0.8) + ',' + (row + 0.7) + '" fill="none" stroke="#000" stroke-opacity=".45"' +
+              ' stroke-width=".45"/>';
+          });
+        }
+      } else if (look === 'pilot') {
+        for (i = 0; i < 7; i++) {
+          [gTop - 2.8 - i * 3.6, gBot + 2.8 + i * 3.6].forEach(function (row) {
+            if (row < top + 1 || row > bot - 1) return;
+            band += '<rect x="' + (-half + 1) + '" y="' + row + '" width="' + (2 * half - 2) +
+              '" height="1.7" fill="#000" fill-opacity=".42"/>';
+            band += '<rect x="' + (-half + 1) + '" y="' + (row - 0.45) + '" width="' + (2 * half - 2) +
+              '" height=".45" fill="' + light + '" fill-opacity=".34"/>';
+          });
+        }
+      } else {
+        band += '<rect x="-1.2" y="' + top + '" width="2.4" height="' + (bot - top) +
+          '" fill="' + light + '" fill-opacity=".12"/>';
+        [-1, 1].forEach(function (side) {
+          var x = side * (half - 0.55);
+          band += '<line x1="' + x + '" y1="' + top + '" x2="' + x + '" y2="' + bot +
+            '" stroke="#000" stroke-opacity=".35" stroke-width=".42"/>';
+        });
+      }
+      band += '</g>';
+      s += band;
+    }
+
+    return s + '</g>';
   }
 
   function crownSvg(cw, cs, r) {

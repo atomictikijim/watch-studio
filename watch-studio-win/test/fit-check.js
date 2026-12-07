@@ -478,6 +478,15 @@ check('every case has a chapter ring that seats in it',
   CATALOG.cases.filter((item) => !CATALOG.chapters.some((ring) =>
     compat('chapter', ring, stateFor({ case: item.id })).level !== 'block')).map((c) => c.id).join(','));
 
+/* ---------------- every strap names the drawing it gets ---------------- */
+
+check('every strap declares the drawing it gets',
+  CATALOG.straps.every((strap) => !!(strap.look || strap.weave)),
+  CATALOG.straps.filter((strap) => !strap.look && !strap.weave).map((strap) => strap.id).join(','));
+check('the catalogue sells thirteen different strap drawings',
+  new Set(CATALOG.straps.map((strap) => strap.weave || strap.look)).size === 13,
+  [...new Set(CATALOG.straps.map((strap) => strap.weave || strap.look))].join(','));
+
 /* The main process cuts the face down to those characters; a face that will not cut
  * down (or no characters named) comes back whole so the lettering never breaks. */
 const { subsetFace } = require('../src/main/font-subset');

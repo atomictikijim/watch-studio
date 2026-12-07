@@ -986,6 +986,34 @@ async function run(cdp, profile) {
     (await evaluate(`document.querySelectorAll('.designitem').length`)) === 0);
   check('focus moves to the name field once the list is empty',
     await evaluate(`document.activeElement === document.getElementById('designname')`));
+
+  /* ---------------- every strap is drawn as the strap it is ---------------- */
+
+  /* The tray used to draw one generic band for leather, suede, canvas, rally and the
+   * NATO family alike. Each part now names the drawing it gets and the canvas follows it. */
+  const strapRows = await evaluate(`CATALOG.straps.map((s) => ({ id: s.id, lug: s.lugWidth, look: s.look || s.weave || s.type }))`);
+  const CASE_FOR_LUG = { 18: 'c36dress', 20: 'c40diver', 22: 'c42pilot' };
+  const strapTags = {};
+  for (const strap of strapRows) {
+    await click('.tab[data-tab="case"]');
+    await click(`#cards .card[data-id="${CASE_FOR_LUG[strap.lug]}"]`);
+    await click('.tab[data-tab="strap"]');
+    await click(`#cards .card[data-id="${strap.id}"]`);
+    strapTags[strap.id] = await evaluate(`(() => { const g = document.querySelector('.watchsvg [data-weave], .watchsvg [data-strap]');
+      return g ? (g.getAttribute('data-weave') || g.getAttribute('data-strap')) : 'none'; })()`);
+  }
+  check('every strap in the catalogue is drawn as the product it is',
+    strapRows.every((s) => strapTags[s.id] === s.look),
+    strapRows.filter((s) => strapTags[s.id] !== s.look).map((s) => s.id + '=' + strapTags[s.id]).join(' ') ||
+      strapRows.length + ' straps');
+  const onePerLook = {};
+  strapRows.forEach((s) => { if (!onePerLook[s.look]) onePerLook[s.look] = strapTags[s.id]; });
+  check('the thirteen kinds of strap all draw differently',
+    new Set(Object.values(onePerLook)).size === Object.keys(onePerLook).length,
+    Object.keys(onePerLook).join(','));
+
+  await click('.tab[data-tab="case"]');
+  await click('#cards .card[data-id="c40diver"]');
 }
 
 /* A save written before the dial library: the design in `custom`, the bench pointing at it
