@@ -27,7 +27,7 @@ var CATEGORIES = [
 ];
 
 var TOL = { bore: 0.01, boreLoose: 0.03, crystal: 0.05, crystalMax: 0.2, bezel: 0.2, bezelMax: 0.5, lug: 1,
-  ring: 0.4, ringLoose: 0.1, ringCover: 1.0, ringGap: 0.8 };
+  ring: 0.4, ringLoose: 0.1, ringCover: 1.0, ringGap: 0.8, handClear: 0.4 };
 
 var BORE_NAME = {
   h: 'hour', m: 'minute', s: 'seconds', gmt: 'GMT / 24-hour', chrono: 'chronograph seconds', sub: 'subdial'
@@ -397,6 +397,49 @@ function pricedList(state, includeTools) {
   }
 
   return { lines: lines, total: total };
+}
+
+/* What a case spends below the dial and around the movement — caseback, gasket and the
+ * movement spacer — and how thick a printed dial is. The same across the catalogue, so one
+ * figure each rather than a field repeated on every part. */
+var CASE_BACK = 1.0;
+var DIAL_THICKNESS = 0.4;
+
+/* The part of a crystal that sits down inside the seat. A dome or a box adds its height
+ * above the case rim (buildHeight) rather than into the well over the hands. */
+function crystalSeat(cr) {
+  if (!cr) return 0;
+  var t = cr.t || 1.2;
+  if (cr.style === 'domed') return t - 0.8;
+  if (cr.style === 'box') return t - 1.1;
+  return t;
+}
+
+/* How much room the tallest hand leaves under the crystal, or null until the bench has a
+ * case, a movement, a hand set and a crystal to measure. This is a warning and never a
+ * block: the maker's figures are nominal, and a domed crystal buys a little room.
+ *
+ *   clearance = case height − caseback − movement height − dial − hand stack − crystal seat
+ *
+ * The NH34's fourth pinion stands 0.4 mm above a three-hand stack, the same 0.4 mm the
+ * case note mentions. */
+function handClearance(state) {
+  var cs = partOf(state, 'case');
+  var mv = partOf(state, 'movement');
+  var hd = partOf(state, 'hands');
+  var cr = partOf(state, 'crystal');
+  if (!cs || !mv || !hd || !cr) return null;
+  var stack = hd.stack || 1.0;
+  var mvHeight = mv.height + (mv.gmt ? 0.4 : 0);
+  var room = cs.height - CASE_BACK - mvHeight - DIAL_THICKNESS - stack - crystalSeat(cr);
+  room = Math.round(room * 100) / 100;
+  return {
+    mm: room,
+    warn: room < TOL.handClear,
+    msg: room < 0
+      ? 'The tallest hand has ' + Math.abs(room).toFixed(1) + ' mm more stack than the case has room for, so it would sit in the crystal. A taller case or a lower hand set is the way out.'
+      : 'Only ' + room.toFixed(1) + ' mm left over the tallest hand, and 0.4 mm is the safe minimum. A domed crystal or a lower hand set buys room.'
+  };
 }
 
 /* Rough overall thickness, for the readout. */

@@ -1058,6 +1058,39 @@ async function run(cdp, profile) {
   const rubberSheet = await evaluate(`window.__buildSheet()`);
   check('a quick-release strap is named as one in the sheet',
     /Fitting<\/th><td>Quick release spring bars<\/td>/.test(rubberSheet));
+
+  await click('#cards .card[data-id="s_bracelet"]');
+  const braceletSheet = await evaluate(`window.__buildSheet()`);
+  check('a bracelet is sized to a clasp, not a buckle',
+    /Clasp width<\/th><td>18 mm · 2 mm taper<\/td>/.test(braceletSheet) &&
+      !/Buckle width/.test(braceletSheet),
+    (braceletSheet.match(/(Clasp|Buckle) width<\/th><td>[^<]*/) || [''])[0]);
+
+  /* ---------------- hand stack clearance ---------------- */
+
+  await click('.tab[data-tab="movement"]');
+  await click('#cards .card[data-id="nh35"]');
+  await click('.tab[data-tab="case"]');
+  await click('#cards .card[data-id="c36dress"]');
+  await click('.tab[data-tab="dial"]');
+  await click('#cards .card[data-id="d_petrol"]');
+  await click('.tab[data-tab="hands"]');
+  await click('#cards .card[data-id="h_baton"]');
+  await click('.tab[data-tab="crystal"]');
+  await click('#cards .card[data-id="x_sapph_flat30"]');
+  await click('.tab[data-tab="strap"]');
+  await click('#cards .card[data-id="s_leather_18"]');
+  const slimNotes = await evaluate(`document.querySelector('#fitnotes').textContent`);
+  check('a slim case warns that the hand stack clears under 0.4 mm',
+    /Hand clearance: Only 0\.4 mm left over the tallest hand/.test(slimNotes), slimNotes);
+  const slimSheet = await evaluate(`window.__buildSheet()`);
+  check('the clearance warning reaches the build sheet',
+    /Hand clearance: Only 0\.4 mm left over the tallest hand/.test(slimSheet));
+
+  await click('.tab[data-tab="case"]');
+  await click('#cards .card[data-id="c36explorer"]');
+  check('a roomier case drops the clearance warning',
+    !/Hand clearance/.test(await evaluate(`document.querySelector('#fitnotes').textContent`)));
 }
 
 /* A save written before the dial library: the design in `custom`, the bench pointing at it

@@ -502,6 +502,27 @@ check('a straight strap is not described as tapering',
 check('a quick-release strap says so in the parts list',
   strapLine('s_rubber').detail.indexOf('quick release') !== -1, strapLine('s_rubber').detail);
 
+/* ---------------- hand stack clearance ---------------- */
+
+const handClearance = context.handClearance;
+const roomy = stateFor({ movement: 'nh35', case: 'c40diver', dial: 'd_petrol', hands: 'h_baton', crystal: 'x_sapph_flat' });
+const slim = stateFor({ movement: 'nh35', case: 'c36dress', dial: 'd_petrol', hands: 'h_baton', crystal: 'x_sapph_flat30' });
+check('a roomy case is not warned about its hand stack',
+  handClearance(roomy).warn === false, handClearance(roomy).mm + ' mm free');
+check('a slim case warns with under 0.4 mm over the tallest hand',
+  handClearance(slim).warn === true && handClearance(slim).mm > 0, handClearance(slim).mm + ' mm free');
+check('the clearance is reported as a warning, not a block',
+  handClearance(slim).msg.indexOf('0.4 mm is the safe minimum') !== -1, handClearance(slim).msg.slice(0, 40));
+check('nothing is measured until the bench has a crystal',
+  handClearance(stateFor({ movement: 'nh35', case: 'c40diver', hands: 'h_baton' })) === null);
+const gmtTerm = Math.abs(
+  handClearance(stateFor({ movement: 'nh35', case: 'c39dress', hands: 'h_gmt_arrow', crystal: 'x_sapph_flat' })).mm -
+  handClearance(stateFor({ movement: 'nh34', case: 'c39dress', hands: 'h_gmt_arrow', crystal: 'x_sapph_flat' })).mm - 0.4) < 0.005;
+check('the NH34 fourth pinion costs the same 0.4 mm of clearance', gmtTerm);
+check('a hand set with more stack reads worse in the same case',
+  handClearance(stateFor({ movement: 'nh35', case: 'c39dress', hands: 'h_gmt_snow', crystal: 'x_sapph_flat' })).mm <
+  handClearance(stateFor({ movement: 'nh35', case: 'c39dress', hands: 'h_pencil', crystal: 'x_sapph_flat' })).mm);
+
 /* The main process cuts the face down to those characters; a face that will not cut
  * down (or no characters named) comes back whole so the lettering never breaks. */
 const { subsetFace } = require('../src/main/font-subset');

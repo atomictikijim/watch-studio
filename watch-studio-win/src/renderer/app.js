@@ -1111,6 +1111,11 @@
       if (res.level === 'warn') notes.push({ level: 'warn', text: c.label + ': ' + res.msg });
     });
 
+    /* The hand stack is measured across four parts, so it is its own note rather than a
+     * compat result on any one of them. */
+    var clearance = handClearance(state);
+    if (clearance && clearance.warn) notes.push({ level: 'warn', text: 'Hand clearance: ' + clearance.msg });
+
     if (!notes.length) {
       var h = buildHeight(state);
       notes.push({ level: 'ok', text: 'Everything on the bench fits' + (h ? ' — about ' + h + ' mm thick on the wrist.' : '.') });
@@ -1583,7 +1588,7 @@
     var strap = partOf(state, 'strap');
     var strapRows = strap ? row('Part', strap.name) +
       row('Width at the lugs', strap.lugWidth + ' mm') +
-      row('Buckle width', (strap.buckleWidth || strap.lugWidth) + ' mm' +
+      row(strap.type === 'bracelet' ? 'Clasp width' : 'Buckle width', (strap.buckleWidth || strap.lugWidth) + ' mm' +
         (strap.buckleWidth && strap.buckleWidth !== strap.lugWidth
           ? ' · ' + (strap.lugWidth - strap.buckleWidth) + ' mm taper'
           : ' · straight')) +

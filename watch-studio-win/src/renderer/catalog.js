@@ -538,42 +538,49 @@ var CATALOG = {
     {
       id: 'h_mercedes', name: 'Mercedes hands, steel', family: 'nh35', bores: { h: 1.50, m: 0.90, s: 0.20 },
       style: 'mercedes', color: '#d7dce2', len: { h: 8.6, m: 12.4, s: 12.2 },
+      stack: 1.0,
       price: 26.00, supplier: 'AliExpress',
       spec: 'Bores 1.50/0.90/0.20 · lume'
     },
     {
       id: 'h_baton', name: 'Lumed baton hands', family: 'nh35', bores: { h: 1.50, m: 0.90, s: 0.20 },
       style: 'baton', color: '#d7dce2', len: { h: 8.8, m: 12.6, s: 12.4 },
+      stack: 1.1,
       price: 22.00, supplier: 'Namoki Mods',
       spec: 'Bores 1.50/0.90/0.20 · lume'
     },
     {
       id: 'h_dauphine', name: 'Polished dauphine', family: 'nh35', bores: { h: 1.50, m: 0.90, s: 0.20 },
       style: 'dauphine', color: '#e2e7ec', len: { h: 8.4, m: 12.2, s: 12.0 },
+      stack: 0.8,
       price: 18.00, supplier: 'AliExpress',
       spec: 'Bores 1.50/0.90/0.20 · no lume'
     },
     {
       id: 'h_snow', name: 'Snowflake hands, lume', family: 'nh35', bores: { h: 1.50, m: 0.90, s: 0.20 },
       style: 'snowflake', color: '#dfe4e9', len: { h: 8.2, m: 12.0, s: 11.8 },
+      stack: 1.2,
       price: 31.00, supplier: 'Esslinger',
       spec: 'Bores 1.50/0.90/0.20 · lume'
     },
     {
       id: 'h_pencil', name: 'Blued pencil hands', family: 'nh35', bores: { h: 1.50, m: 0.90, s: 0.20 },
       style: 'pencil', color: '#3b5b8c', len: { h: 8.9, m: 12.7, s: 12.5 },
+      stack: 0.7,
       price: 28.00, supplier: 'Cousins UK',
       spec: 'Bores 1.50/0.90/0.20 · heat-blued'
     },
     {
       id: 'h_miyota', name: 'Slim dress hands (Miyota)', family: 'miyota9015', bores: { h: 1.52, m: 1.00, s: 0.17 },
       style: 'baton', color: '#cfd5db', len: { h: 8.0, m: 11.6, s: 11.4 },
+      stack: 0.6,
       price: 24.00, supplier: 'Namoki Mods',
       spec: 'Bores 1.52/1.00/0.17 · no lume'
     },
     {
       id: 'h_leaf', name: 'Blued leaf hands', family: 'nh35', bores: { h: 1.50, m: 0.90, s: 0.20 },
       style: 'leaf', color: '#3b5b8c', len: { h: 8.2, m: 11.8, s: 11.6 },
+      stack: 0.7,
       price: 32.00, supplier: 'Cousins UK',
       spec: 'Bores 1.50/0.90/0.20 · heat-blued leaf'
     },
@@ -582,6 +589,7 @@ var CATALOG = {
       bores: { h: 1.50, m: 0.88, s: 0.20, gmt: 2.20 },
       style: 'baton', color: '#d9dee4', gmtColor: '#c0392b',
       len: { h: 8.8, m: 12.6, s: 12.4, gmt: 11.4 },
+      stack: 1.3,
       price: 34.00, supplier: 'AliExpress',
       spec: 'Bores 1.50/0.88/0.20 + 2.20 GMT · lume'
     },
@@ -590,6 +598,7 @@ var CATALOG = {
       bores: { h: 1.50, m: 0.88, s: 0.20, gmt: 2.20 },
       style: 'snowflake', color: '#dfe4e9', gmtColor: '#dfe4e9',
       len: { h: 8.2, m: 12.0, s: 11.8, gmt: 11.0 },
+      stack: 1.4,
       price: 41.00, supplier: 'Esslinger',
       spec: 'Bores 1.50/0.88/0.20 + 2.20 GMT · lume'
     },
@@ -598,6 +607,7 @@ var CATALOG = {
       bores: { h: 1.50, m: 0.90, s: 0.32, chrono: 0.20, sub: 0.32 },
       style: 'baton', color: '#dfe4e9', chronoColor: '#c0392b',
       len: { h: 9.0, m: 12.8, s: 12.6 },
+      stack: 1.2,
       price: 36.00, supplier: 'AliExpress',
       spec: 'Bores 1.50/0.90 · subdial 0.32 · red centre hand'
     },
@@ -606,6 +616,7 @@ var CATALOG = {
       bores: { h: 1.50, m: 0.90, s: 0.32, chrono: 0.20, sub: 0.32 },
       style: 'baton', color: '#d8b46a', chronoColor: '#c0392b',
       len: { h: 9.0, m: 12.8, s: 12.6 },
+      stack: 1.2,
       price: 42.00, supplier: 'Namoki Mods',
       spec: 'Bores 1.50/0.90 · subdial 0.32 · gilt finish'
     },
@@ -614,6 +625,7 @@ var CATALOG = {
       bores: { h: 1.40, m: 0.95, s: 0.28, chrono: 0.29, sub: 0.25 },
       style: 'baton', color: '#e4e8ec', chronoColor: '#c0392b',
       len: { h: 9.4, m: 13.2, s: 13.0 },
+      stack: 1.3,
       price: 38.00, supplier: 'Esslinger',
       spec: 'Bores 1.40/0.95/0.28 · chrono 0.29/0.25'
     },
@@ -621,6 +633,7 @@ var CATALOG = {
       id: 'h_vh31_baton', name: 'VH31 baton hands', family: 'vh31',
       bores: { h: 1.20, m: 0.70, s: 0.17 },
       style: 'baton', color: '#d7dce2', len: { h: 8.0, m: 11.2, s: 11.0 },
+      stack: 0.9,
       price: 16.00, supplier: 'AliExpress',
       spec: 'Bores 1.20/0.70/0.17 · VH31 seconds pinion · lume'
     },
@@ -628,6 +641,7 @@ var CATALOG = {
       id: 'h_ronda_baton', name: 'Ronda baton hands', family: 'ronda515',
       bores: { h: 1.20, m: 0.70, s: 0.20 },
       style: 'baton', color: '#d7dce2', len: { h: 8.0, m: 11.2, s: 11.0 },
+      stack: 0.9,
       price: 16.00, supplier: 'Cousins UK',
       spec: 'Bores 1.20/0.70/0.20 · Ronda seconds pinion · lume'
     },
@@ -636,6 +650,7 @@ var CATALOG = {
       bores: { h: 1.20, m: 0.70, s: 0.20, gmt: 0.20 },
       style: 'baton', color: '#dfe4e9', gmtColor: '#c0392b',
       len: { h: 8.0, m: 11.2, s: 11.0, gmt: 10.2 },
+      stack: 1.0,
       price: 24.00, supplier: 'Namoki Mods',
       spec: 'Bores 1.20/0.70/0.20 + 0.20 GMT · Ronda 515.24H · lume'
     }
@@ -744,42 +759,42 @@ var CATALOG = {
 
   crystals: [
     {
-      id: 'x_sapph_flat', name: 'Flat sapphire, Ø31.5', dia: 31.5, style: 'flat',
+      id: 'x_sapph_flat', name: 'Flat sapphire, Ø31.5', dia: 31.5, style: 'flat', t: 1.2,
       price: 29.00, supplier: 'AliExpress',
       spec: 'Ø31.5 × 1.2 mm · flat'
     },
     {
-      id: 'x_sapph_dome', name: 'Domed sapphire, Ø31.5', dia: 31.5, style: 'domed',
+      id: 'x_sapph_dome', name: 'Domed sapphire, Ø31.5', dia: 31.5, style: 'domed', t: 2.0,
       price: 42.00, supplier: 'Namoki Mods',
       spec: 'Ø31.5 × 2.0 mm · domed'
     },
     {
-      id: 'x_sapph_30', name: 'Domed sapphire, Ø30.0', dia: 30.0, style: 'domed',
+      id: 'x_sapph_30', name: 'Domed sapphire, Ø30.0', dia: 30.0, style: 'domed', t: 1.8,
       price: 38.00, supplier: 'Namoki Mods',
       spec: 'Ø30.0 × 1.8 mm · domed'
     },
     {
-      id: 'x_sapph_flat30', name: 'Flat sapphire, Ø30.0', dia: 30.0, style: 'flat',
+      id: 'x_sapph_flat30', name: 'Flat sapphire, Ø30.0', dia: 30.0, style: 'flat', t: 1.2,
       price: 24.00, supplier: 'Cousins UK',
       spec: 'Ø30.0 × 1.2 mm · flat'
     },
     {
-      id: 'x_sapph_305', name: 'Flat sapphire, Ø30.5', dia: 30.5, style: 'flat',
+      id: 'x_sapph_305', name: 'Flat sapphire, Ø30.5', dia: 30.5, style: 'flat', t: 1.2,
       price: 26.00, supplier: 'AliExpress',
       spec: 'Ø30.5 × 1.2 mm · flat'
     },
     {
-      id: 'x_sapph_306', name: 'Flat sapphire, Ø30.6', dia: 30.6, style: 'flat',
+      id: 'x_sapph_306', name: 'Flat sapphire, Ø30.6', dia: 30.6, style: 'flat', t: 1.5,
       price: 27.00, supplier: 'Cousins UK',
       spec: 'Ø30.6 × 1.5 mm · flat'
     },
     {
-      id: 'x_sapph_box33', name: 'Box sapphire, Ø33.0', dia: 33.0, style: 'box',
+      id: 'x_sapph_box33', name: 'Box sapphire, Ø33.0', dia: 33.0, style: 'box', t: 2.4,
       price: 48.00, supplier: 'Esslinger',
       spec: 'Ø33.0 × 2.4 mm · box'
     },
     {
-      id: 'x_mineral30', name: 'Mineral glass, Ø30.0', dia: 30.0, style: 'mineral',
+      id: 'x_mineral30', name: 'Mineral glass, Ø30.0', dia: 30.0, style: 'mineral', t: 1.0,
       price: 11.00, supplier: 'AliExpress',
       spec: 'Ø30.0 × 1.0 mm · mineral'
     }

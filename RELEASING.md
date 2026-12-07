@@ -46,6 +46,12 @@ A release is cut whenever a change alters what the app can do — a new feature,
 
 ## Changelog
 
+### 0.9.0-beta.1 — a warning when the hands sit too close to the glass
+
+- **Hand stack clearance.** A build now knows how much room the tallest hand leaves under the crystal: case height less the caseback, the movement, the dial (0.4 mm), the hand set's own stack and the part of the crystal that sits in the seat. Under 0.4 mm it warns in the fit panel and the build sheet; it never blocks, because the maker's figures are nominal and a domed crystal buys room. The NH34's fourth pinion counts the same 0.4 mm the case note already mentions. Every hand set gained a `stack` height and every crystal a `t` thickness.
+- **A bracelet ends at a clasp.** The build sheet now labels the tapered end `Clasp width` on a bracelet and keeps `Buckle width` for a strap.
+- Checks: 143 fit + 162 window = 305.
+
 ### 0.8.0-beta.1 — a strap that tapers to its own buckle
 
 - **Taper, thickness and quick release are part of the strap.** Every strap now declares the width it narrows to at the buckle, how thick it is and whether it takes quick-release bars, taken from the part's own spec: the 20 mm leathers narrow to 18, the 18 mm ones to 16, the 22 mm pilot leather and rubber to 20, the NATOs stay straight at their lug width, and the FKM, tropic and 22 mm pilot rubber take quick-release bars.
