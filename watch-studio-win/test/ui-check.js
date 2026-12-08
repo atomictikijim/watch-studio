@@ -774,6 +774,18 @@ async function run(cdp, profile) {
     seeded.color.toLowerCase() === '#171b20' && seeded.finish === 'matte' &&
       seeded.indices === 'printed' && seeded.name === '7750 twelve-register dial, black',
     JSON.stringify(seeded));
+  /* A second colour for the registers, offered because this face has subdials. */
+  const subControl = await evaluate(`(() => { const i = document.getElementById('dsubcolor');
+    return i ? { on: !i.disabled, match: document.getElementById('dsubmatch').checked } : null; })()`);
+  check('the designer offers a register colour on a face with subdials',
+    !!subControl && subControl.on === false && subControl.match === true, JSON.stringify(subControl));
+  await evaluate(`(() => { const i = document.getElementById('dsubcolor'); i.disabled = false;
+    i.value = '#f2f4f6'; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  const subFills = await evaluate(`(() => { const html = document.querySelector('.designsvg').innerHTML;
+    return { white: html.split('fill="#f2f4f6"').length - 1,
+      base: html.indexOf('fill="' + document.querySelector('#dcontrols .dcolor').value + '"') >= 0 }; })()`);
+  check('the register colour paints the three subdials and not the field',
+    subFills.white === 3 && subFills.base === true, JSON.stringify(subFills));
   await click('#dclose');
 
   /* Back to the bench the next checks expect: a chronograph movement with no case it fits. */

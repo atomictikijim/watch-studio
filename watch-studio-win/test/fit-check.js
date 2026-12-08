@@ -790,6 +790,29 @@ check('a one-off 6-9-12 dial names them in its manufacturing spec',
   (context.dialSpecText(oneOff7750, CATALOG.movements.find((m) => m.id === 'm7750'), null)
     .match(/Registers[^\n]*/) || [''])[0]);
 
+/* A chronograph's registers can be a second colour, printed on their own plate. */
+const regMv = CATALOG.movements.find((m) => m.id === 'm7750');
+const twoTone = context.customDialPart({ subColor: '#f2f4f6' }, regMv, null);
+const plainRegisters = context.customDialPart({}, regMv, null);
+check('an unset register colour follows the field',
+  plainRegisters.subColor === null &&
+    context.dialSubdialsSvg(plainRegisters).indexOf('fill="' + context.dialShade(plainRegisters.color, -0.07) + '"') >= 0,
+  String(plainRegisters.subColor));
+check('a second colour paints all three registers and leaves the field alone',
+  twoTone.subColor === '#f2f4f6' &&
+    (context.dialSubdialsSvg(twoTone).match(/fill="#f2f4f6"/g) || []).length === 3 &&
+    twoTone.color === plainRegisters.color, twoTone.subColor);
+check('the manufacturing spec names the register colour apart from the field',
+  /Register colour .*#F2F4F6 — separate from the field/.test(context.dialSpecText(twoTone, regMv, null)) &&
+    /Same as the base colour/.test(context.dialSpecText(plainRegisters, regMv, null)) &&
+    /Register \.+ #F2F4F6 · Pantone/.test(context.dialSpecText(twoTone, regMv, null)),
+  (context.dialSpecText(twoTone, regMv, null).match(/Register colour[^\n]*/) || [''])[0]);
+const noRegisterDial = context.customDialPart({ subColor: '#f2f4f6' }, NH35, null);
+check('a face with no subdials has no register colour at all',
+  context.dialSubdialsSvg(noRegisterDial) === '' &&
+    !/Register colour/.test(context.dialSpecText(noRegisterDial, NH35, null)),
+  context.dialSubdialsSvg(noRegisterDial));
+
 /* Every dial a movement takes is a potential design: the designer starts from it. */
 const v7750Mv = CATALOG.movements.find((m) => m.id === 'm7750');
 const seedIds = context.dialStartChoices(v7750Mv).map((d) => d.id);

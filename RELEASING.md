@@ -46,6 +46,12 @@ A release is cut whenever a change alters what the app can do — a new feature,
 
 ## Changelog
 
+### 0.22.0-beta.1 — the registers can be a second colour
+
+- **Register colour.** A chronograph's subdial discs are a plate of their own under their own hands, so the designer now offers a second colour for them: swatches, a picker and **Match the base colour**, on any face whose movement drives registers. It is that face's only second colour — with no subdials there is no control and nothing to colour.
+- **It reaches everything a maker sees.** `dialSubdialsSvg` fills all three discs with the colour, the exported SVG carries it, the manufacturing spec gains a `Register colour` row (`#EFE7D8 — separate from the field`, or `Same as the base colour`) plus its own Pantone/RAL reference line, and the sheet's dial table gets the same row. A design stores it as `subColor`; unset follows the field's own shade, so designs saved before this draw exactly as they did.
+- Checks: 224 fit + 194 window = 418 — an unset colour is required to follow the field's shade, a set one to fill all three registers while the field colour is untouched, the spec to name it apart from the field, a face with no subdials to have neither drawing nor row, and the window suite to open the control on the 7750 bench and repaint the registers without changing the field.
+
 ### 0.21.0-beta.1 — every dial style is a starting design
 
 - **Start from a catalogue dial.** The dial designer now opens with a **Start from** picker listing every catalogue dial the movement takes — the 7750's silver and black twelve-register dials, the ST1901's three, the VK63's panda, and so on — beside **Blank design** and, when the open draft is a saved one, **The saved design on the bench**. Picking a dial copies the look a maker would be copying: base colour, finish, markers, print ink, lume and date. The cut, centre hole, feet, registers and GMT track still come from the movement, so a design started from the 7750's black dial gets the black matte face on a dial cut for 6-9-12 registers.

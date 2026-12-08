@@ -236,6 +236,8 @@ function defaultDialDesign() {
   return {
     name: 'Custom dial',
     color: '#132a45',
+    /* A chronograph's registers can be a second colour: null follows the field. */
+    subColor: null,
     finish: 'sunray',
     indices: 'applied',
     metal: '#dfe6ee',
@@ -377,6 +379,7 @@ function customDialPart(design, mv, id, opening) {
     subdials: mv.subdials || null,
     gmtTrack: !!mv.gmt && d.gmtTrack !== false,
     color: d.color,
+    subColor: d.subColor || null,
     accent: d.metal,
     texture: d.finish,
     indices: d.indices,
@@ -438,11 +441,14 @@ function dialSubdialsSvg(dl) {
   var spots = dl.subdials === '369' ? [90, 180, 270]
     : dl.subdials === '6912' ? [0, 180, 270]
       : [90, 270];
+  /* The registers are cut and finished apart from the field, so they may carry a colour of
+   * their own — that is how a panda or two-tone chrono reads. Unset follows the field. */
+  var discFill = dl.subColor || dialShade(dl.color, -0.07);
   var s = '';
   spots.forEach(function (deg) {
     var a = deg * Math.PI / 180;
     var cx = Math.sin(a) * dist, cy = -Math.cos(a) * dist;
-    s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + rSub + '" fill="' + dialShade(dl.color, -0.07) +
+    s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + rSub + '" fill="' + discFill +
       '" stroke="' + dl.accent + '" stroke-opacity=".38" stroke-width="0.16"/>';
     for (var i = 0; i < 12; i++) {
       var long = i % 3 === 0;
@@ -881,6 +887,11 @@ function dialSpecText(part, mv, state) {
   row('Date window', dateLine);
   row('Registers', part.subdials ? dialLayoutLabel(part.subdials) + ' (per movement)' +
     (part.subdials === '6912' ? ' · 30-minute at 12, small seconds at 6, 12-hour at 9' : '') : 'None');
+  if (part.subdials) {
+    row('Register colour', part.subColor
+      ? String(part.subColor).toUpperCase() + ' — separate from the field'
+      : 'Same as the base colour');
+  }
   lines.push('');
   lines.push('COLOUR REFERENCES');
   row('Base colour', colourRefLine(part.color));
@@ -888,6 +899,7 @@ function dialSpecText(part, mv, state) {
   row('Print / indices', labelOf(DIAL_METALS, part.accent) + ' · ' +
     (DIAL_PRINT_METALS[String(part.accent).toLowerCase()] || 'match to the swatch') +
     (printRef ? ' · ' + printRef.ral : ''));
+  if (part.subdials && part.subColor) row('Register', colourRefLine(part.subColor));
   var lumeHex = dialLumeColor(part.lume || 'none');
   row('Lume', !lumeHex ? 'None' : labelOf(DIAL_LUME, part.lume) + ' · ' +
     colourRefLine(lumeHex).split(' · ').slice(1).join(' · '));

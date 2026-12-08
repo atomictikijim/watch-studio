@@ -1727,6 +1727,9 @@
         row('Chapter ring', chapter ? chapter.name + ' · Ø' + chapter.od + ' / ' + chapter.inner + ' mm' : 'None') +
         row('Registers', part.subdials ? dialLayoutLabel(part.subdials) + ' (per movement)' +
           (part.subdials === '6912' ? ' · 30-minute at 12, small seconds at 6, 12-hour at 9' : '') : 'None') +
+        (part.subdials ? row('Register colour', part.subColor
+          ? String(part.subColor).toUpperCase() + ' — separate from the field'
+          : 'Same as the base colour') : '') +
         row('Text at 12', (part.brand || '—') + ' (' + dialFontLabel(part.font) + ')') +
         row('Text at 6', part.sub || '—') +
         row('Logo', part.logo ? part.logo.name + ' · ' + Number(part.logo.size || 6).toFixed(1) + ' mm wide' : 'None') +
@@ -2444,6 +2447,24 @@
       }).join('') +
       '<input type="color" class="dcolor" data-field="color" value="' + d.color + '"></div></div>';
 
+    /* A second colour for the registers, offered only where the face has subdials: they are
+     * cut, printed and finished apart from the field, which is how a panda chrono reads. */
+    if (mv.subdials) {
+      html += '<div class="dgroup full"><label class="dlabel">Register colour ' +
+        '<span class="dval" id="dsubval">' +
+        (d.subColor ? String(d.subColor).toUpperCase() : 'Match base') + '</span></label>' +
+        '<div class="dcolors">' + swatches.map(function (c) {
+          return '<button class="dsubswatch' + (d.subColor && c.toLowerCase() === String(d.subColor).toLowerCase() ? ' on' : '') +
+            '" data-subcolor="' + c + '" style="background:' + c + '" title="' + c + '"></button>';
+        }).join('') +
+        '<input type="color" class="dcolor" id="dsubcolor" value="' + subColorOf(d) + '"' +
+          (d.subColor ? '' : ' disabled') + '></div>' +
+        '<label class="dcheck"><input type="checkbox" id="dsubmatch"' +
+          (d.subColor ? '' : ' checked') + '> Match the base colour</label>' +
+        '<p class="dnote">Registers sit on their own plate, under their own hands: a contrasting one is ' +
+        'what makes a panda or two-tone chrono. Ticked, they follow the base colour.</p></div>';
+    }
+
     html += '<div class="dgroup"><label class="dlabel">Finish</label>' +
       '<select class="dinput" data-field="finish">' + optionList(DIAL_FINISHES, d.finish) + '</select></div>';
 
@@ -2569,6 +2590,27 @@
     html += '</div>';
 
     el.dcontrols.innerHTML = html;
+  }
+
+  /* The registers' colour: their own when the design names one, else the field's own shade. */
+  function subColorOf(d) {
+    if (!d) return '#132a45';
+    return d.subColor ? String(d.subColor) : dialShade(d.color, -0.07);
+  }
+
+  function syncSubColorUI() {
+    if (!el.dcontrols || !draft) return;
+    var on = !draft.subColor;
+    var val = document.getElementById('dsubval');
+    if (val) val.textContent = on ? 'Match base' : String(draft.subColor).toUpperCase();
+    var inp = document.getElementById('dsubcolor');
+    if (inp) { inp.value = subColorOf(draft); inp.disabled = on; }
+    var match = document.getElementById('dsubmatch');
+    if (match) match.checked = on;
+    Array.prototype.forEach.call(el.dcontrols.querySelectorAll('.dsubswatch'), function (b) {
+      b.classList.toggle('on', !on &&
+        b.getAttribute('data-subcolor').toLowerCase() === String(draft.subColor).toLowerCase());
+    });
   }
 
   function syncColorUI() {
@@ -2904,6 +2946,13 @@
     el.dcontrols.addEventListener('change', function (e) {
       if (e.target.id === 'dlogoinput') handleLogoFile(e.target.files && e.target.files[0]);
       if (e.target.id === 'dfaceinput') handleFaceFile(e.target.files && e.target.files[0]);
+      if (e.target.id === 'dsubmatch') {
+        if (!draft) return;
+        draft.subColor = e.target.checked ? null : dialShade(draft.color, -0.07);
+        syncSubColorUI();
+        updatePreview();
+        return;
+      }
       if (e.target.id === 'dseed') {
         var mv = partOf(state, 'movement');
         var saved = e.target.value === SAVED_SEED && libraryEntry(state.dial);
@@ -2970,6 +3019,12 @@
         updatePreview();
         return;
       }
+      if (e.target.id === 'dsubcolor') {
+        draft.subColor = e.target.value;
+        syncSubColorUI();
+        updatePreview();
+        return;
+      }
       if (e.target.id === 'dpatspace') {
         draft.patternSpacing = parseFloat(e.target.value) || 4;
         var sv = document.getElementById('dpatspaceval');
@@ -3029,6 +3084,13 @@
         renderDesignerControls();
         updatePreview();
         toast('Logo removed.');
+        return;
+      }
+      var subSw = e.target.closest('.dsubswatch');
+      if (subSw && draft) {
+        draft.subColor = subSw.getAttribute('data-subcolor');
+        syncSubColorUI();
+        updatePreview();
         return;
       }
       var sw = e.target.closest('.dswatch');
