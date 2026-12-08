@@ -1,12 +1,17 @@
 # Tag releases are built here, not on the machine that cut them. Pushing v<version> reruns the
 # suite on a clean windows-latest image, builds the NSIS installer from that tag and attaches it
 # to the release with a .sha256 beside it. ci.yml still tests every push; this runs for tags only.
+#
+# Run it by hand (Actions -> Release -> Run workflow) to prove the runner can build the installer
+# before a tag exists: that path builds the same artefact and uploads it as a workflow artifact,
+# and never touches a release.
 name: Release
 
 on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -34,17 +39,26 @@ jobs:
       - name: Install
         run: npm ci
 
+      - name: Read the version
+        id: meta
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          "version=$version" >> $env:GITHUB_OUTPUT
+          Write-Host "package.json says $version"
+
       # The tag and package.json have to be the same number: the installer's file name, Help ->
       # About and the release all read package.json, so a mismatch would ship a build the tag
-      # does not name.
+      # does not name. A manual run has no tag to check.
       - name: The tag matches package.json
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
         run: |
           $tag = "${{ github.ref_name }}".TrimStart('v')
-          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          if ($tag -ne $version) {
-            throw "tag v$tag does not match package.json $version"
+          if ($tag -ne $env:VERSION) {
+            throw "tag v$tag does not match package.json $env:VERSION"
           }
-          Write-Host "building $version"
+          Write-Host "building $env:VERSION for ${{ github.ref_name }}"
 
       - name: Fit and window checks
         run: npm test
@@ -68,7 +82,20 @@ jobs:
           Write-Host $line
           "``$line``" >> $env:GITHUB_STEP_SUMMARY
 
+      # The manual path stops here: an artifact on the run, nothing on any release.
+      - name: Upload the installer as a workflow artifact
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: watch-studio-installer-${{ steps.meta.outputs.version }}
+          path: |
+            watch-studio-win/dist/Watch-Studio-Setup-*.exe
+            watch-studio-win/dist/Watch-Studio-Setup-*.exe.sha256
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Attach the installer to the release
+        if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

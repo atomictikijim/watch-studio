@@ -37,6 +37,8 @@ A release is cut whenever a change alters what the app can do — a new feature,
 7. Pushing the tag starts **`.github/workflows/release.yml`**. It checks the tag against `package.json`, reruns both suites on a clean `windows-latest` image, builds `Watch-Studio-Setup-<version>.exe` from that tag and attaches it to the release with `Watch-Studio-Setup-<version>.exe.sha256` beside it (`--clobber`, so it replaces an `.exe` attached by hand). If the release does not exist yet the workflow creates it as a prerelease. Wait for that run to finish green.
 8. Open the release page and confirm both assets are listed — the `.exe` is what testers download, the sum is what they check it against (it is also printed in the run's step summary). A tag without an asset, or a red Release run, is not a release.
 
+To prove the runner can build the installer before committing to a tag, run the same workflow by hand (Actions → **Release** → *Run workflow*): it reruns both suites, builds the installer from the branch you pick and uploads the `.exe` and its `.sha256` as a workflow artifact named `watch-studio-installer-<version>`. That path never touches a release, so it is safe to run at any time.
+
 `dist/` is not committed, so the `.exe` exists only on the machine that built it, on the runner that rebuilt it, and as the release asset.
 
 ## What testers need to know
