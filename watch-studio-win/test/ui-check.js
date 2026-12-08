@@ -1197,6 +1197,29 @@ async function run(cdp, profile) {
       (await evaluate(`window.__benchFile()`)) === '',
     'bench file: ' + (await evaluate(`window.__benchFile()`) || 'none'));
 
+  /* The folder a build file is written to or read from is remembered in settings.json, so the
+   * next dialog opens where the last one ended. A copy opened from another folder moves it. */
+  const settingsFile = path.join(profile, 'settings.json');
+  const sameFolder = (a, b) => String(a).replace(/[\\/]+/g, '/').toLowerCase() ===
+    String(b).replace(/[\\/]+/g, '/').toLowerCase();
+  const rememberedFolder = () => {
+    try { return String(JSON.parse(fs.readFileSync(settingsFile, 'utf8')).buildFolder || ''); }
+    catch (error) { return ''; }
+  };
+  const otherDir = path.join(profile, 'seam2');
+  fs.mkdirSync(otherDir, { recursive: true });
+  const movedFile = path.join(otherDir, 'Moved build.watchbuild');
+  fs.copyFileSync(path.join(seamDir, seamName + '.watchbuild'), movedFile);
+  const savedFolder = rememberedFolder();
+  const movedOpen = await evaluate(`window.desktop.openBuild({
+    answer: ${JSON.stringify(movedFile.split(path.sep).join('/'))}
+  })`);
+  const openedFolder = rememberedFolder();
+  check('a build save, then an open in another folder, is the folder the dialogs open at',
+    sameFolder(savedFolder, seamDir) && !!movedOpen && movedOpen.opened === true &&
+      sameFolder(openedFolder, otherDir),
+    path.basename(savedFolder) + ' → ' + path.basename(openedFolder));
+
   const seamBundle = await evaluate(`window.desktop.sendToMaker({
     name: ${JSON.stringify(seamName)},
     files: [{ name: '.hidden', text: 'never' }, { name: 'readme.txt', text: 'what each file is' }],
@@ -1706,6 +1729,43 @@ async function run(cdp, profile) {
   check('the file goes with the open it came from, so the next save asks',
     (await evaluate(`window.__benchFile()`)) === '',
     'bench file: ' + (await evaluate(`window.__benchFile()`) || 'none'));
+
+  /* ---------------- a build whose parts have left the catalogue ---------------- */
+
+  /* A part this copy of the app no longer knows is dropped when a build opens, so the bench never
+   * shows a broken layer — but a build that has drifted must not look like a different watch
+   * without a word. The toast names the parts, and the library row says so before it is opened. */
+  const drifted = JSON.stringify({
+    format: 'watch-studio-build', version: 1, app: 'Watch Studio',
+    savedAt: new Date().toISOString(), name: 'Drifted build',
+    build: { style: 'diver', parts: { case: 'cs_gone', hands: 'h_gone' }, time: { h: 10, m: 10, s: 38 }, tools: false },
+    dial: null, customParts: []
+  });
+  await evaluate(`window.__openBuildText(${JSON.stringify(drifted)})`);
+  const driftSaid = await evaluate(`document.querySelector('#toast').textContent.trim()`);
+  check('a build whose parts have left the catalogue names them when it opens',
+    /2 parts in this build are no longer in the catalogue: case, hands\./.test(driftSaid),
+    driftSaid.slice(-90));
+
+  await evaluate(`(() => { window.__wsState.designs.push({ id: 'dg_drift', name: 'Drifted library build',
+    savedAt: '', build: { style: 'diver', parts: { case: 'cs_gone' } } });
+    window.__renderDesigns(); return true; })()`);
+  const driftRow = await evaluate(`(() => { const rows = [...document.querySelectorAll('#designlist .designitem')];
+    const row = rows.find((n) => (n.querySelector('.dname') || { textContent: '' }).textContent.trim() === 'Drifted library build');
+    if (!row) return 'no row';
+    const tag = row.querySelector('.dgone');
+    return tag ? tag.textContent.trim() + ' | ' + tag.title : 'no marker'; })()`);
+  check('a library build with a part the catalogue has lost is marked in the list',
+    driftRow === '1 gone | 1 part is no longer in the catalogue: case', driftRow);
+
+  await evaluate(`(() => { const rows = [...document.querySelectorAll('#designlist .designload')];
+    const row = rows.find((n) => n.querySelector('.dname').textContent.trim() === 'Drifted library build');
+    if (row) row.click(); return !!row; })()`);
+  await sleep(400);
+  const loadDriftSaid = await evaluate(`document.querySelector('#toast').textContent.trim()`);
+  check('loading that build from the library says the part is gone too',
+    /1 part in this build is no longer in the catalogue: case\./.test(loadDriftSaid),
+    loadDriftSaid.slice(-90));
 }
 
 /* A `.watchbuild` opened from Explorer. When the app is not running the path arrives as an

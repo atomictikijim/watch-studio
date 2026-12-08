@@ -1497,6 +1497,30 @@
     toast('Saved “' + entry.name + '” to the library.');
   }
 
+  /* Which of a build's parts this copy of the app no longer knows. `applyBuildSnapshot` drops
+   * them so an old build never opens with a broken part fitted, but a part that was in the file
+   * and is gone from the catalogue is the one way a build quietly becomes a different watch — so
+   * it is named, on the toast that opens it and on the row in the library. */
+  function missingParts(build) {
+    var parts = (build && build.parts) || {};
+    var gone = [];
+    CATEGORIES.forEach(function (c) {
+      if (typeof parts[c.key] === 'string' && parts[c.key] && !partOf(parts, c.key)) gone.push(c.key);
+    });
+    return gone;
+  }
+
+  function missingNote(gone) {
+    if (!gone.length) return '';
+    return ' ' + gone.length + ' part' + (gone.length === 1 ? '' : 's') + ' in this build ' +
+      (gone.length === 1 ? 'is' : 'are') + ' no longer in the catalogue: ' + gone.join(', ') + '.';
+  }
+
+  function missingTitle(gone) {
+    return gone.length + ' part' + (gone.length === 1 ? ' is' : 's are') +
+      ' no longer in the catalogue: ' + gone.join(', ');
+  }
+
   function renderDesigns() {
     renderProjectLine();
     if (!state.designs.length) {
@@ -1510,7 +1534,12 @@
         '<button class="designload" data-design="' + esc(d.id) + '"' +
         (current ? ' aria-current="true"' : '') + ' title="Load ' + esc(d.name) + '">' +
         '<span class="dname">' + esc(d.name) + '</span>' +
-        '<span class="dsub">' + esc(designSubline(d)) + '</span></button>' +
+        '<span class="dsub">' + esc(designSubline(d)) + '</span>' +
+        (missingParts(d.build).length
+          ? '<span class="dgone" title="' + esc(missingTitle(missingParts(d.build))) + '">' +
+            missingParts(d.build).length + ' gone</span>'
+          : '') +
+        '</button>' +
         '<button class="ghost tiny' + (armed ? ' arming' : '') + '" data-design-del="' + esc(d.id) + '">' +
         (armed ? 'Sure?' : 'Delete') + '</button></div>';
     }).join('');
@@ -1603,7 +1632,7 @@
     applyBuildSnapshot(d.build || {});
     save();
     refocus('[data-design="' + id + '"]');
-    undoable('Loaded “' + d.name + '”.');
+    undoable('Loaded “' + d.name + '”.' + missingNote(missingParts(d.build)));
   }
 
   /* ---------------- the build as a file ---------------- */
@@ -1715,7 +1744,8 @@
     undoable((match
       ? 'Opened “' + match.name + '” from the library.'
       : 'Opened “' + name + '” — press Save to keep it in the library.') +
-      (data.dial && !dialId ? ' The dial library is full, so its artwork was left out.' : ''));
+      (data.dial && !dialId ? ' The dial library is full, so its artwork was left out.' : '') +
+      missingNote(missingParts(b)));
     return true;
   }
 
@@ -3776,6 +3806,7 @@
     window.__buildFileText = buildFileText;
     window.__openBuildText = openBuildText;
     window.__benchFile = function () { return benchFileName; };
+    window.__renderDesigns = renderDesigns;
     window.__makerFiles = function () { return makerFiles(); };
     window.__backups = function () { return window.desktop.listBackups(); };
     window.__restoreBackupText = adoptBackupText;

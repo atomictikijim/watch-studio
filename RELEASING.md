@@ -49,6 +49,11 @@ To prove the runner can build the installer before committing to a tag, run the 
 
 ## Changelog
 
+### 0.25.0-beta.7 — a build that has lost a part says so
+
+- **A saved build whose parts have gone is no longer silent.** Opening a build drops any part the catalogue no longer knows, so an old build never opens with a broken part fitted, but it did that without a word: the bench opened with an empty layer and a build from another machine, or an older version, quietly became a different watch. The toast that opens it now names the parts — `2 parts in this build are no longer in the catalogue: case, hands` — and the same line comes when a library build with a missing part is loaded. The library row carries a **2 gone** marker whose tooltip lists them, so a build that has drifted is visible in the list before it is opened. Nothing else changes: the part is still dropped.
+- Checks: 267 fit + 40 main + 257 window = 564 — a file with two gone parts is required to name `case, hands`, a library build with one is required to carry the marker and to say so when it is loaded, and a build save followed by an open in another folder is required to leave that folder in `settings.json`.
+
 ### 0.25.0-beta.6 — the build file is a file you keep working in
 
 - **Ctrl+S saves over the file the build came from.** Every save used to ask, so a build opened from a `.watchbuild` could not be saved back to it, and the loop of edit, save, send, edit broke at the save. Open a file or save one, and **Ctrl+S** now writes straight over it with no dialog; **Save build as…** still asks, and a build with no file of its own — a fresh state, or one dropped on the window — asks once and is that file from then on. The save and open dialogs open at the folder the last build file came from, and the toast names the file that was written.

@@ -782,4 +782,17 @@ body.dropping { outline: 2px dashed var(--gold); outline-offset: -6px; }
 .designload:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 .designload .dname { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .designload .dsub { font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A saved build with a part this copy of the app no longer knows: the row says so, rather than
+   the bench simply opening with an empty layer. */
+.dgone {
+  align-self: flex-start;
+  font-size: 10px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--warn);
+  border: 1px solid rgba(217, 166, 72, .45);
+  background: rgba(217, 166, 72, .10);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
 .designitem .tiny.arming { border-color: var(--bad); color: var(--bad); }
