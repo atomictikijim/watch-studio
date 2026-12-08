@@ -49,6 +49,12 @@ To prove the runner can build the installer before committing to a tag, run the 
 
 ## Changelog
 
+### 0.23.0-beta.9 — the insert's opening is on the paperwork
+
+- **The parts list and the build sheet print the insert's opening.** The chapter-ring check has been reading a number the paper never showed, so a flagged pairing arrived with nothing to look at. `bezelDetail` now appends the part's own figure — `ceramic · sloped insert · Ø30.6 opening`, `aluminium · flat insert · Ø31.5 opening` — and the sheet's Bezel section picks it up with the rest of the detail. A bezel with no insert has no opening and prints none.
+- **The figure is pinned per part.** The fit suite asserts the sloped insert's 30.6 mm and a flat insert's wider 31.5 mm, so one hard-coded string cannot stand in for both, and the window suite asserts the line reaches the build sheet.
+- Checks: 252 fit + 200 window = 452.
+
 ### 0.23.0-beta.8 — the chapter ring is checked against the insert that clips over it
 
 - **A ring and an insert that cannot sit together are caught now.** The ring presses into the crystal seat and the insert clips into the bezel above the glass, and nothing compared the two, so an insert whose opening was narrower than the ring hid the whole ring without a note. Every insert carries an `opening` (its inner diameter) — 30.6 mm on the sloped dive insert, 31.5 on the flat ones, the SKX figures — and the chapter check reads it against where the ring's scale starts: an opening at or inside that radius is a stop (*"The insert opening is Ø30.6 mm, inside the ring scale at Ø31 mm — the whole chapter ring would be hidden under the bezel."*), and one that leaves under a millimetre of track warns. A normal dive pairing stays quiet: a 30.6 mm opening under a 31.5 mm ring keeps 2.4 mm of track on show.
