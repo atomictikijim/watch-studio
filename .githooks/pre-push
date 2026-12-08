@@ -1,10 +1,10 @@
 #!/bin/sh
-# Run the whole suite before anything leaves this machine.
+# Check the changelog entry, then run the whole suite, before anything leaves this machine.
 #
 # The post-commit hook pushes automatically, so this is the one gate between a broken
 # tree and origin/main. `git push --no-verify` skips it for a single push.
 #
-# The suite only runs when a ref is really being updated, so a push with nothing to send
+# Both checks only run when a ref is really being updated, so a push with nothing to send
 # costs nothing. Time it with: cd watch-studio-win && npm test
 
 root=$(git rev-parse --show-toplevel) || exit 0
@@ -21,6 +21,19 @@ done
 # Records which commit the suite refused, so post-commit does not retry the push and
 # pay for a second run of the same tests.
 marker=$(git rev-parse --git-path pre-push-tests-failed)
+
+# A version bump with no changelog entry cannot be released: release.yml reads the notes out of
+# RELEASING.md and CI checks for them, so it is cheaper to hear about it here than after a tag.
+# Takes about 50ms, so it goes before the suite rather than after it.
+echo "pre-push: checking this version has a RELEASING.md entry..." >&2
+if ! node "$app/scripts/changelog-entry.js" --check >&2; then
+  git rev-parse HEAD > "$marker"
+  echo "" >&2
+  echo "pre-push: NO CHANGELOG ENTRY - the push is blocked and nothing left this machine." >&2
+  echo "pre-push: add a '### <version> - ...' entry for the version in package.json to RELEASING.md." >&2
+  echo "pre-push: fix it and commit again, or bypass this once with: git push --no-verify" >&2
+  exit 1
+fi
 
 echo "pre-push: running the full suite (fit + UI) before pushing..." >&2
 if ( cd "$app" && npm test ); then
