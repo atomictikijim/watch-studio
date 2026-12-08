@@ -591,7 +591,7 @@ check('guarded cases declare both guards and their tube',
 
 const caseDetail = context.caseDetail;
 check('every case declares a shape from the modelled set',
-  CATALOG.cases.every((c) => ['round', 'cushion'].includes(c.shape || 'round')),
+  CATALOG.cases.every((c) => ['round', 'cushion', 'tonneau'].includes(c.shape || 'round')),
   [...new Set(CATALOG.cases.map((c) => c.shape || 'round'))].join(','));
 check('the cushion case is the one that says so',
   CATALOG.cases.filter((c) => c.shape === 'cushion').map((c) => c.id).join(',') === 'c42cushion');
@@ -604,6 +604,23 @@ check('the parts list words the case shape',
   caseDetail(CATALOG.cases.find((c) => c.id === 'c42cushion')) === 'Ø42 mm · 13.2 mm thick · cushion' &&
     caseDetail(CATALOG.cases.find((c) => c.id === 'c40diver')) === 'Ø40 mm · 12.4 mm thick',
   caseDetail(CATALOG.cases.find((c) => c.id === 'c42cushion')));
+check('the tonneau case is a barrel, and the sheet says so',
+  caseDetail(CATALOG.cases.find((c) => c.id === 'c36tonneau')) === 'Ø36 mm · 11.2 mm thick · tonneau',
+  caseDetail(CATALOG.cases.find((c) => c.id === 'c36tonneau')));
+/* A tonneau is narrow at 12 and 6 and round in its middle, so unlike a square it takes the
+ * catalogue's round dials, rings and crystals — the shape is a drawing, not a new part. */
+check('the tonneau takes the round dial, ring and crystal it was researched with',
+  compat('dial', CATALOG.dials.find((d) => d.id === 'd_petrol'),
+    stateFor({ movement: 'nh35', case: 'c36tonneau', dial: 'd_petrol' })).level === 'ok' &&
+  compat('chapter', CATALOG.chapters.find((r) => r.id === 'ch_305_min'),
+    stateFor({ movement: 'nh35', case: 'c36tonneau', chapter: 'ch_305_min' })).level === 'ok' &&
+  compat('crystal', CATALOG.crystals.find((x) => x.id === 'x_sapph_305'),
+    stateFor({ movement: 'nh35', case: 'c36tonneau', crystal: 'x_sapph_305' })).level === 'ok');
+check('the tonneau case clears an NH35 hand stack honestly',
+  handClearance(stateFor({ movement: 'nh35', case: 'c36tonneau', dial: 'd_petrol',
+    hands: 'h_baton', crystal: 'x_sapph_305' })).mm >= 0.4,
+  handClearance(stateFor({ movement: 'nh35', case: 'c36tonneau', dial: 'd_petrol',
+    hands: 'h_baton', crystal: 'x_sapph_305' })).mm + ' mm free');
 check('the raised rose dress case now clears an NH35',
   handClearance(stateFor({ movement: 'nh35', case: 'c38dress_slim', dial: 'd_petrol', hands: 'h_baton', crystal: 'x_sapph_306' })).mm >= 0.4,
   handClearance(stateFor({ movement: 'nh35', case: 'c38dress_slim', dial: 'd_petrol', hands: 'h_baton', crystal: 'x_sapph_306' })).mm + ' mm free');

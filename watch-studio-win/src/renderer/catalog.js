@@ -202,6 +202,13 @@ var CATALOG = {
       spec: 'Ø42 · lug 22 · 33.0 crystal · cushion'
     },
     {
+      id: 'c36tonneau', name: '36 mm tonneau pilot case', family: 'nh35',
+      dia: 36, height: 11.2, lugWidth: 18, crystalDia: 30.5, dialOpening: 28.6,
+      bezelRecess: null, crownThread: 'sii-dt', crownTube: 'push', shape: 'tonneau',
+      price: 104.00, supplier: 'Namoki Mods',
+      spec: '36 mm tonneau · lug 18 · 41.3 mm lug-to-lug · 30.5 crystal'
+    },
+    {
       id: 'c40titanium', name: '40 mm titanium diver case', family: 'nh35',
       dia: 40, height: 12.0, lugWidth: 20, crystalDia: 31.5, dialOpening: 30.0,
       bezelRecess: 38.0, crownThread: 'sii-dt',

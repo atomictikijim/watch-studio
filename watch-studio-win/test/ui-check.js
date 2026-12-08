@@ -1136,6 +1136,21 @@ async function run(cdp, profile) {
   check('the sheet tells the case shape',
     /<div class="partsub">Ø42 mm · 13\.2 mm thick · cushion<\/div>/.test(cushionSheet),
     (cushionSheet.match(/Ø42 mm[^<]*/) || [''])[0]);
+  /* ---------------- a tonneau is a barrel ---------------- */
+
+  await click('#cards .card[data-id="c36tonneau"]');
+  const tonneau = await evaluate(`(() => { const g = document.querySelector('.watchsvg [data-case]');
+    if (!g) return 'none';
+    const p = g.querySelector('path');
+    return g.getAttribute('data-case') + ':' + g.querySelectorAll('path').length + ':' +
+      g.querySelectorAll('circle').length + ':' +
+      (p ? p.getAttribute('d').split('C').length - 1 : 0); })()`);
+  check('a tonneau case is drawn as a barrel, not a circle with bars on it',
+    tonneau === 'tonneau:3:0:6', tonneau);
+  const tonneauSheet = await evaluate(`window.__buildSheet()`);
+  check('the sheet tells the tonneau shape',
+    /<div class="partsub">Ø36 mm · 11\.2 mm thick · tonneau<\/div>/.test(tonneauSheet),
+    (tonneauSheet.match(/Ø36 mm[^<]*/) || [''])[0]);
   await click('#cards .card[data-id="c40diver"]');
   const roundCase = await evaluate(`(() => { const g = document.querySelector('.watchsvg [data-case]');
     return g.getAttribute('data-case') + ':' + g.querySelectorAll('circle').length; })()`);

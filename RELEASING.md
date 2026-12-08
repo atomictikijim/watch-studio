@@ -46,6 +46,12 @@ A release is cut whenever a change alters what the app can do — a new feature,
 
 ## Changelog
 
+### 0.15.0-beta.1 — a tonneau, drawn as a barrel
+
+- **A second case shape.** The 36 mm pilot tonneau (`shape: 'tonneau'`, 11.2 mm thick, 18 mm lugs, 41.3 mm lug-to-lug, 30.5 mm crystal seat) is drawn as one turned barrel: full width across the middle, drawing in towards 12 and 6, a straight flank over most of the height and a shallow bow across each end, so it is a silhouette rather than a circle with bars on it. The lugs sit inside that outline, and the lugs no longer step past the ends.
+- **No new parts were needed.** Unlike a square, a tonneau is narrow at 12 and 6 and round in the middle, so it takes the catalogue's round dials, the 30.5 mm crystal and the 30.5 mm chapter ring; an NH35 clears its hand stack by 1.21 mm. The parts list reads `Ø36 mm · 11.2 mm thick · tonneau`.
+- Checks: 168 fit + 172 window = 340.
+
 ### 0.14.0-beta.1 — a cushion machined from one piece
 
 - **The lug joint is a real fillet.** A cushion is now drawn as a single silhouette: the body outline runs straight out into each lug through a concave 2.8 mm radius, so the joint curves the way a machined cushion does instead of meeting at a flat taper. The lug sides swell slightly off the fillet and round over the tip, the fill and the bright edge are the same path, and the separate lug shapes are gone.

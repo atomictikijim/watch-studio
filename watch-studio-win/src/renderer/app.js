@@ -609,6 +609,22 @@
       d += ' C' + (-a) + ',' + (-a + rc - kc) + ' ' + (-a + rc - kc) + ',' + (-a) + ' ' + (-a + rc) + ',' + (-a) + ' Z';
       return d;
     }
+    /* A tonneau is a barrel: full width across the middle, drawing in towards 12 and 6,
+     * with the ends and the top bowed rather than flat. That is one path, so the case is
+     * a single turned silhouette and the lugs sit inside it. */
+    function tonneauPath(half) {
+      var a = half, b = half * 1.05, c = a * 0.64, sh = b * 0.60;
+      var d = 'M' + (-c) + ',' + (-b);
+      d += ' C' + (-c * 0.45) + ',' + (-b - 1.1) + ' ' + (c * 0.45) + ',' + (-b - 1.1) + ' ' + c + ',' + (-b);
+      d += ' C' + (a * 0.99) + ',' + (-b * 0.96) + ' ' + a + ',' + (-b * 0.86) + ' ' + a + ',' + (-sh);
+      d += ' L' + a + ',' + sh;
+      d += ' C' + a + ',' + (b * 0.86) + ' ' + (a * 0.99) + ',' + (b * 0.96) + ' ' + c + ',' + b;
+      d += ' C' + (c * 0.45) + ',' + (b + 1.1) + ' ' + (-c * 0.45) + ',' + (b + 1.1) + ' ' + (-c) + ',' + b;
+      d += ' C' + (-a * 0.99) + ',' + (b * 0.96) + ' ' + (-a) + ',' + (b * 0.86) + ' ' + (-a) + ',' + sh;
+      d += ' L' + (-a) + ',' + (-sh);
+      d += ' C' + (-a) + ',' + (-b * 0.86) + ' ' + (-a * 0.99) + ',' + (-b * 0.96) + ' ' + (-c) + ',' + (-b) + ' Z';
+      return d;
+    }
     if (shape === 'cushion') {
       var cd = cushionPath();
       s += '<path d="' + cd + '" fill="url(#steel)"/>';
@@ -631,11 +647,17 @@
       }
       return '<circle r="' + (r - inset) + '" ' + attrs + '/>';
     }
-    if (shape !== 'cushion') {
-      s += body(0, 'fill="url(#steel)"');
-      s += body(0.16, 'fill="none" stroke="#f6f9fb" stroke-opacity=".5" stroke-width="0.3"');
+    if (shape === 'tonneau') {
+      s += '<path d="' + tonneauPath(r) + '" fill="url(#steel)"/>';
+      s += '<path d="' + tonneauPath(r) + '" fill="none" stroke="#f6f9fb" stroke-opacity=".5" stroke-width="0.3"/>';
+      s += '<path d="' + tonneauPath(r - 3.2) + '" fill="none" stroke="#59626c" stroke-opacity=".45" stroke-width="0.22"/>';
+    } else {
+      if (shape !== 'cushion') {
+        s += body(0, 'fill="url(#steel)"');
+        s += body(0.16, 'fill="none" stroke="#f6f9fb" stroke-opacity=".5" stroke-width="0.3"');
+      }
+      s += body(3.2, 'fill="none" stroke="#59626c" stroke-opacity=".45" stroke-width="0.22"');
     }
-    s += body(3.2, 'fill="none" stroke="#59626c" stroke-opacity=".45" stroke-width="0.22"');
     s += '</g>';
     return s;
   }
