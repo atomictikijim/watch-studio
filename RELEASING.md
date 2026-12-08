@@ -49,6 +49,13 @@ To prove the runner can build the installer before committing to a tag, run the 
 
 ## Changelog
 
+### 0.23.0-beta.11 — an old save is loaded by the suite, through one shared DevTools client
+
+- **The upgrade is tested, not assumed.** A save written by a version before any strap carried a taper and before inserts carried an `opening` is put into a throwaway profile as `build-state.json`, the app is started on it, and the state it makes of that save is read back. Eight checks hold it: the parts it named come back, so do its time, its toolkit and its saved watch design, an insert from before openings still carries 30.6 mm/slope/ceramic, the chapter-ring rule reads a pairing out of it, and a field added since keeps the page default. The fixture is written out by hand so it stays an older save as the catalogue moves, with a check that every bracelet still declares a `weave` so the premise cannot quietly expire.
+- **One DevTools client for both suites.** `test/cdp.js` now holds the client, `launch`, `attach` and `stop`; the window suite and the upgrade check both use it, so the fit suite opens one page and waits for the app's state over a single socket.
+- **The suite's own total had a hole.** The fit suite printed its summary and set its exit code before the page-based checks ran, so a failing upgrade would have exited 0; the total and the exit code now wait for that page. Deliberately breaking the save copy makes the run fail with three checks, which is how the hole was found.
+- Checks: 260 fit + 203 window = 463.
+
 ### 0.23.0-beta.10 — the spring bars follow the strap
 
 - **No bars under a bracelet or a NATO band.** The two spring bars are lines drawn between the lugs by `caseSvg`, which comes after the strap on the canvas, so every style showed them — including the ones that cover them. `springBarsShown(st)` decides now: a bracelet's solid end link clips over the bar and the NATO family threads its band between the bars and the case, so those draw none, while leather, canvas, suede, rally, rubber, tropic and pilot straps keep the bars their ends are pinned by.
