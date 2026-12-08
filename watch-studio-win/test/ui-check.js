@@ -1220,6 +1220,31 @@ async function run(cdp, profile) {
   check('each crown is drawn to its own shape',
     crownDrawn.join(' ') === 'coin:4:rect knurled:11:rect onion:6:path diamond:2:path',
     crownDrawn.join(' '));
+  /* The drawing is the crown's own size: it is as tall as the declared diameter, so a 5.5 mm
+   * crown draws smaller than a 6 mm one and an 8 mm one bigger, in millimetres of the canvas. */
+  const crownMm = async (id) => {
+    await click('#cards .card[data-id="' + id + '"]');
+    return await evaluate(`(() => { const s = document.querySelector('.watchsvg');
+      const g = s.querySelector('[data-crown]');
+      const vb = s.viewBox.baseVal, sr = s.getBoundingClientRect(), gr = g.getBoundingClientRect();
+      return { dia: Number(g.getAttribute('data-crown-dia')),
+        mm: +(gr.height * (vb.height / sr.height)).toFixed(2) }; })()`);
+  };
+  const crownSizes = [];
+  for (const id of ['w_sii_plain', 'w_sii_dt', 'w_big_8mm']) crownSizes.push(await crownMm(id));
+  check('the drawn crown follows its declared diameter',
+    crownSizes.every((c) => Math.abs(c.mm - c.dia) < 0.3) &&
+      crownSizes[0].mm < crownSizes[1].mm && crownSizes[1].mm < crownSizes[2].mm,
+    crownSizes.map((c) => c.dia + '→' + c.mm).join(' '));
+  /* The profile scales with the size rather than keeping 6 mm strokes on a 5 mm crown. */
+  const bigOnion = await evaluate(`(() => { const g = document.querySelector('.watchsvg [data-crown]');
+    return g.querySelector('line') ? Number(g.querySelector('line').getAttribute('stroke-width')) : 0; })()`);
+  await click('#cards .card[data-id="w_onion_65"]');
+  const midOnion = await evaluate(`(() => { const g = document.querySelector('.watchsvg [data-crown]');
+    return g.querySelector('line') ? Number(g.querySelector('line').getAttribute('stroke-width')) : 0; })()`);
+  check('the profile scales with the crown', bigOnion > midOnion && midOnion > 0,
+    '8 mm ' + bigOnion + ' vs 6.5 mm ' + midOnion);
+  await click('#cards .card[data-id="w_diamond_6"]');
   const crownSheet = await evaluate(`window.__buildSheet()`);
   check('the sheet has a crown section that names the shape',
     /<h2>Crown<\/h2>/.test(crownSheet) && /diamond — faceted to a ridge, dress style/.test(crownSheet),

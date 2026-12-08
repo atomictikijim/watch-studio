@@ -46,6 +46,12 @@ A release is cut whenever a change alters what the app can do — a new feature,
 
 ## Changelog
 
+### 0.18.0-beta.2 — the drawn crown is the size it is declared to be
+
+- **The canvas followed a fixed size, not the crown's.** Every crown drew in the same 2.5 × 4.3 mm envelope, so a 5.5 mm plain crown and an 8 mm onion looked alike. The drawing is now as tall as the crown's `dia` in millimetres of the canvas, as deep as 0.42 of it and tucked 0.1 of it under the case edge — 5.5 draws 5.5, 6 draws 6, 8 draws 8 — so the canvas agrees with the parts list.
+- **All four profiles scale.** Groove and ridge strokes, the rounded corner and the outer cap are figured against 6 mm, so a coin edge, knurled, onion or diamond reads correctly at 5 mm and at 8 mm instead of keeping 6 mm weights.
+- Checks: 190 fit + 185 window = 375 (the window suite measures the crown at 5.5, 6 and 8 mm and compares the profile's stroke at 8 against 6.5).
+
 ### 0.18.0-beta.1 — crowns with a shape: coin edge, knurled, onion and diamond
 
 - **A crown now has a `shape`, the way it has a diameter and a fitting.** The four profiles from the research are modelled: coin edge, knurled, onion and diamond. It is drawn on the canvas inside the crown's existing 2.5 × 4.3 mm envelope — a few broad grooves, many fine ridges, a bulb that swells at its middle, or a facet running to a ridge — and worded where the other crown figures are: the parts list reads `6.0 mm · screw-down · coin edge`.

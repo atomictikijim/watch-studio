@@ -547,11 +547,14 @@
     return s + '</g>';
   }
 
-  /* Crown profiles. The crown keeps the same envelope whatever its shape — 2.5 mm across,
-   * 4.3 mm tall, at the case's radius — and only the profile changes: a coin edge has a few
-   * broad grooves, a knurled one many fine ridges, an onion swells at its middle and a
-   * diamond is faceted to a ridge. */
+  /* Crown profiles. The crown is a cylinder seen edge-on, so its declared diameter is what
+   * shows across the case: the drawing is that many millimetres tall, and as deep as two
+   * fifths of it. The profile inside changes with the shape — a coin edge has a few broad
+   * grooves, a knurled one many fine ridges, an onion swells at its middle and a diamond is
+   * faceted to a ridge — and the figures that are not proportions of the size are scaled by
+   * k against the 6 mm the profiles were drawn for, so all four work at 5 mm and at 8 mm. */
   function crownProfile(shape, x, w, h) {
+    var k = h / 6;
     var d = '';
     if (shape === 'onion') {
       d = '<path d="M ' + x + ' ' + (-h / 2) + ' C ' + (x + w * 0.95) + ' ' + (-h * 0.42) + ' ' +
@@ -561,43 +564,48 @@
         var oy = -h / 2 + o * h / 6;
         var out = w * (1.08 - 0.16 * Math.abs(oy) / (h / 2));
         d += '<line x1="' + x + '" y1="' + oy.toFixed(2) + '" x2="' + (x + out).toFixed(2) + '" y2="' +
-          oy.toFixed(2) + '" stroke="#6d757e" stroke-width="0.12"/>';
+          oy.toFixed(2) + '" stroke="#6d757e" stroke-width="' + (0.12 * k).toFixed(3) + '"/>';
       }
       d += '<line x1="' + (x + w * 1.08) + '" y1="' + (-h * 0.16) + '" x2="' + (x + w * 1.08) + '" y2="' +
-        (h * 0.16) + '" stroke="#eef2f5" stroke-width="0.3"/>';
+        (h * 0.16) + '" stroke="#eef2f5" stroke-width="' + (0.3 * k).toFixed(3) + '"/>';
       return d;
     }
     if (shape === 'diamond') {
       d = '<path d="M ' + x + ' ' + (-h / 2) + ' L ' + (x + w * 0.72) + ' ' + (-h * 0.3) + ' L ' +
         (x + w) + ' 0 L ' + (x + w * 0.72) + ' ' + (h * 0.3) + ' L ' + x + ' ' + (h / 2) + ' Z" fill="url(#steel)"/>';
-      d += '<line x1="' + x + '" y1="0" x2="' + (x + w) + '" y2="0" stroke="#eef2f5" stroke-width="0.24"/>';
+      d += '<line x1="' + x + '" y1="0" x2="' + (x + w) + '" y2="0" stroke="#eef2f5" stroke-width="' +
+        (0.24 * k).toFixed(3) + '"/>';
       d += '<line x1="' + (x + w * 0.72) + '" y1="' + (-h * 0.3) + '" x2="' + (x + w * 0.72) + '" y2="' +
-        (h * 0.3) + '" stroke="#8f989f" stroke-width="0.16"/>';
+        (h * 0.3) + '" stroke="#8f989f" stroke-width="' + (0.16 * k).toFixed(3) + '"/>';
       return d;
     }
     /* Coin edge and knurled are the same rounded body; the fluting is what differs. */
-    d = '<rect x="' + x + '" y="' + (-h / 2) + '" width="' + w + '" height="' + h + '" rx="0.7" fill="url(#steel)"/>';
+    d = '<rect x="' + x + '" y="' + (-h / 2) + '" width="' + w + '" height="' + h + '" rx="' +
+      (0.7 * k).toFixed(3) + '" fill="url(#steel)"/>';
     var grooves = shape === 'coin' ? 5 : 12;
     for (var g = 1; g < grooves; g++) {
       var gx = (x + g * w / grooves).toFixed(2);
-      d += '<line x1="' + gx + '" y1="' + (-h / 2 + 0.4) + '" x2="' + gx + '" y2="' + (h / 2 - 0.4) +
-        '" stroke="' + (shape === 'coin' ? '#5d656d' : '#6d757e') + '" stroke-width="' +
-        (shape === 'coin' ? 0.34 : 0.12) + '"/>';
+      d += '<line x1="' + gx + '" y1="' + (-h / 2 + 0.4 * k).toFixed(2) + '" x2="' + gx + '" y2="' +
+        (h / 2 - 0.4 * k).toFixed(2) + '" stroke="' + (shape === 'coin' ? '#5d656d' : '#6d757e') +
+        '" stroke-width="' + ((shape === 'coin' ? 0.34 : 0.12) * k).toFixed(3) + '"/>';
     }
-    d += '<rect x="' + (x + w) + '" y="' + (-h / 2 + 0.5) + '" width="0.9" height="' + (h - 1) +
-      '" rx="0.4" fill="url(#steelRing)"/>';
+    d += '<rect x="' + (x + w) + '" y="' + (-h / 2 + 0.5 * k).toFixed(2) + '" width="' + (0.9 * k).toFixed(2) +
+      '" height="' + (h - k).toFixed(2) + '" rx="' + (0.4 * k).toFixed(2) + '" fill="url(#steelRing)"/>';
     return d;
   }
 
   /* The crown is drawn at 3 o'clock and turned to wherever the case's crown sits, so an
-   * asymmetric case is the same part in a different place rather than a second drawing. */
+   * asymmetric case is the same part in a different place rather than a second drawing. Its
+   * size is its own: the drawing is as tall as the crown's declared diameter, which is what
+   * the parts list quotes, so a 5 mm crown reads smaller than an 8 mm one on the canvas. */
   function crownSvg(cw, cs, r) {
     if (!cw || !cs) return '';
     var angle = typeof crownAngleOf === 'function' ? crownAngleOf(cs) : 90;
     var turn = angle - 90;
     var shape = typeof crownShapeKey === 'function' ? crownShapeKey(cw) : 'knurled';
-    var x = r - 0.6, w = 2.5, h = 4.3;
-    return '<g data-crown="' + angle + '" data-crown-shape="' + shape + '"' +
+    var dia = Number(cw.dia) > 0 ? Number(cw.dia) : 6;
+    var h = dia, w = dia * 0.42, x = r - dia * 0.1;
+    return '<g data-crown="' + angle + '" data-crown-shape="' + shape + '" data-crown-dia="' + dia + '"' +
       (turn ? ' transform="rotate(' + turn + ')"' : '') + '>' + crownProfile(shape, x, w, h) + '</g>';
   }
 
