@@ -20,49 +20,16 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawn, execFileSync } = require('node:child_process');
 
-const ROOT = path.join(__dirname, '..');
-const PORT = Number(process.env.WS_PORT || 9339);
+/* The DevTools client, the launch and the wait for the first page are shared with the fit
+ * suite's upgrade check, so there is one place to change when either suite's view of the app
+ * changes. */
+const { PORT, launch, attach, stop } = require('./cdp');
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 if (typeof fetch !== 'function' || typeof WebSocket !== 'function') {
   console.error('These checks need Node 22 or newer (built-in fetch and WebSocket).');
   process.exit(1);
-}
-
-class CDP {
-  constructor(url) {
-    this.url = url;
-    this.id = 0;
-    this.pending = new Map();
-  }
-  async connect() {
-    this.ws = new WebSocket(this.url);
-    await new Promise((resolve, reject) => {
-      this.ws.onopen = () => resolve();
-      this.ws.onerror = () => reject(new Error('could not open the DevTools socket'));
-    });
-    this.ws.onmessage = (event) => {
-      const message = JSON.parse(event.data);
-      const waiting = message.id && this.pending.get(message.id);
-      if (!waiting) return;
-      this.pending.delete(message.id);
-      if (message.error) waiting.reject(new Error(message.error.message || 'DevTools error'));
-      else waiting.resolve(message.result);
-    };
-    return this;
-  }
-  send(method, params) {
-    const id = ++this.id;
-    return new Promise((resolve, reject) => {
-      this.pending.set(id, { resolve, reject });
-      this.ws.send(JSON.stringify({ id, method, params: params || {} }));
-    });
-  }
-  close() {
-    try { this.ws.close(); } catch (error) { /* already gone */ }
-  }
 }
 
 let failed = 0;
@@ -71,60 +38,8 @@ function check(name, ok, detail) {
   console.log((ok ? 'PASS ' : 'FAIL ') + name + (detail === undefined ? '' : '  -> ' + detail));
 }
 
-function launch(profile) {
-  let binary = '';
-  try { binary = require('electron'); } catch (error) { binary = ''; }
-  if (typeof binary !== 'string' || !fs.existsSync(binary)) {
-    throw new Error('electron is not installed here — run "npm install" first');
-  }
-  return spawn(binary, [ROOT, '--remote-debugging-port=' + PORT], {
-    env: Object.assign({}, process.env, { WS_USER_DATA: profile }),
-    stdio: 'ignore'
-  });
-}
-
-async function attach() {
-  for (let attempt = 0; attempt < 160; attempt++) {
-    try {
-      const targets = await (await fetch('http://127.0.0.1:' + PORT + '/json/list')).json();
-      const page = targets.find((target) =>
-        target.type === 'page' && String(target.url).indexOf('index.html') !== -1);
-      if (page && page.webSocketDebuggerUrl) {
-        const cdp = await new CDP(page.webSocketDebuggerUrl).connect();
-        await cdp.send('Runtime.enable');
-        return cdp;
-      }
-    } catch (error) { /* the app is still starting */ }
-    await sleep(250);
-  }
-  throw new Error('the app never opened a page on port ' + PORT);
-}
-
-function stop(child) {
-  if (!child || child.exitCode !== null) return;
-  try {
-    if (process.platform === 'win32') {
-      execFileSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
-    } else {
-      child.kill('SIGKILL');
-    }
-  } catch (error) {
-    try { child.kill(); } catch (ignored) { /* already gone */ }
-  }
-}
-
 async function run(cdp, profile) {
-  const evaluate = async (expression) => {
-    const result = await cdp.send('Runtime.evaluate', {
-      expression, returnByValue: true, awaitPromise: true, userGesture: true
-    });
-    if (result.exceptionDetails) {
-      const details = result.exceptionDetails;
-      throw new Error('page threw: ' +
-        ((details.exception && details.exception.description) || details.text));
-    }
-    return result.result.value;
-  };
+  const evaluate = (expression) => cdp.evaluate(expression);
 
   const rect = (selector) => evaluate(`(() => { const node = document.querySelector(${JSON.stringify(selector)});
     if (!node) return null; const box = node.getBoundingClientRect();
@@ -1452,7 +1367,7 @@ async function legacySave(profile, seed, label) {
   const child = launch(profile);
   let cdp = null;
   try {
-    cdp = await attach();
+    cdp = await attach(PORT);
     await sleep(1200);
     const result = await cdp.send('Runtime.evaluate', {
       expression: `window.__buildSheet ? window.__buildSheet() : ''`,
@@ -1475,7 +1390,7 @@ async function main() {
   let cdp = null;
   try {
     child = launch(profile);
-    cdp = await attach();
+    cdp = await attach(PORT);
     await run(cdp, profile);
 
     cdp.close();

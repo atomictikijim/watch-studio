@@ -11,6 +11,7 @@
  */
 
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const vm = require('node:vm');
 
@@ -1234,107 +1235,46 @@ const OLD_SAVE = {
   ]
 };
 
-const UPGRADE_PORT = Number(process.env.WS_PORT || 9339) + 20;
-const UPGRADE_HTTP = require('node:http');
-const UPGRADE_FS = require('node:fs');
-const UPGRADE_OS = require('node:os');
-const { spawn: upgradeSpawn, execFileSync: upgradeExec } = require('node:child_process');
+/* The launch, the DevTools socket and the wait for the first page are the window suite's own
+ * client, shared so both suites see the app the same way. The port is offset because the two
+ * suites are separate processes even though they run one after the other. */
+const sharedCdp = require('./cdp');
+const UPGRADE_PORT = sharedCdp.PORT + 20;
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function electronBinary() {
-  try { return require('electron'); } catch (error) { return ''; }
-}
-
-/* One round trip on the page's DevTools socket: open, evaluate, close, so a hung app cannot
- * hold the suite. */
-function evaluateOnPage(wsUrl, expression) {
-  return new Promise((resolve, reject) => {
-    const ws = new WebSocket(wsUrl);
-    let id = 0;
-    const timer = setTimeout(() => { try { ws.close(); } catch (e) { /* gone */ } reject(new Error('the page did not answer')); }, 15000);
-    ws.onerror = () => { clearTimeout(timer); reject(new Error('could not open the DevTools socket')); };
-    ws.onopen = () => {
-      id += 1;
-      ws.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, returnByValue: true, awaitPromise: true } }));
-    };
-    ws.onmessage = (event) => {
-      const message = JSON.parse(event.data);
-      if (message.id !== id) return;
-      clearTimeout(timer);
-      try { ws.close(); } catch (e) { /* already gone */ }
-      if (message.error) return reject(new Error(message.error.message || 'DevTools error'));
-      const result = message.result || {};
-      if (result.exceptionDetails) {
-        const details = result.exceptionDetails;
-        return reject(new Error('page threw: ' + ((details.exception && details.exception.description) || details.text)));
-      }
-      resolve(result.result && result.result.value);
-    };
-  });
-}
-
-function closedPage(port) {
-  return new Promise((resolve) => {
-    UPGRADE_HTTP.get({ host: '127.0.0.1', port, path: '/json/list' }, (res) => {
-      let text = '';
-      res.setEncoding('utf8');
-      res.on('data', (chunk) => { text += chunk; });
-      res.on('end', () => resolve(text));
-    }).on('error', () => resolve(''));
-  });
-}
-
-
 async function loadOldSave() {
-  const binary = electronBinary();
-  if (!binary || !UPGRADE_FS.existsSync(binary)) throw new Error('electron is not installed here');
-  if (typeof WebSocket !== 'function') throw new Error('no WebSocket in this node (needs 22 or newer)');
-  const profile = path.join(UPGRADE_OS.tmpdir(), 'ws-upgrade-' + process.pid);
+  const profile = path.join(os.tmpdir(), 'ws-upgrade-' + process.pid);
   /* The save goes where the app reads it: build-state.json in that profile, which is what
    * the main process hands the page. No part of the loading path is stubbed. */
-  UPGRADE_FS.rmSync(profile, { recursive: true, force: true });
-  UPGRADE_FS.mkdirSync(profile, { recursive: true });
-  UPGRADE_FS.writeFileSync(path.join(profile, 'build-state.json'), JSON.stringify(OLD_SAVE, null, 2), 'utf8');
-  const child = upgradeSpawn(binary, [path.join(__dirname, '..'), '--remote-debugging-port=' + UPGRADE_PORT], {
-    env: Object.assign({}, process.env, { WS_USER_DATA: profile }),
-    stdio: 'ignore'
-  });
+  fs.rmSync(profile, { recursive: true, force: true });
+  fs.mkdirSync(profile, { recursive: true });
+  fs.writeFileSync(path.join(profile, 'build-state.json'), JSON.stringify(OLD_SAVE, null, 2), 'utf8');
+  const child = sharedCdp.launch(profile, UPGRADE_PORT);
+  let page = null;
   try {
-    for (let attempt = 0; attempt < 120; attempt++) {
-      let page = null;
-      try {
-        const list = JSON.parse(await closedPage(UPGRADE_PORT));
-        page = list.find((t) => t.type === 'page' && String(t.url).indexOf('index.html') !== -1);
-      } catch (error) { /* not listening yet */ }
-      /* The page target is there before app.js has run, so the state is waited for rather
-       * than assumed: reading a page mid-start would test the defaults, not the save. */
-      if (page && page.webSocketDebuggerUrl) {
-        for (let ready = 0; ready < 60; ready++) {
-          const seen = await evaluateOnPage(page.webSocketDebuggerUrl, `(() => {
-            const state = window.__wsState;
-            if (!state) return { missing: true };
-            const part = (key) => (state[key] ? partOf(state, key) : null);
-            return {
-              state: state,
-              strap: part('strap'), bezel: part('bezel'), dial: part('dial'),
-              bracelets: CATALOG.straps.filter((s) => s.type === 'bracelet').map((s) => s.id + '=' + (s.weave || 'none'))
-            };
-          })()`);
-          if (seen && !seen.missing) return seen;
-          await pause(250);
-        }
-        throw new Error('the page never exposed the state it loaded');
-      }
+    page = await sharedCdp.attach(UPGRADE_PORT);
+    /* The page target is there before app.js has run, so the state is waited for rather than
+     * assumed: reading a page mid-start would test the defaults, not the save. */
+    for (let ready = 0; ready < 60; ready++) {
+      const seen = await page.evaluate(`(() => {
+        const state = window.__wsState;
+        if (!state) return { missing: true };
+        const part = (key) => (state[key] ? partOf(state, key) : null);
+        return {
+          state: state,
+          strap: part('strap'), bezel: part('bezel'), dial: part('dial'),
+          bracelets: CATALOG.straps.filter((s) => s.type === 'bracelet').map((s) => s.id + '=' + (s.weave || 'none'))
+        };
+      })()`);
+      if (seen && !seen.missing) return seen;
       await pause(250);
     }
-    throw new Error('the app never opened a page on port ' + UPGRADE_PORT);
+    throw new Error('the page never exposed the state it loaded');
   } finally {
-    try {
-      if (process.platform === 'win32') upgradeExec('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
-      else child.kill('SIGKILL');
-    } catch (error) { /* already gone */ }
-    try { UPGRADE_FS.rmSync(profile, { recursive: true, force: true }); } catch (error) { /* the OS sweeps its own temp */ }
+    if (page) page.close();
+    sharedCdp.stop(child);
+    try { fs.rmSync(profile, { recursive: true, force: true }); } catch (error) { /* the OS sweeps its own temp */ }
   }
 }
 
