@@ -1121,12 +1121,17 @@ async function run(cdp, profile) {
 
   await click('.tab[data-tab="case"]');
   await click('#cards .card[data-id="c42cushion"]');
+  const cushionPath = await evaluate(`(() => { const p = document.querySelector('.watchsvg [data-case] path');
+    return p ? p.getAttribute('d') : ''; })()`);
   const cushion = await evaluate(`(() => { const g = document.querySelector('.watchsvg [data-case]');
     if (!g) return 'none';
     return g.getAttribute('data-case') + ':' + g.querySelectorAll('circle').length + ':' +
       g.querySelectorAll('path').length; })()`);
-  check('a cushion case is drawn as a rounded square with sculpted lugs, not circles and bars',
-    cushion === 'cushion:0:4', cushion);
+  check('a cushion case is drawn as one filleted silhouette, not circles and bars',
+    cushion === 'cushion:0:2', cushion);
+  const cushionC = cushionPath.split('C').length - 1;
+  check('the cushion outline runs into its lugs through a real fillet',
+    cushionC >= 24 && cushionPath.indexOf('-27.2') > 0, cushionC + ' cubics');
   const cushionSheet = await evaluate(`window.__buildSheet()`);
   check('the sheet tells the case shape',
     /<div class="partsub">Ø42 mm · 13\.2 mm thick · cushion<\/div>/.test(cushionSheet),

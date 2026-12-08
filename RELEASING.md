@@ -46,6 +46,11 @@ A release is cut whenever a change alters what the app can do — a new feature,
 
 ## Changelog
 
+### 0.14.0-beta.1 — a cushion machined from one piece
+
+- **The lug joint is a real fillet.** A cushion is now drawn as a single silhouette: the body outline runs straight out into each lug through a concave 2.8 mm radius, so the joint curves the way a machined cushion does instead of meeting at a flat taper. The lug sides swell slightly off the fillet and round over the tip, the fill and the bright edge are the same path, and the separate lug shapes are gone.
+- Checks: 165 fit + 170 window = 335.
+
 ### 0.13.0-beta.1 — no thin NH case left, and a cushion with shoulders
 
 - **The 38 mm rose dress case is raised too.** 8.9 → 10.8 mm, so an NH35 clears it by 0.51 mm. Every NH case in the catalogue can now be built honestly; the two dress cases, the vintage and the rose dress all sit at 10.4–10.8 mm.

@@ -567,25 +567,52 @@
     var lh = lugOut - r + 6;
     var shape = cs.shape || 'round';
     var s = '<g filter="url(#caseShadow)" data-case="' + shape + '">';
-    /* A cushion lug swells where it meets the case and narrows to the spring bar, and the
-     * swell is drawn under the body so the two read as one sculpted part. */
-    function lug(cx, tipY, baseY) {
-      var q = 1.2, wt = w / 2 + 0.55, wb = w * 1.55, mid = (tipY + baseY) / 2;
-      return '<path d="M' + (cx - wt) + ',' + (tipY + q) +
-        ' Q' + (cx - wt) + ',' + tipY + ' ' + (cx - wt + q) + ',' + tipY +
-        ' L' + (cx + wt - q) + ',' + tipY +
-        ' Q' + (cx + wt) + ',' + tipY + ' ' + (cx + wt) + ',' + (tipY + q) +
-        ' C' + (cx + wt + 0.5) + ',' + mid + ' ' + (cx + wb * 0.8) + ',' + (baseY - (baseY - tipY) * 0.18) +
-        ' ' + (cx + wb) + ',' + baseY +
-        ' L' + (cx - wb) + ',' + baseY +
-        ' C' + (cx - wb * 0.8) + ',' + (baseY - (baseY - tipY) * 0.18) + ' ' + (cx - wt - 0.5) + ',' + mid +
-        ' ' + (cx - wt) + ',' + (tipY + q) + ' Z" fill="url(#steel)"/>';
+    /* A cushion is one machined silhouette: the body outline runs out into each lug through a
+     * concave fillet (a real 2.8 mm radius, cubic-approximated), up the swelling lug side and
+     * over a rounded tip, so there is no seam where the lug meets the case. */
+    var FL = 2.8, KW = 0.5523;
+    function bump(cx, dir, sgn) {
+      var a = r, y = dir * a, tipY = dir * lugOut, sh = tipY - dir * 1.1;
+      var wt = w / 2, wb = w / 2 + 0.3;
+      var ix = cx - sgn * wb, ex = cx - sgn * (wb + FL), k = FL * KW;
+      var o = ' C' + (ex + sgn * k) + ',' + y + ' ' + ix + ',' + (y + dir * (FL - k)) + ' ' + ix + ',' + (y + dir * FL);
+      o += ' C' + (ix + sgn * 0.22) + ',' + (y + dir * (FL + 1.9)) + ' ' +
+        (cx - sgn * wt + sgn * 0.12) + ',' + (tipY - dir * 2.2) + ' ' + (cx - sgn * wt) + ',' + sh;
+      o += ' C' + (cx - sgn * wt) + ',' + (tipY - dir * 0.25) + ' ' + (cx - sgn * wt + sgn * 0.45) + ',' + tipY +
+        ' ' + (cx - sgn * wt + sgn * 1.05) + ',' + tipY;
+      o += ' L' + (cx + sgn * wt - sgn * 1.05) + ',' + tipY;
+      o += ' C' + (cx + sgn * wt - sgn * 0.45) + ',' + tipY + ' ' + (cx + sgn * wt) + ',' + (tipY - dir * 0.25) +
+        ' ' + (cx + sgn * wt) + ',' + sh;
+      var ix2 = cx + sgn * wb, ex2 = cx + sgn * (wb + FL);
+      o += ' C' + (cx + sgn * wt - sgn * 0.12) + ',' + (tipY - dir * 2.2) + ' ' + (ix2 - sgn * 0.22) + ',' +
+        (y + dir * (FL + 1.9)) + ' ' + ix2 + ',' + (y + dir * FL);
+      o += ' C' + ix2 + ',' + (y + dir * (FL - k)) + ' ' + (ex2 - sgn * k) + ',' + y + ' ' + ex2 + ',' + y;
+      return o;
+    }
+    function cushionPath() {
+      var a = r, rc = a * 0.55, kc = rc * KW, wb = w / 2 + 0.3, e = lugX + wb + FL;
+      var d = 'M' + (-e) + ',' + (-a);
+      d += bump(-lugX, -1, 1);
+      d += ' L' + (lugX - wb - FL) + ',' + (-a);
+      d += bump(lugX, -1, 1);
+      d += ' L' + (a - rc) + ',' + (-a);
+      d += ' C' + (a - rc + kc) + ',' + (-a) + ' ' + a + ',' + (-a + rc - kc) + ' ' + a + ',' + (-a + rc);
+      d += ' L' + a + ',' + (a - rc);
+      d += ' C' + a + ',' + (a - rc + kc) + ' ' + (a - rc + kc) + ',' + a + ' ' + (a - rc) + ',' + a;
+      d += ' L' + e + ',' + a;
+      d += bump(lugX, 1, -1);
+      d += ' L' + (-lugX + wb + FL) + ',' + a;
+      d += bump(-lugX, 1, -1);
+      d += ' L' + (-a + rc) + ',' + a;
+      d += ' C' + (-a + rc - kc) + ',' + a + ' ' + (-a) + ',' + (a - rc + kc) + ' ' + (-a) + ',' + (a - rc);
+      d += ' L' + (-a) + ',' + (-a + rc);
+      d += ' C' + (-a) + ',' + (-a + rc - kc) + ' ' + (-a + rc - kc) + ',' + (-a) + ' ' + (-a + rc) + ',' + (-a) + ' Z';
+      return d;
     }
     if (shape === 'cushion') {
-      s += lug(-lugX, -lugOut, 6 - r);
-      s += lug(lugX, -lugOut, 6 - r);
-      s += lug(-lugX, lugOut, r - 6);
-      s += lug(lugX, lugOut, r - 6);
+      var cd = cushionPath();
+      s += '<path d="' + cd + '" fill="url(#steel)"/>';
+      s += '<path d="' + cd + '" fill="none" stroke="#f6f9fb" stroke-opacity=".5" stroke-width="0.3"/>';
     } else {
       s += '<rect x="' + (-lugX - w / 2) + '" y="' + (-lugOut) + '" width="' + w + '" height="' + lh + '" rx="1.4" fill="url(#steel)"/>';
       s += '<rect x="' + (lugX - w / 2) + '" y="' + (-lugOut) + '" width="' + w + '" height="' + lh + '" rx="1.4" fill="url(#steel)"/>';
@@ -604,8 +631,10 @@
       }
       return '<circle r="' + (r - inset) + '" ' + attrs + '/>';
     }
-    s += body(0, 'fill="url(#steel)"');
-    s += body(0.16, 'fill="none" stroke="#f6f9fb" stroke-opacity=".5" stroke-width="0.3"');
+    if (shape !== 'cushion') {
+      s += body(0, 'fill="url(#steel)"');
+      s += body(0.16, 'fill="none" stroke="#f6f9fb" stroke-opacity=".5" stroke-width="0.3"');
+    }
     s += body(3.2, 'fill="none" stroke="#59626c" stroke-opacity=".45" stroke-width="0.22"');
     s += '</g>';
     return s;
