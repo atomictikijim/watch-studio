@@ -845,6 +845,11 @@ async function run(cdp, profile) {
   }
   check('a 6-9-12 designer places a logo at the centre, not over the text',
     logoPlacement === 'center,custom|center', logoPlacement);
+  /* And holds it to the clear disc between the registers, so the width control cannot ask for more. */
+  const logoWidth = await evaluate(`(() => { const s = document.getElementById('dlgosize');
+    return s ? s.max + '|' + s.value : 'none'; })()`);
+  check('a 6-9-12 designer caps the logo width at the centre',
+    logoWidth === '4.5|4.5', logoWidth);
   await click('#dclose');
 
   /* Back to the bench the next checks expect: a chronograph movement with no case it fits. */

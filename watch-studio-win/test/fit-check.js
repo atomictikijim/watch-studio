@@ -875,6 +875,28 @@ check('a plain or 3-6-9 face keeps a logo where it was put', (() => {
   return top.logo.pos === 'top' && bottom.logo.pos === 'bottom' &&
     !!box && Math.abs(box.y + box.h / 2 + rr * 0.72) < 0.01;
 })(), JSON.stringify([logoPart('top', NH35).logo.pos, logoBox(logoPart('top', NH35))]));
+/* A centred emblem is held to the clear disc the 6-9-12 registers leave, so a wide one cannot
+ * print over them — while a plain face, or a custom position on that face, keeps what it asked for. */
+const wideMark = (mv, w, h, pos) => context.customDialPart({
+  logo: { data: 'data:image/png;base64,AA', name: 'mark.png', w, h, size: 14, pos: pos || 'top' }
+}, mv, null);
+const cornerGap = (part) => {
+  const box = logoBox(part);
+  const regs = context.dialRegisters(part);
+  return box ? regs.dist - regs.r - Math.hypot(box.w / 2, box.h / 2) : NaN;
+};
+check('a centred logo on a 6-9-12 face is cut back to the clear disc', (() => {
+  const wide = wideMark(mv7750, 4, 1);
+  const square = wideMark(mv7750, 1, 1);
+  const plain = wideMark(NH35, 4, 1);
+  const custom = wideMark(mv7750, 4, 1, 'custom');
+  return wide.logo.size < 14 && square.logo.size < 14 && square.logo.size < wide.logo.size &&
+    plain.logo.size === 14 && custom.logo.size === 14 &&
+    cornerGap(wide) >= INK_GAP && cornerGap(square) >= INK_GAP;
+})(), JSON.stringify([
+  ['wide', wideMark(mv7750, 4, 1).logo.size.toFixed(2), cornerGap(wideMark(mv7750, 4, 1)).toFixed(2)],
+  ['square', wideMark(mv7750, 1, 1).logo.size.toFixed(2), cornerGap(wideMark(mv7750, 1, 1)).toFixed(2)],
+  ['plain', wideMark(NH35, 4, 1).logo.size, 'custom', wideMark(mv7750, 4, 1, 'custom').logo.size]]));
 check('the registers are drawn where dialRegisters puts them',
   SIX_NINE_TWELVE_DIAS.every((dia) => {
     const regs = context.dialRegisters({ dia, subdials: '6912' });

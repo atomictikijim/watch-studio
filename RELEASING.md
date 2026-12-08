@@ -46,6 +46,12 @@ A release is cut whenever a change alters what the app can do — a new feature,
 
 ## Changelog
 
+### 0.23.0-beta.5 — a centred logo is capped to the clear disc
+
+- **The centre of a 6-9-12 face holds only so much.** With the emblem moved to the dial centre, a wide one could still reach the registers at 12 and 6, whose nearest edge is 0.22 of the radius from the middle. `dialLogoWidth(l, dl)` now cuts a centred logo back so its furthest corner keeps 0.1 mm of ink gap from that edge — 4.5 mm for a square mark at Ø30, 6.2 mm for a 4:1 wordmark — and the width slider stops at the cap instead of offering a size the drawing will not use. A plain face, and a custom position on this one, keep the width they were given.
+- Checks: 236 fit + 200 window = 436 — the fit suite asks for a 14 mm mark in both shapes on the 7750 and requires the cap to bite and the corners to clear the registers, while a plain face and a custom position keep 14; the window suite requires the 7750 designer's width control to read 4.5 mm max and 4.5 mm set after an upload.
+- Looked at on the installed build: a 7750 face with a 4:1 wordmark, `shots/registers/register-6912-logo.png` (designer) and `register-6912-logo-face.png` (dial tab) — the mark sits at the centre, inside the triangle the three registers leave, clear of the brand and sub text and of both register rings.
+
 ### 0.23.0-beta.4 — the logo stays off the 6-9-12 lettering, and the other layouts are measured
 
 - **A logo on a 6-9-12 face goes to the dial centre.** The emblem was drawn at 0.72 of the radius, and with the default 6 mm it covered the brand ink at 0.62 — the band that layout had just been given for its lettering — as well as reaching into the marker ring. Those bands cannot hold both a 6 mm emblem and a line of text, so `dialLogoPlacement(pos, subdials)` now sends a top or bottom logo to the centre on that face, the placement list there offers only the centre and a custom position with a note saying why, and the part carries `pos: 'center'` so the drawing and the spec agree. Other layouts keep the logo exactly where it was put.

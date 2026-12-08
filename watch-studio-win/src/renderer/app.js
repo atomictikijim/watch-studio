@@ -2548,6 +2548,12 @@
       /* The 6-9-12 face has no room above or below its registers once the printed text is set
        * there, so its logo is only offered the centre and a custom position. */
       var logoTight = mv.subdials === '6912';
+      var logoCap = 14;
+      if (logoTight) {
+        var capPart = customDialPart(d, mv, null, (partOf(state, 'case') || {}).dialOpening);
+        logoCap = Math.round(dialLogoWidth({ size: 99, pos: 'center', w: lg.w, h: lg.h }, capPart) * 10) / 10;
+      }
+      var logoW = Math.min(Number(lg.size || 6), logoCap);
       var posOptions = logoTight
         ? [{ v: 'center', label: 'Dial centre' }, { v: 'custom', label: 'Custom position' }]
         : [{ v: 'top', label: 'Above the 12 text' }, { v: 'bottom', label: 'Below the 6 text' },
@@ -2557,9 +2563,12 @@
         '<div class="dlogofields">' +
         '<label class="dlabel">Placement</label><select class="dinput" id="dlgopos">' +
         optionList(posOptions, dialLogoPlacement(lg.pos, mv.subdials)) + '</select>' +
-        (logoTight ? '<p class="dnote">A 6-9-12 face keeps its top and bottom for the printed text, so the logo sits at the centre.</p>' : '') +
-        '<label class="dlabel">Width <span class="dval" id="dlgosizeval">' + Number(lg.size || 6).toFixed(1) + ' mm</span></label>' +
-        '<input class="dinput drange" id="dlgosize" type="range" min="3" max="14" step="0.5" value="' + Number(lg.size || 6) + '">' +
+        (logoTight ? '<p class="dnote">A 6-9-12 face keeps its top and bottom for the printed text, ' +
+          'so the logo sits at the centre, held to ' + logoCap.toFixed(1) + ' mm so it stays clear of ' +
+          'the registers.</p>' : '') +
+        '<label class="dlabel">Width <span class="dval" id="dlgosizeval">' + logoW.toFixed(1) + ' mm</span></label>' +
+        '<input class="dinput drange" id="dlgosize" type="range" min="3" max="' + logoCap.toFixed(1) +
+        '" step="0.5" value="' + logoW.toFixed(1) + '">' +
         (lg.pos === 'custom' ?
           '<label class="dlabel">Offset X / Y (mm)</label><div class="dpair">' +
           '<input class="dinput drange" id="dlgox" type="range" min="-13" max="13" step="0.5" value="' + Number(lg.x || 0) + '">' +

@@ -422,7 +422,8 @@ function customDialPart(design, mv, id, opening) {
       name: d.logo.name || 'logo',
       w: d.logo.w || 1,
       h: d.logo.h || 1,
-      size: d.logo.size || 6,
+      size: dialLogoWidth({ size: d.logo.size || 6, pos: d.logo.pos, w: d.logo.w, h: d.logo.h },
+        { dia: dia, subdials: mv.subdials }),
       pos: dialLogoPlacement(d.logo.pos, mv.subdials),
       x: d.logo.x || 0,
       y: d.logo.y || 0
@@ -702,11 +703,25 @@ function dialLogoPlacement(pos, subdials) {
   return subdials === '6912' ? 'center' : p;
 }
 
+/* A centred emblem on a 6-9-12 face has to stay inside the clear disc the registers leave at
+ * the middle: the nearest of them starts 0.22 of the radius out, and 0.1 mm of ink gap is the
+ * least this allows. A wider one is cut back so it can never print over a register. */
+function dialLogoWidth(l, dl) {
+  var w = Math.max(2, Math.min(Number(l.size) || 6, dl.dia * 0.6));
+  if (dl.subdials !== '6912' || dialLogoPlacement(l.pos, dl.subdials) !== 'center') return w;
+  var ratio = (l.w && l.h) ? l.h / l.w : 1;
+  var room = dl.dia / 2 * 0.22 - 0.1;
+  var widest = 2 * room / Math.sqrt(1 + ratio * ratio);
+  /* The drawing writes two decimals, so the cap is floored to keep that rounding from
+   * eating the gap it was just measured to leave. */
+  return Math.min(w, Math.max(2, Math.floor(widest * 100) / 100));
+}
+
 function dialLogoSvg(dl) {
   var l = dl.logo;
   if (!l || !l.data) return '';
   var rr = dl.dia / 2;
-  var w = Math.max(2, Math.min(Number(l.size) || 6, dl.dia * 0.6));
+  var w = dialLogoWidth(l, dl);
   var ratio = (l.w && l.h) ? l.h / l.w : 1;
   var h = w * ratio;
   var cx = 0, cy = 0;
