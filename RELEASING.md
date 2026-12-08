@@ -49,6 +49,12 @@ To prove the runner can build the installer before committing to a tag, run the 
 
 ## Changelog
 
+### 0.23.0-beta.10 — the spring bars follow the strap
+
+- **No bars under a bracelet or a NATO band.** The two spring bars are lines drawn between the lugs by `caseSvg`, which comes after the strap on the canvas, so every style showed them — including the ones that cover them. `springBarsShown(st)` decides now: a bracelet's solid end link clips over the bar and the NATO family threads its band between the bars and the case, so those draw none, while leather, canvas, suede, rally, rubber, tropic and pilot straps keep the bars their ends are pinned by.
+- **The drawing says which it did.** `caseSvg` records `data-bars` (`1` or `0`) on its group and three window checks read it — bracelet none, NATO none, leather both — so a strap that starts covering its bars fails the suite instead of quietly drawing them.
+- Checks: 252 fit + 203 window = 455.
+
 ### 0.23.0-beta.9 — the insert's opening is on the paperwork
 
 - **The parts list and the build sheet print the insert's opening.** The chapter-ring check has been reading a number the paper never showed, so a flagged pairing arrived with nothing to look at. `bezelDetail` now appends the part's own figure — `ceramic · sloped insert · Ø30.6 opening`, `aluminium · flat insert · Ø31.5 opening` — and the sheet's own parts list picks it up with the rest of the detail (the Bezel section above it keeps to the insert's Ø38 outer size, material and how it meets the glass). A bezel with no insert has no opening and prints none.
