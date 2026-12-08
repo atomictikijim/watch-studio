@@ -42,4 +42,4 @@ A change that alters what the app can do — a new feature, export or workflow, 
 
 ## Commits
 
-Hooks live in `.githooks/` with repo-local `core.hooksPath=.githooks`: `post-commit` pushes `origin main`, and `pre-push` runs `npm test` and blocks the push when it fails. Expect a green commit to take about 40 seconds. Do not use `push --no-verify` to get past a red suite — GitHub Actions runs the same `npm ci` + `npm test` on windows-latest for every push.
+Hooks live in `.githooks/` with repo-local `core.hooksPath=.githooks`: `post-commit` pushes `origin main`, and `pre-push` runs `npm test` and blocks the push when it fails. Expect a green commit to take about 40 seconds. Do not use `push --no-verify` to get past a red suite — GitHub Actions runs the same `npm ci` + `npm test` on windows-latest for every branch push (a tag push belongs to the release workflow, which runs the suite itself).

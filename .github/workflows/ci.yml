@@ -1,9 +1,13 @@
 # The backstop for the local gate: a push made with --no-verify, or from a clone where
 # nobody ran `git config core.hooksPath .githooks`, still gets the full suite here.
+# Tag pushes are left to release.yml, which runs the same suite before it builds, so a tag
+# does not start the suite twice.
 name: CI
 
 on:
   push:
+    tags-ignore:
+      - '**'
 
 jobs:
   test:
