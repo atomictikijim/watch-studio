@@ -1725,7 +1725,8 @@
         row('Minute track', part.track === false ? 'No' : 'Yes') +
         row('Date window', dateText) +
         row('Chapter ring', chapter ? chapter.name + ' · Ø' + chapter.od + ' / ' + chapter.inner + ' mm' : 'None') +
-        row('Registers', part.subdials ? dialLayoutLabel(part.subdials) + ' (per movement)' : 'None') +
+        row('Registers', part.subdials ? dialLayoutLabel(part.subdials) + ' (per movement)' +
+          (part.subdials === '6912' ? ' · 30-minute at 12, small seconds at 6, 12-hour at 9' : '') : 'None') +
         row('Text at 12', (part.brand || '—') + ' (' + dialFontLabel(part.font) + ')') +
         row('Text at 6', part.sub || '—') +
         row('Logo', part.logo ? part.logo.name + ' · ' + Number(part.logo.size || 6).toFixed(1) + ' mm wide' : 'None') +

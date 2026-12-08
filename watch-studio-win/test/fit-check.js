@@ -774,6 +774,22 @@ check('the two-register ST1901 builds end to end',
 check('the 6-9-12 7750 builds end to end',
   blocking(v7750Build).length === 0 && partOf(stateFor(v7750Build), 'dial').subdials === '6912',
   blocking(v7750Build).join(' | '));
+/* The spec is what the maker reads, so it names the registers as the ST1901's does. */
+const dial7750 = CATALOG.dials.find((d) => d.id === 'd_7750_silver');
+check('the 6-9-12 dial names each register the way the ST1901 names its two',
+  /30-min at 12 · small sec at 6 · 12-hr at 9/.test(dial7750.spec) &&
+    /small sec at 9 · 30-min at 3/.test(CATALOG.dials.find((d) => d.id === 'd_st19_black').spec),
+  dial7750.spec);
+const sheetDial = pricedList(stateFor(v7750Build)).lines.filter((l) => l.cat === 'dial')[0];
+check('the sheet carries the dial spec, registers and all',
+  /30-min at 12 · small sec at 6 · 12-hr at 9/.test(sheetDial.detail), sheetDial.detail);
+const oneOff7750 = Object.assign({}, dial7750, { id: '', name: 'One-off 7750 dial' });
+check('a one-off 6-9-12 dial names them in its manufacturing spec',
+  /Registers .*6, 9 and 12 \(per movement\) · 30-minute at 12, small seconds at 6, 12-hour at 9/
+    .test(context.dialSpecText(oneOff7750, CATALOG.movements.find((m) => m.id === 'm7750'), null)),
+  (context.dialSpecText(oneOff7750, CATALOG.movements.find((m) => m.id === 'm7750'), null)
+    .match(/Registers[^\n]*/) || [''])[0]);
+
 /* A dial cut for the wrong registers is refused by name, whichever way round. */
 const wrongRegisters = Object.assign({}, CATALOG.dials.find((d) => d.id === 'd_7750_silver'), { subdials: '369' });
 check('a 3-6-9 dial is refused by a 6-9-12 movement',

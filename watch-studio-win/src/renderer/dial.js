@@ -848,7 +848,8 @@ function dialSpecText(part, mv, state) {
     ? (part.fontEmbed ? ' · installed font, embedded in the SVG' : ' · installed font, not embedded')
     : ' · built-in stack'));
   row('Date window', dateLine);
-  row('Registers', part.subdials ? dialLayoutLabel(part.subdials) + ' (per movement)' : 'None');
+  row('Registers', part.subdials ? dialLayoutLabel(part.subdials) + ' (per movement)' +
+    (part.subdials === '6912' ? ' · 30-minute at 12, small seconds at 6, 12-hour at 9' : '') : 'None');
   lines.push('');
   lines.push('COLOUR REFERENCES');
   row('Base colour', colourRefLine(part.color));

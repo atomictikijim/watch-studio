@@ -481,6 +481,12 @@ function bezelDetail(p) {
   return bits.join(' · ');
 }
 
+/* A dial carries the maker's own spec line, and where the movement drives registers that
+ * line names what each one does — the sheet and the card read the same words. */
+function dialDetail(p) {
+  return p && p.spec ? p.spec : '';
+}
+
 /* Priced bill of materials. */
 function pricedList(state, includeTools) {
   var lines = [];
@@ -493,7 +499,8 @@ function pricedList(state, includeTools) {
       lines.push({ cat: c.key, label: c.label, name: p.name, supplier: p.supplier, price: p.price,
         quote: !!p.quote, url: p.url || '',
         detail: c.key === 'strap' ? strapDetail(p) : c.key === 'bezel' ? bezelDetail(p) :
-          c.key === 'crown' ? crownDetail(p) : c.key === 'case' ? caseDetail(p) : '' });
+          c.key === 'crown' ? crownDetail(p) : c.key === 'case' ? caseDetail(p) :
+            c.key === 'dial' ? dialDetail(p) : '' });
       total += p.price;
     } else {
       lines.push({ cat: c.key, label: c.label, name: null, missing: c.required });

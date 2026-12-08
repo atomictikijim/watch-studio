@@ -753,9 +753,10 @@ async function run(cdp, profile) {
       !registers.some(([x]) => x > 3),
     JSON.stringify(registers));
   const sheet7750 = await evaluate(`window.__buildSheet()`);
-  check('the sheet carries the 6-9-12 dial and its movement',
-    /7750 twelve-register dial, silver/.test(sheet7750) && /ETA 7750/.test(sheet7750),
-    (sheet7750.match(/7750 twelve-register dial[^<]*/) || [''])[0]);
+  check('the sheet carries the 6-9-12 dial, its movement and what each register does',
+    /7750 twelve-register dial, silver/.test(sheet7750) && /ETA 7750/.test(sheet7750) &&
+      /30-min at 12 · small sec at 6 · 12-hr at 9/.test(sheet7750),
+    (sheet7750.match(/Ø30\.0 · 30-min[^<]*/) || [''])[0]);
   /* Back to the bench the next checks expect: a chronograph movement with no case it fits. */
   await click('.layer[data-goto="movement"]');
   await click('#cards .card[data-cat="movement"][data-id="st1901"]');
