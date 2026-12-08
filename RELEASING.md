@@ -19,22 +19,22 @@ A release is cut whenever a change alters what the app can do — a new feature,
 1. Set `version` in `watch-studio-win/package.json`.
 2. `cd watch-studio-win && npm test` — both suites green. A red suite means no release.
 3. `npm run dist` — writes `dist/Watch-Studio-Setup-<version>.exe` (about 116 MB).
-4. Update the version named in `README.md` and `PLAN.md` (installer file name, About version) and add the release to the changelog below.
+4. Update the version named in `README.md` and `PLAN.md` (installer file name, About version) and add the release to the changelog below. **That changelog entry is the release notes** — the workflow reads it out of this file, so it is the only place they are written.
 5. Commit the bump and the docs. The post-commit hook pushes once the suite passes.
-6. Tag it and publish it with the installer attached:
+6. Tag it and push the tag:
 
    ```bash
    git tag -a v0.3.0-beta.2 -m "Watch Studio 0.3.0 beta 2"
    git push origin v0.3.0-beta.2
-   gh release create v0.3.0-beta.2 --prerelease \
-     --title "Watch Studio 0.3.0 beta 1" \
-     --notes "What changed in this beta, in the testers' words." \
-     "watch-studio-win/dist/Watch-Studio-Setup-0.3.0-beta.2.exe"
    ```
+
+   Nothing is published by hand. The release, its notes and its assets all come from the
+   workflow, so there is no `gh release create` to get wrong and no second copy of the notes
+   to fall behind the changelog.
 
    (The numbers in that block are the ones current when this was written — swap them for the version being cut.)
 
-7. Pushing the tag starts **`.github/workflows/release.yml`**. It checks the tag against `package.json`, reruns both suites on a clean `windows-latest` image, builds `Watch-Studio-Setup-<version>.exe` from that tag and attaches it to the release with `Watch-Studio-Setup-<version>.exe.sha256` beside it (`--clobber`, so it replaces an `.exe` attached by hand). If the release does not exist yet the workflow creates it as a prerelease. Wait for that run to finish green.
+7. Pushing the tag starts **`.github/workflows/release.yml`**. It checks the tag against `package.json`, takes this version's `### <version> — …` entry out of this file's changelog and uses it as the release notes (a version with no entry, or an entry with nothing under it, fails the run there — before the build), reruns both suites on a clean `windows-latest` image, then builds `Watch-Studio-Setup-<version>.exe` from that tag. If the release does not exist it creates it as a prerelease with those notes; if it already exists it rewrites the notes from the changelog, so re-running the tag after editing the entry is enough to fix published notes. Either way it attaches the `.exe` with `Watch-Studio-Setup-<version>.exe.sha256` beside it (`--clobber`, so it replaces one attached by hand). Wait for that run to finish green.
 8. Open the release page and confirm both assets are listed — the `.exe` is what testers download, the sum is what they check it against (it is also printed in the run's step summary). A tag without an asset, or a red Release run, is not a release.
 
 To prove the runner can build the installer before committing to a tag, run the same workflow by hand (Actions → **Release** → *Run workflow*): it reruns both suites, builds the installer from the branch you pick and uploads the `.exe` and its `.sha256` as a workflow artifact named `watch-studio-installer-<version>`. That path never touches a release, so it is safe to run at any time.
