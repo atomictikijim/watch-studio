@@ -49,6 +49,12 @@ To prove the runner can build the installer before committing to a tag, run the 
 
 ## Changelog
 
+### 0.23.0-beta.8 — the chapter ring is checked against the insert that clips over it
+
+- **A ring and an insert that cannot sit together are caught now.** The ring presses into the crystal seat and the insert clips into the bezel above the glass, and nothing compared the two, so an insert whose opening was narrower than the ring hid the whole ring without a note. Every insert carries an `opening` (its inner diameter) — 30.6 mm on the sloped dive insert, 31.5 on the flat ones, the SKX figures — and the chapter check reads it against where the ring's scale starts: an opening at or inside that radius is a stop (*"The insert opening is Ø30.6 mm, inside the ring scale at Ø31 mm — the whole chapter ring would be hidden under the bezel."*), and one that leaves under a millimetre of track warns. A normal dive pairing stays quiet: a 30.6 mm opening under a 31.5 mm ring keeps 2.4 mm of track on show.
+- **The catalogue is held to the rule.** A check walks every case with a bezel recess, every insert that fits it and every ring that seats in it — 168 pairings — and fails on a stop. It found the 42 mm GMT case seating a 33 mm crystal under a 38 mm insert, with the 24-hour ring's scale starting exactly at the insert's opening; that case now seats 31.5 mm like the others taking these inserts.
+- Checks: 251 fit + 200 window = 451.
+
 ### 0.23.0-beta.7 — the registers are placed by the movement's own measurements
 
 - **The 7750's small seconds and 12-hour counter were the wrong way round.** The layout drew them at 9 and 6, but ETA's function list (`1. Hours 2. Minutes 3. Small second 4. Counter 12 h …`) and every reference for the calibre put **small seconds at 9** and the **12-hour counter at 6**, with the 30-minute counter at 12. The drawing, the catalogue spec line, the maker's spec row and the sheet now read `30-min at 12 · small sec at 9 · 12-hr at 6`, and `subHandsSvg` drives the seconds needle from 9 and the hour register from 6.
