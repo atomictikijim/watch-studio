@@ -1179,6 +1179,25 @@ async function run(cdp, profile) {
     (await evaluate(`window.__restoreBackupText('not a build at all')`)) === false &&
       (await evaluate(`window.__wsState.library.length`)) >= 1);
 
+  /* A restore replaces the whole save, so the copy of what it replaces is taken at the pick —
+   * the ten-minute gap between ordinary backups does not apply, and the copy is the state as
+   * it stands rather than whatever was last rotated. A check run picks the newest copy
+   * instead of showing the native dialog, and the rest of the handler runs unchanged. */
+  await evaluate(`window.desktop.flushState()`);
+  await sleep(120);
+  const restoreNames = (await evaluate(`window.__backups()`)).map((b) => b.name);
+  const restoreSave = fs.readFileSync(path.join(profile, 'build-state.json'), 'utf8');
+  const restorePick = await evaluate(`window.desktop.chooseBackup()`);
+  check('a restore copies the save it replaces, even inside the backup gap',
+    !!restorePick && restorePick.chosen === true && !!restorePick.kept &&
+      restoreNames.indexOf(restorePick.kept) === -1,
+    restorePick && restorePick.chosen ? String(restorePick.kept) : 'no pick');
+  check('that copy is the save as it stood, so the restore can be undone',
+    !!restorePick && !!restorePick.kept &&
+      fs.existsSync(path.join(profile, 'backups', restorePick.kept)) &&
+      fs.readFileSync(path.join(profile, 'backups', restorePick.kept), 'utf8') === restoreSave,
+    restorePick && restorePick.kept ? 'byte-equal to build-state.json' : 'no copy');
+
   /* Put the chapter ring back the way the checks below expect it. */
   await click('.tab[data-tab="chapter"]');
   await click('#cards .card[data-id="ch_31_min"]');
@@ -1573,6 +1592,45 @@ async function legacySave(profile, seed, label) {
   }
 }
 
+/* A save that will not parse used to be replaced by defaults without a word. The app is
+ * started on one here: the unreadable file is kept as a copy, and the page says so and points
+ * at restoring a backup instead of letting a fresh bench look like the old one. */
+async function unreadableSave(profile) {
+  fs.writeFileSync(path.join(profile, 'build-state.json'), '{"style":"diver","designs":[{"id":"b1",');
+  const child = launch(profile);
+  let cdp = null;
+  try {
+    cdp = await attach(PORT);
+    let notice = null;
+    for (let attempt = 0; attempt < 80 && !notice; attempt++) {
+      await sleep(250);
+      notice = await cdp.evaluate(`(() => { const box = document.querySelector('#saverecover');
+        if (!box || box.hidden) return null;
+        return { text: box.textContent.replace(/\\s+/g, ' ').trim(),
+          restore: !!box.querySelector('#saverecoverrestore') }; })()`);
+    }
+    check('a save that will not read is reported at startup, not replaced in silence',
+      !!notice && /could not be read/.test(notice.text) &&
+        /Restoring a backup may bring your builds back/.test(notice.text) && notice.restore,
+      notice ? notice.text.slice(0, 110) : 'no notice');
+    /* The copy is made before the first write replaces it with defaults. */
+    const kept = fs.existsSync(path.join(profile, 'backups'))
+      ? fs.readdirSync(path.join(profile, 'backups')).filter((name) => /-broken\.json$/.test(name))
+      : [];
+    check('the unreadable save is kept, and the notice names the file it was kept as',
+      kept.length === 1 && !!notice && notice.text.indexOf(kept[0]) !== -1,
+      kept.join(', ') || 'none kept');
+    await cdp.evaluate(`document.querySelector('#saverecoverclose').click()`);
+    await sleep(120);
+    check('the notice can be dismissed',
+      (await cdp.evaluate(`document.querySelector('#saverecover').hidden`)) === true);
+  } finally {
+    if (cdp) cdp.close();
+    stop(child);
+    await sleep(500);
+  }
+}
+
 async function main() {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'watch-studio-check-'));
   let child = null;
@@ -1588,6 +1646,7 @@ async function main() {
     child = null;
     await sleep(500);
 
+    await unreadableSave(profile);
     await legacySave(profile, Object.assign({}, LEGACY, { dial: 'custom' }),
       'an old save with the custom sentinel keeps its dial');
     await legacySave(profile, Object.assign({}, LEGACY, { dial: 'cd_legacy', customId: 'cd_legacy' }),

@@ -66,7 +66,11 @@
     partadd: document.getElementById('partadd'),
     pcard: document.getElementById('pcard'),
     pcontrols: document.getElementById('pcontrols'),
-    pnote: document.getElementById('pnote')
+    pnote: document.getElementById('pnote'),
+    saverecover: document.getElementById('saverecover'),
+    saverecovernote: document.getElementById('saverecovernote'),
+    saverecoverrestore: document.getElementById('saverecoverrestore'),
+    saverecoverclose: document.getElementById('saverecoverclose')
   };
 
   /* ---------------- state ---------------- */
@@ -1710,6 +1714,12 @@
       return;
     }
     window.desktop.chooseBackup().then(function (pick) {
+      /* The main process copies the save it is about to replace before answering; if that copy
+       * could not be made it refuses, so a restore can never be one that cannot be undone. */
+      if (pick && pick.refusal === 'unbacked') {
+        toast('The save as it is now could not be copied aside, so nothing was replaced.');
+        return null;
+      }
       if (!pick || !pick.chosen) return null;
       return window.desktop.readBackup(pick.name).then(function (res) {
         if (!res || !res.ok) { toast('That backup could not be read — nothing was changed.'); return; }
@@ -1717,9 +1727,38 @@
         var when = pick.at
           ? new Date(pick.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
           : pick.name;
-        toast('Restored the backup from ' + when + '.');
+        /* Said only when a copy really was made, so the undo the dialog promised is the undo
+         * the toast reports. */
+        toast('Restored the backup from ' + when + '.' +
+          (pick.kept ? ' The build as it was is backed up, so restoring again undoes this.' : ''));
+        hideSaveRecover();
       });
     }, function () { toast('The backup was not restored.'); });
+  }
+
+  /* A save that would not parse at startup is copied aside by the main process, but a fresh
+   * bench that looks like the last one is a build gone without a trace. This line says what
+   * happened, where the unreadable file was kept, and where to go; it stays until dismissed. */
+  function showSaveRecover(info) {
+    if (!el.saverecover) return;
+    var kept = info && info.kept;
+    el.saverecovernote.textContent = 'Watch Studio opened a fresh bench. ' +
+      (kept ? 'The unreadable file is kept as ' + kept + '. ' : 'A copy of the file could not be kept. ') +
+      (info && info.restorable
+        ? 'Restoring a backup may bring your builds back.'
+        : 'There are no earlier copies to restore yet.');
+    el.saverecover.hidden = false;
+  }
+
+  function hideSaveRecover() {
+    if (el.saverecover) el.saverecover.hidden = true;
+  }
+
+  function checkUnreadableSave() {
+    if (!window.desktop || typeof window.desktop.saveNotice !== 'function') return;
+    window.desktop.saveNotice().then(function (info) {
+      if (info && info.unreadable) showSaveRecover(info);
+    }, function () { /* a browser, or an older bridge: nothing to report */ });
   }
 
   /* ---------------- parts list ---------------- */
@@ -2199,6 +2238,8 @@
   if (el.designopenbtn) el.designopenbtn.addEventListener('click', openBuildFile);
   if (el.designsavefilebtn) el.designsavefilebtn.addEventListener('click', saveBuildFile);
   if (el.designmakerbtn) el.designmakerbtn.addEventListener('click', sendToMaker);
+  if (el.saverecoverrestore) el.saverecoverrestore.addEventListener('click', restoreFromBackup);
+  if (el.saverecoverclose) el.saverecoverclose.addEventListener('click', hideSaveRecover);
 
   /* A `.watchbuild` dropped on the window opens, so handing one to a maker is a drag. The
    * page reads the dropped File itself — a File needs no path and no Node. */
@@ -3603,4 +3644,5 @@
   el.tools.checked = !!state.tools;
   autoPrune(state, null);
   renderAll();
+  checkUnreadableSave();
 })();

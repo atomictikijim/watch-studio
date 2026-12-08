@@ -25,6 +25,15 @@
     </div>
     <button class="ghost" id="reset">Reset</button>
   </div>
+  <!-- A save that would not parse is reported here, on its own line under the top bar. -->
+  <div id="saverecover" class="saverecover" role="alert" hidden>
+    <div class="saverecovertext">
+      <strong>The saved builds could not be read.</strong>
+      <span id="saverecovernote"></span>
+    </div>
+    <button class="ghost tiny" id="saverecoverrestore">Restore a backup…</button>
+    <button class="ghost tiny" id="saverecoverclose">Dismiss</button>
+  </div>
 </header>
 
 <main class="layout">

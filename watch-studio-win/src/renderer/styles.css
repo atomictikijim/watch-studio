@@ -35,10 +35,29 @@ h1, h2, p { margin: 0; }
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 16px;
   padding: 12px 18px;
   border-bottom: 1px solid var(--line);
 }
+
+/* A save that would not read. It wraps onto its own line in the top bar, so the page's
+ * three-row grid is untouched and a notice cannot reflow the bench toward nothing. */
+.saverecover {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 11px;
+  border: 1px solid rgba(217, 166, 72, .5);
+  border-radius: 10px;
+  background: rgba(217, 166, 72, .1);
+  font-size: 12.5px;
+}
+
+.saverecover[hidden] { display: none; }
+.saverecovertext { flex: 1; min-width: 0; }
+.saverecovertext strong { color: var(--warn); margin-right: 6px; }
 
 .brand { display: flex; align-items: center; gap: 11px; }
 

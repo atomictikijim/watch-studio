@@ -410,14 +410,17 @@ ipcMain.handle('state:flush', () => flushBuildState(true));
  * goes through the same validation a returning user's save does. */
 
 const BACKUP_KEEP = 12;
-/* A check run has seconds rather than weeks, so it backs up on its second write. */
-const BACKUP_GAP_MS = process.env.WS_USER_DATA ? 1500 : 10 * 60 * 1000;
+/* A check run points WS_USER_DATA at a throwaway profile: it has seconds rather than weeks, so
+ * it backs up on its second write, and there is no one there to click a native dialog. */
+const TEST_MODE = Boolean(process.env.WS_USER_DATA);
+const BACKUP_GAP_MS = TEST_MODE ? 1500 : 10 * 60 * 1000;
 
 function backupsDir() {
   return path.join(app.getPath('userData'), 'backups');
 }
 
 const BACKUP_NAME = /^watch-build-\d{8}-\d{6}(?:-\d+)?(?:-broken)?\.json$/;
+const BROKEN_NAME = /-broken\.json$/;
 
 function backupStamp() {
   const d = new Date();
@@ -473,13 +476,15 @@ function takeBackup(broken) {
   }
 }
 
+/* The copies on offer. A `-broken` copy is a file that would not parse, kept so it can still be
+ * looked at; restoring one cannot work, so it is not offered as a choice. */
 function listBackups() {
   const dir = backupsDir();
   let names = [];
   try { names = fs.readdirSync(dir); } catch (err) { return []; }
   const out = [];
   for (const name of names) {
-    if (!BACKUP_NAME.test(name)) continue;
+    if (!BACKUP_NAME.test(name) || BROKEN_NAME.test(name)) continue;
     try {
       const stat = fs.statSync(path.join(dir, name));
       if (stat.isFile()) out.push({ name, at: stat.mtimeMs, bytes: stat.size });
@@ -488,14 +493,38 @@ function listBackups() {
   return out.sort((a, b) => b.at - a.at).slice(0, BACKUP_KEEP);
 }
 
+/* A restore replaces the whole saved state, so the copy it replaces is taken at the pick
+ * whatever the ten-minute gap between ordinary backups says: the one moment the old save
+ * matters is the moment it is about to go. The newest change is flushed first, so what is
+ * copied is the save as it stands rather than what was last written. `ok` is false only when
+ * there is a save and it could not be copied — a restore that could not be undone. */
+function backupBeforeRestore() {
+  flushBuildState(true);
+  let stat = null;
+  try { stat = fs.statSync(buildPath()); } catch (err) { return { ok: true, name: null }; }
+  if (!stat.isFile() || !stat.size) return { ok: true, name: null };   // nothing saved yet
+  const file = takeBackup(false);
+  return { ok: Boolean(file), name: file ? path.basename(file) : null };
+}
+
 /* A copy made at startup of a file that will not parse — before the first write replaces it
- * with defaults. */
+ * with defaults. What it did is remembered so the page can say so: a fresh bench that looks
+ * like the old one, with no word said, is a build gone without a trace. */
+let unreadableSave = null;   // { kept: 'watch-build-…-broken.json' | null }
+
 function preserveUnreadableBuild() {
+  unreadableSave = null;
   let text = '';
   try { text = fs.readFileSync(buildPath(), 'utf8'); } catch (err) { return; }
   if (!text) return;
   try { JSON.parse(text); return; } catch (err) { /* it is there and it will not parse */ }
-  takeBackup(true);
+  const file = takeBackup(true);
+  unreadableSave = { kept: file ? path.basename(file) : null };
+}
+
+/* How much is saved right now, so a dialog never promises to keep something that is not there. */
+function savedBytes() {
+  try { return fs.statSync(buildPath()).size; } catch (err) { return 0; }
 }
 
 function whenWords(ms) {
@@ -520,40 +549,63 @@ ipcMain.handle('backups:read', (_event, payload) => {
   }
 });
 
+/* Read once by the page at startup: whether the save it is about to replace was readable, and
+ * whether there is an earlier copy worth pointing at. */
+ipcMain.handle('backups:notice', () => ({
+  unreadable: Boolean(unreadableSave),
+  kept: unreadableSave ? unreadableSave.kept : null,
+  restorable: unreadableSave ? listBackups().length : 0
+}));
+
 /* The list is the dialog: the newest six backups are its buttons, each labelled with when it
  * was taken, so restoring is a choice between dates rather than a file path to remember. */
 ipcMain.handle('backups:choose', async (event) => {
   const owner = BrowserWindow.fromWebContents(event.sender) || mainWindow;
   const list = listBackups();
   if (!list.length) {
-    dialog.showMessageBox(owner, {
-      type: 'info',
-      title: 'No backups yet',
-      message: 'There is no earlier copy of the saved builds to restore.',
-      detail: 'Watch Studio keeps a copy of the saved build before it replaces it — at most ' +
-        'one every ten minutes, twelve in all — so a backup appears once the app has been ' +
-        'used for a while.',
-      buttons: ['OK']
-    });
+    if (!TEST_MODE) {
+      dialog.showMessageBox(owner, {
+        type: 'info',
+        title: 'No backups yet',
+        message: 'There is no earlier copy of the saved builds to restore.',
+        detail: 'Watch Studio keeps a copy of the saved build before it replaces it — at most ' +
+          'one every ten minutes, twelve in all — so a backup appears once the app has been ' +
+          'used for a while.',
+        buttons: ['OK']
+      });
+    }
     return { chosen: false };
   }
-  const shown = list.slice(0, 6);
-  const buttons = shown.map((b) => whenWords(b.at) + ' · ' + Math.max(1, Math.round(b.bytes / 1024)) + ' KB');
-  const result = await dialog.showMessageBox(owner, {
-    type: 'warning',
-    title: 'Restore a backup',
-    message: 'Replace the bench and the build library with an earlier copy?',
-    detail: 'The backup replaces everything saved: the bench, the build library, the dials and ' +
-      'any parts added from links. The save as it is now is backed up first, so restoring ' +
-      'again undoes this.',
-    buttons: buttons.concat('Cancel'),
-    cancelId: shown.length,
-    defaultId: 0,
-    noLink: true
-  });
-  if (result.response >= shown.length) return { chosen: false };
-  const picked = shown[result.response];
-  return { chosen: true, name: picked.name, at: new Date(picked.at).toISOString() };
+  let picked = null;
+  if (TEST_MODE) {
+    /* Nothing can click a native box in a check run, so the newest copy is the pick and the
+     * rest of the handler — the copy taken first of all — runs as it does for a tester. */
+    picked = list[0];
+  } else {
+    const shown = list.slice(0, 6);
+    const buttons = shown.map((b) => whenWords(b.at) + ' · ' + Math.max(1, Math.round(b.bytes / 1024)) + ' KB');
+    const result = await dialog.showMessageBox(owner, {
+      type: 'warning',
+      title: 'Restore a backup',
+      message: 'Replace the bench and the build library with an earlier copy?',
+      detail: 'The backup replaces everything saved: the bench, the build library, the dials and ' +
+        'any parts added from links. ' + (savedBytes()
+          ? 'The save as it is now is copied aside first, so restoring again undoes this.'
+          : 'Nothing is saved yet, so there is nothing to keep first.'),
+      buttons: buttons.concat('Cancel'),
+      cancelId: shown.length,
+      defaultId: 0,
+      noLink: true
+    });
+    if (result.response >= shown.length) return { chosen: false };
+    picked = shown[result.response];
+  }
+  /* The copy is taken here, between the pick and the replacement, so no caller can replace the
+   * save without the undo copy being made first. A copy that cannot be written stops the
+   * restore: better to change nothing than to promise an undo that does not exist. */
+  const keep = backupBeforeRestore();
+  if (!keep.ok) return { chosen: false, refusal: 'unbacked' };
+  return { chosen: true, name: picked.name, at: new Date(picked.at).toISOString(), kept: keep.name };
 });
 
 /* ---------------- saving exports ---------------- */

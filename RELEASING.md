@@ -49,6 +49,12 @@ To prove the runner can build the installer before committing to a tag, run the 
 
 ## Changelog
 
+### 0.25.0-beta.2 — a restore keeps what it replaces, and a save that will not read says so
+
+- **A restore is always undoable.** The dialog promised the save as it is now was copied aside first, but a restore writes through the same path a change does, and that path only rotates a copy once ten minutes have passed since the last one — so a restore inside that window replaced the save with nothing to go back to. The copy is taken now at the moment of the pick, after the newest change is flushed and before anything is replaced, whatever the gap says; if the copy cannot be written the restore is refused rather than promising an undo it cannot keep. The toast says the earlier build is backed up, and only when a copy really was made. Copies kept from a file that would not parse (`…-broken.json`) are still kept for inspection but are no longer offered as backups to restore, since none of them can be.
+- **A save that will not parse is reported, not silently replaced.** The unreadable file was already copied aside, but the app then opened with defaults and said nothing, so a library weeks in the making looked like a fresh install. Startup records what it found and the page shows a line under the top bar: *The saved builds could not be read. Watch Studio opened a fresh bench. The unreadable file is kept as `watch-build-…-broken.json`. Restoring a backup may bring your builds back.* It carries **Restore a backup…** and **Dismiss**, and it stays until dismissed.
+- Checks: 267 fit + 237 window = 504 — the pick is required to leave a copy that did not exist before and is byte-equal to the save it replaced, and a relaunch on a `build-state.json` that will not parse is required to show the line, name the kept `…-broken.json`, keep it, and dismiss.
+
 ### 0.25.0-beta.1 — a build is a file you can send, and the library keeps backups
 
 - **A build saves to a `.watchbuild` file.** **Save file…** in the Build library — or File → Save build…, Ctrl+Shift+S — writes one JSON document holding the bench's parts, time and toolkit, the dial design with its artwork and logo embedded, and any parts added from a supplier link, so the file stands alone on another PC. It carries a format name and a version: a file that is not a build, or was written by a newer Watch Studio, is refused with a note and the bench untouched.

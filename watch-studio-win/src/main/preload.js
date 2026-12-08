@@ -67,8 +67,13 @@ contextBridge.exposeInMainWorld('desktop', {
   /** One backup's text, by the name the list gave. */
   readBackup: (name) => ipcRenderer.invoke('backups:read', { name: String(name || '') }),
 
-  /** Ask which backup to restore — the newest six, by date — and answer its name or null. */
+  /** Ask which backup to restore — the newest six, by date — and answer its name or null,
+   *  plus `kept`: the copy of the save as it stood that the restore made first. */
   chooseBackup: () => ipcRenderer.invoke('backups:choose'),
+
+  /** What startup found of the save: { unreadable, kept, restorable }. Read once, so a save
+   *  that would not parse is reported instead of being quietly replaced by defaults. */
+  saveNotice: () => ipcRenderer.invoke('backups:notice'),
 
   /** Open a supplier listing in the browser. The main process checks the scheme,
    *  and a check run never opens anything. */
