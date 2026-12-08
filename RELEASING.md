@@ -51,7 +51,7 @@ To prove the runner can build the installer before committing to a tag, run the 
 
 ### 0.23.0-beta.9 — the insert's opening is on the paperwork
 
-- **The parts list and the build sheet print the insert's opening.** The chapter-ring check has been reading a number the paper never showed, so a flagged pairing arrived with nothing to look at. `bezelDetail` now appends the part's own figure — `ceramic · sloped insert · Ø30.6 opening`, `aluminium · flat insert · Ø31.5 opening` — and the sheet's Bezel section picks it up with the rest of the detail. A bezel with no insert has no opening and prints none.
+- **The parts list and the build sheet print the insert's opening.** The chapter-ring check has been reading a number the paper never showed, so a flagged pairing arrived with nothing to look at. `bezelDetail` now appends the part's own figure — `ceramic · sloped insert · Ø30.6 opening`, `aluminium · flat insert · Ø31.5 opening` — and the sheet's own parts list picks it up with the rest of the detail (the Bezel section above it keeps to the insert's Ø38 outer size, material and how it meets the glass). A bezel with no insert has no opening and prints none.
 - **The figure is pinned per part.** The fit suite asserts the sloped insert's 30.6 mm and a flat insert's wider 31.5 mm, so one hard-coded string cannot stand in for both, and the window suite asserts the line reaches the build sheet.
 - Checks: 252 fit + 200 window = 452.
 
