@@ -46,6 +46,12 @@ A release is cut whenever a change alters what the app can do — a new feature,
 
 ## Changelog
 
+### 0.21.0-beta.1 — every dial style is a starting design
+
+- **Start from a catalogue dial.** The dial designer now opens with a **Start from** picker listing every catalogue dial the movement takes — the 7750's silver and black twelve-register dials, the ST1901's three, the VK63's panda, and so on — beside **Blank design** and, when the open draft is a saved one, **The saved design on the bench**. Picking a dial copies the look a maker would be copying: base colour, finish, markers, print ink, lume and date. The cut, centre hole, feet, registers and GMT track still come from the movement, so a design started from the 7750's black dial gets the black matte face on a dial cut for 6-9-12 registers.
+- Saved designs (`cd_` ids) are left out of the list — they have cards of their own in the tray and open themselves — and the picker shows which seed the draft is on.
+- Checks: 220 fit + 192 window = 412 — the choices are listed per movement, a design seeded from the black 7750 dial is required to carry its colour, metal, matte finish, printed indices, date and no GMT track while keeping the movement's `6912` registers, and the window suite opens the designer on the 7750 bench, reads both dials in the picker and reseeds from the black one.
+
 ### 0.20.0-beta.1 — two-register and 6-9-12 chronographs
 
 - **The 6-9-12 layout exists at all now.** The drawing only knew 3-6-9 and 3-and-9; `dialSubdialsSvg` gained a third branch putting the 30-minute at 12, the small seconds at 6 and the 12-hour at 9, and both labels (the engine's and the dial's) read `6, 9 and 12`.

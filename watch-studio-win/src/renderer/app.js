@@ -1898,6 +1898,9 @@
   /* ---------------- dial designer ---------------- */
 
   var draft = null;
+  /* Which catalogue dial the open draft was started from, so the picker can show it. */
+  var draftSeed = null;
+  var SAVED_SEED = '__saved';
   var restoreFocus = null; // what had focus before the designer opened
   var armedDelete = null;  // dial awaiting a second click on Delete
   var armedDesign = null;  // saved watch awaiting a second click on Delete
@@ -2306,21 +2309,11 @@
     toast('Saved dial deleted — it is gone from every style\'s tray.');
   }
 
-  function seedDesign(mv) {
-    var d = defaultDialDesign();
-    var dl = partOf(state, 'dial');
+  function seedDesign(mv, dl) {
+    var d = dialDesignFromCatalogue(dl, null);
     var seedCase = partOf(state, 'case');
     /* A square case opens the designer in square, so the cut matches the bench it is for. */
-    if (dl && dl.shape === 'square') d.shape = 'square';
-    else if (!dl && seedCase && seedCase.shape === 'square') d.shape = 'square';
-    if (dl) {
-      d.color = dl.color || d.color;
-      d.metal = dl.accent || d.metal;
-      d.finish = dl.texture === 'fume' ? 'fume' : dl.texture === 'matte' ? 'matte' : 'sunray';
-      d.indices = dl.indices === 'applied' ? 'applied' : 'printed';
-      d.showDate = dl.date !== 'none';
-      d.gmtTrack = !!dl.gmtTrack;
-    }
+    if (!dl && seedCase && seedCase.shape === 'square') d.shape = 'square';
     if (!mv.gmt) d.gmtTrack = false;
     if (mv.date === 'none') d.showDate = false;
     return d;
@@ -2413,6 +2406,20 @@
     var d = draft;
     var swatches = ['#132a45', '#10141a', '#efe7d8', '#c88f74', '#16342a', '#3a2418', '#9dc3d4', '#7a1f1c'];
     var html = '';
+
+    /* Every dial the movement takes is a potential design: the picker copies its look, so a
+     * one-off can start from the 7750's black dial or any other catalogue style. */
+    var seeds = dialStartChoices(mv);
+    if (seeds.length || draftSeed === SAVED_SEED) {
+      var seedOpts = [];
+      if (draftSeed === SAVED_SEED) seedOpts.push({ v: SAVED_SEED, label: 'The saved design on the bench' });
+      seedOpts.push({ v: '', label: 'Blank design' });
+      seeds.forEach(function (s) { seedOpts.push({ v: s.id, label: s.name }); });
+      html += '<div class="dgroup full"><label class="dlabel">Start from</label>' +
+        '<select class="dinput" id="dseed">' + optionList(seedOpts, draftSeed || '') + '</select>' +
+        '<p class="dnote">A catalogue dial brings its colour, finish, markers, print ink, lume and ' +
+        'date across. The cut, feet and registers still come from the movement.</p></div>';
+    }
 
     html += '<div class="dgroup"><label class="dlabel">Design name</label>' +
       '<input class="dinput" data-field="name" maxlength="24" value="' + esc(d.name) + '"></div>';
@@ -2618,7 +2625,9 @@
     var mv = partOf(state, 'movement');
     /* edit the saved design that is fitted, else start from the fitted catalogue dial */
     var fitted = libraryEntry(state.dial);
-    draft = fitted ? JSON.parse(JSON.stringify(fitted.design)) : seedDesign(mv);
+    var seedDial = fitted ? null : partOf(state, 'dial');
+    draftSeed = fitted ? SAVED_SEED : seedDial ? seedDial.id : null;
+    draft = fitted ? JSON.parse(JSON.stringify(fitted.design)) : seedDesign(mv, seedDial);
     restoreFocus = document.activeElement;
     el.designer.hidden = false;
     document.body.classList.add('designing');
@@ -2895,6 +2904,25 @@
     el.dcontrols.addEventListener('change', function (e) {
       if (e.target.id === 'dlogoinput') handleLogoFile(e.target.files && e.target.files[0]);
       if (e.target.id === 'dfaceinput') handleFaceFile(e.target.files && e.target.files[0]);
+      if (e.target.id === 'dseed') {
+        var mv = partOf(state, 'movement');
+        var saved = e.target.value === SAVED_SEED && libraryEntry(state.dial);
+        if (saved) {
+          draftSeed = SAVED_SEED;
+          draft = JSON.parse(JSON.stringify(saved.design));
+          renderDesignerControls();
+          updatePreview();
+          refocus('#dseed');
+          return;
+        }
+        var pick = CATALOG.dials.filter(function (p) { return p.id === e.target.value; })[0] || null;
+        draftSeed = pick ? pick.id : null;
+        draft = seedDesign(mv, pick);
+        renderDesignerControls();
+        updatePreview();
+        refocus('#dseed');
+        return;
+      }
     });
 
     el.dcontrols.addEventListener('input', function (e) {

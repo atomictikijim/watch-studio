@@ -757,6 +757,25 @@ async function run(cdp, profile) {
     /7750 twelve-register dial, silver/.test(sheet7750) && /ETA 7750/.test(sheet7750) &&
       /30-min at 12 · small sec at 6 · 12-hr at 9/.test(sheet7750),
     (sheet7750.match(/Ø30\.0 · 30-min[^<]*/) || [''])[0]);
+  /* The designer starts from any of those dial styles, not only the fitted one. */
+  await click('#cards .card[data-action="design"]');
+  const seedLabels = await evaluate(`Array.from(document.querySelectorAll('#dseed option')).map((o) => o.textContent)`);
+  check('the designer lists every dial the movement takes as a starting design',
+    seedLabels.length === 3 && seedLabels.some((s) => /7750 twelve-register dial, silver/.test(s)) &&
+      seedLabels.some((s) => /7750 twelve-register dial, black/.test(s)),
+    seedLabels.join(' | '));
+  await evaluate(`(() => { const s = document.querySelector('#dseed'); s.value = 'd_7750_black';
+    s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  const seeded = await evaluate(`({ color: document.querySelector('#dcontrols .dcolor').value,
+    finish: document.querySelector('#dcontrols [data-field="finish"]').value,
+    indices: document.querySelector('#dcontrols [data-field="indices"]').value,
+    name: document.querySelector('#dcontrols [data-field="name"]').value })`);
+  check('starting from the black dial brings its look across',
+    seeded.color.toLowerCase() === '#171b20' && seeded.finish === 'matte' &&
+      seeded.indices === 'printed' && seeded.name === '7750 twelve-register dial, black',
+    JSON.stringify(seeded));
+  await click('#dclose');
+
   /* Back to the bench the next checks expect: a chronograph movement with no case it fits. */
   await click('.layer[data-goto="movement"]');
   await click('#cards .card[data-cat="movement"][data-id="st1901"]');

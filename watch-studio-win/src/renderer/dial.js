@@ -259,6 +259,37 @@ function defaultDialDesign() {
   };
 }
 
+/* A one-off can start from a catalogue dial, so each dial style the movement takes is a
+ * potential design. What comes across is the look the maker is copying — colour, finish,
+ * markers, print ink, lume and date; the cut, feet and registers stay the movement's. */
+function dialDesignFromCatalogue(dl, base) {
+  var d = Object.assign(defaultDialDesign(), base || {});
+  if (!dl) return d;
+  if (dl.name) d.name = dl.name;
+  if (dl.color) d.color = dl.color;
+  if (dl.accent) d.metal = dl.accent;
+  d.finish = dl.texture === 'fume' ? 'fume' : dl.texture === 'matte' ? 'matte' : 'sunray';
+  d.indices = dl.indices === 'applied' ? 'applied' : dl.indices === 'none' ? 'none' : 'printed';
+  if (dl.lume) d.lume = dl.lume;
+  if (dl.track === false) d.track = false;
+  d.showDate = dl.date !== 'none';
+  d.datePos = dl.date === 'date6' ? '6' : '3';
+  d.gmtTrack = !!dl.gmtTrack;
+  if (dl.shape === 'square') d.shape = 'square';
+  return d;
+}
+
+/* The catalogue dials a movement takes — the starting designs offered in the designer. A
+ * saved one-off is left out: it already has a card of its own, and it opens itself. */
+function dialStartChoices(mv) {
+  if (!mv || !mv.family) return [];
+  return CATALOG.dials.filter(function (d) {
+    /* Saved designs carry a `cd_` id (app.js makes them); they are cards of their own. */
+    return d.family === mv.family && (!mv.subdials || d.subdials === mv.subdials) &&
+      String(d.id || '').indexOf('cd_') !== 0;
+  });
+}
+
 function labelOf(list, value) {
   for (var i = 0; i < list.length; i++) if (list[i].v === value) return list[i].label;
   return value;

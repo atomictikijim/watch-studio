@@ -790,6 +790,23 @@ check('a one-off 6-9-12 dial names them in its manufacturing spec',
   (context.dialSpecText(oneOff7750, CATALOG.movements.find((m) => m.id === 'm7750'), null)
     .match(/Registers[^\n]*/) || [''])[0]);
 
+/* Every dial a movement takes is a potential design: the designer starts from it. */
+const v7750Mv = CATALOG.movements.find((m) => m.id === 'm7750');
+const seedIds = context.dialStartChoices(v7750Mv).map((d) => d.id);
+check('the 7750 offers both of its dial styles as starting designs',
+  JSON.stringify(seedIds) === '["d_7750_silver","d_7750_black"]', JSON.stringify(seedIds));
+const st19Seeds = context.dialStartChoices(CATALOG.movements.find((m) => m.id === 'st1901'));
+check('the ST1901 offers its three two-register dials as starting designs',
+  st19Seeds.length === 3 && st19Seeds.every((d) => d.subdials === '39'),
+  st19Seeds.map((d) => d.id).join(' '));
+const blackSeed = context.dialDesignFromCatalogue(CATALOG.dials.find((d) => d.id === 'd_7750_black'), null);
+check('a design started from a catalogue dial copies its look, not its cut',
+  blackSeed.color === '#171b20' && blackSeed.metal === '#e6e9ec' && blackSeed.finish === 'matte' &&
+    blackSeed.indices === 'printed' && blackSeed.showDate === true && blackSeed.gmtTrack === false &&
+    blackSeed.name === '7750 twelve-register dial, black' &&
+    context.customDialPart(blackSeed, v7750Mv, null).subdials === '6912',
+  JSON.stringify(blackSeed));
+
 /* A dial cut for the wrong registers is refused by name, whichever way round. */
 const wrongRegisters = Object.assign({}, CATALOG.dials.find((d) => d.id === 'd_7750_silver'), { subdials: '369' });
 check('a 3-6-9 dial is refused by a 6-9-12 movement',
