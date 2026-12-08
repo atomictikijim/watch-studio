@@ -762,19 +762,58 @@ const textPlacements = (part) => {
   return [...svg.matchAll(/<text y="(-?[\d.]+)"[^>]*font-size="([\d.]+)"[^>]*>([^<]*)</g)]
     .map((m) => ({ y: Number(m[1]), size: Number(m[2]), text: m[3], rr }));
 };
-const voice6912 = textPlacements(Object.assign({}, CATALOG.dials.find((d) => d.id === 'd_7750_black'),
-  { brand: 'AURORA', sub: 'AUTOMATIC' }));
-const regs6912 = context.dialRegisters({ dia: 30, subdials: '6912' });
-const brand6912 = voice6912.find((t) => t.text === 'AURORA');
-const sub6912 = voice6912.find((t) => t.text === 'AUTOMATIC');
-check('a 6-9-12 dial puts its text clear of the registers',
-  !!brand6912 && !!sub6912 &&
-    -brand6912.y - brand6912.size / 2 > regs6912.dist + regs6912.r &&
-    sub6912.y - sub6912.size / 2 > regs6912.dist + regs6912.r &&
-    -brand6912.y + brand6912.size / 2 < 30 / 2 - 4.1,
-  JSON.stringify({ brand: brand6912, sub: sub6912, registerTop: regs6912.dist + regs6912.r }));
-check('the 6-9-12 registers stay inside the marker ring',
-  regs6912.dist + regs6912.r < 30 / 2 - 4.1, (regs6912.dist + regs6912.r).toFixed(2) + ' mm');
+const mv7750 = CATALOG.movements.find((m) => m.id === 'm7750');
+/* Every diameter a 6-9-12 face is cut at: the catalogue dials are Ø30 and a custom face can
+ * still be cut to the 28.5 mm blank the designer used before the 7750 had a fit entry, so the
+ * drawing has to hold at either — and at neither may the checks pass on an empty match. */
+const SIX_NINE_TWELVE_DIAS = [28.5, 30];
+const voice6912 = (dia) => textPlacements(Object.assign({}, CATALOG.dials.find((d) => d.id === 'd_7750_black'),
+  { dia, brand: 'AURORA', sub: 'AUTOMATIC' }));
+const registerCircles = (dia, layout) => [...context.dialSubdialsSvg(
+  { dia, color: '#ffffff', accent: '#000000', subdials: layout })
+  .matchAll(/<circle cx="(-?[\d.e+-]+)" cy="(-?[\d.e+-]+)" r="([\d.]+)"/g)]
+  .filter((m) => Number(m[3]) > 2 && Number(m[3]) < 5)
+  .map((m) => [Number(m[1]), Number(m[2]), Number(m[3])]);
+/* One line of lettering is one line of ink, so its half-height is what has to clear the
+ * register: 0.1 mm of real gap is the least this is allowed to fall to. */
+const INK_GAP = 0.1;
+const clearances6912 = (dia) => {
+  const regs = context.dialRegisters({ dia, subdials: '6912' });
+  const voice = voice6912(dia);
+  const brand = voice.find((t) => t.text === 'AURORA');
+  const sub = voice.find((t) => t.text === 'AUTOMATIC');
+  const registerEdge = regs.dist + regs.r;
+  return {
+    brand: brand, sub: sub,
+    brandGap: brand ? -brand.y - brand.size / 2 - registerEdge : NaN,
+    subGap: sub ? sub.y - sub.size / 2 - registerEdge : NaN,
+    ringGap: brand ? dia / 2 - 4.1 - (-brand.y + brand.size / 2) : NaN
+  };
+};
+check('a 6-9-12 dial puts its text clear of the registers at either diameter',
+  SIX_NINE_TWELVE_DIAS.every((dia) => {
+    const c = clearances6912(dia);
+    return !!c.brand && !!c.sub && c.brandGap >= INK_GAP && c.subGap >= INK_GAP && c.ringGap >= 0.3;
+  }),
+  SIX_NINE_TWELVE_DIAS.map((dia) => {
+    const c = clearances6912(dia);
+    return dia + ': brand ' + c.brandGap.toFixed(2) + ' · sub ' + c.subGap.toFixed(2) +
+      ' · ring ' + c.ringGap.toFixed(2);
+  }).join(' | '));
+check('the 6-9-12 registers stay inside the marker ring at either diameter',
+  SIX_NINE_TWELVE_DIAS.every((dia) => {
+    const regs = context.dialRegisters({ dia, subdials: '6912' });
+    return regs.dist + regs.r < dia / 2 - 4.1;
+  }),
+  SIX_NINE_TWELVE_DIAS.map((dia) => {
+    const regs = context.dialRegisters({ dia, subdials: '6912' });
+    return dia + ': ' + (regs.dist + regs.r).toFixed(2);
+  }).join(' | '));
+const designer7750 = context.customDialPart({ brand: 'AURORA', sub: 'AUTOMATIC' }, mv7750, null);
+const designer7750Spec = context.dialSpecText(designer7750, mv7750, null);
+check('a 7750 one-off is cut at Ø30.0 and its spec says so',
+  designer7750.dia === 30 && /Ø30\.00 mm/.test(designer7750Spec),
+  'dia ' + designer7750.dia + ' · ' + (designer7750Spec.match(/Ø30\.00 mm[^\n]*/) || [''])[0]);
 const voice369 = textPlacements(Object.assign({}, CATALOG.dials.find((d) => d.id === 'd_panda'),
   { brand: 'AURORA', sub: 'AUTOMATIC' }));
 check('the 3-6-9 and 3-and-9 text stays where it was',
@@ -783,10 +822,16 @@ check('the 3-6-9 and 3-and-9 text stays where it was',
     Math.abs(voice369[1].y - voice369[0].rr * 0.52) < 0.01,
   JSON.stringify(voice369.map((t) => [t.text, t.y, t.size])));
 check('the registers are drawn where dialRegisters puts them',
-  [...context.dialSubdialsSvg({ dia: 30, color: '#ffffff', accent: '#000000', subdials: '6912' })
-    .matchAll(/<circle cx="(-?[\d.e+-]+)" cy="(-?[\d.e+-]+)" r="([\d.]+)"/g)]
-    .filter((m) => Number(m[3]) > 2 && Number(m[3]) < 5)
-    .every((m) => Math.abs(Number(m[3]) - regs6912.r) < 1e-9), String(regs6912.r));
+  SIX_NINE_TWELVE_DIAS.every((dia) => {
+    const regs = context.dialRegisters({ dia, subdials: '6912' });
+    const drawn = registerCircles(dia, '6912');
+    return drawn.length === 3 && drawn.every(([x, y, r]) =>
+      Math.abs(r - regs.r) < 1e-9 &&
+      regs.spots.some((s) => Math.abs(s.x - x) < 1e-9 && Math.abs(s.y - y) < 1e-9));
+  }),
+  SIX_NINE_TWELVE_DIAS.map((dia) => {
+    return dia + ': ' + JSON.stringify(registerCircles(dia, '6912'));
+  }).join(' | '));
 
 check('the register layouts are named in words',
   layoutLabel('369') === '3-6-9' && layoutLabel('39') === '3 and 9' && layoutLabel('6912') === '6, 9 and 12' &&

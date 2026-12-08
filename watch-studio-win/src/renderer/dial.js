@@ -62,6 +62,17 @@ var DIAL_FIT = {
       note: 'Two feet; positions come from the ST1901 holder drawing — confirm before cutting.',
       positions: []
     }
+  },
+  /* The 7750 takes a 30 mm blank like the ST1901, and the hour wheel wants a 2.00 mm centre
+   * hole. Without this entry a custom 7750 dial fell back to the 28.5 mm default, so the
+   * designer cut it 1.5 mm small and the maker's spec said so. */
+  v7750: {
+    dia: 30.0, hole: 2.00, holeNote: 'ETA 7750 hour wheel',
+    feetSet: {
+      count: 2, size: 'per the ETA 7750 drawing',
+      note: 'Two feet; positions come from the ETA 7750 dial drawing — confirm before cutting.',
+      positions: []
+    }
   }
 };
 

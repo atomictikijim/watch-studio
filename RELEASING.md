@@ -46,6 +46,12 @@ A release is cut whenever a change alters what the app can do — a new feature,
 
 ## Changelog
 
+### 0.23.0-beta.2 — the 7750 dial is cut at Ø30, and the geometry checks bite
+
+- **A one-off 7750 dial is the size it should be.** `DIAL_FIT` had no entry for the ETA 7750, so `customDialPart` fell back to the 28.5 mm default: the designer cut a face 1.5 mm small for a movement whose blank and catalogue dials are Ø30.0, and the maker's spec said `Dial Ø28.50 mm`. `v7750` is now a Ø30.0 blank with a 2.00 mm centre hole and two feet to confirm against the drawing, so the designer, the fit note and the manufacturing spec all say Ø30.00.
+- **The 6-9-12 checks can no longer pass on nothing.** The register check was an `.every()` over a filtered match list, which is true when nothing matches, and it compared only the radius. It now requires three circles at the exact positions `dialRegisters` names, at both diameters, and reports what it found. The lettering check requires 0.1 mm of real gap between a line's ink and the register edge — and 0.3 mm inside the marker ring — rather than `> 0`, at Ø28.5 and Ø30 alike.
+- Checks: 229 fit + 197 window = 426.
+
 ### 0.23.0-beta.1 — the 6-9-12 dial's lettering clears its registers
 
 - **The 7750 face keeps its text off the registers.** On the six-nine-twelve chronograph the registers at 12 and 6 ran up under the brand and sub text, so a contrasting register colour read straight through the lettering. That layout's cluster is now drawn smaller and nearer the centre — registers at 0.17 of the dial's radius with their centres 0.39 out, against 0.28 and 0.52 on the other two layouts — which leaves a band above the 12 register and below the 6 for the text to sit in. The 3-6-9 and 3-and-9 faces are unchanged, word for word.
