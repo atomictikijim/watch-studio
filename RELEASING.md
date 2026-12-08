@@ -46,6 +46,13 @@ A release is cut whenever a change alters what the app can do — a new feature,
 
 ## Changelog
 
+### 0.23.0-beta.6 — the text ink follows the base, and every layout caps a centred logo
+
+- **The brand and sub lines are printed in an ink that reads.** They were set in the accent, which is chosen for the markers, so the default light accent on the ivory field left AURORA and AUTOMATIC nearly invisible. `dialTextInk(dl)` keeps the accent when it already clears 3:1 against the base, and otherwise sets a dark ink on a light dial (#20242A) or a light one on a dark dial (#EEF1F4). The maker's spec gains a `Text ink` row when the lettering is not the index ink. Markers, track and numerals keep the accent.
+- **The centre cap now covers all three layouts.** It was written for the 6-9-12 face alone; the 3-6-9 and 3-and-9 faces have the same problem, with their registers at 0.52 of the radius and 0.28 across. `dialLogoWidth` reads `dialRegisters(dl)` and caps a centred emblem to `dist - r - 0.1`, so the widths are 4.5 mm (6-9-12), 4.8 mm (3-6-9) and 4.9 mm (3-and-9) for a square mark at Ø30, and the designer's width control stops at whichever applies.
+- Checks: 242 fit + 200 window = 442 — one fit check per layout for the cap, one for a top or bottom logo staying untouched, and three for the ink (dark on the ivory face, the accent kept on the black one, and the spec naming the ink only when it differs).
+- Looked at on the installed build: the ivory 7750 face with a wide wordmark, `shots/registers/register-6912-logo.png`, now carries AURORA and AUTOMATIC in dark ink, and the dark-base capture `register-6912-logo-dark.png` keeps them light.
+
 ### 0.23.0-beta.5 — a centred logo is capped to the clear disc
 
 - **The centre of a 6-9-12 face holds only so much.** With the emblem moved to the dial centre, a wide one could still reach the registers at 12 and 6, whose nearest edge is 0.22 of the radius from the middle. `dialLogoWidth(l, dl)` now cuts a centred logo back so its furthest corner keeps 0.1 mm of ink gap from that edge — 4.5 mm for a square mark at Ø30, 6.2 mm for a 4:1 wordmark — and the width slider stops at the cap instead of offering a size the drawing will not use. A plain face, and a custom position on this one, keep the width they were given.

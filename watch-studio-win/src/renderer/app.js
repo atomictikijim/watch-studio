@@ -2548,11 +2548,12 @@
       /* The 6-9-12 face has no room above or below its registers once the printed text is set
        * there, so its logo is only offered the centre and a custom position. */
       var logoTight = mv.subdials === '6912';
-      var logoCap = 14;
-      if (logoTight) {
-        var capPart = customDialPart(d, mv, null, (partOf(state, 'case') || {}).dialOpening);
-        logoCap = Math.round(dialLogoWidth({ size: 99, pos: 'center', w: lg.w, h: lg.h }, capPart) * 10) / 10;
-      }
+      /* A centred logo is held to the clear disc its layout's registers leave, so the width
+       * control stops where the drawing does. */
+      var capPart = customDialPart(d, mv, null, (partOf(state, 'case') || {}).dialOpening);
+      var logoAtCentre = dialLogoPlacement(lg.pos, mv.subdials) === 'center';
+      var logoCap = Math.min(14, Math.round(dialLogoWidth(
+        { size: 99, pos: lg.pos, w: lg.w, h: lg.h }, capPart) * 10) / 10);
       var logoW = Math.min(Number(lg.size || 6), logoCap);
       var posOptions = logoTight
         ? [{ v: 'center', label: 'Dial centre' }, { v: 'custom', label: 'Custom position' }]
@@ -2565,7 +2566,9 @@
         optionList(posOptions, dialLogoPlacement(lg.pos, mv.subdials)) + '</select>' +
         (logoTight ? '<p class="dnote">A 6-9-12 face keeps its top and bottom for the printed text, ' +
           'so the logo sits at the centre, held to ' + logoCap.toFixed(1) + ' mm so it stays clear of ' +
-          'the registers.</p>' : '') +
+          'the registers.</p>'
+          : logoAtCentre && logoCap < 14 ? '<p class="dnote">At the centre the registers leave ' +
+            logoCap.toFixed(1) + ' mm, so the width stops there.</p>' : '') +
         '<label class="dlabel">Width <span class="dval" id="dlgosizeval">' + logoW.toFixed(1) + ' mm</span></label>' +
         '<input class="dinput drange" id="dlgosize" type="range" min="3" max="' + logoCap.toFixed(1) +
         '" step="0.5" value="' + logoW.toFixed(1) + '">' +

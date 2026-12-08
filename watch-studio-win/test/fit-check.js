@@ -897,6 +897,51 @@ check('a centred logo on a 6-9-12 face is cut back to the clear disc', (() => {
   ['wide', wideMark(mv7750, 4, 1).logo.size.toFixed(2), cornerGap(wideMark(mv7750, 4, 1)).toFixed(2)],
   ['square', wideMark(mv7750, 1, 1).logo.size.toFixed(2), cornerGap(wideMark(mv7750, 1, 1)).toFixed(2)],
   ['plain', wideMark(NH35, 4, 1).logo.size, 'custom', wideMark(mv7750, 4, 1, 'custom').logo.size]]));
+/* The cap is per layout, because each layout's registers sit at their own distance: a centred
+ * emblem has to clear the nearest of them whatever the face is. */
+const vk63 = CATALOG.movements.find((m) => m.id === 'vk63');
+const st1901 = CATALOG.movements.find((m) => m.id === 'st1901');
+const capOf = (mv, pos) => {
+  const part = wideMark(mv, 1, 1, pos);
+  return { size: part.logo.size, gap: cornerGap(part), layout: part.subdials };
+};
+check('a centred logo on a 3-6-9 face is cut back to its clear disc', (() => {
+  const c = capOf(vk63, 'center');
+  return c.layout === '369' && c.size < 14 && c.gap >= INK_GAP;
+})(), JSON.stringify(capOf(vk63, 'center')));
+check('a centred logo on a 3-and-9 face is cut back to its clear disc', (() => {
+  const c = capOf(st1901, 'center');
+  return c.layout === '39' && c.size < 14 && c.gap >= INK_GAP;
+})(), JSON.stringify(capOf(st1901, 'center')));
+check('the centre cap leaves a top or bottom logo alone', (() => {
+  return [vk63, st1901, NH35].every((mv) => wideMark(mv, 1, 1, 'top').logo.size === 14);
+})(), JSON.stringify([vk63, st1901, NH35].map((mv) => wideMark(mv, 1, 1, 'top').logo.size)));
+/* Printed ink follows the base: an ivory field with the light accent that suits its markers used
+ * to leave the brand and sub lines all but invisible. */
+const inkOf = (part) => {
+  const svg = context.dialTextSvg(part, part.dia / 2);
+  return [...svg.matchAll(/fill="([^"]+)"/g)].map((m) => m[1]);
+};
+const ivoryFace = context.customDialPart(
+  { color: '#efe7d8', accent: '#e6e9ec', brand: 'AURORA', sub: 'AUTOMATIC' }, mv7750, null);
+const blackFace = context.customDialPart(
+  { color: '#171b20', accent: '#e2e7ec', brand: 'AURORA', sub: 'AUTOMATIC' }, mv7750, null);
+check('a light dial prints its text in a dark ink', (() => {
+  const inks = inkOf(ivoryFace);
+  return inks.length === 2 && inks.every((c) => c === '#20242a') &&
+    context.dialContrast('#20242a', ivoryFace.color) >= 3 &&
+    context.dialContrast(ivoryFace.accent, ivoryFace.color) < 3;
+})(), JSON.stringify([inkOf(ivoryFace), ivoryFace.color]));
+check('a dark dial keeps the accent its text was set in', (() => {
+  const inks = inkOf(blackFace);
+  return inks.length === 2 && inks.every((c) => c === blackFace.accent) &&
+    context.dialContrast(blackFace.accent, blackFace.color) >= 3;
+})(), JSON.stringify([inkOf(blackFace), blackFace.color]));
+check('the maker spec names a text ink that is not the index ink', (() => {
+  const spec = context.dialSpecText(ivoryFace, mv7750, null);
+  const plain = context.dialSpecText(blackFace, mv7750, null);
+  return /Text ink[^\n]*#20242A/.test(spec) && !/Text ink/.test(plain);
+})(), (context.dialSpecText(ivoryFace, mv7750, null).match(/Text ink[^\n]*/) || [''])[0]);
 check('the registers are drawn where dialRegisters puts them',
   SIX_NINE_TWELVE_DIAS.every((dia) => {
     const regs = context.dialRegisters({ dia, subdials: '6912' });

@@ -673,8 +673,40 @@ function dialGmtTrackSvg(dl, rr) {
 /* The dial's own lettering. A 6-9-12 face has registers on the 12 and 6 axis, so its text
  * goes into the band between the register and the marker ring instead of across the disc —
  * with a register colour of its own, text over a register is unreadable. */
+/* Relative luminance (WCAG) of a #rgb or #rrggbb colour, or null when it is not one. */
+function dialLuminance(hex) {
+  var s = String(hex || '').trim().replace('#', '');
+  if (s.length === 3) s = s.charAt(0) + s.charAt(0) + s.charAt(1) + s.charAt(1) + s.charAt(2) + s.charAt(2);
+  if (!/^[0-9a-f]{6}$/i.test(s)) return null;
+  var ch = [0, 2, 4].map(function (i) {
+    var v = parseInt(s.substr(i, 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+}
+
+function dialContrast(a, b) {
+  var la = dialLuminance(a), lb = dialLuminance(b);
+  if (la === null || lb === null) return null;
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+/* Printed ink follows the base. The accent is picked for the markers and can be as light as an
+ * ivory field, which left the brand and sub lines invisible; so a light dial takes a dark line
+ * and a dark dial a light one, and the accent itself is kept whenever it already reads. */
+var DIAL_INK_ON_LIGHT = '#20242a';
+var DIAL_INK_ON_DARK = '#eef1f4';
+var DIAL_INK_CONTRAST = 3;
+function dialTextInk(dl) {
+  var c = dialContrast(dl.accent, dl.color);
+  if (c !== null && c >= DIAL_INK_CONTRAST) return dl.accent;
+  var base = dialLuminance(dl.color);
+  return base !== null && base > 0.45 ? DIAL_INK_ON_LIGHT : DIAL_INK_ON_DARK;
+}
+
 function dialTextSvg(dl, rr) {
   var family = dialFontFamily(dl.font);
+  var ink = dialTextInk(dl);
   var regs = dl.subdials === '6912' ? dialRegisters(dl) : null;
   var textY = regs ? regs.dist + regs.r + rr * 0.06 : 0;
   var brandSize = rr * (regs ? 0.10 : 0.135);
@@ -683,12 +715,12 @@ function dialTextSvg(dl, rr) {
   if (dl.brand) {
     s += '<text y="' + (regs ? -textY : -(rr * 0.5)).toFixed(2) + '" text-anchor="middle" dominant-baseline="middle" font-size="' +
       brandSize.toFixed(2) + '" letter-spacing="' + (rr * 0.02).toFixed(2) + '" font-family="' + family +
-      '" fill="' + dl.accent + '" fill-opacity=".92">' + dialEsc(String(dl.brand).toUpperCase()) + '</text>';
+      '" fill="' + ink + '" fill-opacity=".92">' + dialEsc(String(dl.brand).toUpperCase()) + '</text>';
   }
   if (dl.sub) {
     s += '<text y="' + (regs ? textY : rr * 0.52).toFixed(2) + '" text-anchor="middle" dominant-baseline="middle" font-size="' +
       subSize.toFixed(2) + '" letter-spacing="' + (rr * 0.014).toFixed(2) + '" font-family="' + family +
-      '" fill="' + dl.accent + '" fill-opacity=".75">' + dialEsc(String(dl.sub).toUpperCase()) + '</text>';
+      '" fill="' + ink + '" fill-opacity=".75">' + dialEsc(String(dl.sub).toUpperCase()) + '</text>';
   }
   return s;
 }
@@ -703,14 +735,15 @@ function dialLogoPlacement(pos, subdials) {
   return subdials === '6912' ? 'center' : p;
 }
 
-/* A centred emblem on a 6-9-12 face has to stay inside the clear disc the registers leave at
- * the middle: the nearest of them starts 0.22 of the radius out, and 0.1 mm of ink gap is the
+/* A centred emblem has to stay inside the clear disc the registers leave at the middle: the
+ * nearest of them starts dist - r from the centre on every layout, and 0.1 mm of ink gap is the
  * least this allows. A wider one is cut back so it can never print over a register. */
 function dialLogoWidth(l, dl) {
   var w = Math.max(2, Math.min(Number(l.size) || 6, dl.dia * 0.6));
-  if (dl.subdials !== '6912' || dialLogoPlacement(l.pos, dl.subdials) !== 'center') return w;
+  if (!dl.subdials || dialLogoPlacement(l.pos, dl.subdials) !== 'center') return w;
   var ratio = (l.w && l.h) ? l.h / l.w : 1;
-  var room = dl.dia / 2 * 0.22 - 0.1;
+  var regs = dialRegisters(dl);
+  var room = regs.dist - regs.r - 0.1;
   var widest = 2 * room / Math.sqrt(1 + ratio * ratio);
   /* The drawing writes two decimals, so the cap is floored to keep that rounding from
    * eating the gap it was just measured to leave. */
@@ -950,6 +983,10 @@ function dialSpecText(part, mv, state) {
   row('Indices', labelOf(DIAL_INDICES, part.indices));
   row('Markers', dialMarkersLabel(part));
   row('Index / print', labelOf(DIAL_METALS, part.accent) + ' (' + String(part.accent).toUpperCase() + ')');
+  var textInk = dialTextInk(part);
+  if (String(textInk).toUpperCase() !== String(part.accent).toUpperCase()) {
+    row('Text ink', String(textInk).toUpperCase() + ' — set against the base, not the index ink');
+  }
   row('Lume', labelOf(DIAL_LUME, part.lume || 'none'));
   row('Minute track', part.track === false ? 'No' : 'Yes');
   row('Text at 12', (part.brand || '—') + ' (' + dialFontLabel(part.font) + ')');
