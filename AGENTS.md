@@ -44,6 +44,6 @@ A change that alters what the app can do — a new feature, export or workflow, 
 
 ## Commits
 
-The release notes are not written twice: `.github/workflows/release.yml` takes the `### <version> — …` entry out of `RELEASING.md`'s changelog and uses it as the release notes, creating the release on the tag or rewriting its notes if it already exists, and failing the run when the entry is missing or empty. Do not `gh release create` by hand with copied notes.
+The release notes are not written twice: `watch-studio-win/scripts/changelog-entry.js` slices this version's `### <version> — …` entry out of `RELEASING.md`. `release.yml` writes it out and uses it as the notes (creating the release on the tag, or rewriting its notes when it already exists), and `ci.yml` runs the same script with `--check` on every push, so a version bump with no entry — or an empty one — goes red before the tag rather than at it. Do not `gh release create` by hand with copied notes.
 
 Hooks live in `.githooks/` with repo-local `core.hooksPath=.githooks`: `post-commit` pushes `origin main`, and `pre-push` runs `npm test` and blocks the push when it fails. Expect a green commit to take about 40 seconds. Do not use `push --no-verify` to get past a red suite — GitHub Actions runs the same `npm ci` + `npm test` on windows-latest for every branch push (a tag push belongs to the release workflow, which runs the suite itself).

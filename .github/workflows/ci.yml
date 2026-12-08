@@ -28,5 +28,10 @@ jobs:
       - name: Install
         run: npm ci
 
+      # A version bump with no matching changelog entry used to be caught only at tag time, after
+      # the tag already existed. This is the same lookup release.yml uses for its notes.
+      - name: The version has a changelog entry
+        run: node scripts/changelog-entry.js --check
+
       - name: Fit and window checks
         run: npm test

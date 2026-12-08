@@ -61,37 +61,23 @@ jobs:
           Write-Host "building $env:VERSION for ${{ github.ref_name }}"
 
       # The release notes are this version's changelog entry, taken straight out of
-      # RELEASING.md, so the notes on the tag and the changelog are one text and cannot drift.
-      # A version with no entry stops the run here, before the build spends minutes on a release
-      # that would have nothing to say.
+      # RELEASING.md by scripts/changelog-entry.js — the same lookup ci.yml runs on every push,
+      # so the notes on the tag and the changelog are one text and cannot drift. A version with
+      # no entry stops the run here, before the build spends minutes on a release that would
+      # have nothing to say.
       - name: Take the release notes from the changelog
         if: startsWith(github.ref, 'refs/tags/')
         id: notes
         env:
           VERSION: ${{ steps.meta.outputs.version }}
         run: |
-          $file = Join-Path $env:GITHUB_WORKSPACE 'RELEASING.md'
-          if (-not (Test-Path $file)) { throw 'RELEASING.md is not in the checkout' }
-          $lines = @(Get-Content $file)
-          $head = "### $env:VERSION "
-          $start = -1
-          for ($i = 0; $i -lt $lines.Count; $i++) {
-            if ($lines[$i].StartsWith($head)) { $start = $i; break }
-          }
-          if ($start -lt 0) {
-            throw "RELEASING.md has no '### $env:VERSION ...' entry, so the release would have no notes. Write the changelog entry first."
-          }
-          $end = $lines.Count
-          for ($i = $start + 1; $i -lt $lines.Count; $i++) {
-            if ($lines[$i].StartsWith('##')) { $end = $i; break }
-          }
-          if ($end -le $start + 1) { throw "the '### $env:VERSION' entry in RELEASING.md is empty" }
-          $body = ($lines[($start + 1)..($end - 1)] -join "`n").Trim()
-          if (-not $body) { throw "the '### $env:VERSION' entry in RELEASING.md is empty" }
           $out = Join-Path $env:RUNNER_TEMP 'release-notes.md'
-          [System.IO.File]::WriteAllText($out, $body + "`n", (New-Object System.Text.UTF8Encoding($false)))
+          node scripts/changelog-entry.js --out $out
+          if ($LASTEXITCODE -ne 0) {
+            throw "no release notes for $env:VERSION — RELEASING.md has no usable entry (see above)"
+          }
+          if (-not (Test-Path $out)) { throw "the changelog entry for $env:VERSION was not written out" }
           [System.IO.File]::AppendAllText($env:GITHUB_OUTPUT, "notes=$out`n", (New-Object System.Text.UTF8Encoding($false)))
-          Write-Host "release notes for $env:VERSION from RELEASING.md: $((($body -split "`n").Count)) lines"
           Add-Content $env:GITHUB_STEP_SUMMARY "Release notes taken from the ``### $env:VERSION`` entry in RELEASING.md."
 
       - name: Fit and window checks
