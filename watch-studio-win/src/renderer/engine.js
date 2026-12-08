@@ -431,11 +431,33 @@ function caseDetail(p) {
 }
 
 /* How wide a crown is and how it seals, in the words the parts list uses. */
+/* The four crown profiles the research sells. A crown's shape is drawn on the canvas and
+ * said in the parts list and the sheet, the same way its diameter and fitting are; unlike
+ * those two it never decides whether the crown fits. */
+var CROWN_SHAPES = [
+  { key: 'coin', label: 'coin edge' },
+  { key: 'knurled', label: 'knurled' },
+  { key: 'onion', label: 'onion' },
+  { key: 'diamond', label: 'diamond' }
+];
+
+function crownShapeKey(p) {
+  var k = p && p.shape;
+  return CROWN_SHAPES.some(function (s) { return s.key === k; }) ? k : 'knurled';
+}
+
+function crownShapeLabel(p) {
+  var k = crownShapeKey(p);
+  var hit = CROWN_SHAPES.filter(function (s) { return s.key === k; })[0];
+  return hit ? hit.label : k;
+}
+
 function crownDetail(p) {
   if (!p) return '';
   var bits = [];
   if (p.dia) bits.push(Number(p.dia).toFixed(1) + ' mm');
   if (p.fitting) bits.push(p.fitting === 'screw' ? 'screw-down' : 'push-pull');
+  if (p.shape) bits.push(crownShapeLabel(p));
   return bits.join(' · ');
 }
 

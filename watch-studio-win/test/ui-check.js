@@ -1206,6 +1206,26 @@ async function run(cdp, profile) {
   const roundCase = await evaluate(`(() => { const g = document.querySelector('.watchsvg [data-case]');
     return g.getAttribute('data-case') + ':' + g.querySelectorAll('circle').length; })()`);
   check('a round case is still round', roundCase === 'round:3', roundCase);
+
+  /* ---------------- a crown is drawn to its shape ---------------- */
+
+  await click('.tab[data-tab="crown"]');
+  const crownDrawn = [];
+  for (const id of ['w_sii_dt', 'w_sii_plain', 'w_big_8mm', 'w_diamond_6']) {
+    await click('#cards .card[data-id="' + id + '"]');
+    crownDrawn.push(await evaluate(`(() => { const g = document.querySelector('.watchsvg [data-crown-shape]');
+      return g ? g.getAttribute('data-crown-shape') + ':' + g.querySelectorAll('line').length +
+        ':' + (g.querySelector('path') ? 'path' : 'rect') : 'none'; })()`));
+  }
+  check('each crown is drawn to its own shape',
+    crownDrawn.join(' ') === 'coin:4:rect knurled:11:rect onion:6:path diamond:2:path',
+    crownDrawn.join(' '));
+  const crownSheet = await evaluate(`window.__buildSheet()`);
+  check('the sheet has a crown section that names the shape',
+    /<h2>Crown<\/h2>/.test(crownSheet) && /diamond — faceted to a ridge, dress style/.test(crownSheet),
+    (crownSheet.match(/<h2>Crown<\/h2>.{0,0}/) ? 'section present' : 'missing'));
+  await click('#cards .card[data-id="w_sii_dt"]');
+  await click('.tab[data-tab="case"]');
 }
 
 /* A save written before the dial library: the design in `custom`, the bench pointing at it

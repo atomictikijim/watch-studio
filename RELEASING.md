@@ -46,6 +46,14 @@ A release is cut whenever a change alters what the app can do — a new feature,
 
 ## Changelog
 
+### 0.18.0-beta.1 — crowns with a shape: coin edge, knurled, onion and diamond
+
+- **A crown now has a `shape`, the way it has a diameter and a fitting.** The four profiles from the research are modelled: coin edge, knurled, onion and diamond. It is drawn on the canvas inside the crown's existing 2.5 × 4.3 mm envelope — a few broad grooves, many fine ridges, a bulb that swells at its middle, or a facet running to a ridge — and worded where the other crown figures are: the parts list reads `6.0 mm · screw-down · coin edge`.
+- **A Crown section on the build sheet.** Diameter with its verdict against the guards, the fitting, and the shape spelled out ("diamond — faceted to a ridge, dress style").
+- **Shape is a look, not a fit.** It never enters the fit rules: two 6.5 mm screw-down crowns in different profiles get the same verdict on the same case, and an 8 mm onion still warns against guarded cases.
+- **Three crowns added** so every profile is available in a normal size: a 6.5 mm coin edge, a 6.5 mm onion and a 6.0 mm diamond, all tap 10 screw-down beside the four existing ones.
+- Checks: 190 fit + 183 window = 373.
+
 ### 0.17.0-beta.1 — an asymmetric case, with the crown position modelled
 
 - **A case now knows where its crown sits.** `crownAngle` is the orientation, in degrees clockwise from 12: 90 is 3 o'clock and the default, 120 is 4. The crown is drawn at 3 and turned by the case's angle, so an off-centre crown is the same part in a different place rather than a second drawing.

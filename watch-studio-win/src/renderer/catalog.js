@@ -825,24 +825,39 @@ var CATALOG = {
 
   crowns: [
     {
-      id: 'w_sii_dt', name: 'Signed crown, tap 10', thread: 'sii-dt', dia: 6.0, fitting: 'screw',
+      id: 'w_sii_dt', name: 'Signed crown, tap 10', thread: 'sii-dt', dia: 6.0, fitting: 'screw', shape: 'coin',
       price: 9.00, supplier: 'AliExpress',
-      spec: 'Seiko tap-10 tube · 6.0 mm'
+      spec: 'Seiko tap-10 tube · 6.0 mm · coin edge'
     },
     {
-      id: 'w_sii_plain', name: 'Plain crown, tap 10', thread: 'sii-dt', dia: 5.5, fitting: 'push',
+      id: 'w_sii_plain', name: 'Plain crown, tap 10', thread: 'sii-dt', dia: 5.5, fitting: 'push', shape: 'knurled',
       price: 7.00, supplier: 'Cousins UK',
-      spec: 'Seiko tap-10 tube · 5.5 mm'
+      spec: 'Seiko tap-10 tube · 5.5 mm · knurled'
     },
     {
-      id: 'w_big_8mm', name: 'Oversize crown, 8 mm', thread: 'sii-dt', dia: 8.0, fitting: 'push',
+      id: 'w_big_8mm', name: 'Oversize crown, 8 mm', thread: 'sii-dt', dia: 8.0, fitting: 'push', shape: 'onion',
       price: 26.00, supplier: 'Namoki Mods',
-      spec: 'Seiko tap-10 tube · 8.0 mm · for cases without guards'
+      spec: 'Seiko tap-10 tube · 8.0 mm · onion · for cases without guards'
     },
     {
-      id: 'w_miyota', name: 'Slim crown, Miyota thread', thread: 'miyota-std', dia: 5.0, fitting: 'push',
+      id: 'w_miyota', name: 'Slim crown, Miyota thread', thread: 'miyota-std', dia: 5.0, fitting: 'push', shape: 'diamond',
       price: 12.00, supplier: 'Namoki Mods',
-      spec: 'Miyota tube · 5.0 mm'
+      spec: 'Miyota tube · 5.0 mm · diamond'
+    },
+    {
+      id: 'w_coin_65', name: 'Coin-edge crown, tap 10', thread: 'sii-dt', dia: 6.5, fitting: 'screw', shape: 'coin',
+      price: 18.00, supplier: 'Namoki Mods',
+      spec: 'Seiko tap-10 tube · 6.5 mm · coin edge'
+    },
+    {
+      id: 'w_onion_65', name: 'Onion crown, tap 10', thread: 'sii-dt', dia: 6.5, fitting: 'screw', shape: 'onion',
+      price: 22.00, supplier: 'Namoki Mods',
+      spec: 'Seiko tap-10 tube · 6.5 mm · onion'
+    },
+    {
+      id: 'w_diamond_6', name: 'Diamond crown, tap 10', thread: 'sii-dt', dia: 6.0, fitting: 'screw', shape: 'diamond',
+      price: 20.00, supplier: 'Cousins UK',
+      spec: 'Seiko tap-10 tube · 6.0 mm · diamond'
     }
   ],
 

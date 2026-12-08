@@ -711,6 +711,37 @@ check('the dial spec keeps the foot pair that matches the crown',
   (asymSpec.match(/Feet to keep[^\n]*/) || [''])[0]);
 check('with no case the spec asks which crown position it is',
   /Feet to keep[^\n]*confirm the case/.test(context.dialSpecText(FONT_DIAL, NH35, null)));
+/* ---------------- a crown has a shape: coin, knurled, onion, diamond ---------------- */
+
+const crownDetail = context.crownDetail;
+const crownShapeKey = context.crownShapeKey;
+const CROWN_SHAPES = context.CROWN_SHAPES;
+check('every crown declares a modelled shape',
+  CATALOG.crowns.every((c) => CROWN_SHAPES.some((s) => s.key === c.shape)),
+  CATALOG.crowns.filter((c) => !CROWN_SHAPES.some((s) => s.key === c.shape)).map((c) => c.id).join(','));
+check('all four crown shapes are on sale',
+  [...new Set(CATALOG.crowns.map((c) => c.shape))].sort().join(',') === 'coin,diamond,knurled,onion',
+  [...new Set(CATALOG.crowns.map((c) => c.shape))].sort().join(','));
+check('the parts list words the crown shape',
+  crownDetail(CATALOG.crowns.find((c) => c.id === 'w_sii_dt')) === '6.0 mm · screw-down · coin edge' &&
+    crownDetail(CATALOG.crowns.find((c) => c.id === 'w_big_8mm')) === '8.0 mm · push-pull · onion',
+  crownDetail(CATALOG.crowns.find((c) => c.id === 'w_big_8mm')));
+/* The shape is a look, not a fit: two crowns of the same diameter and fitting get the same
+ * verdict on the same case whatever their profile. */
+const coin65 = CATALOG.crowns.find((c) => c.id === 'w_coin_65');
+const onion65 = CATALOG.crowns.find((c) => c.id === 'w_onion_65');
+const verdictOf = (crown) => blocking({ movement: 'nh35', case: 'c40diver', crown }).join(' | ');
+check('a crown\'s shape does not change whether it fits',
+  coin65.dia === onion65.dia && coin65.fitting === onion65.fitting && coin65.thread === onion65.thread &&
+    crownShapeKey(coin65) !== crownShapeKey(onion65) && verdictOf('w_coin_65') === verdictOf('w_onion_65'),
+  verdictOf('w_onion_65') || 'both fit');
+const diverGuardCrown = stateFor({ movement: 'nh35', case: 'c40diver', crown: 'w_big_8mm' });
+check('an oversize onion turns the way its diameter says it does',
+  compat('crown', CATALOG.crowns.find((c) => c.id === 'w_big_8mm'), diverGuardCrown).level === 'warn' &&
+    /wider than the guards/.test(compat('crown', CATALOG.crowns.find((c) => c.id === 'w_big_8mm'), diverGuardCrown).msg) &&
+    verdictOf('w_onion_65') === '',
+  compat('crown', CATALOG.crowns.find((c) => c.id === 'w_big_8mm'), diverGuardCrown).msg);
+
 check('the asymmetric case clears an NH35 hand stack honestly',
   handClearance(stateFor({ movement: 'nh35', case: 'c40asym', dial: 'd_black_sun',
     hands: 'h_baton', crystal: 'x_sapph_flat' })).mm >= 0.4,
@@ -724,7 +755,7 @@ check('the raised vintage case now clears an NH35',
   handClearance(stateFor({ movement: 'nh35', case: 'c34vintage', dial: 'd_petrol', hands: 'h_baton', crystal: 'x_sapph_flat30' })).mm + ' mm free');
 
 check('the parts list words the crown',
-  pricedList(diverCrown, false).lines.find((line) => line.cat === 'crown').detail === '6.0 mm · screw-down',
+  pricedList(diverCrown, false).lines.find((line) => line.cat === 'crown').detail === '6.0 mm · screw-down · coin edge',
   pricedList(diverCrown, false).lines.find((line) => line.cat === 'crown').detail);
 
 /* The main process cuts the face down to those characters; a face that will not cut

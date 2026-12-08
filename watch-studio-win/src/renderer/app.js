@@ -547,21 +547,58 @@
     return s + '</g>';
   }
 
+  /* Crown profiles. The crown keeps the same envelope whatever its shape — 2.5 mm across,
+   * 4.3 mm tall, at the case's radius — and only the profile changes: a coin edge has a few
+   * broad grooves, a knurled one many fine ridges, an onion swells at its middle and a
+   * diamond is faceted to a ridge. */
+  function crownProfile(shape, x, w, h) {
+    var d = '';
+    if (shape === 'onion') {
+      d = '<path d="M ' + x + ' ' + (-h / 2) + ' C ' + (x + w * 0.95) + ' ' + (-h * 0.42) + ' ' +
+        (x + w * 1.08) + ' ' + (-h * 0.16) + ' ' + (x + w * 1.08) + ' 0 C ' + (x + w * 1.08) + ' ' + (h * 0.16) + ' ' +
+        (x + w * 0.95) + ' ' + (h * 0.42) + ' ' + x + ' ' + (h / 2) + ' Z" fill="url(#steel)"/>';
+      for (var o = 1; o < 6; o++) {
+        var oy = -h / 2 + o * h / 6;
+        var out = w * (1.08 - 0.16 * Math.abs(oy) / (h / 2));
+        d += '<line x1="' + x + '" y1="' + oy.toFixed(2) + '" x2="' + (x + out).toFixed(2) + '" y2="' +
+          oy.toFixed(2) + '" stroke="#6d757e" stroke-width="0.12"/>';
+      }
+      d += '<line x1="' + (x + w * 1.08) + '" y1="' + (-h * 0.16) + '" x2="' + (x + w * 1.08) + '" y2="' +
+        (h * 0.16) + '" stroke="#eef2f5" stroke-width="0.3"/>';
+      return d;
+    }
+    if (shape === 'diamond') {
+      d = '<path d="M ' + x + ' ' + (-h / 2) + ' L ' + (x + w * 0.72) + ' ' + (-h * 0.3) + ' L ' +
+        (x + w) + ' 0 L ' + (x + w * 0.72) + ' ' + (h * 0.3) + ' L ' + x + ' ' + (h / 2) + ' Z" fill="url(#steel)"/>';
+      d += '<line x1="' + x + '" y1="0" x2="' + (x + w) + '" y2="0" stroke="#eef2f5" stroke-width="0.24"/>';
+      d += '<line x1="' + (x + w * 0.72) + '" y1="' + (-h * 0.3) + '" x2="' + (x + w * 0.72) + '" y2="' +
+        (h * 0.3) + '" stroke="#8f989f" stroke-width="0.16"/>';
+      return d;
+    }
+    /* Coin edge and knurled are the same rounded body; the fluting is what differs. */
+    d = '<rect x="' + x + '" y="' + (-h / 2) + '" width="' + w + '" height="' + h + '" rx="0.7" fill="url(#steel)"/>';
+    var grooves = shape === 'coin' ? 5 : 12;
+    for (var g = 1; g < grooves; g++) {
+      var gx = (x + g * w / grooves).toFixed(2);
+      d += '<line x1="' + gx + '" y1="' + (-h / 2 + 0.4) + '" x2="' + gx + '" y2="' + (h / 2 - 0.4) +
+        '" stroke="' + (shape === 'coin' ? '#5d656d' : '#6d757e') + '" stroke-width="' +
+        (shape === 'coin' ? 0.34 : 0.12) + '"/>';
+    }
+    d += '<rect x="' + (x + w) + '" y="' + (-h / 2 + 0.5) + '" width="0.9" height="' + (h - 1) +
+      '" rx="0.4" fill="url(#steelRing)"/>';
+    return d;
+  }
+
   /* The crown is drawn at 3 o'clock and turned to wherever the case's crown sits, so an
    * asymmetric case is the same part in a different place rather than a second drawing. */
   function crownSvg(cw, cs, r) {
     if (!cw || !cs) return '';
     var angle = typeof crownAngleOf === 'function' ? crownAngleOf(cs) : 90;
     var turn = angle - 90;
+    var shape = typeof crownShapeKey === 'function' ? crownShapeKey(cw) : 'knurled';
     var x = r - 0.6, w = 2.5, h = 4.3;
-    var s = '<g data-crown="' + angle + '"' + (turn ? ' transform="rotate(' + turn + ')"' : '') +
-      '><rect x="' + x + '" y="' + (-h / 2) + '" width="' + w + '" height="' + h + '" rx="0.7" fill="url(#steel)"/>';
-    for (var i = 1; i < 8; i++) {
-      s += '<line x1="' + (x + i * w / 8) + '" y1="' + (-h / 2 + 0.4) + '" x2="' + (x + i * w / 8) + '" y2="' + (h / 2 - 0.4) + '" stroke="#6d757e" stroke-width="0.14"/>';
-    }
-    s += '<rect x="' + (x + w) + '" y="' + (-h / 2 + 0.5) + '" width="0.9" height="' + (h - 1) + '" rx="0.4" fill="url(#steelRing)"/>';
-    s += '</g>';
-    return s;
+    return '<g data-crown="' + angle + '" data-crown-shape="' + shape + '"' +
+      (turn ? ' transform="rotate(' + turn + ')"' : '') + '>' + crownProfile(shape, x, w, h) + '</g>';
   }
 
   function pusherSvg(cs, r) {
@@ -1746,6 +1783,21 @@
     var bezBlock = bez
       ? '<section><h2>Bezel</h2><table class="spec">' + bezRows + '</table></section>' : '';
 
+    /* The crown's own pair: its diameter and fitting decide whether it goes on, and its
+     * shape is what the hand turns and the eye sees. */
+    var crownPart = partOf(state, 'crown');
+    var crownRows = crownPart ? row('Part', crownPart.name) +
+      row('Diameter', Number(crownPart.dia).toFixed(1) + ' mm' +
+        (crownPart.dia > 6.5 ? ' — needs a case without guards' : ' · sits between the guards')) +
+      row('Fitting', crownPart.fitting === 'screw' ? 'Screw-down on a threaded tube' : 'Push-pull on the tube') +
+      row('Shape', crownShapeLabel(crownPart) +
+        (crownShapeKey(crownPart) === 'coin' ? ' — broad grooves for grip' :
+          crownShapeKey(crownPart) === 'knurled' ? ' — fine ridges for grip' :
+            crownShapeKey(crownPart) === 'onion' ? ' — swells at the middle, for a large hand hold' :
+              ' — faceted to a ridge, dress style')) : '';
+    var crownBlock = crownPart
+      ? '<section><h2>Crown</h2><table class="spec">' + crownRows + '</table></section>' : '';
+
     var notes = fitNotes().map(function (n) {
       return '<li class="' + n.level + '">' + esc(n.text) + '</li>';
     }).join('');
@@ -1759,6 +1811,7 @@
       (part ? '<div class="dialdesign">' + artwork + '<table class="spec">' + dialRows + '</table></div>'
         : '<p class="note">No custom dial is fitted — the catalogue dial in the parts list is on the bench.</p>') +
       bezBlock +
+      crownBlock +
       strapBlock +
       '<section class="partsblock"><h2>Parts list</h2><table class="parts"><thead><tr><th>Layer</th>' +
       '<th>Part</th><th>Supplier</th><th class="r">Price</th></tr></thead><tbody>' + parts + '</tbody></table>' +
