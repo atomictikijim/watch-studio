@@ -22,7 +22,8 @@
     time: { h: 10, m: 10, s: 38 },
     tools: false,
     library: [],         // saved dial designs: [{ id, design }] — the only place one lives
-    designs: [],         // saved watches: [{ id, name, savedAt, build }] — parts, never artwork
+    designs: [],         // the build library: [{ id, name, savedAt, build }] — parts, never artwork
+    project: null,       // the library build the bench is: { id, name }, or null when unnamed
     customParts: []      // parts the user added from a supplier link, one object per part
   };
 
@@ -46,6 +47,7 @@
     total: document.getElementById('total'),
     clock: document.getElementById('clock'),
     tools: document.getElementById('tools'),
+    pricedate: document.getElementById('pricedate'),
     toast: document.getElementById('toast'),
     designer: document.getElementById('designer'),
     dcard: document.getElementById('dcard'),
@@ -53,8 +55,10 @@
     dcontrols: document.getElementById('dcontrols'),
     dmeta: document.getElementById('dmeta'),
     dcontext: document.getElementById('dcontext'),
+    projectline: document.getElementById('projectline'),
     designname: document.getElementById('designname'),
     designsavebtn: document.getElementById('designsavebtn'),
+    designcopybtn: document.getElementById('designcopybtn'),
     designlist: document.getElementById('designlist'),
     partadd: document.getElementById('partadd'),
     pcard: document.getElementById('pcard'),
@@ -119,11 +123,20 @@
         if (!d.build || typeof d.build !== 'object') return;
         state.designs.push({
           id: d.id,
-          name: String(d.name || 'Watch design').slice(0, 30),
+          name: String(d.name || 'Watch build').slice(0, 30),
           savedAt: typeof d.savedAt === 'string' ? d.savedAt : '',
           build: d.build
         });
       });
+
+      /* Which library build the bench is. A save whose build has gone — deleted, or edited
+       * by hand — opens unnamed rather than pointing at something that is not there. */
+      state.project = null;
+      if (saved.project && typeof saved.project === 'object' && typeof saved.project.id === 'string') {
+        state.designs.forEach(function (d) {
+          if (d.id === saved.project.id) state.project = { id: d.id, name: d.name };
+        });
+      }
 
       /* Parts added from a supplier link. A part that lost its link or its kind is dropped:
        * it could never be ordered from the sheet, which is the point of keeping it. */
@@ -156,6 +169,9 @@
    * closes. Nothing is buffered here, so closing mid-drag cannot drop the last
    * nudge, and a hard kill loses at most the write in flight. */
   function save() {
+    /* The library line is a readout of the bench, so it is refreshed wherever the bench is
+     * written — including a drag on the hands, which changes the time in the build. */
+    renderProjectLine();
     if (!canWrite()) return;
     try {
       window.desktop.saveState(state).then(null, function () {
@@ -1320,6 +1336,9 @@
   }
 
   function designName() {
+    /* The library name wins: a saved build is a project, and its sheet should carry the name
+     * its owner gave it rather than the name of the dial that happens to be on the bench. */
+    if (state.project && state.project.name) return state.project.name;
     var e = libraryEntry(state.dial);
     if (e && e.design.name) return e.design.name;
     var b = styleBuild(state);
@@ -1337,15 +1356,80 @@
     return [style ? style.name : '', names.slice(0, 2).join(' · '), when].filter(Boolean).join(' · ');
   }
 
+  /* ---------------- the build library ---------------- */
+
+  /* A library entry is one saved build: its parts, time and toolkit, and the name it was
+   * given. The bench is one entry at a time — `state.project` says which — so Save updates
+   * that entry instead of piling up copies, and "Save a copy" starts a variant from it.
+   * Artwork is not copied: a build points at a saved dial, the way it always has. */
+
+  function projectEntry() {
+    if (!state.project || !state.project.id) return null;
+    for (var i = 0; i < state.designs.length; i++) {
+      if (state.designs[i].id === state.project.id) return state.designs[i];
+    }
+    return null;
+  }
+
+  /* Everything in a build snapshot is set in one order, and the stored build was made the
+   * same way, so a plain comparison says whether the bench still matches the library. */
+  function projectDirty() {
+    var e = projectEntry();
+    if (!e) return false;
+    return JSON.stringify(e.build) !== JSON.stringify(buildSnapshot());
+  }
+
+  function renderProjectLine() {
+    if (!el.projectline) return;
+    var e = projectEntry();
+    var name = state.project && state.project.name;
+    var cls = 'projectline';
+    var text;
+    if (!name) {
+      text = 'Not in the library yet — name it and press Save.';
+    } else if (!e) {
+      text = '“' + name + '” is not in the library yet.';
+    } else if (projectDirty()) {
+      text = '“' + name + '” · unsaved changes';
+      cls += ' dirty';
+    } else {
+      text = '“' + name + '” · saved';
+    }
+    el.projectline.textContent = text;
+    el.projectline.className = cls;
+    el.designname.placeholder = name ? 'Rename this build' : 'Name this build';
+    el.designsavebtn.textContent = name ? 'Save changes' : 'Save';
+  }
+
+  function createWatchDesign(name) {
+    var clean = String(name || '').trim().slice(0, 30) || 'Watch build';
+    var entry = {
+      id: 'wd_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      name: clean,
+      savedAt: new Date().toISOString(),
+      build: buildSnapshot()
+    };
+    state.designs.push(entry);
+    state.project = { id: entry.id, name: entry.name };
+    el.designname.value = '';
+    renderDesigns();
+    save();
+    refocus('[data-design="' + entry.id + '"]');
+    toast('Saved “' + entry.name + '” to the library.');
+  }
+
   function renderDesigns() {
+    renderProjectLine();
     if (!state.designs.length) {
-      el.designlist.innerHTML = '<p class="hint">Nothing saved yet — a design keeps the style, parts, dial and time.</p>';
+      el.designlist.innerHTML = '<p class="hint">The library is empty — a saved build keeps its style, parts, dial and time.</p>';
       return;
     }
     el.designlist.innerHTML = state.designs.map(function (d) {
       var armed = armedDesign === d.id;
-      return '<div class="designitem">' +
-        '<button class="designload" data-design="' + esc(d.id) + '" title="Load ' + esc(d.name) + '">' +
+      var current = !!(state.project && state.project.id === d.id);
+      return '<div class="designitem' + (current ? ' current' : '') + '">' +
+        '<button class="designload" data-design="' + esc(d.id) + '"' +
+        (current ? ' aria-current="true"' : '') + ' title="Load ' + esc(d.name) + '">' +
         '<span class="dname">' + esc(d.name) + '</span>' +
         '<span class="dsub">' + esc(designSubline(d)) + '</span></button>' +
         '<button class="ghost tiny' + (armed ? ' arming' : '') + '" data-design-del="' + esc(d.id) + '">' +
@@ -1372,25 +1456,40 @@
       name = d.name;
       return false;
     });
+    if (state.project && state.project.id === id) state.project = null;
     armedDesign = null;
     renderDesigns();
     refocus(state.designs.length ? '.designload' : '#designname');
     save();
-    toast('Deleted “' + name + '” from the saved watches.');
+    toast('Deleted “' + name + '” from the library.');
   }
 
+  /* Save updates the build the bench is, or adds one when the bench has never been named.
+   * A name typed into the field renames the current entry, so the field is the rename control
+   * too — there is no separate dialog for it. */
   function saveWatchDesign() {
-    var name = el.designname.value.trim() || designName();
-    state.designs.push({
-      id: 'wd_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-      name: name,
-      savedAt: new Date().toISOString(),
-      build: buildSnapshot()
-    });
+    var typed = el.designname.value.trim();
+    var e = projectEntry();
+    if (!e) { createWatchDesign(typed || designName()); return; }
+    var was = e.name;
+    var name = (typed || e.name).slice(0, 30);
+    e.name = name;
+    e.savedAt = new Date().toISOString();
+    e.build = buildSnapshot();
+    state.project = { id: e.id, name: name };
     el.designname.value = '';
     renderDesigns();
     save();
-    toast('Saved “' + name + '”.');
+    refocus('[data-design="' + e.id + '"]');
+    toast(name === was ? 'Saved “' + name + '”.' : 'Renamed to “' + name + '”.');
+  }
+
+  /* A copy is the whole build under another name; the artwork stays where it was, and the
+   * copy becomes the one being worked on, so tweaking it cannot change the original. */
+  function saveWatchCopy() {
+    var typed = el.designname.value.trim();
+    if (typed) { createWatchDesign(typed); return; }
+    createWatchDesign((projectEntry() ? state.project.name : designName()) + ' copy');
   }
 
   /* Loading puts the saved parts back on the bench. Anything whose part has left the
@@ -1408,6 +1507,8 @@
     if (b.time) state.time = { h: b.time.h, m: b.time.m, s: b.time.s || 0 };
     state.tools = !!b.tools;
     el.tools.checked = state.tools;
+    /* The bench is that build now, so Save updates it rather than saving a second copy. */
+    state.project = { id: d.id, name: d.name };
     syncLibraryDials();
     autoPrune(state, null);
     renderAll();
@@ -1431,11 +1532,26 @@
         '<span>' + (l.name ? esc(l.name) : (l.missing ? 'not chosen' : '—')) +
           (l.detail ? '<span class="muted"> · ' + esc(l.detail) + '</span>' : '') + '</span>' +
         '<span class="sup">' + (l.name ? esc(l.supplier) : '') + '</span>' +
-        '<span class="r">' + (l.name ? (l.quote ? 'quote' : money(l.price)) : '—') + '</span></div>';
+        '<span class="r"' + (!l.name || l.quote || !l.checked ? '' :
+          ' title="price checked ' + esc(isoDateWords(l.checked)) + '"') + '>' +
+          (l.name ? (l.quote ? 'quote' : money(l.price)) : '—') + '</span></div>';
     });
     el.bombody.innerHTML = html;
     var hasQuote = res.lines.some(function (l) { return l.quote; });
     el.total.textContent = money(res.total) + (hasQuote ? ' + dial quote' : '');
+
+    /* The date is part of the number: a price with no age on it cannot be judged. One line
+     * for the whole list, carrying its oldest check, plus what the total leaves out. */
+    if (el.pricedate) {
+      var oldest = res.checked ? isoDateWords(res.checked) : '';
+      var stale = priceStale(res.checked);
+      el.pricedate.className = 'pricedate' + (stale ? ' stale' : '');
+      el.pricedate.textContent = (oldest
+        ? 'Prices are rough estimates, checked ' + oldest + '.'
+        : 'Prices are rough estimates.') +
+        ' Shipping, duties and a maker\'s labour are not included.' +
+        (stale ? ' Some are over six months old — worth rechecking.' : '');
+    }
 
     var by = {};
     res.lines.forEach(function (l) {
@@ -1591,6 +1707,8 @@
     });
     lines.push('');
     lines.push('TOTAL  ' + money(res.total) + (res.lines.some(function (l) { return l.quote; }) ? ' + custom dial quote' : ''));
+    lines.push('Prices checked ' + (res.checked ? isoDateWords(res.checked) : '—') +
+      ' — rough estimates, before shipping, duties and a maker\'s labour.');
     lines.push('');
     lines.push('Dimensions from supplier data — verify bores, diameters and threads before ordering.');
     return lines.join('\n');
@@ -1689,7 +1807,8 @@
       row('Dial', part ? part.name : 'catalogue dial') +
       row('Hands', hd ? hd.name : 'not chosen') +
       row('Chapter ring', chapter ? chapter.name : 'none') +
-      row('Total', total);
+      row('Total', total) +
+      row('Prices', res.checked ? 'Checked ' + isoDateWords(res.checked) + ' — estimates, before shipping' : 'Estimates, before shipping');
 
     var dialRows = '';
     var artwork = '';
@@ -1826,8 +1945,10 @@
       '<section class="partsblock"><h2>Parts list</h2><table class="parts"><thead><tr><th>Layer</th>' +
       '<th>Part</th><th>Supplier</th><th class="r">Price</th></tr></thead><tbody>' + parts + '</tbody></table>' +
       '<div class="grandtotal"><span>Total</span><span>' + esc(total) + '</span></div></section>' +
-      '<p class="note">Each part links to its supplier\'s search for that part. Listings move, so check the ' +
-      'exact bore, diameter and thread on the listing before ordering.</p>' +
+      '<p class="note">Each part links to its supplier\'s search for that part. Prices are rough estimates' +
+      (res.checked ? ' checked ' + isoDateWords(res.checked) : '') +
+      ', and leave out shipping, duties and a maker\'s labour. Listings move, so check the exact bore, ' +
+      'diameter and thread on the listing before ordering.</p>' +
       '<h2>Fit check</h2><ul class="fit">' + notes + '</ul>' +
       '<footer>Watch Studio · dimensions from supplier data — verify bores, diameters and threads before ordering.</footer>' +
       '</body></html>';
@@ -1869,6 +1990,7 @@
   }
 
   el.designsavebtn.addEventListener('click', saveWatchDesign);
+  if (el.designcopybtn) el.designcopybtn.addEventListener('click', saveWatchCopy);
   el.designname.addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { e.preventDefault(); saveWatchDesign(); }
   });
@@ -2012,6 +2134,26 @@
     if (/esslinger\./.test(host)) return 'Esslinger';
     if (/namokimods\./.test(host)) return 'Namoki Mods';
     return host;
+  }
+
+  /* An ISO date the way the parts list and the sheet read it, parsed as written rather than
+   * through Date: `new Date('2026-12-08')` is UTC midnight, which is the day before in the
+   * Americas, and a price date must not drift by a day with the reader's timezone. */
+  var MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'];
+
+  function isoDateWords(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+    if (!m) return '';
+    var month = MONTH_NAMES[Number(m[2]) - 1];
+    return month ? Number(m[3]) + ' ' + month + ' ' + m[1] : '';
+  }
+
+  /* Today, for a price entered by hand on a part added from a supplier link. */
+  function todayIso() {
+    var d = new Date();
+    function two(n) { return (n < 10 ? '0' : '') + n; }
+    return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate());
   }
 
   function dateWords(d) {
@@ -2179,7 +2321,7 @@
     var part = {
       id: 'cp_' + cat + '_' + Date.now().toString(36),
       cat: cat, custom: true, url: url, name: name, supplier: supplier,
-      price: price, quote: price === 0
+      price: price, quote: price === 0, checked: todayIso()
     };
 
     if (cat === 'case') {

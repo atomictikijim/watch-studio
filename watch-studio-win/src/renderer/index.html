@@ -54,11 +54,13 @@
     <h2 class="ph">Fit check</h2>
     <div id="fitnotes" class="fitnotes"></div>
 
-    <h2 class="ph">Watch designs</h2>
+    <h2 class="ph">Build library</h2>
+    <p class="projectline" id="projectline"></p>
     <div class="designsave">
-      <input id="designname" class="designinput" maxlength="30" placeholder="Name this watch">
+      <input id="designname" class="designinput" maxlength="30" placeholder="Name this build">
       <button class="ghost" id="designsavebtn">Save</button>
     </div>
+    <button class="ghost designcopy" id="designcopybtn" title="Keep this build and start a variant from it">Save a copy</button>
     <div id="designlist" class="designlist"></div>
   </aside>
 </main>
@@ -78,6 +80,7 @@
     <div id="suppliers" class="suppliers"></div>
     <div class="total"><span>Total</span><strong id="total">$0.00</strong></div>
   </div>
+  <p class="pricedate" id="pricedate"></p>
 </section>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>

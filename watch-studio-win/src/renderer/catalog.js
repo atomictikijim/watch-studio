@@ -1,5 +1,8 @@
 /* Watch Studio — starter catalogue
- * All dimensions are millimetres. Prices approximate, captured Dec 2026.
+ * All dimensions are millimetres. Prices are rough estimates, not quotes: they are checked
+ * on the date in PRICES_CHECKED below and leave out shipping, duties and a maker's labour.
+ * A part may carry its own `checked` (YYYY-MM-DD) when its price is refreshed on its own;
+ * anything without one is as fresh as PRICES_CHECKED.
  * "handBores" are the nominal hand-hole sizes: h / m / s (seconds), plus
  * gmt, chrono (centre stopwatch) and sub (subdial hand) where the calibre has them.
  * "mount" is the case footprint; "family" decides dial feet, dial openings and hands.
@@ -27,6 +30,11 @@ var SUPPLIER_SITES = {
   'Esslinger':   { site: 'https://www.esslinger.com/',   search: 'https://www.esslinger.com/search.php?search_query=' },
   'Namoki Mods': { site: 'https://www.namokimods.com/',  search: 'https://www.namokimods.com/search?q=' }
 };
+
+/* The day the prices below were read off the suppliers. The parts list, the copy-out and the
+ * build sheet all say this date, and `npm run catalogue:check` prints the parts oldest first
+ * so a refresher pass is a task list rather than a guess. */
+var PRICES_CHECKED = '2026-12-08';
 
 var CATALOG = {
 

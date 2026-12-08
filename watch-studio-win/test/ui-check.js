@@ -892,6 +892,76 @@ async function run(cdp, profile) {
     (await evaluate(`(() => { const s = document.querySelector('#builds');
       return s && s.selectedOptions.length ? s.selectedOptions[0].textContent : ''; })()`)).indexOf('Diver') === 0);
 
+  /* ---------------- the build library ---------------- */
+
+  check('the loaded build is marked as the one on the bench',
+    (await evaluate(`document.querySelectorAll('.designitem.current').length`)) === 1 &&
+      (await evaluate(`document.querySelector('.designitem.current .dname').textContent.trim()`)) === 'Bench Save',
+    await evaluate(`document.querySelectorAll('.designitem.current').length`));
+  check('the library line names the build it is',
+    /“Bench Save”/.test(await evaluate(`document.getElementById('projectline').textContent`)),
+    await evaluate(`document.getElementById('projectline').textContent`));
+
+  /* A chapter ring is a part like any other: change it and the bench no longer matches the
+   * saved build, which is what the library line has to say before Save is pressed. */
+  await click('.tab[data-tab="chapter"]');
+  await click('#cards .card[data-id="ch_31_0560"]');
+  check('changing a part marks the library build as unsaved',
+    /unsaved changes/.test(await evaluate(`document.getElementById('projectline').textContent`)),
+    await evaluate(`document.getElementById('projectline').textContent`));
+
+  await click('#designsavebtn');
+  check('Save updates the build on the bench instead of adding a second copy',
+    (await evaluate(`document.querySelectorAll('.designitem').length`)) === 1 &&
+      !/unsaved/.test(await evaluate(`document.getElementById('projectline').textContent`)),
+    await evaluate(`document.querySelectorAll('.designitem').length`) + ' · ' +
+      (await evaluate(`document.getElementById('projectline').textContent`)));
+
+  /* The field is the rename control: typing a name while a build is loaded renames it. */
+  await click('#designname');
+  await cdp.send('Input.insertText', { text: 'Bench Save II' });
+  await click('#designsavebtn');
+  check('a typed name renames the build being worked on',
+    (await evaluate(`[...document.querySelectorAll('.designitem .dname')].map((n) => n.textContent.trim()).join(',')`)) === 'Bench Save II' &&
+      (await evaluate(`document.querySelectorAll('.designitem').length`)) === 1,
+    await evaluate(`[...document.querySelectorAll('.designitem .dname')].map((n) => n.textContent.trim()).join(',')`));
+  check('the build sheet carries the library name',
+    /Bench Save II/.test(await evaluate(`window.__buildSheet()`)),
+    (await evaluate(`window.__buildSheet()`)).match(/<p class="sub">[^<]*/));
+
+  /* A copy is how a variant starts: the original stays as it was and the copy becomes the
+   * bench, so tweaking it cannot quietly change the build it came from. */
+  await click('#designcopybtn');
+  check('Save a copy adds a second build to the library',
+    (await evaluate(`[...document.querySelectorAll('.designitem .dname')].map((n) => n.textContent.trim()).join(',')`)) ===
+      'Bench Save II,Bench Save II copy',
+    await evaluate(`[...document.querySelectorAll('.designitem .dname')].map((n) => n.textContent.trim()).join(',')`));
+  check('the copy is the one on the bench',
+    (await evaluate(`document.querySelector('.designitem.current .dname').textContent.trim()`)) === 'Bench Save II copy');
+
+  await click('.designitem.current [data-design-del]');
+  await click('.designitem.current [data-design-del]');
+  check('deleting the copy leaves the original in the library',
+    (await evaluate(`document.querySelectorAll('.designitem').length`)) === 1 &&
+      (await evaluate(`document.querySelector('.designitem .dname').textContent.trim()`)) === 'Bench Save II');
+  check('deleting the build on the bench leaves the next build unnamed',
+    /Not in the library yet/.test(await evaluate(`document.getElementById('projectline').textContent`)),
+    await evaluate(`document.getElementById('projectline').textContent`));
+
+  /* Put the chapter ring back the way the sheet checks below expect it: the ring was only
+   * changed to give the bench something the saved build did not have. */
+  await click('.tab[data-tab="chapter"]');
+  await click('#cards .card[data-id="ch_31_min"]');
+
+  /* ---------------- prices carry their date ---------------- */
+
+  const priceNote = await evaluate(`document.getElementById('pricedate').textContent`);
+  check('the parts list says when its prices were checked, and what they leave out',
+    /checked 8 December 2026/.test(priceNote) && /not included/.test(priceNote), priceNote);
+  check('the build sheet carries the same date beside the total',
+    /<th>Prices<\/th><td>Checked 8 December 2026/.test(await evaluate(`window.__buildSheet()`)),
+    (await evaluate(`window.__buildSheet()`)).match(/<th>Prices<\/th><td>[^<]*/));
+
   /* ---------------- the build sheet PDF ---------------- */
 
   /* a custom dial on the bench, so the sheet has dial specs to carry. It is set in an

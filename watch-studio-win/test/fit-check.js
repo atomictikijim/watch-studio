@@ -1208,6 +1208,55 @@ check('the parts list words the crown',
 
 /* ---------------- a save from an older version still loads ---------------- */
 
+/* ---------------- prices carry a date ---------------- */
+
+/* The app shows a total, and beside it the day the oldest price on the bench was read. These
+ * hold the data to that claim: a part with no date, no price or no supplier makes the line a
+ * lie, and a part re-read on its own date has to win over the catalogue's. */
+
+const pricedParts = [];
+for (const category of CATEGORIES) for (const part of context.listFor(category.key)) pricedParts.push({ category, part });
+
+check('every catalogue part has a price and a supplier',
+  pricedParts.every(({ part }) => Number(part.price) > 0 && !!part.supplier),
+  pricedParts.filter(({ part }) => !(Number(part.price) > 0) || !part.supplier)
+    .map(({ category, part }) => category + ':' + part.name).join(', '));
+
+check('every catalogue price resolves to a date it was checked',
+  pricedParts.every(({ part }) => /^\d{4}-\d{2}-\d{2}$/.test(context.priceCheckedOf(part))),
+  context.PRICES_CHECKED);
+
+check('a part can carry its own check date, and one without it takes the catalogue date',
+  context.priceCheckedOf({ checked: '2026-01-04' }) === '2026-01-04' &&
+    context.priceCheckedOf({}) === context.PRICES_CHECKED &&
+    context.priceCheckedOf({ checked: 'last tuesday' }) === context.PRICES_CHECKED,
+  [context.priceCheckedOf({ checked: '2026-01-04' }), context.priceCheckedOf({})].join(' · '));
+
+check('a price is stale after about six months and fresh before it',
+  context.priceStale('2026-01-01', Date.UTC(2026, 7, 1)) === true &&
+    context.priceStale('2026-07-01', Date.UTC(2026, 7, 1)) === false &&
+    context.isoDateAge('2026-12-08', Date.UTC(2026, 11, 8)) === 0,
+  'Jan ' + context.isoDateAge('2026-01-01', Date.UTC(2026, 7, 1)) + ' days, Jul ' +
+    context.isoDateAge('2026-07-01', Date.UTC(2026, 7, 1)) + ' days');
+
+/* A part re-read on its own is what the per-part date is for: the bench reports the oldest
+ * date on it, because that is the one the total is only as good as. */
+const datedBench = stateFor(BUILDS[0].parts);
+const datedPart = context.partOf(datedBench, 'strap');
+const datedBefore = datedPart.checked;
+datedPart.checked = '2026-01-05';
+const datedList = pricedList(datedBench, true);
+check('the parts list reports the oldest price date on the bench', datedList.checked === '2026-01-05',
+  datedList.checked);
+check('every priced line carries the date its own price was checked',
+  datedList.lines.filter((l) => l.name && !l.quote).every((l) => /^\d{4}-\d{2}-\d{2}$/.test(l.checked)),
+  datedList.lines.filter((l) => l.name && !l.quote && !l.checked).map((l) => l.label).join(', '));
+if (datedBefore === undefined) delete datedPart.checked; else datedPart.checked = datedBefore;
+
+check('every starting style prices with a date on the total',
+  BUILDS.every((b) => /^\d{4}-\d{2}-\d{2}$/.test(pricedList(stateFor(b.parts), true).checked)),
+  BUILDS.map((b) => b.id + '=' + pricedList(stateFor(b.parts), true).checked).join(' '));
+
 /* Every field added after a part was first sold is missing from a save made before it: the
  * bracelets had no `weave`, no strap had `quickRelease`, no insert carried an `opening`, and
  * a case had no `shape`. This is the bench such a save held — the Milanese mesh bracelet, as

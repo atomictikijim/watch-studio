@@ -504,17 +504,51 @@ function dialDetail(p) {
   return p && p.spec ? p.spec : '';
 }
 
+/* ---------------- prices ---------------- */
+
+/* Every price is an estimate with a date on it. A part says when its own price was checked;
+ * with no date of its own it is as fresh as the catalogue's PRICES_CHECKED, which is when the
+ * bulk of them were read. The parts list, the copy-out and the build sheet all name the
+ * oldest date on the bench, because that is the one the total is only as good as. */
+var PRICE_FRESH_DAYS = 183;   // about six months
+
+function priceCheckedOf(p) {
+  var own = p && typeof p.checked === 'string' ? p.checked : '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(own)) return own;
+  var fallback = typeof PRICES_CHECKED === 'string' ? PRICES_CHECKED : '';
+  return /^\d{4}-\d{2}-\d{2}$/.test(fallback) ? fallback : '';
+}
+
+/* How many days ago an ISO date was, or null when it is not one. Read as UTC midnight on
+ * purpose: `new Date('2026-12-08')` is also UTC, so a machine west of Greenwich would call
+ * it the day before. `now` is passed in where a checks needs a fixed answer. */
+function isoDateAge(iso, now) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+  if (!m) return null;
+  var then = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return Math.floor(((now == null ? Date.now() : now) - then) / 86400000);
+}
+
+/* Past about six months a price is worth re-reading before a build is budgeted on it. */
+function priceStale(iso, now) {
+  var days = isoDateAge(iso, now);
+  return days != null && days > PRICE_FRESH_DAYS;
+}
+
 /* Priced bill of materials. */
 function pricedList(state, includeTools) {
   var lines = [];
   var total = 0;
+  var oldest = '';
 
   for (var i = 0; i < CATEGORIES.length; i++) {
     var c = CATEGORIES[i];
     var p = partOf(state, c.key);
     if (p) {
+      var checked = priceCheckedOf(p);
+      if (!p.quote && checked && (!oldest || checked < oldest)) oldest = checked;
       lines.push({ cat: c.key, label: c.label, name: p.name, supplier: p.supplier, price: p.price,
-        quote: !!p.quote, url: p.url || '',
+        quote: !!p.quote, url: p.url || '', checked: checked,
         detail: c.key === 'strap' ? strapDetail(p) : c.key === 'bezel' ? bezelDetail(p) :
           c.key === 'crown' ? crownDetail(p) : c.key === 'case' ? caseDetail(p) :
             c.key === 'dial' ? dialDetail(p) : '' });
@@ -527,12 +561,15 @@ function pricedList(state, includeTools) {
   if (includeTools) {
     for (var t = 0; t < CATALOG.tools.length; t++) {
       var tool = CATALOG.tools[t];
-      lines.push({ cat: 'tool', label: 'Tool', name: tool.name, supplier: tool.supplier, price: tool.price, tool: true });
+      var toolChecked = priceCheckedOf(tool);
+      if (toolChecked && (!oldest || toolChecked < oldest)) oldest = toolChecked;
+      lines.push({ cat: 'tool', label: 'Tool', name: tool.name, supplier: tool.supplier, price: tool.price,
+        tool: true, checked: toolChecked });
       total += tool.price;
     }
   }
 
-  return { lines: lines, total: total };
+  return { lines: lines, total: total, checked: oldest };
 }
 
 /* What a case spends below the dial on a thin build: caseback floor and gasket. Derived
