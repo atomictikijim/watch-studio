@@ -498,6 +498,36 @@ check('a 24-hour ring wants a GMT hand',
 check('the ring is priced into the parts list',
   pricedList(stateFor({ chapter: 'ch_31_min' }), false).lines
     .find((line) => line.cat === 'chapter').price === 18);
+/* The insert clips into the bezel above the glass and the ring sits under it, so the two meet at
+ * one number: the insert's opening. A ring whose scale starts inside that opening is covered by
+ * the insert's lip — the ring is bought and never seen. */
+const ringWithInsert = (ring, bezel) => compat('chapter', ring,
+  stateFor({ case: 'c40diver', dial: 'd_black_sun', chapter: 'ch_31_min', bezel }));
+check('an insert whose opening sits inside the ring scale is a stop',
+  ringWithInsert(Object.assign({}, ringOf('ch_31_min'), { inner: 31.0 }), 'b_dive_black').level === 'block',
+  ringWithInsert(Object.assign({}, ringOf('ch_31_min'), { inner: 31.0 }), 'b_dive_black').msg);
+check('an insert that leaves a sliver of the ring warns',
+  ringWithInsert(Object.assign({}, ringOf('ch_31_min'), { inner: 30.0 }), 'b_dive_black').level === 'warn',
+  ringWithInsert(Object.assign({}, ringOf('ch_31_min'), { inner: 30.0 }), 'b_dive_black').msg);
+check('a dive insert leaves the ring scale on show',
+  ringFits('ch_31_min', { bezel: 'b_dive_black' }).level === 'ok',
+  ringFits('ch_31_min', { bezel: 'b_dive_black' }).msg);
+/* Every insert the catalogue sells has to live with the rings its own case can take: no pairing
+ * the tray can build may be a stop. */
+const ringPairs = [];
+for (const cs of CATALOG.cases.filter((c) => c.bezelRecess)) {
+  for (const ins of CATALOG.bezels.filter((b) => b.opening && Math.abs(b.outer - cs.bezelRecess) < 0.01)) {
+    for (const ring of CATALOG.chapters.filter((r) => Math.abs(r.od - cs.crystalDia) <= 0.4)) {
+      ringPairs.push({ cs, ins, ring });
+    }
+  }
+}
+const ringBlocked = ringPairs.filter(({ cs, ins, ring }) =>
+  compat('chapter', ring, stateFor({ case: cs.id, chapter: ring.id, bezel: ins.id })).level === 'block');
+check('no catalogue insert hides the ring its case can take',
+  ringBlocked.length === 0,
+  ringBlocked.map(({ cs, ins, ring }) => cs.id + ' + ' + ins.id + ' + ' + ring.id).join(', ') ||
+    ringPairs.length + ' pairings');
 /* A square case's rehaut is cut square with its crystal, so it is the round cases that
  * carry a circular chapter ring. */
 const ringCases = CATALOG.cases.filter((item) => (item.shape || 'round') !== 'square');

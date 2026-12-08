@@ -280,7 +280,7 @@ var CATALOG = {
     },
     {
       id: 'c42gmt', name: '42 mm GMT case, ceramic bezel', family: 'nh35', gmtClear: true,
-      dia: 42, height: 13.0, lugWidth: 22, crystalDia: 33.0, dialOpening: 31.0,
+      dia: 42, height: 13.0, lugWidth: 22, crystalDia: 31.5, dialOpening: 31.0,
       bezelRecess: 38.0, crownThread: 'sii-dt',
       price: 96.00, supplier: 'AliExpress',
       spec: 'Ø42 · lug 22 · 38.0 bezel · GMT pinion clearance'
@@ -710,19 +710,19 @@ var CATALOG = {
 
   bezels: [
     {
-      id: 'b_dive_black', name: 'Dive insert, black', outer: 38.0, profile: 'slope', material: 'ceramic', scale: 'dive',
+      id: 'b_dive_black', name: 'Dive insert, black', outer: 38.0, opening: 30.6, profile: 'slope', material: 'ceramic', scale: 'dive',
       face: '#0b0e12', accent: '#e8ebe6',
       price: 19.00, supplier: 'AliExpress',
       spec: 'Ø38.0 · 60-minute dive scale'
     },
     {
-      id: 'b_dive_navy', name: 'Dive insert, navy', outer: 38.0, profile: 'flat', material: 'aluminium', scale: 'dive',
+      id: 'b_dive_navy', name: 'Dive insert, navy', outer: 38.0, opening: 31.5, profile: 'flat', material: 'aluminium', scale: 'dive',
       face: '#173052', accent: '#e8ebe6',
       price: 21.00, supplier: 'AliExpress',
       spec: 'Ø38.0 · 60-minute dive scale'
     },
     {
-      id: 'b_bronze', name: 'Bronze-tone dive insert', outer: 38.0, profile: 'flat', material: 'aluminium', scale: 'dive',
+      id: 'b_bronze', name: 'Bronze-tone dive insert', outer: 38.0, opening: 31.5, profile: 'flat', material: 'aluminium', scale: 'dive',
       face: '#4a3524', accent: '#e2c89a',
       price: 27.00, supplier: 'Namoki Mods',
       spec: 'Ø38.0 · gilt print'
@@ -734,25 +734,25 @@ var CATALOG = {
       spec: 'Ø38.0 · plain steel, no insert'
     },
     {
-      id: 'b_gmt_coke', name: 'GMT insert, Coke', outer: 38.0, profile: 'flat', material: 'ceramic', scale: 'gmt',
+      id: 'b_gmt_coke', name: 'GMT insert, Coke', outer: 38.0, opening: 31.5, profile: 'flat', material: 'ceramic', scale: 'gmt',
       face: '#0b0e12', face2: '#7a1f1c', accent: '#f0f2f4',
       price: 32.00, supplier: 'AliExpress',
       spec: 'Ø38.0 · 24 h · black / red halves'
     },
     {
-      id: 'b_gmt_batman', name: 'GMT insert, Batman', outer: 38.0, profile: 'flat', material: 'ceramic', scale: 'gmt',
+      id: 'b_gmt_batman', name: 'GMT insert, Batman', outer: 38.0, opening: 31.5, profile: 'flat', material: 'ceramic', scale: 'gmt',
       face: '#0b1220', face2: '#1c3f6e', accent: '#eef2f6',
       price: 34.00, supplier: 'Namoki Mods',
       spec: 'Ø38.0 · 24 h · blue / black halves'
     },
     {
-      id: 'b_tach_steel', name: 'Tachymeter bezel, steel', outer: 38.0, profile: 'flat', material: 'steel', scale: 'tach',
+      id: 'b_tach_steel', name: 'Tachymeter bezel, steel', outer: 38.0, opening: 31.5, profile: 'flat', material: 'steel', scale: 'tach',
       face: '#c7ced6', accent: '#22262b',
       price: 29.00, supplier: 'AliExpress',
       spec: 'Ø38.0 · tachymeter · stainless'
     },
     {
-      id: 'b_tach_black', name: 'Tachymeter bezel, ceramic', outer: 38.0, profile: 'flat', material: 'ceramic', scale: 'tach',
+      id: 'b_tach_black', name: 'Tachymeter bezel, ceramic', outer: 38.0, opening: 31.5, profile: 'flat', material: 'ceramic', scale: 'tach',
       face: '#11151a', accent: '#e8ebe6',
       price: 26.00, supplier: 'AliExpress',
       spec: 'Ø38.0 · tachymeter · ceramic'

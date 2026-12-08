@@ -27,7 +27,7 @@ var CATEGORIES = [
 ];
 
 var TOL = { bore: 0.01, boreLoose: 0.03, crystal: 0.05, crystalMax: 0.2, bezel: 0.2, bezelMax: 0.5, lug: 1,
-  ring: 0.4, ringLoose: 0.1, ringCover: 1.0, ringGap: 0.8, handClear: 0.4, crownGuard: 6.5,
+  ring: 0.4, ringLoose: 0.1, ringCover: 1.0, ringGap: 0.8, ringShow: 1.0, handClear: 0.4, crownGuard: 6.5,
   crownShare: 0.20 };
 
 var BORE_NAME = {
@@ -240,6 +240,21 @@ function compat(cat, p, state) {
     d = Math.abs(p.od - cs.crystalDia);
     if (d > TOL.ring) return block('Ring Ø' + p.od + ' mm against a Ø' + cs.crystalDia + ' mm crystal seat.');
     if (d > TOL.ringLoose) return warn('Sits ' + d.toFixed(2) + ' mm off the seat — it may not press in.');
+    /* The insert clips into the bezel above the glass and the ring sits under it, so the two
+     * have to agree on one number: the insert's opening. A ring whose scale starts inside that
+     * opening is covered by the insert's lip, and the ring the maker ordered does nothing. */
+    var ins = partOf(state, 'bezel');
+    if (ins && ins.opening) {
+      var show = ins.opening - p.inner;
+      if (show <= 0) {
+        return block('The insert opening is Ø' + ins.opening + ' mm, inside the ring scale at Ø' +
+          p.inner + ' mm — the whole chapter ring would be hidden under the bezel.');
+      }
+      if (show < TOL.ringShow) {
+        return warn('Only ' + show.toFixed(1) + ' mm of the chapter ring shows through the insert — its opening is Ø' +
+          ins.opening + ' mm.');
+      }
+    }
     if (dl) {
       /* A ring normally overlaps the dial edge by a few tenths, so only a ring that eats
        * into the print is a stop; one that leaves daylight shows the case through. */
