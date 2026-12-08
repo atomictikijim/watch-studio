@@ -934,37 +934,10 @@
       '<circle cy="' + (-len + 3.2) + '" r="0.5" fill="#cddcae" opacity=".85"/>';
   }
 
+  /* The register hands are drawn in dial.js, where the fit suite can read them back: which
+   * disc each needle reads is the movement's, not the window's. */
   function subHandsSvg(h, dl, time) {
-    if (!h || !dl || !dl.subdials) return '';
-    /* The registers' own geometry, so a sub hand always sits on the disc it reads. */
-    var regs = dialRegisters(dl);
-    var rSub = regs.r;
-    var dist = regs.dist;
-    function at(deg) {
-      var a = deg * Math.PI / 180;
-      return { x: Math.sin(a) * dist, y: -Math.cos(a) * dist };
-    }
-    function needle(p, ang, color) {
-      return '<g transform="translate(' + p.x + ',' + p.y + ') rotate(' + ang + ')">' +
-        '<line x1="0" y1="0.6" x2="0" y2="' + (-(rSub * 0.78)) + '" stroke="' + color +
-        '" stroke-width="0.24" stroke-linecap="round"/></g>';
-    }
-    var s = '';
-    var secs = (time.s || 0) * 6;
-
-    if (dl.subdials === '369') {
-      s += needle(at(180), secs, h.color);                                   // small seconds at 6
-      s += needle(at(270), 0, h.chronoColor || '#c0392b');                   // 60-min counter at 9
-      s += needle(at(90), (((time.h + GMT_OFFSET) % 24) + time.m / 60) * 15, h.color); // 24 h at 3
-    } else if (dl.subdials === '6912') {
-      s += needle(at(0), 0, h.chronoColor || '#c0392b');                     // 30-min counter at 12
-      s += needle(at(270), secs, h.color);                                   // small seconds at 9
-      s += needle(at(180), ((time.h % 12) + time.m / 60) * 30, h.color);     // 12-hour register at 6
-    } else {
-      s += needle(at(270), secs, h.color);                                   // small seconds at 9
-      s += needle(at(90), 0, h.chronoColor || '#c0392b');                    // 30-min counter at 3
-    }
-    return s;
+    return dialSubHandsSvg(h, dl, time, GMT_OFFSET);
   }
 
   function handsSvg(h, dl, mv, time) {

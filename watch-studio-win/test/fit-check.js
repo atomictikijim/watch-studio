@@ -763,6 +763,30 @@ check('each layout puts its registers at the movement\'s own distance',
     Math.abs(distanceAt(layout, dia) - REGISTER_DIST[layout]) < 1e-9)),
   Object.keys(REGISTER_DIST).map((layout) => layout + ' ' +
     [28.5, 30, 30.5].map((dia) => distanceAt(layout, dia).toFixed(2)).join('/')).join(' · '));
+/* The 7750's registers at 6 and 9 were once drawn the other way round. Read the needles back
+ * off a fixed time rather than the labels: the pinion at 9 has to turn with the seconds and
+ * the one at 6 with the hour, and the two angles are far enough apart that a swap cannot pass.*/
+const needlesOf = (subdials, time) => [...context.dialSubHandsSvg(
+  { color: '#dfe6ee', chronoColor: '#c0392b' }, { dia: 30, subdials }, time, 2)
+  .matchAll(/translate\((-?[\d.e+-]+),(-?[\d.e+-]+)\) rotate\((-?[\d.e+-]+)\)"><line[^>]*stroke="([^"]+)"/g)]
+  .map((m) => ({ x: Number(m[1]), y: Number(m[2]), ang: Number(m[3]), color: m[4] }));
+const needleNear = (needles, x, y) => needles.find((n) =>
+  Math.abs(n.x - x) < 0.01 && Math.abs(n.y - y) < 0.01) || {};
+const readsRoles = (time) => {
+  const needles = needlesOf('6912', time);
+  const nine = needleNear(needles, -5.85, 0);
+  const six = needleNear(needles, 0, 5.85);
+  const twelve = needleNear(needles, 0, -5.85);
+  return needles.length === 3 &&
+    Math.abs(nine.ang - (time.s || 0) * 6) < 1e-9 && nine.color === '#dfe6ee' &&
+    Math.abs(six.ang - ((time.h % 12) + time.m / 60) * 30) < 1e-9 && six.color === '#dfe6ee' &&
+    twelve.ang === 0 && twelve.color === '#c0392b';
+};
+const ROLE_TIMES = [{ h: 3, m: 0, s: 10 }, { h: 9, m: 30, s: 45 }];
+check('the 7750 pinion at 9 drives small seconds and the one at 6 the 12-hour register',
+  ROLE_TIMES.every(readsRoles),
+  ROLE_TIMES.map((t) => needlesOf('6912', t).map((n) =>
+    [n.x.toFixed(2), n.y.toFixed(2), n.ang]).join(' ')).join(' | '));
 check('the register angles are the movement\'s: 3-6-9, 3 and 9, and 12-6-9',
   JSON.stringify(['369', '39', '6912'].map((layout) =>
     context.dialRegisters({ dia: 30, subdials: layout }).spots.map((s) => s.deg))) ===

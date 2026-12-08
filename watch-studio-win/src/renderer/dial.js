@@ -493,6 +493,45 @@ function dialRegisters(dl) {
   };
 }
 
+/* The registers' own hands. Each needle reads the disc it is drawn on, and which disc that is
+ * comes from the movement: a VK63 runs small seconds at 6, a 24-hour indicator at 3 and its
+ * 60-minute counter at 9, an ST1901 small seconds at 9 and a 30-minute counter at 3, and a 7750
+ * small seconds at 9 and its 12-hour counter at 6, with the 30-minute counter at 12. The 7750's
+ * two were once drawn the other way round, so the checks read the needles back rather than the
+ * labels. `gmtOffset` is the preview's GMT hand offset, 2 h when the caller does not say. */
+function dialSubHandsSvg(h, dl, time, gmtOffset) {
+  if (!h || !dl || !dl.subdials) return '';
+  var gmt = typeof gmtOffset === 'number' ? gmtOffset : 2;
+  var regs = dialRegisters(dl);
+  var rSub = regs.r;
+  var dist = regs.dist;
+  function at(deg) {
+    var a = deg * Math.PI / 180;
+    return { x: Math.sin(a) * dist, y: -Math.cos(a) * dist };
+  }
+  function needle(p, ang, color) {
+    return '<g transform="translate(' + p.x + ',' + p.y + ') rotate(' + ang + ')">' +
+      '<line x1="0" y1="0.6" x2="0" y2="' + (-(rSub * 0.78)) + '" stroke="' + color +
+      '" stroke-width="0.24" stroke-linecap="round"/></g>';
+  }
+  var s = '';
+  var secs = (time.s || 0) * 6;
+
+  if (dl.subdials === '369') {
+    s += needle(at(180), secs, h.color);                                    // small seconds at 6
+    s += needle(at(270), 0, h.chronoColor || '#c0392b');                    // 60-min counter at 9
+    s += needle(at(90), (((time.h + gmt) % 24) + time.m / 60) * 15, h.color); // 24 h at 3
+  } else if (dl.subdials === '6912') {
+    s += needle(at(0), 0, h.chronoColor || '#c0392b');                      // 30-min counter at 12
+    s += needle(at(270), secs, h.color);                                    // small seconds at 9
+    s += needle(at(180), ((time.h % 12) + time.m / 60) * 30, h.color);      // 12-hour register at 6
+  } else {
+    s += needle(at(270), secs, h.color);                                    // small seconds at 9
+    s += needle(at(90), 0, h.chronoColor || '#c0392b');                     // 30-min counter at 3
+  }
+  return s;
+}
+
 function dialSubdialsSvg(dl) {
   if (!dl || !dl.subdials) return '';
   var regs = dialRegisters(dl);
