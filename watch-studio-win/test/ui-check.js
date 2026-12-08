@@ -143,6 +143,14 @@ async function run(cdp, profile) {
     await sleep(180);
   };
 
+  /* The style is a lookup now: set the select and let its change event do what a choice does. */
+  const pickStyle = async (id) => {
+    await evaluate(`(() => { const select = document.querySelector('#builds');
+      select.value = ${JSON.stringify(id)};
+      select.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    await sleep(320);
+  };
+
   const cardState = (id) => evaluate(`(() => { const card = document.querySelector('#cards .card[data-id="${id}"]');
     if (!card) return 'absent';
     return card.getAttribute('aria-disabled') === 'true' ? 'blocked' : 'selectable'; })()`);
@@ -211,11 +219,30 @@ async function run(cdp, profile) {
       return !!(head.compareDocumentPosition(builds) & Node.DOCUMENT_POSITION_FOLLOWING) &&
              !!(builds.compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING); })()`));
 
-  await click('.build[data-build="diver"]');
+  await pickStyle('diver');
   check('choosing a style opens its movement list',
     await evaluate(`!!document.querySelector('.tab[data-tab="movement"].on')`));
   check('the movement hint names the style',
     /Diver style/.test(await evaluate(`document.querySelector('#trayhint').textContent`)));
+
+  /* The style control is a lookup: every name shows in full, which a row of six equal
+   * cards could not do — "Daytona" was being cut to "Dayto…" in the tray. */
+  const stylePicker = await evaluate(`(() => { const s = document.querySelector('#builds');
+    return { options: Array.from(s.options).map((o) => o.textContent),
+      chosen: s.selectedOptions.length ? s.selectedOptions[0].textContent : '',
+      blurb: document.querySelector('#buildblurb').textContent,
+      clipped: s.scrollWidth > s.clientWidth + 1 }; })()`);
+  check('the style picker lists every style in full',
+    stylePicker.options.join(',') === 'Diver,Dress,Field,GMT,Chrono,Daytona' &&
+      stylePicker.chosen === 'Diver' && !stylePicker.clipped,
+    stylePicker.options.join(',') + ' · chosen ' + stylePicker.chosen +
+      (stylePicker.clipped ? ' · clipped' : ' · not clipped'));
+  await pickStyle('daytona');
+  const daytonaPick = await evaluate(`(() => ({ chosen: document.querySelector('#builds').selectedOptions[0].textContent,
+    blurb: document.querySelector('#buildblurb').textContent }))()`);
+  check('choosing a style sets it and says what it is',
+    daytonaPick.chosen === 'Daytona' && /ice-blue/.test(daytonaPick.blurb), daytonaPick.blurb);
+  await pickStyle('diver');
 
   let names = await movementNames();
   check('Diver lists mechanical three-hand movements',
@@ -306,7 +333,7 @@ async function run(cdp, profile) {
 
   /* ---------------- the quartz GMT ---------------- */
 
-  await click('.build[data-build="gmt"]');
+  await pickStyle('gmt');
   names = await movementNames();
   check('GMT offers the mechanical and quartz GMTs',
     names.includes('Seiko NH34A GMT') && names.includes('Ronda 515.24H GMT quartz'), names);
@@ -335,7 +362,7 @@ async function run(cdp, profile) {
 
   /* ---------------- the remaining style ---------------- */
 
-  await click('.build[data-build="chrono"]');
+  await pickStyle('chrono');
   names = await movementNames();
   check('Chrono offers meca-quartz and mechanical',
     names.includes('TMI VK63 meca-quartz') && names.includes('Seagull ST1901'), names);
@@ -696,7 +723,7 @@ async function run(cdp, profile) {
 
   /* A case the new movement cannot mount is cleared, which is how a build loses a part
    * the designer is supposed to wait for. */
-  await click('.build[data-build="chrono"]');
+  await pickStyle('chrono');
   await click('.layer[data-goto="movement"]');
   await click('#cards .card[data-cat="movement"][data-id="st1901"]');
   check('a movement the case cannot mount leaves the case off the bench',
@@ -709,7 +736,7 @@ async function run(cdp, profile) {
   check('asking anyway says what is missing',
     /a case/.test(await evaluate(`document.querySelector('#toast').textContent`)));
 
-  await click('.build[data-build="diver"]');
+  await pickStyle('diver');
   await click('.tab[data-tab="dial"]');
   check('with a style, movement and case the designer is available again',
     await evaluate(`document.querySelector('#cards .card[data-action="design"]').getAttribute('aria-disabled') !== 'true'`));
@@ -804,14 +831,15 @@ async function run(cdp, profile) {
     (await evaluate(`document.querySelector('.designitem [data-design-del]').textContent.trim()`)) === 'Delete' &&
       (await evaluate(`document.querySelectorAll('.designitem').length`)) === 1);
 
-  await click('.build[data-build="dress"]');
+  await pickStyle('dress');
   check('a style change moves the movement off the saved one', (await layered('movement')) !== savedMovement);
 
   await click('.designload[data-design]');
   check('loading the saved design puts its movement back', (await layered('movement')) === savedMovement,
     await layered('movement'));
   check('loading it also puts its style back',
-    (await evaluate(`(document.querySelector('.build.on') || {}).textContent || ''`)).indexOf('Diver') === 0);
+    (await evaluate(`(() => { const s = document.querySelector('#builds');
+      return s && s.selectedOptions.length ? s.selectedOptions[0].textContent : ''; })()`)).indexOf('Diver') === 0);
 
   /* ---------------- the build sheet PDF ---------------- */
 

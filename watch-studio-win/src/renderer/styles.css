@@ -131,35 +131,41 @@ h1, h2, p { margin: 0; }
 
 .trayhead { padding: 10px 10px 0; }
 
+/* The style picker: a select wide enough for the longest name, with the blurb under it. */
 .builds {
   flex: none;
   display: flex;
-  gap: 4px;
+  flex-direction: column;
+  gap: 6px;
   padding: 10px 10px 0;
 }
-.build {
-  flex: 1 1 0;
-  min-width: 0;
-  text-align: center;
-  font: inherit;
+.stylepick {
+  font-size: 10px;
+  letter-spacing: .09em;
+  text-transform: uppercase;
   color: var(--muted);
+}
+#builds {
+  width: 100%;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
   background: var(--panel2);
   border: 1px solid var(--line);
   border-radius: 7px;
-  padding: 5px 3px;
+  padding: 6px 7px;
   cursor: pointer;
 }
-.build:hover { color: var(--ink); border-color: var(--line2); }
-.build.on { color: var(--ink); border-color: var(--gold); box-shadow: inset 0 0 0 1px rgba(201,164,92,.22); }
-.build .bname {
-  display: block;
+#builds:hover { border-color: var(--line2); }
+#builds:focus { outline: none; border-color: var(--gold); box-shadow: inset 0 0 0 1px rgba(201,164,92,.22); }
+#builds option { color: var(--ink); background: var(--panel2); }
+.styleblurb {
+  margin: 0;
   font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.35;
+  color: var(--muted);
 }
-.build .bblurb { display: none; }
 
 .tabs {
   flex: none;

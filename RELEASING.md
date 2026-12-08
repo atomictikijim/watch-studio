@@ -46,6 +46,13 @@ A release is cut whenever a change alters what the app can do — a new feature,
 
 ## Changelog
 
+### 0.19.0-beta.3 — the style is a lookup, and every name fits
+
+- **The style strip was six equal-width cards in the tray, and the longer names were cut off:** "Daytona" read as "Dayto…" because `.bname` was a `nowrap` line with an ellipsis inside a 1/6-width box. The choice is now a `<select>` across the tray (`#builds`, labelled **Style**), so all six names show in full at any tray width.
+- **The blurb moved out of the hidden span and into a line under the picker,** so the style still says what it is — "39 mm racing case, ice-blue dial, steel tachymeter" — instead of being available only as a tooltip.
+- The old `.build` button styles are gone; the picker, its hover and focus ring and its blurb have their own rules.
+- Checks: 204 fit + 187 window = 391. The window suite now requires the picker to list all six names unclipped, a choice to set the blurb, and a loaded design to put its style back in the picker.
+
 ### 0.19.0-beta.2 — no starting build may open with a fit note
 
 - **A suite rule instead of a one-off look.** The fit checks now ask every starting style and every quartz fixture for the whole note list, not just the blocked parts: a warning on load fails the suite with its text. That is the guard that stops a future catalogue change — a crown rule, a smaller case, a slimmer case for the hand stack — from quietly shipping a preset with something to fix.

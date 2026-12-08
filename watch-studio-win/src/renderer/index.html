@@ -30,7 +30,11 @@
 <main class="layout">
   <section class="panel tray" aria-label="Parts">
     <h2 class="ph trayhead">Start with a style</h2>
-    <div class="builds" id="builds"></div>
+    <div class="builds">
+      <label class="stylepick" for="builds">Style</label>
+      <select id="builds" aria-label="Starting style"></select>
+      <p class="styleblurb" id="buildblurb"></p>
+    </div>
     <div class="tabs" id="tabs"></div>
     <p class="hint" id="trayhint"></p>
     <div class="cards" id="cards"></div>

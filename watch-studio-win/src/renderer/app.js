@@ -32,6 +32,7 @@
 
   var el = {
     builds: document.getElementById('builds'),
+    buildblurb: document.getElementById('buildblurb'),
     tabs: document.getElementById('tabs'),
     trayhint: document.getElementById('trayhint'),
     cards: document.getElementById('cards'),
@@ -1090,14 +1091,18 @@
 
   /* ---------------- build presets ---------------- */
 
+  /* The style is a lookup, not a row of buttons: six equal cards in the tray cut the longer
+   * names off — "Daytona" was reading as "Dayto…" — and the name is the one thing the
+   * control has to show in full. The blurbs stay, as the line under the picker. */
   function renderBuilds() {
     if (!el.builds || typeof BUILDS === 'undefined') return;
+    var current = null;
     el.builds.innerHTML = BUILDS.map(function (b) {
-      return '<button class="build' + (state.style === b.id ? ' on' : '') + '" data-build="' + b.id +
-        '" title="' + esc(b.blurb) + '">' +
-        '<span class="bname">' + esc(b.name) + '</span>' +
-        '<span class="bblurb">' + esc(b.blurb) + '</span></button>';
+      if (b.id === state.style) current = b;
+      return '<option value="' + b.id + '"' + (b.id === state.style ? ' selected' : '') + '>' +
+        esc(b.name) + '</option>';
     }).join('');
+    if (el.buildblurb) el.buildblurb.textContent = current ? current.blurb : '';
   }
 
   function applyBuild(id) {
@@ -1493,10 +1498,8 @@
   }
 
   if (el.builds) {
-    el.builds.addEventListener('click', function (e) {
-      var btn = e.target.closest('.build');
-      if (!btn) return;
-      applyBuild(btn.getAttribute('data-build'));
+    el.builds.addEventListener('change', function () {
+      applyBuild(el.builds.value);
     });
   }
 
