@@ -40,6 +40,7 @@ This repo is the Watch Studio handover bundle: the Electron app in `watch-studio
 - Parts added from a supplier link live in `build-state.json` under `customParts` and are merged into the catalogue lists at startup; the page cannot navigate, so a listing opens through the main process (`link:open`).
 - The window suite owns its profile through `WS_USER_DATA` (`WS_PORT` for the DevTools port). It must never read or write the real `%APPDATA%\Watch Studio\build-state.json`.
 - Installer: `npm run dist` writes `watch-studio-win/dist/Watch-Studio-Setup-<version>.exe` (not committed). The installed copy is `%LOCALAPPDATA%\Programs\Watch Studio`; app data is `%APPDATA%\Watch Studio`.
+- **A silent install from Git Bash needs `MSYS2_ARG_CONV_EXCL='*'`.** Git Bash rewrites a lone `/S` into a Windows path (`S:/`) before the installer sees it, so the installer gets no switch, opens its own window and waits for a click — which looks like it is stuck. Run it as `MSYS2_ARG_CONV_EXCL='*' "./dist/Watch-Studio-Setup-<version>.exe" /S`; check the result by reading the version out of `%LOCALAPPDATA%\Programs\Watch Studio\resources\app.asar`, not by trusting the exit code alone.
 - Starting styles: the six `BUILDS` in `src/renderer/catalog.js`. UI labels and button ids: `src/renderer/index.html`.
 
 ## Versioning and releases
