@@ -2522,12 +2522,18 @@
       '<input class="dinput" data-field="sub" maxlength="18" value="' + esc(d.sub) + '"></div>';
 
     /* The movement's date disc sits at 3; a window at 6 is a dial cut that way with a date-wheel
-     * overlay, which is a part the maker supplies. Offered only for the plain date movements. */
+     * overlay, which is a part the maker supplies. Offered only for the plain date movements,
+     * and never where a register sits at 6: the aperture would be printed on the subdial. */
     if (mv.date === 'date3' && d.showDate !== false) {
+      var windowAt6 = !dialHasRegisterAt(mv.subdials, 180);
+      var dateChoices = [{ v: '3', label: "3 o'clock" }];
+      if (windowAt6) dateChoices.push({ v: '6', label: "6 o'clock · overlay" });
       html += '<div class="dgroup"><label class="dlabel">Date window at</label>' +
         '<select class="dinput" data-field="datePos">' +
-        optionList([{ v: '3', label: "3 o'clock" }, { v: '6', label: "6 o'clock · overlay" }], d.datePos || '3') +
-        '</select></div>';
+        optionList(dateChoices, windowAt6 ? (d.datePos || '3') : '3') +
+        '</select>' +
+        (windowAt6 ? '' : '<p class="dnote">A register sits at 6, so the window stays at 3.</p>') +
+        '</div>';
     }
 
     var lg = d.logo;

@@ -814,6 +814,20 @@ const designer7750Spec = context.dialSpecText(designer7750, mv7750, null);
 check('a 7750 one-off is cut at Ø30.0 and its spec says so',
   designer7750.dia === 30 && /Ø30\.00 mm/.test(designer7750Spec),
   'dia ' + designer7750.dia + ' · ' + (designer7750Spec.match(/Ø30\.00 mm[^\n]*/) || [''])[0]);
+/* A date window at 6 is a hole through whatever sits on that axis, and the 6-9-12 face has a
+ * register there. The designer must not offer it and the part must not take it. */
+check('a register on the 6 o\'clock axis is what takes the window away',
+  context.dialHasRegisterAt('6912', 180) && context.dialHasRegisterAt('369', 180) &&
+    !context.dialHasRegisterAt('39', 180) && !context.dialHasRegisterAt(null, 180),
+  ['6912', '369', '39'].map((l) => l + '=' + context.dialHasRegisterAt(l, 180)).join(' '));
+const window7750 = context.customDialPart({ datePos: '6' }, mv7750, null);
+check('a 6-9-12 face keeps its window at 3 even when asked for 6',
+  window7750.date === 'date3' && !/<rect x="-1\.7"/.test(context.dialFaceSvg(window7750)),
+  window7750.date);
+const windowNH35 = context.customDialPart({ datePos: '6' }, NH35, null);
+check('a plain date movement still takes a window at 6',
+  windowNH35.date === 'date6' && /<rect x="-1\.7"/.test(context.dialFaceSvg(windowNH35)),
+  windowNH35.date);
 const voice369 = textPlacements(Object.assign({}, CATALOG.dials.find((d) => d.id === 'd_panda'),
   { brand: 'AURORA', sub: 'AUTOMATIC' }));
 check('the 3-6-9 and 3-and-9 text stays where it was',

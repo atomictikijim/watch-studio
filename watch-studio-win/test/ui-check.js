@@ -824,6 +824,10 @@ async function run(cdp, profile) {
       base: html.indexOf('fill="' + document.querySelector('#dcontrols .dcolor').value + '"') >= 0 }; })()`);
   check('the register colour paints the three subdials and not the field',
     subFills.white === 3 && subFills.base === true, JSON.stringify(subFills));
+  /* A register sits at 6 on this face, so the window there is not on offer. */
+  const datePos7750 = await evaluate(`(() => { const s = document.querySelector('#dcontrols [data-field="datePos"]');
+    return s ? Array.from(s.options).map((o) => o.value).join(',') + '|' + s.value : 'none'; })()`);
+  check('a 6-9-12 designer offers no date window at 6', datePos7750 === '3|3', datePos7750);
   await click('#dclose');
 
   /* Back to the bench the next checks expect: a chronograph movement with no case it fits. */

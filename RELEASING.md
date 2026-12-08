@@ -46,6 +46,11 @@ A release is cut whenever a change alters what the app can do — a new feature,
 
 ## Changelog
 
+### 0.23.0-beta.3 — no date window at 6 where a register sits
+
+- **The 6-9-12 face keeps its date window at 3.** The designer offered `6 o'clock · overlay` on any plain-date movement, and on the ETA 7750 that aperture was printed straight on top of the small-seconds register. `dialHasRegisterAt(layout, 180)` now decides it, the option is left out on the 6-9-12 face, and the field says in its place that a register sits at 6 so the window stays at 3. A part that asks for 6 anyway comes back as `date3`, so no path can draw the hole on the disc.
+- Checks: 232 fit + 198 window = 430 — the fit suite holds the register-at-6 rule across the layouts, requires a 6-9-12 part asked for a window at 6 to stay at 3 (and its drawing to carry no aperture), and requires a plain date movement to still take one; the window suite reads a 7750 designer's date field and requires only 3 to be on offer, with the NH35 designer still offering both.
+
 ### 0.23.0-beta.2 — the 7750 dial is cut at Ø30, and the geometry checks bite
 
 - **A one-off 7750 dial is the size it should be.** `DIAL_FIT` had no entry for the ETA 7750, so `customDialPart` fell back to the 28.5 mm default: the designer cut a face 1.5 mm small for a movement whose blank and catalogue dials are Ø30.0, and the maker's spec said `Dial Ø28.50 mm`. `v7750` is now a Ø30.0 blank with a 2.00 mm centre hole and two feet to confirm against the drawing, so the designer, the fit note and the manufacturing spec all say Ø30.00.

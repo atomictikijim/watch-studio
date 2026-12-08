@@ -366,8 +366,11 @@ function customDialPart(design, mv, id, opening) {
   var fit = DIAL_FIT[mv.family] || { dia: 28.5 };
   var hasDate = !!(mv.date && mv.date !== 'none');
   var showDate = hasDate && d.showDate !== false;
+  /* A window at 6 is a hole through whatever sits there, so it is only cut when the face has
+   * no register on the 6 o'clock axis — the 6-9-12 layout has one. */
   var date = !showDate ? 'none'
-    : (mv.date === 'date3' && d.datePos === '6' ? 'date6' : mv.date);
+    : (mv.date === 'date3' && d.datePos === '6' && !dialHasRegisterAt(mv.subdials, 180)
+      ? 'date6' : mv.date);
   /* A round dial is cut to the movement's blank diameter. A square one is cut to the case
    * opening it has to sit in, 0.4 mm under it, because a round blank says nothing about a
    * square cut; without a case opening the blank diameter is the best figure there is. */
@@ -446,14 +449,24 @@ function dialLumeColor(v) {
  * 12, small sec at 6, 12-hour at 9) and 3-and-9 the ST1901's; angles are clockwise from 12.
  * The 6-9-12 cluster is drawn smaller and nearer the centre than the others, which is both
  * its real proportion and what leaves a band above and below it for the dial's text. */
+function dialRegisterAngles(subdials) {
+  return subdials === '369' ? [90, 180, 270]
+    : subdials === '6912' ? [0, 180, 270]
+      : [90, 270];
+}
+
+/* True when a register sits on that angle — 180 is 6 o'clock, where a date window would have
+ * to be cut through the disc. */
+function dialHasRegisterAt(subdials, deg) {
+  return !!subdials && dialRegisterAngles(subdials).indexOf(deg) !== -1;
+}
+
 function dialRegisters(dl) {
   var rr = dl.dia / 2;
   var tighter = dl.subdials === '6912';
   var r = rr * (tighter ? 0.17 : 0.28);
   var dist = rr * (tighter ? 0.39 : 0.52);
-  var degs = dl.subdials === '369' ? [90, 180, 270]
-    : dl.subdials === '6912' ? [0, 180, 270]
-      : [90, 270];
+  var degs = dialRegisterAngles(dl.subdials);
   return {
     r: r,
     dist: dist,
