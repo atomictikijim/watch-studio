@@ -50,12 +50,13 @@ function mountLabel(m) {
   if (m === 'miyota9015') return 'Miyota 9015 footprint';
   if (m === 'vk63') return 'VK63 footprint';
   if (m === 'st1901') return 'ST1901 footprint';
+  if (m === 'v7750') return '7750 footprint';
   if (m === 'qt25') return 'VH31 / Ronda quartz footprint';
   return m;
 }
 
 function layoutLabel(s) {
-  return s === '369' ? '3-6-9' : s === '39' ? '3 and 9' : s;
+  return s === '369' ? '3-6-9' : s === '39' ? '3 and 9' : s === '6912' ? '6, 9 and 12' : s;
 }
 
 function dateLabel(d) {

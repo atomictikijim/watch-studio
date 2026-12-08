@@ -76,6 +76,13 @@ var CATALOG = {
       spec: 'Ø31.30 × 5.85 mm · manual · small sec at 9, 30-min at 3'
     },
     {
+      id: 'm7750', name: 'ETA 7750 chronograph (clone)', family: 'v7750', mount: 'v7750', dia: 30.0, height: 7.9, stack: 2.6,
+      chrono: true, subdials: '6912', pushers: 2, date: 'date3',
+      handBores: { h: 2.00, m: 1.20, s: 0.25, chrono: 0.25, sub: 0.20 },
+      price: 128.00, supplier: 'Esslinger',
+      spec: 'Ø30.0 × 7.9 mm · automatic · 30-min at 12, small sec at 6, 12-hour at 9'
+    },
+    {
       id: 'vh31', name: 'Seiko VH31 quartz', family: 'vh31', mount: 'qt25', dia: 25.6, height: 3.45, stack: 1.50,
       handBores: { h: 1.20, m: 0.70, s: 0.17 }, date: 'none',
       price: 12.00, supplier: 'AliExpress',
@@ -305,6 +312,13 @@ var CATALOG = {
       bezelRecess: null, crownThread: 'sii-dt',
       price: 89.00, supplier: 'Esslinger',
       spec: 'Ø42 · lug 22 · 33.0 crystal · 2 pushers'
+    },
+    {
+      id: 'c42champ', name: '42 mm 7750 chrono case', family: 'v7750', pushers: 2,
+      dia: 42, height: 14.2, lugWidth: 20, crystalDia: 31.5, dialOpening: 30.0,
+      bezelRecess: null, crownThread: 'sii-dt', crownTube: 'screw',
+      price: 96.00, supplier: 'Namoki Mods',
+      spec: 'Ø42 · lug 20 · 31.5 crystal · 2 pushers · 14.2 mm for the 7750 stack'
     },
     {
       id: 'c38quartz', name: '38 mm quartz case, steel', family: 'qt25',
@@ -542,6 +556,18 @@ var CATALOG = {
       spec: 'Ø30.0 · small sec at 9 · 30-min at 3'
     },
     {
+      id: 'd_7750_silver', name: '7750 twelve-register dial, silver', family: 'v7750', dia: 30.0,
+      date: 'date3', subdials: '6912', color: '#e9e6de', accent: '#22262b', texture: 'sunray', indices: 'applied',
+      price: 46.00, supplier: 'Esslinger',
+      spec: 'Ø30.0 · registers at 12, 6 and 9 · date at 3'
+    },
+    {
+      id: 'd_7750_black', name: '7750 twelve-register dial, black', family: 'v7750', dia: 30.0,
+      date: 'date3', subdials: '6912', color: '#171b20', accent: '#e6e9ec', texture: 'matte', indices: 'baton',
+      price: 44.00, supplier: 'AliExpress',
+      spec: 'Ø30.0 · registers at 12, 6 and 9 · date at 3'
+    },
+    {
       id: 'd_qt_blue', name: 'Quartz sunburst blue, no date', family: 'vh31', dia: 27.5,
       date: 'none', color: '#132a45', accent: '#dfe6ee', texture: 'sunray', indices: 'applied',
       price: 24.00, supplier: 'AliExpress',
@@ -649,6 +675,14 @@ var CATALOG = {
       len: { h: 9.4, m: 13.2, s: 13.0 },
       price: 38.00, supplier: 'Esslinger',
       spec: 'Bores 1.40/0.95/0.28 · chrono 0.29/0.25'
+    },
+    {
+      id: 'h_7750', name: '7750 hands, steel/red chrono', family: 'v7750',
+      bores: { h: 2.00, m: 1.20, s: 0.25, chrono: 0.25, sub: 0.20 },
+      style: 'baton', color: '#e4e8ec', chronoColor: '#c0392b',
+      len: { h: 9.6, m: 13.4, s: 13.2 },
+      price: 46.00, supplier: 'Esslinger',
+      spec: 'Bores 2.00/1.20/0.25 · chrono 0.25/0.20'
     },
     {
       id: 'h_vh31_baton', name: 'VH31 baton hands', family: 'vh31',

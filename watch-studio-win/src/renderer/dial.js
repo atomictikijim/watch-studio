@@ -265,7 +265,7 @@ function labelOf(list, value) {
 }
 
 function dialLayoutLabel(layout) {
-  return layout === '369' ? '3-6-9' : layout === '39' ? '3 and 9' : layout;
+  return layout === '369' ? '3-6-9' : layout === '39' ? '3 and 9' : layout === '6912' ? '6, 9 and 12' : layout;
 }
 
 function dialEsc(s) {
@@ -402,7 +402,11 @@ function dialSubdialsSvg(dl) {
   var rr = dl.dia / 2;
   var rSub = rr * 0.28;
   var dist = rr * 0.52;
-  var spots = dl.subdials === '369' ? [90, 180, 270] : [90, 270];
+  /* 3-6-9 is the VK63 layout, 6-9-12 the 7750's (30-min at 12, small sec at 6, 12-hour at
+   * 9) and 3-and-9 the ST1901's. Angles are clockwise from 12. */
+  var spots = dl.subdials === '369' ? [90, 180, 270]
+    : dl.subdials === '6912' ? [0, 180, 270]
+      : [90, 270];
   var s = '';
   spots.forEach(function (deg) {
     var a = deg * Math.PI / 180;

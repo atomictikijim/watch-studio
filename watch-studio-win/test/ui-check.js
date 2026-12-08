@@ -729,6 +729,37 @@ async function run(cdp, profile) {
   check('a movement the case cannot mount leaves the case off the bench',
     (await layered('case')).indexOf('not chosen') === 0, await layered('case'));
 
+  /* Two registers (the ST1901) and three at 6-9-12 (the 7750) are both on the chronograph
+   * bench: a movement with its 30-minute at 12 needs a dial cut the same way. */
+  await pickStyle('chrono');
+  await click('.tab[data-tab="movement"]');
+  const chronoMoves = await evaluate(`Array.from(document.querySelectorAll('#cards .card[data-cat="movement"]')).map((n) => n.textContent.trim())`);
+  check('the chronograph styles offer the two-register and 6-9-12 movements',
+    chronoMoves.some((t) => /ST1901/.test(t)) && chronoMoves.some((t) => /7750/.test(t)),
+    chronoMoves.join(' | '));
+  await click('#cards .card[data-cat="movement"][data-id="m7750"]');
+  await click('.tab[data-tab="case"]');
+  await click('#cards .card[data-id="c42champ"]');
+  await click('.tab[data-tab="dial"]');
+  await click('#cards .card[data-id="d_7750_silver"]');
+  const registers = await evaluate(`(() => { const d = document.querySelector('.watchsvg [data-dial]');
+    if (!d) return [];
+    return Array.from(d.querySelectorAll('circle'))
+      .map((n) => ({ x: Number(n.getAttribute('cx')), y: Number(n.getAttribute('cy')), r: Number(n.getAttribute('r')) }))
+      .filter((o) => o.r > 3 && o.r < 10)
+      .map((o) => [Math.round(o.x), Math.round(o.y)]); })()`);
+  check('the 7750 dial draws its registers at 12, 6 and 9',
+    registers.length === 3 && registers.some(([x, y]) => y < -3 && Math.abs(x) < 1) &&
+      !registers.some(([x]) => x > 3),
+    JSON.stringify(registers));
+  const sheet7750 = await evaluate(`window.__buildSheet()`);
+  check('the sheet carries the 6-9-12 dial and its movement',
+    /7750 twelve-register dial, silver/.test(sheet7750) && /ETA 7750/.test(sheet7750),
+    (sheet7750.match(/7750 twelve-register dial[^<]*/) || [''])[0]);
+  /* Back to the bench the next checks expect: a chronograph movement with no case it fits. */
+  await click('.layer[data-goto="movement"]');
+  await click('#cards .card[data-cat="movement"][data-id="st1901"]');
+
   await click('.tab[data-tab="dial"]');
   check('without a case the designer is not available',
     await evaluate(`document.querySelector('#cards .card[data-action="design"]').getAttribute('aria-disabled') === 'true'`));

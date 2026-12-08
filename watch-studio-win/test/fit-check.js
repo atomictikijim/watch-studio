@@ -739,6 +739,48 @@ check('the dial spec keeps the foot pair that matches the crown',
   (asymSpec.match(/Feet to keep[^\n]*/) || [''])[0]);
 check('with no case the spec asks which crown position it is',
   /Feet to keep[^\n]*confirm the case/.test(context.dialSpecText(FONT_DIAL, NH35, null)));
+/* ---------------- chronograph registers: two, or three at 6-9-12 ---------------- */
+
+const layoutLabel = context.layoutLabel;
+const subCentres = (layout) => {
+  const svg = context.dialSubdialsSvg({ dia: 30, color: '#ffffff', accent: '#000000', subdials: layout });
+  return [...svg.matchAll(/<circle cx="(-?[\d.e+-]+)" cy="(-?[\d.e+-]+)" r="4\.2"/g)]
+    .map((m) => [Math.round(Number(m[1])), Math.round(Number(m[2]))]);
+};
+check('a three-register dial still draws 3, 6 and 9',
+  JSON.stringify(subCentres('369')) === '[[8,0],[0,8],[-8,0]]', JSON.stringify(subCentres('369')));
+check('a two-register dial draws 3 and 9',
+  JSON.stringify(subCentres('39')) === '[[8,0],[-8,0]]', JSON.stringify(subCentres('39')));
+check('a twelve-register dial draws 12, 6 and 9',
+  JSON.stringify(subCentres('6912')) === '[[0,-8],[0,8],[-8,0]]', JSON.stringify(subCentres('6912')));
+check('the register layouts are named in words',
+  layoutLabel('369') === '3-6-9' && layoutLabel('39') === '3 and 9' && layoutLabel('6912') === '6, 9 and 12' &&
+    context.dialLayoutLabel('6912') === '6, 9 and 12');
+check('the chronograph styles offer both a two-register and a 6-9-12 movement',
+  movementsForStyle('chrono').some((m) => m.subdials === '39') &&
+    movementsForStyle('chrono').some((m) => m.subdials === '6912'),
+  movementsForStyle('chrono').map((m) => m.id + '=' + m.subdials).join(' '));
+const st19Build = {
+  movement: 'st1901', case: 'c40seagull', dial: 'd_st19_black', hands: 'h_st19',
+  crystal: 'x_sapph_flat', crown: 'w_sii_dt', strap: 's_leather_black'
+};
+const v7750Build = {
+  movement: 'm7750', case: 'c42champ', dial: 'd_7750_silver', hands: 'h_7750',
+  crystal: 'x_sapph_flat', crown: 'w_sii_dt', strap: 's_leather_black'
+};
+check('the two-register ST1901 builds end to end',
+  blocking(st19Build).length === 0 && partOf(stateFor(st19Build), 'dial').subdials === '39',
+  blocking(st19Build).join(' | '));
+check('the 6-9-12 7750 builds end to end',
+  blocking(v7750Build).length === 0 && partOf(stateFor(v7750Build), 'dial').subdials === '6912',
+  blocking(v7750Build).join(' | '));
+/* A dial cut for the wrong registers is refused by name, whichever way round. */
+const wrongRegisters = Object.assign({}, CATALOG.dials.find((d) => d.id === 'd_7750_silver'), { subdials: '369' });
+check('a 3-6-9 dial is refused by a 6-9-12 movement',
+  /Registers are cut at 3-6-9; this movement drives 6, 9 and 12/.test(
+    compat('dial', wrongRegisters, stateFor({ movement: 'm7750', case: 'c42champ' })).msg),
+  compat('dial', wrongRegisters, stateFor({ movement: 'm7750', case: 'c42champ' })).msg);
+
 /* ---------------- a crown has a shape: coin, knurled, onion, diamond ---------------- */
 
 const crownDetail = context.crownDetail;

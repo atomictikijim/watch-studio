@@ -46,6 +46,13 @@ A release is cut whenever a change alters what the app can do — a new feature,
 
 ## Changelog
 
+### 0.20.0-beta.1 — two-register and 6-9-12 chronographs
+
+- **The 6-9-12 layout exists at all now.** The drawing only knew 3-6-9 and 3-and-9; `dialSubdialsSvg` gained a third branch putting the 30-minute at 12, the small seconds at 6 and the 12-hour at 9, and both labels (the engine's and the dial's) read `6, 9 and 12`.
+- **A movement that really drives it.** The ETA 7750 (clone) — 30.0 × 7.9 mm, stack 2.6, date at 3, pushers at 2 and 4 — arrives as its own `v7750` family with a 42 mm case tall enough for the thicker calibre (`c42champ`, 14.2 mm), two twelve-register dials (silver sunray and black) and a hand set with 7750 bores (2.00/1.20/0.25, sub 0.20).
+- **Both options sit on the chronograph styles.** The Chrono and Daytona styles offer the VK63 (3-6-9), the Seagull ST1901 (two registers at 3 and 9, already in the catalogue with its own 40 mm and 42 mm cases and three dials) and the new 7750. A dial cut for one layout is refused by a movement driving another: "Registers are cut at 3-6-9; this movement drives 6, 9 and 12."
+- Checks: 214 fit + 190 window = 404 — the three layouts are drawn and their register positions read back (12, 6 and 9; 3 and 9; 3, 6 and 9), both chronograph builds fit end to end, and the window checks the 7750 dial's registers on the canvas and the sheet.
+
 ### 0.19.0-beta.3 — the style is a lookup, and every name fits
 
 - **The style strip was six equal-width cards in the tray, and the longer names were cut off:** "Daytona" read as "Dayto…" because `.bname` was a `nowrap` line with an ellipsis inside a 1/6-width box. The choice is now a `<select>` across the tray (`#builds`, labelled **Style**), so all six names show in full at any tray width.
