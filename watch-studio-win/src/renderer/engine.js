@@ -493,6 +493,8 @@ function bezelDetail(p) {
   var bits = [];
   if (p.material) bits.push(p.material);
   if (p.scale !== 'none') bits.push(p.profile === 'slope' ? 'sloped insert' : 'flat insert');
+  /* The opening is the number the chapter-ring check reads, so it travels with the part. */
+  if (p.opening) bits.push('Ø' + p.opening + ' opening');
   return bits.join(' · ');
 }
 

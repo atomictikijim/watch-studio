@@ -612,11 +612,16 @@ check('every starting style clears its own hand stack',
 check('the Dress style\'s own case clears the NH38 by the 0.4 mm line',
   handClearance(stateFor(BUILDS.find((b) => b.id === 'dress').parts)).mm >= 0.4,
   handClearance(stateFor(BUILDS.find((b) => b.id === 'dress').parts)).mm + ' mm free');
-check('the parts list carries the insert material and profile',
-  pricedList(stateFor({ movement: 'nh35', case: 'c40diver', dial: 'd_petrol', hands: 'h_baton', bezel: 'b_dive_black', crystal: 'x_sapph_dome' }), false)
-    .lines.find((line) => line.cat === 'bezel').detail === 'ceramic · sloped insert',
-  pricedList(stateFor({ movement: 'nh35', case: 'c40diver', dial: 'd_petrol', hands: 'h_baton', bezel: 'b_dive_black', crystal: 'x_sapph_dome' }), false)
-    .lines.find((line) => line.cat === 'bezel').detail);
+const bezelLine = (id) => pricedList(stateFor({ movement: 'nh35', case: 'c40diver', dial: 'd_petrol', hands: 'h_baton', bezel: id, crystal: 'x_sapph_dome' }), false)
+  .lines.find((line) => line.cat === 'bezel').detail;
+check('the parts list carries the insert material, profile and opening',
+  bezelLine('b_dive_black') === 'ceramic · sloped insert · Ø30.6 opening',
+  bezelLine('b_dive_black'));
+/* The opening is the number the chapter-ring check reads, and it is the part's own: a flat
+ * insert opens wider than the sloped one, so the list cannot print a fixed figure. */
+check('each insert prints its own opening, not a shared one',
+  bezelLine('b_dive_navy') === 'aluminium · flat insert · Ø31.5 opening',
+  bezelLine('b_dive_navy'));
 
 /* ---------------- crown diameter and guards ---------------- */
 

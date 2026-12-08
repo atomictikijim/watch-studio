@@ -1238,7 +1238,7 @@ async function run(cdp, profile) {
     /<h2>Bezel<\/h2>/.test(bezSheet) && /Material<\/th><td>ceramic, sloped<\/td>/.test(bezSheet),
     (bezSheet.match(/Material<\/th><td>[^<]*/) || [''])[0]);
   check('the parts row carries the insert detail',
-    /<div class="partsub">ceramic · sloped insert<\/div>/.test(bezSheet));
+    /<div class="partsub">ceramic · sloped insert · Ø30.6 opening<\/div>/.test(bezSheet));
   await click('#cards .card[data-id="x_sapph_dome"]');
   check('a domed crystal clears the slope warning',
     !/Bezel: A sloped insert/.test(await evaluate(`document.querySelector('#fitnotes').textContent`)));
