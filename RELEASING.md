@@ -49,6 +49,12 @@ To prove the runner can build the installer before committing to a tag, run the 
 
 ## Changelog
 
+### 0.25.0-beta.5 — a bench that is replaced can be stepped back from
+
+- **One step back from a style, a library build or an opened file.** Each of those replaces every part on the bench at once, and the bench they replaced was kept nowhere: a style chosen by mistake, the wrong build loaded or the wrong file opened meant rebuilding by hand. Each now leaves a toast that says what happened with an **Undo** button, and Ctrl+Z does the same while that toast is up. The step is the saved state as it stood, so it goes back through the same validation a save read at startup gets, and it brings back the bench, the build it was working on and the library.
+- **The step ends with its toast.** Ten seconds after the message goes, the way back goes with it, so Ctrl+Z can never reach past the action just taken and undo an afternoon of part changes. A restore keeps the copy it already takes instead, and a part changed by hand is still changed by hand.
+- Checks: 267 fit + 37 main + 246 window = 550 — a style, a library build and an opened file are each required to offer the step, taken once by mouse and once by Ctrl+Z, with the bench read after it.
+
 ### 0.25.0-beta.4 — the restore chooser says what is in each copy
 
 - **A backup is offered with its builds, not just a date.** File → **Restore a backup…** listed six copies as a time and a size, so choosing one was a guess between six dates; the builds inside each copy were already in the file. Every button now reads `8 Dec, 16:41 · 231 KB · Diver v1` — the date, the size, then the names in that copy's build library. A longer library is given as `5 builds: Diver v1, GMT traveller, Field 01 +2 more`, a copy taken before anything was saved reads `bench: Diver`, and a copy that will not parse says `contents unreadable` rather than looking empty. The names are read from the copy itself when the dialog opens; nothing new is written into the save.

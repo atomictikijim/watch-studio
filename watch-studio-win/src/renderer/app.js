@@ -191,11 +191,81 @@
       .then(function (ok) { return ok === true; }, function () { return false; });
   }
 
-  function toast(msg) {
-    el.toast.textContent = msg;
+  /* One step back from an action that replaces the whole bench: a style, a library build, an
+   * opened file. The dial designer keeps a draft until it is applied, but each of these takes
+   * every part at once, and the bench it took was kept nowhere. The snapshot is the saved state
+   * as it stood, so the way back is adoptState — the validation a save read at startup gets —
+   * and nothing extra has to be kept in step. It lives as long as the toast that offers it, so
+   * Ctrl+Z cannot reach back past the action just taken. */
+  var undoBench = null;   // { label, state }
+  var toastHide = null;   // what leaving the toast on screen ends (the undo step)
+
+  function rememberBench(label) {
+    undoBench = { label: label, state: JSON.parse(JSON.stringify(state)) };
+  }
+
+  function undoBenchChange() {
+    var back = undoBench;
+    undoBench = null;
+    if (!back) return false;
+    if (!adoptState(back.state)) return false;
+    syncCustomParts();
+    syncLibraryDials();
+    el.tools.checked = !!state.tools;
+    autoPrune(state, null);
+    renderAll();
+    save();
+    toast('Back to the bench from before ' + back.label + '.');
+    return true;
+  }
+
+  function hideToast() {
+    var after = toastHide;
+    toastHide = null;
+    el.toast.classList.remove('show');
+    el.toast.classList.remove('hasaction');
+    if (after) after();
+  }
+
+  /* An `action` puts its button on the toast and keeps it there longer, because a step back a
+   * user misses is a step back that did not happen. A later toast ends the offer with it. */
+  function toast(msg, action, onHide) {
+    if (toastHide) hideToast();
+    el.toast.innerHTML = '';
+    el.toast.appendChild(document.createTextNode(msg));
+    el.toast.classList.toggle('hasaction', !!action);
+    if (action) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'toastbtn';
+      btn.textContent = action.label;
+      btn.addEventListener('click', function () {
+        clearTimeout(toastTimer);
+        /* The step is being taken, so hiding the toast must not cancel it first. */
+        toastHide = null;
+        hideToast();
+        action.run();
+      });
+      el.toast.appendChild(document.createTextNode(' '));
+      el.toast.appendChild(btn);
+    }
+    toastHide = typeof onHide === 'function' ? onHide : null;
     el.toast.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { el.toast.classList.remove('show'); }, 4200);
+    toastTimer = setTimeout(function () {
+      hideToast();
+    }, action ? 10000 : 4200);
+  }
+
+  /* The toast for an action that replaced the bench: it says what happened and offers the way
+   * back, and the snapshot goes when the toast does. */
+  function undoable(msg) {
+    /* The step this toast offers is the one rememberBench just took, and only that one: showing
+     * it ends the toast before it, and that toast's expiry must not cancel this step. */
+    var mine = undoBench;
+    toast(msg, { label: 'Undo', run: undoBenchChange }, function () {
+      if (undoBench === mine) undoBench = null;
+    });
   }
 
   function esc(s) {
@@ -1120,6 +1190,7 @@
     var b = null;
     for (var i = 0; i < BUILDS.length; i++) if (BUILDS[i].id === id) b = BUILDS[i];
     if (!b) return;
+    rememberBench('the ' + b.name + ' style');
     state.style = b.id;
     CATEGORIES.forEach(function (c) { state[c.key] = b.parts[c.key] || null; });
     /* keep the saved dials selectable on the new style's movement */
@@ -1129,7 +1200,7 @@
      * so moving the reader off the dial tray as well makes their saved dials look lost. */
     save();
     renderAll();
-    toast('Started from the ' + b.name + ' build — ' + b.blurb + '.' + (state.library.length && activeTab !== 'dial'
+    undoable('Started from the ' + b.name + ' build — ' + b.blurb + '.' + (state.library.length && activeTab !== 'dial'
       ? ' Your ' + state.library.length + ' saved dial' + (state.library.length === 1 ? ' is' : 's are') + ' on the Dial tab.'
       : ''));
   }
@@ -1519,12 +1590,14 @@
   function loadWatchDesign(id) {
     var d = null;
     state.designs.forEach(function (x) { if (x.id === id) d = x; });
+    if (!d) return;
+    rememberBench('loading “' + d.name + '”');
     /* The bench is that build now, so Save updates it rather than saving a second copy. */
     state.project = { id: d.id, name: d.name };
     applyBuildSnapshot(d.build || {});
     save();
     refocus('[data-design="' + id + '"]');
-    toast('Loaded “' + d.name + '”.');
+    undoable('Loaded “' + d.name + '”.');
   }
 
   /* ---------------- the build as a file ---------------- */
@@ -1603,6 +1676,8 @@
     if (!read.ok) { toast(read.error); return false; }
     var data = read.data;
     var b = data.build;
+    var name = String(data.name || '').trim().slice(0, 30) || 'Watch build';
+    rememberBench('opening “' + name + '”');
     adoptCustomParts(data.customParts);
     var dialId = adoptBuildDial(data.dial);
     applyBuildSnapshot(b);
@@ -1615,12 +1690,11 @@
     var snapshot = buildSnapshot();
     state.designs.forEach(function (d) { if (!match && sameBuild(d.build, snapshot)) match = d; });
     state.project = match ? { id: match.id, name: match.name } : null;
-    var name = String(data.name || '').trim().slice(0, 30) || 'Watch build';
     el.designname.value = match ? '' : name;
     renderDesigns();
     save();
     refocus('#designname');
-    toast((match
+    undoable((match
       ? 'Opened “' + match.name + '” from the library.'
       : 'Opened “' + name + '” — press Save to keep it in the library.') +
       (data.dial && !dialId ? ' The dial library is full, so its artwork was left out.' : ''));
@@ -2279,6 +2353,21 @@
     }
     var item = e.target.closest('[data-design]');
     if (item) loadWatchDesign(item.getAttribute('data-design'));
+  });
+
+  /* Ctrl+Z (Cmd+Z) takes the one step back the toast is offering, and only that: the app has
+   * no other undo, so this never reaches past the action just taken. A field being typed in
+   * keeps its own keys, and a dialog owns them while it is open. */
+  document.addEventListener('keydown', function (e) {
+    if (!undoBench) return;
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+    if (String(e.key || '').toLowerCase() !== 'z') return;
+    var target = e.target || {};
+    var tag = target.tagName || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable) return;
+    if ((el.designer && !el.designer.hidden) || (el.partadd && !el.partadd.hidden)) return;
+    e.preventDefault();
+    undoBenchChange();
   });
 
   /* An armed Delete goes back to "Delete" as soon as the click lands anywhere else, the

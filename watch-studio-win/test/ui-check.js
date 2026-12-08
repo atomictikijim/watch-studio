@@ -1604,6 +1604,71 @@ async function run(cdp, profile) {
   await click('#cards .card[data-id="w_sii_dt"]');
   await click('.tab[data-tab="case"]');
   await click('#cards .card[data-id="c40diver"]');
+
+  /* ---------------- one step back from a bench that was replaced ---------------- */
+
+  /* A style, a library build and an opened file each take every part at once, and until now
+   * the bench they took was kept nowhere. The toast offers the step back, and Ctrl+Z takes it. */
+  const undoButton = `(() => { const btn = document.querySelector('#toast .toastbtn');
+    return btn ? btn.textContent.trim() : ''; })()`;
+  /* The toast fades in, and a fixed element still moving would take a mouse click a few pixels
+   * off its button, so the click waits for it to settle. */
+  const clickUndo = async () => {
+    await sleep(320);
+    await click('#toast .toastbtn');
+  };
+
+  await pickStyle('diver');
+  await pickStyle('field');
+  check('choosing a style offers one step back in the toast',
+    (await evaluate(undoButton)) === 'Undo' &&
+      (await evaluate(`window.__wsState.style`)) === 'field',
+    (await evaluate(`document.querySelector('#toast').textContent`)).slice(-60));
+
+  await clickUndo();
+  const afterUndo = await evaluate(`(() => ({ style: window.__wsState.style,
+    said: document.querySelector('#toast').textContent.trim(),
+    btn: !!document.querySelector('#toast .toastbtn') }))()`);
+  check('the step back puts the bench it replaced back',
+    afterUndo.style === 'diver' && /before the Field style/.test(afterUndo.said) && !afterUndo.btn,
+    afterUndo.style + ' · ' + afterUndo.said);
+
+  await pickStyle('gmt');
+  await evaluate(`(() => { if (document.activeElement) document.activeElement.blur(); return true; })()`);
+  await press('z', 'KeyZ', 90, { modifiers: 2, text: 'z' });
+  check('Ctrl+Z takes the same step back',
+    (await evaluate(`window.__wsState.style`)) === 'diver',
+    await evaluate(`window.__wsState.style`));
+
+  /* The library and the file are the other two ways the bench moves without a prompt. */
+  await pickStyle('diver');
+  await typeInto('#designname', 'Undo A');
+  await click('#designsavebtn');
+  await click('#designcopybtn');
+  const beforeLoad = await evaluate(`window.__wsState.project && window.__wsState.project.name`);
+  await evaluate(`(() => { const rows = [...document.querySelectorAll('#designlist .designload')];
+    const row = rows.find((b) => b.querySelector('.dname').textContent.trim() === 'Undo A');
+    if (!row) return false; row.click(); return true; })()`);
+  const loaded = await evaluate(`window.__wsState.project && window.__wsState.project.name`);
+  const loadOffer = await evaluate(undoButton);
+  await clickUndo();
+  check('loading a library build can be stepped back, and the build on the bench goes back',
+    loaded === 'Undo A' && loadOffer === 'Undo' &&
+      (await evaluate(`window.__wsState.project && window.__wsState.project.name`)) === beforeLoad,
+    beforeLoad + ' → ' + loaded + ' → ' +
+      (await evaluate(`window.__wsState.project && window.__wsState.project.name`)));
+
+  await pickStyle('daytona');
+  await evaluate(`window.__undoTestFile = window.__buildFileText()`);
+  await pickStyle('dress');
+  await evaluate(`window.__openBuildText(window.__undoTestFile)`);
+  const openedStyle = await evaluate(`window.__wsState.style`);
+  const fileOffer = await evaluate(undoButton);
+  await clickUndo();
+  check('opening a build file can be stepped back',
+    openedStyle === 'daytona' && fileOffer === 'Undo' &&
+      (await evaluate(`window.__wsState.style`)) === 'dress',
+    'opened ' + openedStyle + ', back to ' + (await evaluate(`window.__wsState.style`)));
 }
 
 /* A save written before the dial library: the design in `custom`, the bench pointing at it
