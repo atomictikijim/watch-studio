@@ -19,7 +19,7 @@ A release is cut whenever a change alters what the app can do — a new feature,
 1. Set `version` in `watch-studio-win/package.json`.
 2. `cd watch-studio-win && npm test` — both suites green. A red suite means no release.
 3. `npm run dist` — writes `dist/Watch-Studio-Setup-<version>.exe` (about 116 MB).
-4. Update the version named in `README.md` and `PLAN.md` (installer file name, About version) and add the release to the changelog below. **That changelog entry is the release notes** — the workflow reads it out of this file, so it is the only place they are written.
+4. Update the version named in `README.md` and `PLAN.md` (installer file name, About version) and add the release to the changelog below. **That changelog entry is the release notes** — the workflow reads it out of this file with `watch-studio-win/scripts/changelog-entry.js`, so it is the only place they are written. CI runs that script with `--check` on every push, so forgetting the entry turns the build red straight away instead of at tag time.
 5. Commit the bump and the docs. The post-commit hook pushes once the suite passes.
 6. Tag it and push the tag:
 
