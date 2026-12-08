@@ -888,6 +888,15 @@ async function run(cdp, profile) {
   check('no two of the three bracelets share a drawing',
     meshDraw !== oysterDraw && oysterDraw !== jubileeDraw && meshDraw !== jubileeDraw,
     meshDraw + ' · ' + oysterDraw + ' · ' + jubileeDraw);
+  /* The spring bar is a line between the lugs, drawn with the case after the strap. A
+   * bracelet's end link clips over it and a fabric band threads behind it, so on those the
+   * case must draw no bar at all; a strap pinned by the bars keeps them in view. */
+  const barsOn = () => evaluate(`document.querySelector('.watchsvg [data-case]').getAttribute('data-bars')`);
+  check('a bracelet covers the spring bars, so none are drawn', (await barsOn()) === '0', 'bars=' + (await barsOn()));
+  await click('#cards .card[data-id="s_nato"]');
+  check('a NATO band runs over the spring bars, so none are drawn', (await barsOn()) === '0', 'bars=' + (await barsOn()));
+  await click('#cards .card[data-id="s_leather_black"]');
+  check('a two-piece strap leaves its spring bars on show', (await barsOn()) === '1', 'bars=' + (await barsOn()));
   /* A chapter ring is a part of its own, between the dial and the glass, and it is drawn
    * with the scale it was bought with rather than as a bare gap. */
   await click('#cards .card[data-id="s_bracelet"]');

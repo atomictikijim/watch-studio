@@ -353,6 +353,18 @@
     return look;
   }
 
+  /* A spring bar is metal between the lugs, so it is only on show when nothing covers it. A
+   * bracelet's solid end link clips over both bars, and a fabric band threads between the
+   * bars and the case, so on those the bar is behind the strap and the case draws no line
+   * for it. A two-piece strap — leather, canvas, rubber, suede, rally — is pinned by the bar
+   * and leaves the bar's ends in view, so there it stays. */
+  function springBarsShown(st) {
+    if (!st) return true;
+    if (st.type === 'bracelet') return false;
+    var look = strapLook(st);
+    return !(st.type === 'nato' || look === 'nato' || look === 'stripe' || look === 'perlon');
+  }
+
   function strapSvg(st, r, lugW) {
     if (!st) return '';
     var half = lugW / 2;
@@ -622,14 +634,15 @@
     return s;
   }
 
-  function caseSvg(cs, r, lugW) {
+  function caseSvg(cs, r, lugW, showBars) {
     if (!cs) {
       return '<circle r="' + r + '" fill="#0f1317" stroke="#2a323a" stroke-width="0.4"/>';
     }
     var w = 3.4, lugOut = r + 6.2, lugX = lugW / 2;
     var lh = lugOut - r + 6;
     var shape = cs.shape || 'round';
-    var s = '<g filter="url(#caseShadow)" data-case="' + shape + '">';
+    var bars = showBars === undefined ? true : Boolean(showBars);
+    var s = '<g filter="url(#caseShadow)" data-case="' + shape + '" data-bars="' + (bars ? '1' : '0') + '">';
     /* A cushion is one machined silhouette: the body outline runs out into each lug through a
      * concave fillet (a real 2.8 mm radius, cubic-approximated), up the swelling lug side and
      * over a rounded tip, so there is no seam where the lug meets the case. */
@@ -698,8 +711,10 @@
       s += '<rect x="' + (-lugX - w / 2) + '" y="' + (r - 6) + '" width="' + w + '" height="' + lh + '" rx="1.4" fill="url(#steel)"/>';
       s += '<rect x="' + (lugX - w / 2) + '" y="' + (r - 6) + '" width="' + w + '" height="' + lh + '" rx="1.4" fill="url(#steel)"/>';
     }
-    s += '<line x1="' + (-lugX) + '" y1="' + (-lugOut + 2.6) + '" x2="' + lugX + '" y2="' + (-lugOut + 2.6) + '" stroke="#6c757f" stroke-width="0.55"/>';
-    s += '<line x1="' + (-lugX) + '" y1="' + (lugOut - 2.6) + '" x2="' + lugX + '" y2="' + (lugOut - 2.6) + '" stroke="#6c757f" stroke-width="0.55"/>';
+    if (bars) {
+      s += '<line x1="' + (-lugX) + '" y1="' + (-lugOut + 2.6) + '" x2="' + lugX + '" y2="' + (-lugOut + 2.6) + '" stroke="#6c757f" stroke-width="0.55"/>';
+      s += '<line x1="' + (-lugX) + '" y1="' + (lugOut - 2.6) + '" x2="' + lugX + '" y2="' + (lugOut - 2.6) + '" stroke="#6c757f" stroke-width="0.55"/>';
+    }
     /* A cushion case is a rounded square, so the body, its bright edge and its inner line
      * all follow a rounded rect and the round bezel and dial sit inside the corners. */
     function body(inset, attrs) {
@@ -999,7 +1014,7 @@
     out.push(strapSvg(st, r, lugW));
     out.push(crownSvg(cw, cs, r));
     out.push(pusherSvg(cs, r));
-    out.push(caseSvg(cs, r, lugW));
+    out.push(caseSvg(cs, r, lugW, springBarsShown(st)));
     if (!partOf(state, 'chapter')) out.push(rehautSvg(dl, crR, cs));
     out.push(dialSvg(dl));
     /* the ring laps over the dial edge, so it is drawn after the dial */
