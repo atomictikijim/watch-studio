@@ -161,6 +161,12 @@ function buildMenu() {
     {
       label: 'File',
       submenu: [
+        { label: 'Open build…', accelerator: 'CmdOrCtrl+O', click: () => sendMenu('open-build') },
+        { label: 'Save build…', accelerator: 'CmdOrCtrl+Shift+S', click: () => sendMenu('save-build') },
+        { label: 'Send to maker…', click: () => sendMenu('maker-bundle') },
+        { type: 'separator' },
+        { label: 'Restore a backup…', click: () => sendMenu('restore-backup') },
+        { type: 'separator' },
         { label: 'Export build sheet (PDF)…', accelerator: 'CmdOrCtrl+P', click: () => sendMenu('export-pdf') },
         { label: 'Copy build sheet to export folder', accelerator: 'CmdOrCtrl+Shift+P', click: () => sendMenu('copy-pdf') },
         { label: 'Choose export folder…', click: () => sendMenu('choose-folder') },
@@ -373,6 +379,9 @@ function flushBuildState(force) {
   const target = buildPath();
   try {
     fs.mkdirSync(path.dirname(target), { recursive: true });
+    /* The copy as it stands, before this write replaces it. Never on the 150 ms cadence:
+     * the gap keeps a backup every ten minutes or so rather than one per keystroke. */
+    if (Date.now() - lastBackupAt >= BACKUP_GAP_MS) takeBackup(false);
     writeBuildFile(target, text);
   } catch (err) {
     /* Still dirty on purpose: a retry (or the close) writes it instead of the change
@@ -390,6 +399,162 @@ function flushBuildState(force) {
 ipcMain.on('state:read', (event) => { event.returnValue = readBuildState(); });
 ipcMain.handle('state:send', (_event, state) => queueBuildState(state));
 ipcMain.handle('state:flush', () => flushBuildState(true));
+
+/* ---------------- rotating backups of the saved build ---------------- */
+
+/* A write-through temp file already protects against a half-written save, but not against a
+ * whole save that is wrong — a library that comes back mangled, a bench that overwrites the
+ * one build worth keeping. Before a write replaces the file, the copy as it stood is kept:
+ * at most once every ten minutes (a day of dragging the hands otherwise leaves thousands),
+ * and the newest dozen in all. A backup is a plain copy of build-state.json, so restoring one
+ * goes through the same validation a returning user's save does. */
+
+const BACKUP_KEEP = 12;
+/* A check run has seconds rather than weeks, so it backs up on its second write. */
+const BACKUP_GAP_MS = process.env.WS_USER_DATA ? 1500 : 10 * 60 * 1000;
+
+function backupsDir() {
+  return path.join(app.getPath('userData'), 'backups');
+}
+
+const BACKUP_NAME = /^watch-build-\d{8}-\d{6}(?:-\d+)?(?:-broken)?\.json$/;
+
+function backupStamp() {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' +
+    pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
+}
+
+/* Two writes inside one second would land on one name, so a free one is found instead of
+ * the earlier copy being replaced by a later one. */
+function freeBackupPath(dir, stem, suffix) {
+  let file = path.join(dir, stem + suffix + '.json');
+  for (let n = 2; fs.existsSync(file); n += 1) file = path.join(dir, stem + '-' + n + suffix + '.json');
+  return file;
+}
+
+let lastBackupAt = 0;
+
+/* Oldest go first once there are more than BACKUP_KEEP, so the folder is bounded and the
+ * newest twelve are the ones a restore offers. */
+function pruneBackups() {
+  const dir = backupsDir();
+  let names = [];
+  try { names = fs.readdirSync(dir); } catch (err) { return; }
+  const files = [];
+  for (const name of names) {
+    if (!BACKUP_NAME.test(name)) continue;
+    try { files.push({ name, at: fs.statSync(path.join(dir, name)).mtimeMs }); } catch (err) { /* gone */ }
+  }
+  files.sort((a, b) => b.at - a.at);
+  for (const old of files.slice(BACKUP_KEEP)) {
+    try { fs.rmSync(path.join(dir, old.name), { force: true }); } catch (err) { /* in use elsewhere */ }
+  }
+}
+
+/* `broken` names a copy of a file that would not parse: it is kept so the weeks of work in
+ * it can still be looked at, rather than being replaced by the defaults that follow. */
+function takeBackup(broken) {
+  const src = buildPath();
+  let stat = null;
+  try { stat = fs.statSync(src); } catch (err) { return null; }
+  if (!stat.isFile() || !stat.size) return null;
+  try {
+    const dir = backupsDir();
+    fs.mkdirSync(dir, { recursive: true });
+    const file = freeBackupPath(dir, 'watch-build-' + backupStamp(), broken ? '-broken' : '');
+    fs.copyFileSync(src, file);
+    lastBackupAt = Date.now();
+    pruneBackups();
+    return file;
+  } catch (err) {
+    return null;   // a backup that cannot be written must not stop the save itself
+  }
+}
+
+function listBackups() {
+  const dir = backupsDir();
+  let names = [];
+  try { names = fs.readdirSync(dir); } catch (err) { return []; }
+  const out = [];
+  for (const name of names) {
+    if (!BACKUP_NAME.test(name)) continue;
+    try {
+      const stat = fs.statSync(path.join(dir, name));
+      if (stat.isFile()) out.push({ name, at: stat.mtimeMs, bytes: stat.size });
+    } catch (err) { /* gone */ }
+  }
+  return out.sort((a, b) => b.at - a.at).slice(0, BACKUP_KEEP);
+}
+
+/* A copy made at startup of a file that will not parse — before the first write replaces it
+ * with defaults. */
+function preserveUnreadableBuild() {
+  let text = '';
+  try { text = fs.readFileSync(buildPath(), 'utf8'); } catch (err) { return; }
+  if (!text) return;
+  try { JSON.parse(text); return; } catch (err) { /* it is there and it will not parse */ }
+  takeBackup(true);
+}
+
+function whenWords(ms) {
+  return new Date(ms).toLocaleString('en-GB', {
+    day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+  });
+}
+
+ipcMain.handle('backups:list', () => listBackups().map((b) => ({
+  name: b.name,
+  at: new Date(b.at).toISOString(),
+  bytes: b.bytes
+})));
+
+ipcMain.handle('backups:read', (_event, payload) => {
+  const name = String((payload && payload.name) || '');
+  if (!BACKUP_NAME.test(name)) return { ok: false };
+  try {
+    return { ok: true, text: fs.readFileSync(path.join(backupsDir(), name), 'utf8') };
+  } catch (err) {
+    return { ok: false };
+  }
+});
+
+/* The list is the dialog: the newest six backups are its buttons, each labelled with when it
+ * was taken, so restoring is a choice between dates rather than a file path to remember. */
+ipcMain.handle('backups:choose', async (event) => {
+  const owner = BrowserWindow.fromWebContents(event.sender) || mainWindow;
+  const list = listBackups();
+  if (!list.length) {
+    dialog.showMessageBox(owner, {
+      type: 'info',
+      title: 'No backups yet',
+      message: 'There is no earlier copy of the saved builds to restore.',
+      detail: 'Watch Studio keeps a copy of the saved build before it replaces it — at most ' +
+        'one every ten minutes, twelve in all — so a backup appears once the app has been ' +
+        'used for a while.',
+      buttons: ['OK']
+    });
+    return { chosen: false };
+  }
+  const shown = list.slice(0, 6);
+  const buttons = shown.map((b) => whenWords(b.at) + ' · ' + Math.max(1, Math.round(b.bytes / 1024)) + ' KB');
+  const result = await dialog.showMessageBox(owner, {
+    type: 'warning',
+    title: 'Restore a backup',
+    message: 'Replace the bench and the build library with an earlier copy?',
+    detail: 'The backup replaces everything saved: the bench, the build library, the dials and ' +
+      'any parts added from links. The save as it is now is backed up first, so restoring ' +
+      'again undoes this.',
+    buttons: buttons.concat('Cancel'),
+    cancelId: shown.length,
+    defaultId: 0,
+    noLink: true
+  });
+  if (result.response >= shown.length) return { chosen: false };
+  const picked = shown[result.response];
+  return { chosen: true, name: picked.name, at: new Date(picked.at).toISOString() };
+});
 
 /* ---------------- saving exports ---------------- */
 
@@ -433,6 +598,137 @@ ipcMain.handle('file:save', async (event, payload) => {
     });
     return { saved: false, error: 'write failed' };
   }
+});
+
+/* ---------------- the build as a file ---------------- */
+
+/* `.watchbuild` is one JSON document: the bench's parts, time and toolkit, the dial design it
+ * points at (artwork and logo embedded), and any parts added from a supplier link, so a file
+ * opened on another PC is the build it was. The dialog lives here, as every file does; the
+ * page assembles and validates the document itself. */
+
+const BUILD_MAX_BYTES = 24 * 1024 * 1024;
+const BUILD_EXT = 'watchbuild';
+
+function safeStem(name) {
+  const stem = String(name || '')
+    .replace(/[\\/:*?"<>|]+/g, '-')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 80);
+  return stem || 'Watch build';
+}
+
+ipcMain.handle('build:save', async (event, payload) => {
+  const data = payload || {};
+  const text = String(data.content == null ? '' : data.content);
+  if (!text || text.length > BUILD_MAX_BYTES) return { saved: false, error: 'unsupported build' };
+
+  const owner = BrowserWindow.fromWebContents(event.sender) || mainWindow;
+  const result = await dialog.showSaveDialog(owner, {
+    title: 'Save build',
+    defaultPath: path.join(app.getPath('documents'), safeStem(data.name) + '.' + BUILD_EXT),
+    filters: [{ name: 'Watch build', extensions: [BUILD_EXT] }],
+    properties: ['createDirectory', 'showOverwriteConfirmation']
+  });
+
+  if (result.canceled || !result.filePath) return { saved: false };
+  /* Typing a name without the extension is the normal case in a save dialog, so the file is
+   * still a .watchbuild and still opens by double-click once it is associated. */
+  const file = new RegExp('\\.' + BUILD_EXT + '$', 'i').test(result.filePath)
+    ? result.filePath
+    : result.filePath + '.' + BUILD_EXT;
+
+  try {
+    await fsp.writeFile(file, text, 'utf8');
+    return { saved: true, path: file };
+  } catch (err) {
+    dialog.showMessageBox(owner, {
+      type: 'error',
+      title: 'Could not save',
+      message: 'The build file was not written.',
+      detail: String((err && err.message) || err)
+    });
+    return { saved: false, error: 'write failed' };
+  }
+});
+
+function readBuildFile(file) {
+  try {
+    const stat = fs.statSync(file);
+    if (!stat.isFile() || stat.size > BUILD_MAX_BYTES) {
+      return { opened: false, error: 'That file is too big to be a build.' };
+    }
+    return { opened: true, path: file, name: path.basename(file), content: fs.readFileSync(file, 'utf8') };
+  } catch (err) {
+    return { opened: false, error: 'That file could not be read.' };
+  }
+}
+
+ipcMain.handle('build:open', async (event) => {
+  const owner = BrowserWindow.fromWebContents(event.sender) || mainWindow;
+  const result = await dialog.showOpenDialog(owner, {
+    title: 'Open a build',
+    defaultPath: app.getPath('documents'),
+    filters: [
+      { name: 'Watch build', extensions: [BUILD_EXT] },
+      { name: 'All files', extensions: ['*'] }
+    ],
+    properties: ['openFile']
+  });
+  if (result.canceled || !result.filePaths || !result.filePaths.length) return { opened: false };
+  return readBuildFile(result.filePaths[0]);
+});
+
+/* ---------------- the maker bundle ---------------- */
+
+/* One folder to send: the build file it can open, the dial artwork, the maker's spec and the
+ * logo on its own, because a logo is also a file a dial printer wants. The page assembles
+ * every part of it; this writes them into a folder named after the build, under whichever
+ * folder was picked. */
+
+ipcMain.handle('maker:bundle', async (event, payload) => {
+  const data = payload || {};
+  const files = Array.isArray(data.files) ? data.files.slice(0, 8) : [];
+  if (!files.length) return { saved: false, error: 'empty bundle' };
+
+  const owner = BrowserWindow.fromWebContents(event.sender) || mainWindow;
+  const result = await dialog.showOpenDialog(owner, {
+    title: 'Choose a folder for the maker bundle',
+    buttonLabel: 'Send here',
+    defaultPath: exportFolder(),
+    properties: ['openDirectory', 'createDirectory']
+  });
+  if (result.canceled || !result.filePaths || !result.filePaths.length) return { saved: false };
+
+  const folder = path.join(result.filePaths[0], safeStem(data.name));
+  const written = [];
+  try {
+    fs.mkdirSync(folder, { recursive: true });
+    for (const f of files) {
+      /* Only a plain name inside the folder: a name with a separator or a leading dot is not
+       * something the page has any business writing. */
+      const name = path.basename(String((f && f.name) || ''));
+      if (!name || name.charAt(0) === '.') continue;
+      const target = path.join(folder, name);
+      if (f && typeof f.base64 === 'string' && f.base64) {
+        await fsp.writeFile(target, Buffer.from(f.base64, 'base64'));
+      } else {
+        await fsp.writeFile(target, String((f && f.text) == null ? '' : f.text), 'utf8');
+      }
+      written.push(name);
+    }
+  } catch (err) {
+    dialog.showMessageBox(owner, {
+      type: 'error',
+      title: 'Could not send',
+      message: 'The maker bundle was not written.',
+      detail: String((err && err.message) || err)
+    });
+    return { saved: false, error: 'write failed' };
+  }
+  if (!process.env.WS_USER_DATA && written.length) shell.showItemInFolder(path.join(folder, written[0]));
+  return { saved: true, folder, files: written };
 });
 
 /* ---------------- PDF build sheet ---------------- */
@@ -764,6 +1060,7 @@ if (!gotLock) {
 
   app.whenReady().then(() => {
     sweepTempFiles();
+    preserveUnreadableBuild();
     buildMenu();
     createWindow();
 

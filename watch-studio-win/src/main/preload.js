@@ -46,6 +46,30 @@ contextBridge.exposeInMainWorld('desktop', {
   /** Write what is queued right now; resolves true once it is on disk. */
   flushState: () => ipcRenderer.invoke('state:flush'),
 
+  /** Save the build as a `.watchbuild` document, with the save dialog. */
+  saveBuild: (payload) => ipcRenderer.invoke('build:save', {
+    name: payload && payload.name,
+    content: payload && payload.content
+  }),
+
+  /** Choose a `.watchbuild` file and read it, so the page can put it on the bench. */
+  openBuild: () => ipcRenderer.invoke('build:open'),
+
+  /** Write the build file, dial artwork, spec and logo into one folder for a maker. */
+  sendToMaker: (payload) => ipcRenderer.invoke('maker:bundle', {
+    name: payload && payload.name,
+    files: payload && payload.files
+  }),
+
+  /** Earlier copies of the saved build, newest first: [{ name, at, bytes }]. */
+  listBackups: () => ipcRenderer.invoke('backups:list'),
+
+  /** One backup's text, by the name the list gave. */
+  readBackup: (name) => ipcRenderer.invoke('backups:read', { name: String(name || '') }),
+
+  /** Ask which backup to restore — the newest six, by date — and answer its name or null. */
+  chooseBackup: () => ipcRenderer.invoke('backups:choose'),
+
   /** Open a supplier listing in the browser. The main process checks the scheme,
    *  and a check run never opens anything. */
   openLink: (url) => ipcRenderer.invoke('link:open', { url: String(url || '') }),
@@ -61,8 +85,9 @@ contextBridge.exposeInMainWorld('desktop', {
     chars: String(chars == null ? '' : chars)
   }),
 
-  /** Menu items forward here: 'export-pdf' | 'copy-pdf' | 'choose-folder' |
-   *  'export-spec' | 'export-svg'. */
+  /** Menu items forward here: 'open-build' | 'save-build' | 'maker-bundle' |
+   *  'restore-backup' | 'export-pdf' | 'copy-pdf' | 'choose-folder' | 'export-spec' |
+   *  'export-svg'. */
   onMenu: (handler) => {
     if (typeof handler !== 'function') return;
     ipcRenderer.on('menu', (_event, action) => handler(String(action)));

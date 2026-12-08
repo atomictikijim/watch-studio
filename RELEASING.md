@@ -49,6 +49,14 @@ To prove the runner can build the installer before committing to a tag, run the 
 
 ## Changelog
 
+### 0.25.0-beta.1 — a build is a file you can send, and the library keeps backups
+
+- **A build saves to a `.watchbuild` file.** **Save file…** in the Build library — or File → Save build…, Ctrl+Shift+S — writes one JSON document holding the bench's parts, time and toolkit, the dial design with its artwork and logo embedded, and any parts added from a supplier link, so the file stands alone on another PC. It carries a format name and a version: a file that is not a build, or was written by a newer Watch Studio, is refused with a note and the bench untouched.
+- **Open one again, or drop it on the window.** **Open file…** (Ctrl+O) puts the saved parts back, reuses the dial design already in the library instead of duplicating it, and leaves the build unnamed on the bench until **Save** is pressed — unless that exact build is already stored, in which case it becomes the one being worked on. Dragging a `.watchbuild` onto the window does the same.
+- **Send to maker…** asks for a folder and writes the build file, `dial-<name>.svg`, `dial-spec-<name>.txt` and the logo file into a folder named after the build, so one folder is everything a dial maker needs.
+- **The library keeps backups.** Before a write replaces `build-state.json`, a copy as it stood is kept in `%APPDATA%\Watch Studio\backups` — at most once every ten minutes, the newest twelve — and File → **Restore a backup…** offers them by date. A restore goes through the same validation a save read at startup does, so a backup cannot introduce a build the app would not otherwise load. A `build-state.json` that will not parse is copied aside as `…-broken.json` before the first write replaces it.
+- Checks: 267 fit + 232 window = 499.
+
 ### 0.24.0-beta.1 — builds have names, and every price says when it was checked
 
 - **A build library, not a list you can only add to.** The right-hand panel is now **Build library**, and the build on the bench is one of its entries: the line above the name field reads `"Diver v1" · saved` or `"Diver v1" · unsaved changes`, worked out by comparing the bench with what was stored. **Save** updates that entry instead of adding another copy, a name typed into the field renames it, **Save a copy** starts a variant (and makes the copy the bench, so the original cannot be changed by accident), and **Delete** still asks twice. Loading a build marks it as the one in use. The build's name is now the build sheet's title and the PDF's file name (`Watch build sheet - Diver v1 - 2026-12-08 14-32-05.pdf`). A build still keeps parts, time and toolkit and points at a saved dial rather than copying its artwork; saves from earlier betas open with the bench unnamed and their saved builds intact.

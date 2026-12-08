@@ -706,7 +706,14 @@ h1, h2, p { margin: 0; }
   overflow-wrap: anywhere;
 }
 .projectline.dirty { color: var(--gold); }
-.designcopy { width: 100%; margin-bottom: 8px; }
+.designcopy { width: 100%; margin-bottom: 6px; }
+
+/* The three file actions are secondary to Save, so they share one row under it. */
+.designfiles { display: flex; gap: 6px; margin-bottom: 8px; }
+.designfiles .tiny { flex: 1 1 auto; white-space: nowrap; padding-left: 4px; padding-right: 4px; }
+
+/* A .watchbuild dragged over the window: the whole page is the target. */
+body.dropping { outline: 2px dashed var(--gold); outline-offset: -6px; }
 
 .designlist { display: flex; flex-direction: column; gap: 4px; }
 .designitem {

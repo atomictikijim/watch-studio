@@ -1064,6 +1064,125 @@ async function run(cdp, profile) {
     new RegExp('Text at 12</th><td>[^<]*\\(' + wonky + '\\)</td>').test(sheet),
     (sheet.match(/Text at 12<\/th><td>([^<]*)</) || [])[1]);
 
+  /* ---------------- the build as a file ---------------- */
+
+  /* The file dialogs are native, so a check run calls the same functions the buttons and
+   * File → Save/Open call; what is asserted is the document and what opening it does. */
+  const buildFileText = await evaluate(`window.__buildFileText()`);
+  const buildFileJson = JSON.parse(buildFileText);
+  check('a build file names its format and version',
+    buildFileJson.format === 'watch-studio-build' && buildFileJson.version === 1,
+    buildFileJson.format + ' v' + buildFileJson.version);
+  check('the build file carries the bench and the name it has',
+    !!buildFileJson.build && !!buildFileJson.build.parts &&
+      buildFileJson.build.parts.chapter === 'ch_31_min' && !!buildFileJson.name,
+    buildFileJson.name);
+  check('the build file carries the dial artwork, so it stands alone on another PC',
+    !!buildFileJson.dial && typeof buildFileJson.dial.color === 'string' && !!buildFileJson.dial.name,
+    buildFileJson.dial && buildFileJson.dial.name);
+
+  const beforeOpen = await evaluate(`(() => { const s = window.__wsState;
+    return { chapter: s.chapter, dial: s.dial, time: s.time.h + ':' + s.time.m }; })()`);
+  await click('.tab[data-tab="chapter"]');
+  await click('#cards .card[data-id="ch_31_0560"]');
+  check('the bench moves off the file before it is opened',
+    (await evaluate(`window.__wsState.chapter`)) === 'ch_31_0560');
+
+  check('opening a build file puts its parts back on the bench',
+    (await evaluate(`window.__openBuildText(${JSON.stringify(buildFileText)})`)) === true &&
+      (await evaluate(`window.__wsState.chapter`)) === beforeOpen.chapter,
+    await evaluate(`window.__wsState.chapter`));
+  check('the file brings its dial artwork back into the dial library',
+    (await evaluate(`window.__wsState.library.length`)) >= 1 &&
+      /^cd_/.test(await evaluate(`window.__wsState.dial`)) &&
+      (await evaluate(`window.__wsState.dial`)) === beforeOpen.dial,
+    await evaluate(`window.__wsState.dial`));
+  check('an opened build joins the build library only when Save is pressed',
+    (await evaluate(`window.__wsState.project`)) === null &&
+      /Not in the library yet/.test(await evaluate(`document.getElementById('projectline').textContent`)),
+    await evaluate(`document.getElementById('projectline').textContent`));
+
+  check('a file that is not a build is refused',
+    (await evaluate(`window.__openBuildText('{"format":"something-else"}')`)) === false &&
+      (await evaluate(`window.__wsState.chapter`)) === beforeOpen.chapter &&
+      /not a Watch Studio build/.test(await evaluate(`document.getElementById('toast').textContent`)),
+    await evaluate(`document.getElementById('toast').textContent`));
+  check('a file from a newer Watch Studio is refused by version',
+    (await evaluate(`window.__openBuildText('{"format":"watch-studio-build","version":99,"build":{"parts":{}}}')`)) === false &&
+      /newer Watch Studio/.test(await evaluate(`document.getElementById('toast').textContent`)),
+    await evaluate(`document.getElementById('toast').textContent`));
+
+  /* A dropped file reaches the page as a File — no path, no dialog. */
+  await click('#cards .card[data-id="ch_31_0560"]');
+  await evaluate(`(() => {
+    const file = new File([${JSON.stringify(buildFileText)}], 'dropped.watchbuild', { type: 'application/json' });
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    document.body.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+    return true; })()`);
+  let dropped = false;
+  for (let attempt = 0; attempt < 40 && !dropped; attempt++) {
+    await sleep(100);
+    dropped = (await evaluate(`window.__wsState.chapter`)) === beforeOpen.chapter;
+  }
+  check('a .watchbuild dropped on the window opens it', dropped, await evaluate(`window.__wsState.chapter`));
+
+  /* The maker bundle is assembled in the page, so its contents can be read without a
+   * folder dialog; the main process only writes the files it is handed. */
+  const makerNames = await evaluate(`window.__makerFiles().then((files) => files.map((f) => f.name).join(','))`);
+  check('the maker bundle holds the build file, the dial artwork and the spec',
+    /\.watchbuild,/.test(makerNames) && /dial-[^,]*\.svg/.test(makerNames) && /dial-spec-[^,]*\.txt/.test(makerNames),
+    makerNames);
+  const makerSvg = await evaluate(`window.__makerFiles().then((files) => ((files.find((f) => /\.svg$/.test(f.name)) || {}).text || ''))`);
+  check('the maker bundle carries real dial artwork',
+    /<svg/.test(makerSvg) && /viewBox/.test(makerSvg), makerSvg.slice(0, 48));
+
+  /* ---------------- rotating backups ---------------- */
+
+  /* The main process copies the saved file before a write replaces it, at most once every
+   * 1.5 s in a check run (ten minutes in the real app), so the suite sees them quickly. */
+  let backups = [];
+  for (let attempt = 0; attempt < 60 && !backups.length; attempt++) {
+    await sleep(250);
+    backups = await evaluate(`window.__backups()`);
+  }
+  check('backups of the saved build are kept beside it',
+    backups.length >= 1 && fs.existsSync(path.join(profile, 'backups', backups[0].name)),
+    backups.length + ' backup(s)');
+
+  const backupText = backups.length
+    ? fs.readFileSync(path.join(profile, 'backups', backups[0].name), 'utf8')
+    : '';
+  let backupJson = null;
+  try { backupJson = JSON.parse(backupText); } catch (error) { /* reported below */ }
+  check('a backup is a whole saved state, not a fragment',
+    !!backupJson && Array.isArray(backupJson.designs) && !!backupJson.style,
+    backupJson ? Object.keys(backupJson).length + ' keys' : 'unreadable');
+
+  /* Two writes a second and a half apart: the older copy is still there afterwards. */
+  await sleep(1800);
+  await click('#cards .card[data-id="ch_31_min"]');
+  for (let attempt = 0; attempt < 40 && backups.length < 2; attempt++) {
+    await sleep(250);
+    backups = await evaluate(`window.__backups()`);
+  }
+  check('the backups rotate, so an older copy survives a newer write',
+    backups.length >= 2, backups.length + ' backup(s)');
+
+  const libraryBefore = await evaluate(`window.__wsState.library.length`);
+  check('restoring a backup puts the saved state back on the bench',
+    (await evaluate(`window.__restoreBackupText(${JSON.stringify(backupText)})`)) === true &&
+      Array.isArray(await evaluate(`window.__wsState.designs`)) &&
+      (await evaluate(`window.__wsState.library.length`)) >= 1,
+    'dial library ' + libraryBefore + ' → ' + (await evaluate(`window.__wsState.library.length`)));
+  check('a backup that will not parse changes nothing',
+    (await evaluate(`window.__restoreBackupText('not a build at all')`)) === false &&
+      (await evaluate(`window.__wsState.library.length`)) >= 1);
+
+  /* Put the chapter ring back the way the checks below expect it. */
+  await click('.tab[data-tab="chapter"]');
+  await click('#cards .card[data-id="ch_31_min"]');
+
   /* ---------------- a part added from a supplier link ---------------- */
 
   const typeInto = async (selector, text) => {

@@ -59,6 +59,9 @@
     designname: document.getElementById('designname'),
     designsavebtn: document.getElementById('designsavebtn'),
     designcopybtn: document.getElementById('designcopybtn'),
+    designopenbtn: document.getElementById('designopenbtn'),
+    designsavefilebtn: document.getElementById('designsavefilebtn'),
+    designmakerbtn: document.getElementById('designmakerbtn'),
     designlist: document.getElementById('designlist'),
     partadd: document.getElementById('partadd'),
     pcard: document.getElementById('pcard'),
@@ -76,8 +79,14 @@
     if (window.desktop && typeof window.desktop.loadState === 'function') {
       try { saved = window.desktop.loadState(); } catch (e) { saved = null; }
     }
+    adoptState(saved);
+  }
 
-    if (!saved || typeof saved !== 'object') return;
+  /* A saved state takes the bench the same way whether it was read at startup or restored
+   * from a backup, so the validation lives here and nowhere else. Anything that cannot be
+   * used is dropped rather than left pointing at a part that is not there. */
+  function adoptState(saved) {
+    if (!saved || typeof saved !== 'object') return false;
     try {
       Object.keys(state).forEach(function (k) {
         if (saved[k] !== undefined) state[k] = saved[k];
@@ -140,24 +149,13 @@
 
       /* Parts added from a supplier link. A part that lost its link or its kind is dropped:
        * it could never be ordered from the sheet, which is the point of keeping it. */
-      var custom = Array.isArray(saved.customParts) ? saved.customParts : [];
       state.customParts = [];
-      custom.forEach(function (p) {
-        if (!p || typeof p !== 'object') return;
-        if (typeof p.id !== 'string' || p.id.indexOf('cp_') !== 0) return;
-        if (p.cat !== 'case' && p.cat !== 'dial' && p.cat !== 'strap') return;
-        if (typeof p.name !== 'string' || !p.name.trim()) return;
-        if (!/^https?:\/\/[^\s]+$/i.test(String(p.url || ''))) return;
-        if (customPart(p.id)) return;
-        var copy = JSON.parse(JSON.stringify(p));
-        copy.price = Number(copy.price) || 0;
-        copy.quote = !copy.price;
-        state.customParts.push(copy);
-      });
+      adoptCustomParts(saved.customParts);
 
       if (state.dial === 'custom') state.dial = null;
       if (isLibraryDial(state.dial) && !libraryEntry(state.dial)) state.dial = null;
-    } catch (e) { /* a corrupt save just means defaults */ }
+      return true;
+    } catch (e) { return false; } /* a corrupt save just means defaults */
   }
 
   function canWrite() {
@@ -1495,26 +1493,233 @@
   /* Loading puts the saved parts back on the bench. Anything whose part has left the
    * catalogue is dropped rather than left pointing at nothing, and the fit rules run
    * again so a design saved before a change cannot bring back a broken build. */
-  function loadWatchDesign(id) {
-    var d = null;
-    state.designs.forEach(function (x) { if (x.id === id) d = x; });
-    var b = d.build || {};
+  /* A build snapshot goes on the bench the same way whether it came from the library or from
+   * a file: style, parts, time and toolkit, with anything the catalogue no longer has dropped
+   * and the fit rules run again. The dial is the caller's, because a file may bring its own. */
+  function applyBuildSnapshot(b) {
     if (styleBuild({ style: b.style })) state.style = b.style;
     CATEGORIES.forEach(function (c) {
       state[c.key] = partOf(b.parts || {}, c.key) ? b.parts[c.key] : null;
     });
-    if (isLibraryDial(state.dial) && !libraryEntry(state.dial)) state.dial = null;
-    if (b.time) state.time = { h: b.time.h, m: b.time.m, s: b.time.s || 0 };
+    if (b.time && typeof b.time.h === 'number') {
+      state.time = { h: b.time.h, m: b.time.m, s: b.time.s || 0 };
+    }
     state.tools = !!b.tools;
     el.tools.checked = state.tools;
-    /* The bench is that build now, so Save updates it rather than saving a second copy. */
-    state.project = { id: d.id, name: d.name };
+    if (isLibraryDial(state.dial) && !libraryEntry(state.dial)) state.dial = null;
     syncLibraryDials();
     autoPrune(state, null);
     renderAll();
+  }
+
+  function loadWatchDesign(id) {
+    var d = null;
+    state.designs.forEach(function (x) { if (x.id === id) d = x; });
+    /* The bench is that build now, so Save updates it rather than saving a second copy. */
+    state.project = { id: d.id, name: d.name };
+    applyBuildSnapshot(d.build || {});
     save();
     refocus('[data-design="' + id + '"]');
     toast('Loaded “' + d.name + '”.');
+  }
+
+  /* ---------------- the build as a file ---------------- */
+
+  /* A `.watchbuild` is one JSON document: the bench's parts, time and toolkit, the dial design
+   * it points at with its artwork and logo embedded, and any parts added from a supplier link.
+   * A build stores ids in the library, but a file has to stand alone — opened on another PC,
+   * or sent to a maker — so the design travels inside it and the ids are rebuilt on opening. */
+
+  var BUILD_FORMAT = 'watch-studio-build';
+  var BUILD_VERSION = 1;
+
+  function sameBuild(a, b) {
+    return JSON.stringify(a) === JSON.stringify(b);
+  }
+
+  function buildFileText() {
+    var snapshot = buildSnapshot();
+    var entry = libraryEntry(snapshot.parts.dial);
+    var used = [];
+    CATEGORIES.forEach(function (c) {
+      var id = snapshot.parts[c.key];
+      var cp = id && customPart(id);
+      if (cp && used.indexOf(cp) === -1) used.push(cp);
+    });
+    return JSON.stringify({
+      format: BUILD_FORMAT,
+      version: BUILD_VERSION,
+      app: 'Watch Studio',
+      savedAt: new Date().toISOString(),
+      name: designName(),
+      build: snapshot,
+      dial: entry ? JSON.parse(JSON.stringify(entry.design)) : null,
+      customParts: used
+    }, null, 2) + '\n';
+  }
+
+  /* Anything that is not one of these files, or was written by a newer version, is refused
+   * before a single part on the bench moves. */
+  function readBuildFile(text) {
+    var data = null;
+    try { data = JSON.parse(String(text || '')); } catch (e) { data = null; }
+    if (!data || typeof data !== 'object' || data.format !== BUILD_FORMAT) {
+      return { ok: false, error: 'That file is not a Watch Studio build.' };
+    }
+    if (Number(data.version) > BUILD_VERSION) {
+      return { ok: false, error: 'That build was saved by a newer Watch Studio — update this copy first.' };
+    }
+    var b = data.build;
+    if (!b || typeof b !== 'object' || !b.parts || typeof b.parts !== 'object') {
+      return { ok: false, error: 'That build file has no parts in it.' };
+    }
+    return { ok: true, data: data };
+  }
+
+  /* The dial artwork in the file is put into the dial library under an id of its own — the id
+   * in the file means nothing here — with an identical design reused rather than duplicated.
+   * A full library is not a reason to refuse the build: it opens without the artwork and says
+   * so. */
+  function adoptBuildDial(dial) {
+    if (!dial || typeof dial !== 'object') return null;
+    var design = Object.assign(defaultDialDesign(), dial);
+    for (var i = 0; i < state.library.length; i++) {
+      if (sameBuild(state.library[i].design, design)) return state.library[i].id;
+    }
+    if (state.library.length >= LIB_MAX) return null;
+    var entry = { id: newLibraryId(), design: design };
+    state.library.push(entry);
+    return entry.id;
+  }
+
+  /* Opening a file puts it on the bench; it joins the library when Save is pressed, unless
+   * that exact build is already there, in which case it becomes the one being worked on. */
+  function openBuildText(text) {
+    var read = readBuildFile(text);
+    if (!read.ok) { toast(read.error); return false; }
+    var data = read.data;
+    var b = data.build;
+    adoptCustomParts(data.customParts);
+    var dialId = adoptBuildDial(data.dial);
+    applyBuildSnapshot(b);
+    state.dial = dialId || (data.dial ? null : ((b.parts && b.parts.dial) || null));
+    if (isLibraryDial(state.dial) && !libraryEntry(state.dial)) state.dial = null;
+    syncLibraryDials();
+    renderAll();
+
+    var match = null;
+    var snapshot = buildSnapshot();
+    state.designs.forEach(function (d) { if (!match && sameBuild(d.build, snapshot)) match = d; });
+    state.project = match ? { id: match.id, name: match.name } : null;
+    var name = String(data.name || '').trim().slice(0, 30) || 'Watch build';
+    el.designname.value = match ? '' : name;
+    renderDesigns();
+    save();
+    refocus('#designname');
+    toast((match
+      ? 'Opened “' + match.name + '” from the library.'
+      : 'Opened “' + name + '” — press Save to keep it in the library.') +
+      (data.dial && !dialId ? ' The dial library is full, so its artwork was left out.' : ''));
+    return true;
+  }
+
+  function saveBuildFile() {
+    if (!window.desktop || typeof window.desktop.saveBuild !== 'function') {
+      toast('Saving a build file needs the desktop app.');
+      return;
+    }
+    window.desktop.saveBuild({ name: designName(), content: buildFileText() }).then(function (res) {
+      if (res && res.saved) toast('Build saved — open it again or send the .watchbuild file to a maker.');
+      else if (res && res.error) toast('The build file could not be saved.');
+    }, function () { toast('The build file could not be saved.'); });
+  }
+
+  function openBuildFile() {
+    if (!window.desktop || typeof window.desktop.openBuild !== 'function') {
+      toast('Opening a build file needs the desktop app.');
+      return;
+    }
+    window.desktop.openBuild().then(function (res) {
+      if (!res || !res.opened) {
+        if (res && res.error) toast(res.error);
+        return;
+      }
+      openBuildText(res.content);
+    }, function () { toast('That file could not be opened.'); });
+  }
+
+  /* Everything a maker needs, in one folder: the build file, the dial artwork, the spec and
+   * the logo on its own. Only the dial being made has artwork — a catalogue dial does not. */
+  function makerFiles() {
+    var name = designName();
+    var slug = dialSlug(name);
+    var files = [{ name: slug + '.watchbuild', text: buildFileText() }];
+    var entry = libraryEntry(state.dial);
+    var mv = partOf(state, 'movement');
+    var cs = partOf(state, 'case');
+    var svg = entry && mv ? dialSvgText(entry.design) : Promise.resolve(null);
+    return svg.then(function (out) {
+      if (out && out.text) files.push({ name: 'dial-' + slug + '.svg', text: out.text });
+      if (entry && mv) {
+        files.push({
+          name: 'dial-spec-' + slug + '.txt',
+          text: dialSpecText(customDialPart(entry.design, mv, null, cs && cs.dialOpening), mv, state)
+        });
+      }
+      var logo = entry && entry.design && entry.design.logo;
+      if (logo && typeof logo.data === 'string' && logo.data.indexOf(',') > 0) {
+        var meta = logo.data.slice(0, logo.data.indexOf(','));
+        var ext = /svg/i.test(meta) ? 'svg' : /png/i.test(meta) ? 'png' : 'jpg';
+        files.push({ name: 'logo-' + slug + '.' + ext, base64: logo.data.slice(logo.data.indexOf(',') + 1) });
+      }
+      return files;
+    });
+  }
+
+  function sendToMaker() {
+    if (!window.desktop || typeof window.desktop.sendToMaker !== 'function') {
+      toast('A maker bundle needs the desktop app.');
+      return;
+    }
+    makerFiles().then(function (files) {
+      return window.desktop.sendToMaker({ name: designName(), files: files }).then(function (res) {
+        if (res && res.saved) toast('Sent ' + res.files.length + ' files to ' + res.folder + '.');
+        else if (res && res.error) toast('The maker bundle could not be written.');
+      });
+    }).then(null, function () { toast('The maker bundle could not be written.'); });
+  }
+
+  /* A backup is the whole saved state, so it goes through the same validation as a save read
+   * at startup before anything on screen changes. A file that will not parse changes nothing. */
+  function adoptBackupText(text) {
+    var parsed = null;
+    try { parsed = JSON.parse(String(text || '')); } catch (e) { parsed = null; }
+    if (!adoptState(parsed)) return false;
+    syncCustomParts();
+    syncLibraryDials();
+    el.tools.checked = !!state.tools;
+    autoPrune(state, null);
+    renderAll();
+    save();
+    return true;
+  }
+
+  function restoreFromBackup() {
+    if (!window.desktop || typeof window.desktop.chooseBackup !== 'function') {
+      toast('Restoring a backup needs the desktop app.');
+      return;
+    }
+    window.desktop.chooseBackup().then(function (pick) {
+      if (!pick || !pick.chosen) return null;
+      return window.desktop.readBackup(pick.name).then(function (res) {
+        if (!res || !res.ok) { toast('That backup could not be read — nothing was changed.'); return; }
+        if (!adoptBackupText(res.text)) { toast('That backup is not readable — nothing was changed.'); return; }
+        var when = pick.at
+          ? new Date(pick.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+          : pick.name;
+        toast('Restored the backup from ' + when + '.');
+      });
+    }, function () { toast('The backup was not restored.'); });
   }
 
   /* ---------------- parts list ---------------- */
@@ -1991,6 +2196,35 @@
 
   el.designsavebtn.addEventListener('click', saveWatchDesign);
   if (el.designcopybtn) el.designcopybtn.addEventListener('click', saveWatchCopy);
+  if (el.designopenbtn) el.designopenbtn.addEventListener('click', openBuildFile);
+  if (el.designsavefilebtn) el.designsavefilebtn.addEventListener('click', saveBuildFile);
+  if (el.designmakerbtn) el.designmakerbtn.addEventListener('click', sendToMaker);
+
+  /* A `.watchbuild` dropped on the window opens, so handing one to a maker is a drag. The
+   * page reads the dropped File itself — a File needs no path and no Node. */
+  document.addEventListener('dragover', function (e) {
+    if (!e.dataTransfer) return;
+    var types = e.dataTransfer.types || [];
+    if (Array.prototype.indexOf.call(types, 'Files') === -1) return;
+    e.preventDefault();
+    document.body.classList.add('dropping');
+  });
+  document.addEventListener('dragleave', function (e) {
+    if (!e.relatedTarget) document.body.classList.remove('dropping');
+  });
+  document.addEventListener('drop', function (e) {
+    document.body.classList.remove('dropping');
+    if (!e.dataTransfer) return;
+    e.preventDefault();
+    var file = e.dataTransfer.files && e.dataTransfer.files[0];
+    if (!file) return;
+    if (!/\.(watchbuild|json)$/i.test(file.name || '')) {
+      toast('Drop a .watchbuild file to open it.');
+      return;
+    }
+    file.text().then(function (text) { openBuildText(text); },
+      function () { toast('That file could not be read.'); });
+  });
   el.designname.addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { e.preventDefault(); saveWatchDesign(); }
   });
@@ -2064,6 +2298,30 @@
       if (state.customParts[i].id === id) return state.customParts[i];
     }
     return null;
+  }
+
+  /* A part from a link arrives either from the saved build or inside a `.watchbuild` sent
+   * from another PC, so the rules that decide whether it can be used are one function.
+   * A part that lost its link or its layer could never be ordered from the sheet, which is
+   * the point of keeping it, so it is dropped. An id already in the tray is kept as it is. */
+  function adoptCustomParts(list) {
+    var added = 0;
+    (Array.isArray(list) ? list : []).forEach(function (p) {
+      if (!p || typeof p !== 'object') return;
+      if (typeof p.id !== 'string' || p.id.indexOf('cp_') !== 0) return;
+      if (p.cat !== 'case' && p.cat !== 'dial' && p.cat !== 'strap') return;
+      if (typeof p.name !== 'string' || !p.name.trim()) return;
+      if (!/^https?:\/\/[^\s]+$/i.test(String(p.url || ''))) return;
+      if (customPart(p.id)) return;
+      var copy = JSON.parse(JSON.stringify(p));
+      copy.price = Number(copy.price) || 0;
+      copy.quote = !copy.price;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(copy.checked || ''))) copy.checked = todayIso();
+      state.customParts.push(copy);
+      added += 1;
+    });
+    if (added) syncCustomParts();
+    return added;
   }
 
   /* The catalogue is where every part lives, so a part from a link is put back into it on
@@ -2517,9 +2775,11 @@
    * file carries the face itself, so the maker sees the design as it was drawn even
    * without that font installed; without it the SVG still names the family. Only the
    * characters this artwork sets travel with it, which is what keeps the file small. */
-  function dialSvgText() {
+  function dialSvgText(design) {
+    var d = design || draft;
+    if (!d) return Promise.resolve({ text: '', embedded: false });
     var mv = partOf(state, 'movement');
-    var part = customDialPart(draft, mv, null, (partOf(state, 'case') || {}).dialOpening);
+    var part = customDialPart(d, mv, null, (partOf(state, 'case') || {}).dialOpening);
     var entry = fontEntry(part.font);
     var plain = { text: dialExportSvg(part, mv), embedded: false };
     if (!part.fontEmbed || !entry) return Promise.resolve(plain);
@@ -3309,7 +3569,11 @@
 
   if (window.desktop && typeof window.desktop.onMenu === 'function') {
     window.desktop.onMenu(function (action) {
-      if (action === 'export-pdf') exportBuildSheet();
+      if (action === 'open-build') openBuildFile();
+      else if (action === 'save-build') saveBuildFile();
+      else if (action === 'maker-bundle') sendToMaker();
+      else if (action === 'restore-backup') restoreFromBackup();
+      else if (action === 'export-pdf') exportBuildSheet();
       else if (action === 'copy-pdf') copyBuildSheet();
       else if (action === 'choose-folder') chooseExportFolder();
       else if (action === 'export-spec') exportFromMenu('dspec');
@@ -3320,7 +3584,16 @@
   /* A check run (WS_USER_DATA) starts the page on a save it has written into that throwaway
    * profile, and reads back what the page made of it, so an upgrade from an older save is
    * tested through the same `load()` a returning user goes through. Nothing else sees this. */
-  if (window.desktop && window.desktop.testMode) window.__wsState = state;
+  if (window.desktop && window.desktop.testMode) {
+    window.__wsState = state;
+    /* The file dialogs are native, so a check run reaches the same functions the dialogs
+     * call rather than clicking through a save box. */
+    window.__buildFileText = buildFileText;
+    window.__openBuildText = openBuildText;
+    window.__makerFiles = function () { return makerFiles(); };
+    window.__backups = function () { return window.desktop.listBackups(); };
+    window.__restoreBackupText = adoptBackupText;
+  }
 
   /* ---------------- start ---------------- */
 
