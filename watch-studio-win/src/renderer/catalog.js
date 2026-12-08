@@ -216,6 +216,13 @@ var CATALOG = {
       spec: '38 mm square · lug 21 · 27.0 mm square dial · 31.0 square crystal'
     },
     {
+      id: 'c40asym', name: '40 mm asymmetric case, crown at 4', family: 'nh35',
+      dia: 40, height: 11.2, lugWidth: 20, crystalDia: 31.5, dialOpening: 30.0,
+      bezelRecess: null, crownThread: 'sii-dt', crownTube: 'screw', crownAngle: 120,
+      price: 128.00, supplier: 'Namoki Mods',
+      spec: 'Ø40 · lug 20 · 31.5 crystal · crown at 4 · screwed exhibition back'
+    },
+    {
       id: 'c40titanium', name: '40 mm titanium diver case', family: 'nh35',
       dia: 40, height: 12.0, lugWidth: 20, crystalDia: 31.5, dialOpening: 30.0,
       bezelRecess: 38.0, crownThread: 'sii-dt',

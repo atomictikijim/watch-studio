@@ -547,10 +547,15 @@
     return s + '</g>';
   }
 
+  /* The crown is drawn at 3 o'clock and turned to wherever the case's crown sits, so an
+   * asymmetric case is the same part in a different place rather than a second drawing. */
   function crownSvg(cw, cs, r) {
     if (!cw || !cs) return '';
+    var angle = typeof crownAngleOf === 'function' ? crownAngleOf(cs) : 90;
+    var turn = angle - 90;
     var x = r - 0.6, w = 2.5, h = 4.3;
-    var s = '<g><rect x="' + x + '" y="' + (-h / 2) + '" width="' + w + '" height="' + h + '" rx="0.7" fill="url(#steel)"/>';
+    var s = '<g data-crown="' + angle + '"' + (turn ? ' transform="rotate(' + turn + ')"' : '') +
+      '><rect x="' + x + '" y="' + (-h / 2) + '" width="' + w + '" height="' + h + '" rx="0.7" fill="url(#steel)"/>';
     for (var i = 1; i < 8; i++) {
       s += '<line x1="' + (x + i * w / 8) + '" y1="' + (-h / 2 + 0.4) + '" x2="' + (x + i * w / 8) + '" y2="' + (h / 2 - 0.4) + '" stroke="#6d757e" stroke-width="0.14"/>';
     }
@@ -1679,10 +1684,14 @@
         row('Dial size', 'Ø' + part.dia.toFixed(2) + ' mm · 0.40 mm thick · ' +
           (fit.hole ? 'centre hole Ø' + fit.hole.toFixed(2) + ' mm' : 'centre hole per maker cutout')) +
         row('Dial feet', feet.length
-          ? feet.map(function (p) { return p.clock + ' (' + p.pair.toLowerCase() + ')'; }).join(', ')
+          ? feet.map(function (p) { return p.clock + ' (' + p.pair.toLowerCase() + ')'; }).join(', ') +
+            ' — keep the ' + dialFeetPairFor(cs && cs.crownAngle) + ' pair'
           : (fit.feetSet && !fit.feetSet.count ? 'None — the dial seats on the spacer' : 'Confirm with the maker')) +
         row('Case opening', cs
-          ? 'Ø' + cs.dialOpening + ' mm — ' + (part.dia <= cs.dialOpening + 0.3 ? 'the dial passes' : 'the dial will not pass')
+          ? (cs.shape === 'square' ? cs.dialOpening + ' mm square' : 'Ø' + cs.dialOpening + ' mm') + ' — ' +
+            (part.dia <= cs.dialOpening + 0.3 ? 'the dial passes' : 'the dial will not pass') +
+            (typeof crownHourOf === 'function' && crownHourOf(cs) !== 3
+              ? ' · crown at ' + crownHourOf(cs) : '')
           : 'No case chosen');
 
       /* The face at 1:1: the viewBox spans the dial plus a millimetre of margin, and the

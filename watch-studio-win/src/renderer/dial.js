@@ -486,6 +486,15 @@ function dialMarkerStyle(dl) {
   };
 }
 
+/* The NH dial carries four feet in two pairs and the maker clips the pair the case does not
+ * want, so which pair is kept is a property of the case's crown position: 12:08 / 12:38 for
+ * a crown at 3, 12:12 / 12:42 for a crown at 4. */
+function dialFeetPairFor(crownAngle) {
+  var a = Number(crownAngle);
+  var hour = a > 0 ? Math.round(a / 30) : 3;
+  return hour === 4 ? 'Crown at 4' : 'Crown at 3';
+}
+
 /* The layout in words, for the maker's spec and the build sheet. */
 function dialMarkersLabel(dl) {
   var st = dialMarkerStyle(dl);
@@ -890,6 +899,12 @@ function dialSpecText(part, mv, state) {
       });
     }
     if (fs.size) row('Foot size', fs.size);
+    /* Which of the two cast pairs this build keeps follows the case's crown position. */
+    var buildCase = state && typeof partOf === 'function' ? partOf(state, 'case') : null;
+    var keepPair = dialFeetPairFor(buildCase && buildCase.crownAngle);
+    row('Feet to keep', buildCase
+      ? keepPair + " — this case's crown is at " + (keepPair === 'Crown at 4' ? 4 : 3)
+      : keepPair + " — confirm the case's crown position");
     lines.push('  ' + fs.note);
   } else {
     row('Feet', 'confirm with the maker');

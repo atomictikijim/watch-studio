@@ -404,14 +404,29 @@ function strapDetail(p) {
   return bits.join(' · ');
 }
 
+/* Where a case's crown sits, as an angle clockwise from 12: 90° is 3 o'clock and the
+ * default, 120° is 4 o'clock. An asymmetric case is one whose crown is not at 3 — the
+ * orientation is a property of the case, so the drawing, the parts list and the dial's
+ * foot pair all read it from here. */
+function crownAngleOf(p) {
+  var a = Number(p && p.crownAngle);
+  return a > 0 && a < 360 ? a : 90;
+}
+
+function crownHourOf(p) {
+  return Math.round(crownAngleOf(p) / 30) || 12;
+}
+
 /* The case's own headline figures for the parts list. A shape only shows when it is not the
- * round default, so the sheet does not repeat "round" on thirty cases. */
+ * round default, so the sheet does not repeat "round" on thirty cases, and the crown
+ * position only when the crown is not at 3. */
 function caseDetail(p) {
   if (!p) return '';
   var bits = [];
   if (p.dia) bits.push('Ø' + p.dia + ' mm');
   if (p.height) bits.push(Number(p.height).toFixed(1) + ' mm thick');
   if (p.shape && p.shape !== 'round') bits.push(p.shape);
+  if (crownHourOf(p) !== 3) bits.push('crown at ' + crownHourOf(p));
   return bits.join(' · ');
 }
 

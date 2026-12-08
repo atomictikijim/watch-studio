@@ -681,6 +681,41 @@ check('a square dial keeps its markers on a ring inside its flats',
   squareArt.indexOf('y="-13.25"') > 0 &&
     context.dialFaceSvg(Object.assign({}, FONT_DIAL)).indexOf('y="-15.35"') > 0,
   (squareArt.match(/<rect[^>]*y="-[0-9.]+/) || [''])[0]);
+
+/* ---------------- a case has an orientation: where its crown sits ---------------- */
+
+const asymCase = CATALOG.cases.find((c) => c.id === 'c40asym');
+check('every case names a modelled crown position',
+  CATALOG.cases.every((c) => [90, 120].includes(c.crownAngle || 90)),
+  [...new Set(CATALOG.cases.map((c) => c.crownAngle || 90))].join(','));
+check('the asymmetric case is the one whose crown is off-centre',
+  CATALOG.cases.filter((c) => (c.crownAngle || 90) !== 90).map((c) => c.id).join(',') === 'c40asym');
+check('the parts list words the crown position',
+  caseDetail(asymCase) === 'Ø40 mm · 11.2 mm thick · crown at 4' &&
+    caseDetail(CATALOG.cases.find((c) => c.id === 'c40diver')) === 'Ø40 mm · 12.4 mm thick' &&
+    caseDetail(CATALOG.cases.find((c) => c.id === 'c38square')) === 'Ø38 mm · 13.0 mm thick · square',
+  caseDetail(asymCase));
+/* Only the crown moved: every other part in the build is a standard one. */
+const asymParts = {
+  movement: 'nh35', case: 'c40asym', dial: 'd_black_sun', hands: 'h_baton',
+  crystal: 'x_sapph_flat', chapter: 'ch_31_min', crown: 'w_sii_dt', strap: 's_leather_black'
+};
+check('the asymmetric case takes standard parts, so only the crown moved',
+  blocking(asymParts).length === 0, blocking(asymParts).join(' | '));
+const asymSpec = context.dialSpecText(FONT_DIAL, NH35,
+  stateFor({ movement: 'nh35', case: 'c40asym', dial: 'd_black_sun' }));
+const roundSpec = context.dialSpecText(FONT_DIAL, NH35,
+  stateFor({ movement: 'nh35', case: 'c40diver', dial: 'd_black_sun' }));
+check('the dial spec keeps the foot pair that matches the crown',
+  /Feet to keep[^\n]*Crown at 4/.test(asymSpec) && /Feet to keep[^\n]*Crown at 3/.test(roundSpec),
+  (asymSpec.match(/Feet to keep[^\n]*/) || [''])[0]);
+check('with no case the spec asks which crown position it is',
+  /Feet to keep[^\n]*confirm the case/.test(context.dialSpecText(FONT_DIAL, NH35, null)));
+check('the asymmetric case clears an NH35 hand stack honestly',
+  handClearance(stateFor({ movement: 'nh35', case: 'c40asym', dial: 'd_black_sun',
+    hands: 'h_baton', crystal: 'x_sapph_flat' })).mm >= 0.4,
+  handClearance(stateFor({ movement: 'nh35', case: 'c40asym', dial: 'd_black_sun',
+    hands: 'h_baton', crystal: 'x_sapph_flat' })).mm + ' mm free');
 check('the raised rose dress case now clears an NH35',
   handClearance(stateFor({ movement: 'nh35', case: 'c38dress_slim', dial: 'd_petrol', hands: 'h_baton', crystal: 'x_sapph_306' })).mm >= 0.4,
   handClearance(stateFor({ movement: 'nh35', case: 'c38dress_slim', dial: 'd_petrol', hands: 'h_baton', crystal: 'x_sapph_306' })).mm + ' mm free');

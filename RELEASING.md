@@ -46,6 +46,13 @@ A release is cut whenever a change alters what the app can do — a new feature,
 
 ## Changelog
 
+### 0.17.0-beta.1 — an asymmetric case, with the crown position modelled
+
+- **A case now knows where its crown sits.** `crownAngle` is the orientation, in degrees clockwise from 12: 90 is 3 o'clock and the default, 120 is 4. The crown is drawn at 3 and turned by the case's angle, so an off-centre crown is the same part in a different place rather than a second drawing.
+- **The orientation reaches the paperwork.** The 40 mm asymmetric case (`crownAngle: 120`, 11.2 mm thick, 20 mm lugs) reads `Ø40 mm · 11.2 mm thick · crown at 4` in the parts list, and the dial's four cast feet now come with the pair to keep: 12:08 / 12:38 for a crown at 3, 12:12 / 12:42 for a crown at 4. The maker's spec gains a `Feet to keep` row and the build sheet's `Dial feet` row names the pair, so a dial cut for this case is ordered with the right feet.
+- **Only the crown moved.** The asymmetric case takes the standard dials, crystal, chapter ring, crown and straps; an NH35 clears its hand stack by 1.21 mm.
+- Checks: 187 fit + 179 window = 366.
+
 ### 0.16.0-beta.1 — a square case, and dials cut square
 
 - **A square case.** The 38 mm square case (`shape: 'square'`, 13.0 mm thick, 21 mm lugs) draws as a rounded square with its lugs, and its plain bezel frame, rehaut and crystal are the same rounded square, so the case reads as one machined block rather than a square body with round parts inside it.

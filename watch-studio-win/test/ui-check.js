@@ -1182,6 +1182,26 @@ async function run(cdp, profile) {
   check('the designer opens a square case as a square dial', squareDesigner === 'square:3.01', squareDesigner);
   await click('#dclose');
   await click('.tab[data-tab="case"]');
+
+  /* ---------------- an asymmetric case turns the crown ---------------- */
+
+  /* The Miyota build earlier took its crown off the bench by the wrong thread, so fit
+   * one the case takes before looking at where it is drawn. */
+  await click('.tab[data-tab="crown"]');
+  await click('#cards .card[data-id="w_sii_dt"]');
+  await click('.tab[data-tab="case"]');
+  await click('#cards .card[data-id="c40asym"]');
+  const asymCrown = await evaluate(`(() => { const g = document.querySelector('.watchsvg [data-crown]');
+    return g ? g.getAttribute('data-crown') + ':' + (g.getAttribute('transform') || 'none') : 'none'; })()`);
+  check("an asymmetric case turns its crown to 4 o'clock", asymCrown === '120:rotate(30)', asymCrown);
+  const asymSheet = await evaluate(`window.__buildSheet()`);
+  check('the sheet words the crown position',
+    /Ø40 mm · 11\.2 mm thick · crown at 4/.test(asymSheet),
+    (asymSheet.match(/Ø40 mm[^<]*/) || [''])[0]);
+  await click('#cards .card[data-id="c40diver"]');
+  const roundCrown = await evaluate(`(() => { const g = document.querySelector('.watchsvg [data-crown]');
+    return g ? g.getAttribute('data-crown') + ':' + (g.getAttribute('transform') || 'none') : 'none'; })()`);
+  check('a round case keeps its crown at 3', roundCrown === '90:none', roundCrown);
   await click('#cards .card[data-id="c40diver"]');
   const roundCase = await evaluate(`(() => { const g = document.querySelector('.watchsvg [data-case]');
     return g.getAttribute('data-case') + ':' + g.querySelectorAll('circle').length; })()`);
