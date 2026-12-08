@@ -936,9 +936,10 @@
 
   function subHandsSvg(h, dl, time) {
     if (!h || !dl || !dl.subdials) return '';
-    var rr = dl.dia / 2;
-    var rSub = rr * 0.28;
-    var dist = rr * 0.52;
+    /* The registers' own geometry, so a sub hand always sits on the disc it reads. */
+    var regs = dialRegisters(dl);
+    var rSub = regs.r;
+    var dist = regs.dist;
     function at(deg) {
       var a = deg * Math.PI / 180;
       return { x: Math.sin(a) * dist, y: -Math.cos(a) * dist };
@@ -955,6 +956,10 @@
       s += needle(at(180), secs, h.color);                                   // small seconds at 6
       s += needle(at(270), 0, h.chronoColor || '#c0392b');                   // 60-min counter at 9
       s += needle(at(90), (((time.h + GMT_OFFSET) % 24) + time.m / 60) * 15, h.color); // 24 h at 3
+    } else if (dl.subdials === '6912') {
+      s += needle(at(0), 0, h.chronoColor || '#c0392b');                     // 30-min counter at 12
+      s += needle(at(180), secs, h.color);                                   // small seconds at 6
+      s += needle(at(270), ((time.h % 12) + time.m / 60) * 30, h.color);     // 12-hour register at 9
     } else {
       s += needle(at(270), secs, h.color);                                   // small seconds at 9
       s += needle(at(90), 0, h.chronoColor || '#c0392b');                    // 30-min counter at 3

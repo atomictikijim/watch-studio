@@ -744,7 +744,8 @@ check('with no case the spec asks which crown position it is',
 const layoutLabel = context.layoutLabel;
 const subCentres = (layout) => {
   const svg = context.dialSubdialsSvg({ dia: 30, color: '#ffffff', accent: '#000000', subdials: layout });
-  return [...svg.matchAll(/<circle cx="(-?[\d.e+-]+)" cy="(-?[\d.e+-]+)" r="4\.2"/g)]
+  return [...svg.matchAll(/<circle cx="(-?[\d.e+-]+)" cy="(-?[\d.e+-]+)" r="([\d.]+)"/g)]
+    .filter((m) => Number(m[3]) > 2 && Number(m[3]) < 5)
     .map((m) => [Math.round(Number(m[1])), Math.round(Number(m[2]))]);
 };
 check('a three-register dial still draws 3, 6 and 9',
@@ -752,7 +753,41 @@ check('a three-register dial still draws 3, 6 and 9',
 check('a two-register dial draws 3 and 9',
   JSON.stringify(subCentres('39')) === '[[8,0],[-8,0]]', JSON.stringify(subCentres('39')));
 check('a twelve-register dial draws 12, 6 and 9',
-  JSON.stringify(subCentres('6912')) === '[[0,-8],[0,8],[-8,0]]', JSON.stringify(subCentres('6912')));
+  JSON.stringify(subCentres('6912')) === '[[0,-6],[0,6],[-6,0]]', JSON.stringify(subCentres('6912')));
+/* The 6-9-12 cluster sits in the middle of the dial and the lettering goes above and below
+ * it: on a two-tone face, text printed across a register is unreadable. */
+const textPlacements = (part) => {
+  const rr = part.dia / 2;
+  const svg = context.dialTextSvg(part, rr);
+  return [...svg.matchAll(/<text y="(-?[\d.]+)"[^>]*font-size="([\d.]+)"[^>]*>([^<]*)</g)]
+    .map((m) => ({ y: Number(m[1]), size: Number(m[2]), text: m[3], rr }));
+};
+const voice6912 = textPlacements(Object.assign({}, CATALOG.dials.find((d) => d.id === 'd_7750_black'),
+  { brand: 'AURORA', sub: 'AUTOMATIC' }));
+const regs6912 = context.dialRegisters({ dia: 30, subdials: '6912' });
+const brand6912 = voice6912.find((t) => t.text === 'AURORA');
+const sub6912 = voice6912.find((t) => t.text === 'AUTOMATIC');
+check('a 6-9-12 dial puts its text clear of the registers',
+  !!brand6912 && !!sub6912 &&
+    -brand6912.y - brand6912.size / 2 > regs6912.dist + regs6912.r &&
+    sub6912.y - sub6912.size / 2 > regs6912.dist + regs6912.r &&
+    -brand6912.y + brand6912.size / 2 < 30 / 2 - 4.1,
+  JSON.stringify({ brand: brand6912, sub: sub6912, registerTop: regs6912.dist + regs6912.r }));
+check('the 6-9-12 registers stay inside the marker ring',
+  regs6912.dist + regs6912.r < 30 / 2 - 4.1, (regs6912.dist + regs6912.r).toFixed(2) + ' mm');
+const voice369 = textPlacements(Object.assign({}, CATALOG.dials.find((d) => d.id === 'd_panda'),
+  { brand: 'AURORA', sub: 'AUTOMATIC' }));
+check('the 3-6-9 and 3-and-9 text stays where it was',
+  Math.abs(voice369[0].y + voice369[0].rr * 0.5) < 0.01 &&
+    Math.abs(voice369[0].size - voice369[0].rr * 0.135) < 0.01 &&
+    Math.abs(voice369[1].y - voice369[0].rr * 0.52) < 0.01,
+  JSON.stringify(voice369.map((t) => [t.text, t.y, t.size])));
+check('the registers are drawn where dialRegisters puts them',
+  [...context.dialSubdialsSvg({ dia: 30, color: '#ffffff', accent: '#000000', subdials: '6912' })
+    .matchAll(/<circle cx="(-?[\d.e+-]+)" cy="(-?[\d.e+-]+)" r="([\d.]+)"/g)]
+    .filter((m) => Number(m[3]) > 2 && Number(m[3]) < 5)
+    .every((m) => Math.abs(Number(m[3]) - regs6912.r) < 1e-9), String(regs6912.r));
+
 check('the register layouts are named in words',
   layoutLabel('369') === '3-6-9' && layoutLabel('39') === '3 and 9' && layoutLabel('6912') === '6, 9 and 12' &&
     context.dialLayoutLabel('6912') === '6, 9 and 12');

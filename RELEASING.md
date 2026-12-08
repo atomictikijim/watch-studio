@@ -46,6 +46,13 @@ A release is cut whenever a change alters what the app can do — a new feature,
 
 ## Changelog
 
+### 0.23.0-beta.1 — the 6-9-12 dial's lettering clears its registers
+
+- **The 7750 face keeps its text off the registers.** On the six-nine-twelve chronograph the registers at 12 and 6 ran up under the brand and sub text, so a contrasting register colour read straight through the lettering. That layout's cluster is now drawn smaller and nearer the centre — registers at 0.17 of the dial's radius with their centres 0.39 out, against 0.28 and 0.52 on the other two layouts — which leaves a band above the 12 register and below the 6 for the text to sit in. The 3-6-9 and 3-and-9 faces are unchanged, word for word.
+- **One place decides where a layout's registers go.** `dialRegisters(dl)` returns the radius, the distance and the three angles, and the registers, the lettering and the sub hands all read it instead of each carrying its own numbers.
+- **The 6-9-12 sub hands sit on their registers.** They were still being drawn at 3 and 9, left over from the two-register layout, so they pointed at blank dial; they now read 30-minute at 12, small seconds at 6 and 12-hour at 9.
+- Checks: 228 fit + 197 window = 425 — the fit suite holds the layout's cluster and requires the lettering to clear it and stay inside the marker ring while the other layouts' text does not move, and the window suite requires the 7750's three needles to sit on the registers at 12, 6 and 9 with none at 3.
+
 ### 0.22.0-beta.2 — a style change keeps your place
 
 - **The style picker no longer jumps tabs.** Choosing a style replaces the build's parts, but it also threw the reader back to the movement tab — so someone halfway through the dial tray saw their saved dials disappear. The tray now stays on the tab that was opened (only Reset goes back to movement), and when saved dials exist and another tab is open, the style's toast says which tab they are on.

@@ -764,12 +764,32 @@ async function run(cdp, profile) {
     if (!d) return [];
     return Array.from(d.querySelectorAll('circle'))
       .map((n) => ({ x: Number(n.getAttribute('cx')), y: Number(n.getAttribute('cy')), r: Number(n.getAttribute('r')) }))
-      .filter((o) => o.r > 3 && o.r < 10)
+      .filter((o) => o.r > 2 && o.r < 5)
       .map((o) => [Math.round(o.x), Math.round(o.y)]); })()`);
   check('the 7750 dial draws its registers at 12, 6 and 9',
     registers.length === 3 && registers.some(([x, y]) => y < -3 && Math.abs(x) < 1) &&
-      !registers.some(([x]) => x > 3),
+      !registers.some(([x]) => x > 1),
     JSON.stringify(registers));
+
+  /* The sub hands read those same registers: 30-min at 12, small seconds at 6, 12-hour at 9. */
+  await click('.tab[data-tab="hands"]');
+  await click('#cards .card[data-id="h_7750"]');
+  const subProbe = await evaluate(`(() => {
+    const strokes = Array.from(document.querySelectorAll('#canvas svg [stroke-width="0.24"]'));
+    const hands = Array.from(document.querySelectorAll('#canvas svg g'))
+      .filter((g) => /stroke-width="0\\.24"/.test(g.innerHTML)).length;
+    return { strokes: strokes.length, hands: hands,
+      needles: strokes.map((n) => /translate\\((-?[\\d.e+-]+),(-?[\\d.e+-]+)\\)/.exec((n.parentNode.getAttribute('transform')) || ''))
+        .filter(Boolean).map((m) => [Math.round(Number(m[1])), Math.round(Number(m[2]))]),
+      dial: document.querySelector('.layer[data-goto="dial"] .lpart').textContent };
+  })()`);
+  const subHands = subProbe.needles;
+  check('the 7750 sub hands sit on all three registers',
+    subHands.length === 3 && subHands.some(([x, y]) => y < -3 && Math.abs(x) < 1) &&
+      subHands.some(([x, y]) => y > 3 && Math.abs(x) < 1) &&
+      subHands.some(([x]) => x < -3) && !subHands.some(([x]) => x > 1),
+    JSON.stringify(subProbe));
+  await click('.tab[data-tab="dial"]');
   const sheet7750 = await evaluate(`window.__buildSheet()`);
   check('the sheet carries the 6-9-12 dial, its movement and what each register does',
     /7750 twelve-register dial, silver/.test(sheet7750) && /ETA 7750/.test(sheet7750) &&

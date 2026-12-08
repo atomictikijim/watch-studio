@@ -431,23 +431,39 @@ function dialLumeColor(v) {
   return v === 'BGW9' ? '#cfe4ea' : '#d3e2b4';
 }
 
-function dialSubdialsSvg(dl) {
-  if (!dl || !dl.subdials) return '';
+/* Where a layout's registers sit. 3-6-9 is the VK63 layout, 6-9-12 the 7750's (30-min at
+ * 12, small sec at 6, 12-hour at 9) and 3-and-9 the ST1901's; angles are clockwise from 12.
+ * The 6-9-12 cluster is drawn smaller and nearer the centre than the others, which is both
+ * its real proportion and what leaves a band above and below it for the dial's text. */
+function dialRegisters(dl) {
   var rr = dl.dia / 2;
-  var rSub = rr * 0.28;
-  var dist = rr * 0.52;
-  /* 3-6-9 is the VK63 layout, 6-9-12 the 7750's (30-min at 12, small sec at 6, 12-hour at
-   * 9) and 3-and-9 the ST1901's. Angles are clockwise from 12. */
-  var spots = dl.subdials === '369' ? [90, 180, 270]
+  var tighter = dl.subdials === '6912';
+  var r = rr * (tighter ? 0.17 : 0.28);
+  var dist = rr * (tighter ? 0.39 : 0.52);
+  var degs = dl.subdials === '369' ? [90, 180, 270]
     : dl.subdials === '6912' ? [0, 180, 270]
       : [90, 270];
+  return {
+    r: r,
+    dist: dist,
+    spots: degs.map(function (deg) {
+      var a = deg * Math.PI / 180;
+      return { deg: deg, x: Math.sin(a) * dist, y: -Math.cos(a) * dist };
+    })
+  };
+}
+
+function dialSubdialsSvg(dl) {
+  if (!dl || !dl.subdials) return '';
+  var regs = dialRegisters(dl);
+  var rSub = regs.r;
+  var spots = regs.spots;
   /* The registers are cut and finished apart from the field, so they may carry a colour of
    * their own — that is how a panda or two-tone chrono reads. Unset follows the field. */
   var discFill = dl.subColor || dialShade(dl.color, -0.07);
   var s = '';
-  spots.forEach(function (deg) {
-    var a = deg * Math.PI / 180;
-    var cx = Math.sin(a) * dist, cy = -Math.cos(a) * dist;
+  spots.forEach(function (spot) {
+    var cx = spot.x, cy = spot.y;
     s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + rSub + '" fill="' + discFill +
       '" stroke="' + dl.accent + '" stroke-opacity=".38" stroke-width="0.16"/>';
     for (var i = 0; i < 12; i++) {
@@ -629,17 +645,24 @@ function dialGmtTrackSvg(dl, rr) {
   return s;
 }
 
+/* The dial's own lettering. A 6-9-12 face has registers on the 12 and 6 axis, so its text
+ * goes into the band between the register and the marker ring instead of across the disc —
+ * with a register colour of its own, text over a register is unreadable. */
 function dialTextSvg(dl, rr) {
   var family = dialFontFamily(dl.font);
+  var regs = dl.subdials === '6912' ? dialRegisters(dl) : null;
+  var textY = regs ? regs.dist + regs.r + rr * 0.06 : 0;
+  var brandSize = rr * (regs ? 0.10 : 0.135);
+  var subSize = rr * (regs ? 0.07 : 0.085);
   var s = '';
   if (dl.brand) {
-    s += '<text y="' + (-(rr * 0.5)).toFixed(2) + '" text-anchor="middle" dominant-baseline="middle" font-size="' +
-      (rr * 0.135).toFixed(2) + '" letter-spacing="' + (rr * 0.02).toFixed(2) + '" font-family="' + family +
+    s += '<text y="' + (regs ? -textY : -(rr * 0.5)).toFixed(2) + '" text-anchor="middle" dominant-baseline="middle" font-size="' +
+      brandSize.toFixed(2) + '" letter-spacing="' + (rr * 0.02).toFixed(2) + '" font-family="' + family +
       '" fill="' + dl.accent + '" fill-opacity=".92">' + dialEsc(String(dl.brand).toUpperCase()) + '</text>';
   }
   if (dl.sub) {
-    s += '<text y="' + (rr * 0.52).toFixed(2) + '" text-anchor="middle" dominant-baseline="middle" font-size="' +
-      (rr * 0.085).toFixed(2) + '" letter-spacing="' + (rr * 0.014).toFixed(2) + '" font-family="' + family +
+    s += '<text y="' + (regs ? textY : rr * 0.52).toFixed(2) + '" text-anchor="middle" dominant-baseline="middle" font-size="' +
+      subSize.toFixed(2) + '" letter-spacing="' + (rr * 0.014).toFixed(2) + '" font-family="' + family +
       '" fill="' + dl.accent + '" fill-opacity=".75">' + dialEsc(String(dl.sub).toUpperCase()) + '</text>';
   }
   return s;
