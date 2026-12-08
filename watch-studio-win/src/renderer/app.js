@@ -1114,11 +1114,13 @@
     /* keep the saved dials selectable on the new style's movement */
     syncLibraryDials();
     state.time = { h: 10, m: 10, s: 38 };
-    /* the style is step one; the movement list it filters is what comes next */
-    activeTab = 'movement';
+    /* The tray stays on the tab that was open: a style change already replaces every part,
+     * so moving the reader off the dial tray as well makes their saved dials look lost. */
     save();
     renderAll();
-    toast('Started from the ' + b.name + ' build — ' + b.blurb + '.');
+    toast('Started from the ' + b.name + ' build — ' + b.blurb + '.' + (state.library.length && activeTab !== 'dial'
+      ? ' Your ' + state.library.length + ' saved dial' + (state.library.length === 1 ? ' is' : 's are') + ' on the Dial tab.'
+      : ''));
   }
 
   /* ---------------- tray ---------------- */
@@ -2303,13 +2305,16 @@
    * the bench the build is left without one rather than pointing at a missing part. */
   function deleteLibraryDial(id) {
     if (!libraryEntry(id)) return;
+    var wasFitted = state.dial === id;
     state.library = state.library.filter(function (e) { return e.id !== id; });
-    if (state.dial === id) state.dial = null;
+    if (wasFitted) state.dial = null;
     syncLibraryDials();
     renderAll();
     refocus('#cards .card[data-action="design"]');
     save();
-    toast('Saved dial deleted — it is gone from every style\'s tray.');
+    toast(wasFitted
+      ? 'Saved dial deleted — it was on the bench, so the build has no dial now.'
+      : 'Saved dial deleted — it is gone from every style\'s tray.');
   }
 
   function seedDesign(mv, dl) {

@@ -334,6 +334,7 @@ async function run(cdp, profile) {
   /* ---------------- the quartz GMT ---------------- */
 
   await pickStyle('gmt');
+  await click('.tab[data-tab="movement"]');
   names = await movementNames();
   check('GMT offers the mechanical and quartz GMTs',
     names.includes('Seiko NH34A GMT') && names.includes('Ronda 515.24H GMT quartz'), names);
@@ -363,6 +364,7 @@ async function run(cdp, profile) {
   /* ---------------- the remaining style ---------------- */
 
   await pickStyle('chrono');
+  await click('.tab[data-tab="movement"]');
   names = await movementNames();
   check('Chrono offers meca-quartz and mechanical',
     names.includes('TMI VK63 meca-quartz') && names.includes('Seagull ST1901'), names);
@@ -659,6 +661,13 @@ async function run(cdp, profile) {
     !(await evaluate(`[...document.querySelectorAll('#cards .card')]
       .some((card) => card.querySelector('.pname').textContent.trim() === 'Bench Dial')`)));
   check('the bench is left without a dial', (await dialLayer()).indexOf('not chosen') === 0, await dialLayer());
+
+  said = '';
+  for (let attempt = 0; attempt < 20 && !/has no dial now/.test(said); attempt++) {
+    await sleep(100);
+    said = await evaluate(`document.querySelector('#toast').textContent`);
+  }
+  check('the toast says the bench lost its dial', /has no dial now/.test(said), said);
   check('focus returns to the dial card after the delete',
     await evaluate(`document.activeElement === document.querySelector('#cards .card[data-action="design"]')`));
 
@@ -716,6 +725,15 @@ async function run(cdp, profile) {
   check('Save as new on a fitted design adds a second row and keeps the first',
     !!shelf && shelf.length === 2 && shelf[0].name === 'Keep Dial' && shelf[1].name === 'Copy Dial',
     shelf && shelf.map((row) => row.name).join(', '));
+
+  /* A style change replaces the parts, but it must not throw the reader off the dial tray:
+   * the saved dials would look lost even though they are still there. */
+  await pickStyle('diver');
+  check('a style change keeps the dial tray open with the saved dials in it',
+    (await evaluate(`!!document.querySelector('.tab[data-tab="dial"].on')`)) &&
+      ((await library()) || []).length === 2,
+    await evaluate(`(document.querySelector('.tab.on') || {}).textContent`) + ' · ' +
+      JSON.stringify((await library()) || []));
 
   /* ---------------- the designer waits for a watch design ---------------- */
 

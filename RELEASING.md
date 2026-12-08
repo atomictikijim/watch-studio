@@ -46,6 +46,12 @@ A release is cut whenever a change alters what the app can do — a new feature,
 
 ## Changelog
 
+### 0.22.0-beta.2 — a style change keeps your place
+
+- **The style picker no longer jumps tabs.** Choosing a style replaces the build's parts, but it also threw the reader back to the movement tab — so someone halfway through the dial tray saw their saved dials disappear. The tray now stays on the tab that was opened (only Reset goes back to movement), and when saved dials exist and another tab is open, the style's toast says which tab they are on.
+- **A deleted dial says what it cost.** Deleting a saved dial that is on the bench already cleared the bench; the toast now says "it was on the bench, so the build has no dial now" instead of only that it left the tray.
+- Checks: 224 fit + 196 window = 420 — the window suite picks a style with the dial tray open and requires the tab and both saved designs to still be there, and deletes a fitted design and requires the empty bench, the note and the new toast.
+
 ### 0.22.0-beta.1 — the registers can be a second colour
 
 - **Register colour.** A chronograph's subdial discs are a plate of their own under their own hands, so the designer now offers a second colour for them: swatches, a picker and **Match the base colour**, on any face whose movement drives registers. It is that face's only second colour — with no subdials there is no control and nothing to colour.
