@@ -209,6 +209,13 @@ var CATALOG = {
       spec: '36 mm tonneau · lug 18 · 41.3 mm lug-to-lug · 30.5 crystal'
     },
     {
+      id: 'c38square', name: '38 mm square case', family: 'nh35',
+      dia: 38, height: 13.0, lugWidth: 21, crystalDia: 31.0, dialOpening: 27.4,
+      bezelRecess: null, crownThread: 'sii-dt', crownTube: 'screw', shape: 'square',
+      price: 86.00, supplier: 'AliExpress',
+      spec: '38 mm square · lug 21 · 27.0 mm square dial · 31.0 square crystal'
+    },
+    {
       id: 'c40titanium', name: '40 mm titanium diver case', family: 'nh35',
       dia: 40, height: 12.0, lugWidth: 20, crystalDia: 31.5, dialOpening: 30.0,
       bezelRecess: 38.0, crownThread: 'sii-dt',
@@ -429,6 +436,18 @@ var CATALOG = {
       date: 'date3', gmtTrack: true, color: '#123252', accent: '#e6c27a', texture: 'sunray', indices: 'applied',
       price: 34.00, supplier: 'Namoki Mods',
       spec: 'Ø27.5 · 24 h track · date at 3'
+    },
+    {
+      id: 'd_square_cream', name: 'Square cream dial', family: 'nh35', dia: 27.0, shape: 'square',
+      date: 'date3', color: '#efe7d8', accent: '#b08d4f', texture: 'matte', indices: 'applied',
+      price: 38.00, supplier: 'Namoki Mods',
+      spec: '27.0 mm square · date at 3 · gilt applied batons'
+    },
+    {
+      id: 'd_square_black', name: 'Square black dial, no date', family: 'nh35', dia: 27.0, shape: 'square',
+      date: 'none', hideDate: true, color: '#14171b', accent: '#e6e9ec', texture: 'sunray', indices: 'baton',
+      price: 32.00, supplier: 'AliExpress',
+      spec: '27.0 mm square · no window · printed track'
     },
     {
       id: 'd_petrol', name: 'Petrol blue sunray dial', family: 'nh35', dia: 28.5,
@@ -779,6 +798,11 @@ var CATALOG = {
       id: 'x_sapph_306', name: 'Flat sapphire, Ø30.6', dia: 30.6, style: 'flat', t: 1.5,
       price: 27.00, supplier: 'Cousins UK',
       spec: 'Ø30.6 × 1.5 mm · flat'
+    },
+    {
+      id: 'x_sapph_sq31', name: 'Square sapphire, 31.0', dia: 31.0, style: 'flat', t: 1.4, shape: 'square',
+      price: 44.00, supplier: 'Namoki Mods',
+      spec: '31.0 mm square × 1.4 mm · flat'
     },
     {
       id: 'x_sapph_box33', name: 'Box sapphire, Ø33.0', dia: 33.0, style: 'box', t: 2.4,

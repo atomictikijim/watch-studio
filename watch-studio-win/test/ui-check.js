@@ -1151,6 +1151,37 @@ async function run(cdp, profile) {
   check('the sheet tells the tonneau shape',
     /<div class="partsub">Ø36 mm · 11\.2 mm thick · tonneau<\/div>/.test(tonneauSheet),
     (tonneauSheet.match(/Ø36 mm[^<]*/) || [''])[0]);
+
+  /* ---------------- a square case takes a square dial ---------------- */
+
+  await click('#cards .card[data-id="c38square"]');
+  const squareCase = await evaluate(`(() => { const g = document.querySelector('.watchsvg [data-case]');
+    return g ? g.getAttribute('data-case') + ':' + g.querySelectorAll('circle').length + ':' +
+      g.querySelectorAll('rect').length : 'none'; })()`);
+  check('a square case is drawn as a rounded square with its lugs',
+    squareCase === 'square:0:7', squareCase);
+  await click('.tab[data-tab="dial"]');
+  await click('#cards .card[data-id="d_square_cream"]');
+  const squareDial = await evaluate(`(() => { const g = document.querySelector('.watchsvg [data-dial]');
+    if (!g) return 'none';
+    const first = g.firstElementChild;
+    return g.getAttribute('data-dial') + ':' + (first ? first.tagName.toLowerCase() : 'none') +
+      ':' + (first ? first.getAttribute('rx') : ''); })()`);
+  check('a square dial is drawn as a rounded square in the case',
+    squareDial === 'square:rect:2.43', squareDial);
+  const squareSheet = await evaluate(`window.__buildSheet()`);
+  check('the sheet tells the square case shape',
+    /<div class="partsub">Ø38 mm · 13\.0 mm thick · square<\/div>/.test(squareSheet),
+    (squareSheet.match(/Ø38 mm[^<]*/) || [''])[0]);
+  /* The designer is cut for the bench: a square case opens it in square, with a square
+   * backing and trim guide rather than the circle it used to draw. */
+  await click('#cards .card[data-action="design"]');
+  const squareDesigner = await evaluate(`(() => { const s = document.querySelector('#dcontrols [data-field="shape"]');
+    const bg = document.querySelector('#dpreview svg rect');
+    return (s ? s.value : 'none') + ':' + (bg ? bg.getAttribute('rx') : 'none'); })()`);
+  check('the designer opens a square case as a square dial', squareDesigner === 'square:3.01', squareDesigner);
+  await click('#dclose');
+  await click('.tab[data-tab="case"]');
   await click('#cards .card[data-id="c40diver"]');
   const roundCase = await evaluate(`(() => { const g = document.querySelector('.watchsvg [data-case]');
     return g.getAttribute('data-case') + ':' + g.querySelectorAll('circle').length; })()`);

@@ -254,6 +254,7 @@ function defaultDialDesign() {
     pattern: 'none',
     patternSpacing: 4,
     patternDepth: 0.5,
+    shape: 'round',
     face: null
   };
 }
@@ -286,6 +287,29 @@ function dialSlug(s) {
   return out || 'dial';
 }
 
+/* A square case takes a square dial, so the face is no longer always a circle: `shape` is
+ * `round` unless the dial is cut for one of the square cases. Everything below that draws
+ * the face — the base, the print clip and the trim guide — goes through one silhouette so
+ * the three can never disagree. */
+function dialShapeOf(dl) {
+  return dl && dl.shape === 'square' ? 'square' : 'round';
+}
+
+function dialCorner(half) {
+  return Math.round(half * 0.18 * 100) / 100;
+}
+
+function dialOutlineSvg(dl, attrs) {
+  var half = Number(dl && dl.dia) / 2 || 0;
+  var tag = attrs ? ' ' + attrs : '';
+  if (dialShapeOf(dl) === 'square') {
+    var c = dialCorner(half);
+    return '<rect x="' + (-half) + '" y="' + (-half) + '" width="' + (2 * half) + '" height="' +
+      (2 * half) + '" rx="' + c + '" ry="' + c + '"' + tag + '/>';
+  }
+  return '<circle r="' + half + '"' + tag + '/>';
+}
+
 function dialFitNote(mv) {
   var fit = DIAL_FIT[mv.family] || { dia: 28.5, hole: null };
   return 'Dial Ø' + fit.dia.toFixed(2) + ' mm · 0.40 mm thick · centre hole ' +
@@ -293,14 +317,21 @@ function dialFitNote(mv) {
 }
 
 /* Turn a design + movement into a catalogue-shaped dial part. */
-function customDialPart(design, mv, id) {
+function customDialPart(design, mv, id, opening) {
   var d = Object.assign(defaultDialDesign(), design || {});
   var fit = DIAL_FIT[mv.family] || { dia: 28.5 };
   var hasDate = !!(mv.date && mv.date !== 'none');
   var showDate = hasDate && d.showDate !== false;
   var date = !showDate ? 'none'
     : (mv.date === 'date3' && d.datePos === '6' ? 'date6' : mv.date);
-  var spec = 'One-off custom · Ø' + fit.dia.toFixed(2) + ' · ' +
+  /* A round dial is cut to the movement's blank diameter. A square one is cut to the case
+   * opening it has to sit in, 0.4 mm under it, because a round blank says nothing about a
+   * square cut; without a case opening the blank diameter is the best figure there is. */
+  var shape = d.shape === 'square' ? 'square' : 'round';
+  var dia = shape === 'square'
+    ? (Number(opening) > 0 ? Math.round((Number(opening) - 0.4) * 10) / 10 : fit.dia)
+    : fit.dia;
+  var spec = 'One-off custom · ' + (shape === 'square' ? dia.toFixed(2) + ' mm square' : 'Ø' + fit.dia.toFixed(2)) + ' · ' +
     labelOf(DIAL_FINISHES, d.finish).toLowerCase() + ' · ' +
     labelOf(DIAL_INDICES, d.indices).toLowerCase();
 
@@ -308,7 +339,8 @@ function customDialPart(design, mv, id) {
     id: id || '',
     name: d.name || 'Custom dial',
     family: mv.family,
-    dia: fit.dia,
+    dia: dia,
+    shape: shape,
     date: date,
     hideDate: !showDate,
     subdials: mv.subdials || null,
@@ -480,6 +512,8 @@ function dialIndexSvg(dl, rr) {
   var roman = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
   var arabic = ['12', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'];
   var dateSlot = dl.date === 'date3' ? 3 : dl.date === 'date6' ? 6 : -1;
+  /* A square dial's markers sit on a ring inside its flats, so they clear the corners. */
+  var rim = dialShapeOf(dl) === 'square' ? rr * 0.9 : rr;
   var s = '';
   var i;
 
@@ -490,18 +524,18 @@ function dialIndexSvg(dl, rr) {
 
     if (kind === 'dots') {
       s += '<g transform="rotate(' + (i * 30) + ')">' +
-        '<circle cy="' + (-(rr - 2.4)) + '" r="0.62" fill="' + accent + '"/>';
-      if (lume) s += '<circle cy="' + (-(rr - 2.4)) + '" r="0.32" fill="' + lume + '"/>';
+        '<circle cy="' + (-(rim - 2.4)) + '" r="0.62" fill="' + accent + '"/>';
+      if (lume) s += '<circle cy="' + (-(rim - 2.4)) + '" r="0.32" fill="' + lume + '"/>';
       s += '</g>';
       continue;
     }
 
     if (kind === 'triangle') {
       s += '<g transform="rotate(' + (i * 30) + ')">' +
-        '<polygon points="0,' + (-(rr - 1.4)) + ' -1.5,' + (-(rr - 3.2)) + ' 1.5,' + (-(rr - 3.2)) +
+        '<polygon points="0,' + (-(rim - 1.4)) + ' -1.5,' + (-(rim - 3.2)) + ' 1.5,' + (-(rim - 3.2)) +
         '" fill="' + accent + '"/>';
       if (lume) {
-        s += '<polygon points="0,' + (-(rr - 1.9)) + ' -0.85,' + (-(rr - 2.9)) + ' 0.85,' + (-(rr - 2.9)) +
+        s += '<polygon points="0,' + (-(rim - 1.9)) + ' -0.85,' + (-(rim - 2.9)) + ' 0.85,' + (-(rim - 2.9)) +
           '" fill="' + lume + '"/>';
       }
       s += '</g>';
@@ -510,8 +544,8 @@ function dialIndexSvg(dl, rr) {
 
     if (kind === 'roman' || kind === 'arabic') {
       var ang = i * 30 * Math.PI / 180;
-      var cx = Math.sin(ang) * (rr - 3.1);
-      var cy = -Math.cos(ang) * (rr - 3.1);
+      var cx = Math.sin(ang) * (rim - 3.1);
+      var cy = -Math.cos(ang) * (rim - 3.1);
       s += '<text x="' + cx.toFixed(2) + '" y="' + cy.toFixed(2) + '" text-anchor="middle" dominant-baseline="middle" font-size="' +
         (i % 3 === 0 ? 3.3 : 2.9) + '" font-family="' +
         (kind === 'roman' ? 'Georgia, Times, serif' : dialFontFamily(dl.font)) + '" fill="' + accent + '">' +
@@ -523,9 +557,9 @@ function dialIndexSvg(dl, rr) {
     var w = applied ? 1.05 : 0.7;
     var len = applied ? 2.6 : 2.0;
     s += '<g transform="rotate(' + (i * 30) + ')">';
-    s += '<rect x="' + (-w / 2) + '" y="' + (-(rr - 1.5) - len) + '" width="' + w + '" height="' + len + '" rx="0.14" fill="' + accent + '"/>';
+    s += '<rect x="' + (-w / 2) + '" y="' + (-(rim - 1.5) - len) + '" width="' + w + '" height="' + len + '" rx="0.14" fill="' + accent + '"/>';
     if (applied && lume) {
-      s += '<rect x="' + (-w / 2 + 0.22) + '" y="' + (-(rr - 1.5) - len + 0.45) + '" width="' + (w - 0.44) + '" height="' + (len - 0.9) + '" fill="' + lume + '" opacity=".9"/>';
+      s += '<rect x="' + (-w / 2 + 0.22) + '" y="' + (-(rim - 1.5) - len + 0.45) + '" width="' + (w - 0.44) + '" height="' + (len - 0.9) + '" fill="' + lume + '" opacity=".9"/>';
     }
     s += '</g>';
   }
@@ -673,7 +707,7 @@ function dialPatternSvg(dl, rr) {
         : pattern === 'barleycorn' ? dialPatternBarleycorn(rr, step)
           : pattern === 'panier' ? dialPatternBasket(rr, step) : '';
   if (!d) return '';
-  return '<defs><clipPath id="dialPatternClip"><circle r="' + rr + '"/></clipPath></defs>' +
+  return '<defs><clipPath id="dialPatternClip">' + dialOutlineSvg(dl) + '</clipPath></defs>' +
     '<g clip-path="url(#dialPatternClip)" fill="none" stroke-linecap="round">' +
     '<path d="' + d + '" stroke="' + dialShade(dl.color, -0.45) + '" stroke-opacity="' +
     (0.55 * depth).toFixed(2) + '" stroke-width="0.16"/>' +
@@ -721,7 +755,7 @@ function dialFaceImageSvg(dl, rr) {
   var size = Number((fr.half * 2).toFixed(3));
   var x = Number((fr.x - fr.half).toFixed(3));
   var y = Number((fr.y - fr.half).toFixed(3));
-  return '<defs><clipPath id="dialFaceClip"><circle r="' + rr + '"/></clipPath></defs>' +
+  return '<defs><clipPath id="dialFaceClip">' + dialOutlineSvg({ dia: rr * 2, shape: dl.shape }) + '</clipPath></defs>' +
     '<g clip-path="url(#dialFaceClip)"><image x="' + x + '" y="' + y + '" width="' + size +
     '" height="' + size + '" preserveAspectRatio="xMidYMid slice" href="' + dialEsc(f.data) +
     '" xlink:href="' + dialEsc(f.data) + '"/></g>';
@@ -730,7 +764,7 @@ function dialFaceImageSvg(dl, rr) {
 /* The dial face alone, at true scale, centred on 0,0. Safe for both the app and export. */
 function dialFaceSvg(dl) {
   var rr = dl.dia / 2;
-  var s = '<circle r="' + rr + '" fill="' + dl.color + '"/>';
+  var s = dialOutlineSvg(dl, 'fill="' + dl.color + '"');
   var i;
   var printed = !!(dl.face && dl.face.data);
 
@@ -834,7 +868,9 @@ function dialSpecText(part, mv, state) {
   }
   lines.push('');
   lines.push('FIT — ' + mv.name);
-  row('Dial diameter', 'Ø' + fit.dia.toFixed(2) + ' mm');
+  row('Dial size', part.shape === 'square'
+    ? Number(part.dia).toFixed(2) + ' mm square'
+    : 'Ø' + Number(part.dia || fit.dia).toFixed(2) + ' mm');
   row('Thickness', '0.40 mm');
   row('Centre hole', fit.hole ? 'Ø' + fit.hole.toFixed(2) + ' mm (' + fit.holeNote + ')' : fit.holeNote);
   row('Date aperture', part.date === 'none' ? 'None' :
@@ -872,7 +908,8 @@ function dialSpecText(part, mv, state) {
   }
   lines.push('');
   lines.push('ARTWORK');
-  lines.push('dial-' + dialSlug(part.name) + '.svg — 1 unit = 1 mm, true scale, complete circle.');
+  lines.push('dial-' + dialSlug(part.name) + '.svg — 1 unit = 1 mm, true scale, complete ' +
+    (part.shape === 'square' ? 'square' : 'circle') + '.');
   lines.push('Dashed guides mark the trim line, centre hole, date aperture and dial feet');
   lines.push('(feet numbered 1-4 on the guide).');
   lines.push('No holes are cut in the artwork: the maker cuts them.');
@@ -942,6 +979,7 @@ function dialSvgChars(svg) {
  * process, not the whole font file. */
 function dialExportSvg(part, mv, embedded) {
   var rr = part.dia / 2;
+  var square = part.shape === 'square';
   var size = part.dia + 16;
   var half = size / 2;
   var fit = DIAL_FIT[mv.family] || {};
@@ -959,8 +997,9 @@ function dialExportSvg(part, mv, embedded) {
   } else if (fit.feetSet && !fit.feetSet.count) {
     feetDesc = ' No dial feet: this dial seats on the movement spacer.';
   }
-  s += '<desc>' + dialEsc('True-scale dial artwork for ' + mv.name + '. 1 unit = 1 mm. Dial Ø' +
-    part.dia.toFixed(2) + ' mm, 0.40 mm thick. Complete circle; dashed guides mark the cuts.' +
+  s += '<desc>' + dialEsc('True-scale dial artwork for ' + mv.name + '. 1 unit = 1 mm. ' +
+    (square ? part.dia.toFixed(2) + ' mm square' : 'Dial Ø' + part.dia.toFixed(2) + ' mm') +
+    ', 0.40 mm thick. Complete ' + (square ? 'square' : 'circle') + '; dashed guides mark the cuts.' +
     (isSystemFont(part.font)
       ? ' Lettering is set in ' + part.font + (embedded && embedded.data ? ', embedded in this file.' : ', which the maker will need supplied as a font file.')
       : '') +
@@ -976,7 +1015,7 @@ function dialExportSvg(part, mv, embedded) {
     '" height="' + size.toFixed(2) + '" fill="#ffffff"/>';
   s += '<g id="artwork">' + dialFaceSvg(part) + '</g>';
   s += '<g id="guides" fill="none" stroke="#c0392b" stroke-width="0.12" stroke-dasharray="0.8 0.6">';
-  s += '<circle r="' + rr + '"/>';
+  s += dialOutlineSvg(part);
   if (hole) s += '<circle r="' + (hole / 2).toFixed(3) + '"/>';
   s += '<line x1="' + (-rr - 2) + '" y1="0" x2="' + (rr + 2) + '" y2="0"/>';
   s += '<line x1="0" y1="' + (-rr - 2) + '" x2="0" y2="' + (rr + 2) + '"/>';
@@ -994,7 +1033,8 @@ function dialExportSvg(part, mv, embedded) {
   if (dr) s += '<rect x="' + dr.x.toFixed(2) + '" y="' + dr.y.toFixed(2) + '" width="' + dr.w + '" height="' + dr.h + '"/>';
   s += '</g>';
   s += '<g font-family="Helvetica, Arial, sans-serif" font-size="1.7" fill="#c0392b">';
-  s += '<text x="0" y="' + (rr + 3.2).toFixed(2) + '" text-anchor="middle">Ø ' + part.dia.toFixed(2) + ' mm — trim line</text>';
+  s += '<text x="0" y="' + (rr + 3.2).toFixed(2) + '" text-anchor="middle">' +
+    (square ? part.dia.toFixed(2) + ' mm square' : 'Ø ' + part.dia.toFixed(2) + ' mm') + ' — trim line</text>';
   if (hole) s += '<text x="0" y="' + (rr + 5.4).toFixed(2) + '" text-anchor="middle">cut Ø ' + hole.toFixed(2) + ' mm centre hole</text>';
   if (dr) s += '<text x="0" y="' + (rr + (hole ? 7.6 : 5.4)).toFixed(2) + '" text-anchor="middle">' +
     (part.date === 'date430' ? 'date aperture at 4:30'

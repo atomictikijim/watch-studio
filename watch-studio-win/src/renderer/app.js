@@ -216,6 +216,18 @@
       'L' + rIn + ',0 A' + rIn + ',' + rIn + ' 0 0 ' + sweepIn + ' ' + (-rIn) + ',0 Z"/>';
   }
 
+  /* A rounded rectangle as path data. A square case is not a round one with the corners
+   * cut: its bezel, rehaut and crystal are frames and plates of the same rounded square,
+   * so they are drawn as two of these paths with fill-rule evenodd. */
+  function roundRectD(half, rad) {
+    var h = half, k = Math.max(0.1, Math.min(rad, h - 0.1));
+    return 'M' + (-h + k) + ' ' + (-h) +
+      ' L' + (h - k) + ' ' + (-h) + ' A' + k + ' ' + k + ' 0 0 1 ' + h + ' ' + (-h + k) +
+      ' L' + h + ' ' + (h - k) + ' A' + k + ' ' + k + ' 0 0 1 ' + (h - k) + ' ' + h +
+      ' L' + (-h + k) + ' ' + h + ' A' + k + ' ' + k + ' 0 0 1 ' + (-h) + ' ' + (h - k) +
+      ' L' + (-h) + ' ' + (-h + k) + ' A' + k + ' ' + k + ' 0 0 1 ' + (-h + k) + ' ' + (-h) + ' Z';
+  }
+
   function defs() {
     return '<defs>' +
       '<linearGradient id="steel" x1="0" y1="0" x2="0.25" y2="1">' +
@@ -645,6 +657,12 @@
         return '<rect x="' + (-a) + '" y="' + (-a) + '" width="' + (2 * a) + '" height="' + (2 * a) +
           '" rx="' + (a * 0.55) + '" ry="' + (a * 0.55) + '" ' + attrs + '/>';
       }
+      /* A square case has tight corners — a quarter of the half width, not half of it. */
+      if (shape === 'square') {
+        var q = r - inset, rad = q * 0.26;
+        return '<rect x="' + (-q) + '" y="' + (-q) + '" width="' + (2 * q) + '" height="' + (2 * q) +
+          '" rx="' + rad + '" ry="' + rad + '" ' + attrs + '/>';
+      }
       return '<circle r="' + (r - inset) + '" ' + attrs + '/>';
     }
     if (shape === 'tonneau') {
@@ -662,11 +680,16 @@
     return s;
   }
 
-  function rehautSvg(dl, crR) {
+  function rehautSvg(dl, crR, cs) {
     if (!dl) return '';
     var inner = dl.dia / 2 + 0.15;
     var outer = crR + 0.45;
     if (outer <= inner) return '';
+    if (cs && cs.shape === 'square') {
+      var o = roundRectD(outer, outer * 0.24), i = roundRectD(inner, inner * 0.18);
+      return '<path fill-rule="evenodd" fill="url(#rehaut)" d="' + o + i + '"/>' +
+        '<path fill="none" stroke="#000" stroke-opacity=".5" stroke-width="0.3" d="' + o + '"/>';
+    }
     return ring(outer, inner, 'url(#rehaut)') +
       '<circle r="' + outer + '" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="0.3"/>';
   }
@@ -733,7 +756,7 @@
 
   function dialSvg(dl) {
     if (!dl) return '<circle r="14" fill="#0b0e10"/>';
-    return dialFaceSvg(dl);
+    return '<g data-dial="' + (dl.shape === 'square' ? 'square' : 'round') + '">' + dialFaceSvg(dl) + '</g>';
   }
 
   function bezelSvg(bz, cs, r, crR) {
@@ -742,6 +765,12 @@
 
     if (!bz) {
       var rIn2 = Math.max(rIn, r - 3.4);
+      if (cs && cs.shape === 'square') {
+        return '<path fill-rule="evenodd" fill="url(#steelRing)" d="' +
+          roundRectD(r - 0.45, (r - 0.45) * 0.26) + roundRectD(rIn2, rIn2 * 0.26) + '"/>' +
+          '<path fill="none" stroke="#6b747d" stroke-opacity=".55" stroke-width="0.18" d="' +
+          roundRectD(rIn2, rIn2 * 0.26) + '"/>';
+      }
       return ring(r - 0.45, rIn2, 'url(#steelRing)') +
         '<circle r="' + rIn2 + '" fill="none" stroke="#6b747d" stroke-opacity=".55" stroke-width="0.18"/>';
     }
@@ -805,13 +834,19 @@
     return s;
   }
 
-  function glassSvg(cr, crR) {
+  function glassSvg(cr, crR, cs) {
     var style = cr ? cr.style : 'flat';
-    var s = '<circle r="' + crR + '" fill="url(#glass)" stroke="rgba(255,255,255,.3)" stroke-width="' + (style === 'domed' ? '.45' : '.18') + '"/>';
+    var square = !!cs && cs.shape === 'square';
+    var s = square
+      ? '<path d="' + roundRectD(crR, crR * 0.24) + '" fill="url(#glass)" stroke="rgba(255,255,255,.3)" stroke-width="' + (style === 'domed' ? '.45' : '.18') + '"/>'
+      : '<circle r="' + crR + '" fill="url(#glass)" stroke="rgba(255,255,255,.3)" stroke-width="' + (style === 'domed' ? '.45' : '.18') + '"/>';
     var sxp = -crR * 0.3, syp = -crR * 0.42;
     s += '<ellipse cx="' + sxp + '" cy="' + syp + '" rx="' + (crR * 0.6) + '" ry="' + (crR * 0.3) + '" fill="url(#sheen)" opacity=".3" transform="rotate(-28 ' + sxp + ' ' + syp + ')"/>';
     if (style === 'domed' || style === 'box') {
-      s += '<circle r="' + (crR - 0.6) + '" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="0.3"/>';
+      var inner = crR - 0.6;
+      s += square
+        ? '<path d="' + roundRectD(inner, inner * 0.24) + '" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="0.3"/>'
+        : '<circle r="' + inner + '" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="0.3"/>';
     }
     return s;
   }
@@ -936,7 +971,7 @@
     out.push(crownSvg(cw, cs, r));
     out.push(pusherSvg(cs, r));
     out.push(caseSvg(cs, r, lugW));
-    if (!partOf(state, 'chapter')) out.push(rehautSvg(dl, crR));
+    if (!partOf(state, 'chapter')) out.push(rehautSvg(dl, crR, cs));
     out.push(dialSvg(dl));
     /* the ring laps over the dial edge, so it is drawn after the dial */
     out.push(chapterSvg(partOf(state, 'chapter'), crR));
@@ -944,7 +979,7 @@
       ? '<g data-bezel="' + (bz.scale || 'none') + '" data-profile="' + (bz.profile || 'flat') +
         '" data-material="' + (bz.material || 'steel') + '">' + bezelSvg(bz, cs, r, crR) + '</g>'
       : bezelSvg(bz, cs, r, crR));
-    if (cr) out.push(glassSvg(cr, crR));
+    if (cr) out.push(glassSvg(cr, crR, cs));
     out.push('<g id="hands">' + handsSvg(hd, dl, mv, state.time) + '</g>');
     out.push('</g></svg>');
 
@@ -1589,7 +1624,7 @@
     var chapter = partOf(state, 'chapter');
     var style = styleBuild(state);
     var entry = libraryEntry(state.dial);
-    var part = entry && mv ? customDialPart(entry.design, mv) : null;
+    var part = entry && mv ? customDialPart(entry.design, mv, null, cs && cs.dialOpening) : null;
     var res = pricedList(state, state.tools);
     var svg = el.canvas.querySelector('svg');
     var title = designName();
@@ -2165,8 +2200,9 @@
     CATALOG.dials = CATALOG.dials.filter(function (d) { return !isLibraryDial(d.id); });
     var mv = partOf(state, 'movement');
     if (!mv) return;
+    var cs = partOf(state, 'case');
     state.library.forEach(function (e) {
-      CATALOG.dials.push(customDialPart(e.design, mv, e.id));
+      CATALOG.dials.push(customDialPart(e.design, mv, e.id, cs && cs.dialOpening));
     });
   }
 
@@ -2199,6 +2235,10 @@
   function seedDesign(mv) {
     var d = defaultDialDesign();
     var dl = partOf(state, 'dial');
+    var seedCase = partOf(state, 'case');
+    /* A square case opens the designer in square, so the cut matches the bench it is for. */
+    if (dl && dl.shape === 'square') d.shape = 'square';
+    else if (!dl && seedCase && seedCase.shape === 'square') d.shape = 'square';
     if (dl) {
       d.color = dl.color || d.color;
       d.metal = dl.accent || d.metal;
@@ -2269,7 +2309,7 @@
    * characters this artwork sets travel with it, which is what keeps the file small. */
   function dialSvgText() {
     var mv = partOf(state, 'movement');
-    var part = customDialPart(draft, mv);
+    var part = customDialPart(draft, mv, null, (partOf(state, 'case') || {}).dialOpening);
     var entry = fontEntry(part.font);
     var plain = { text: dialExportSvg(part, mv), embedded: false };
     if (!part.fontEmbed || !entry) return Promise.resolve(plain);
@@ -2340,6 +2380,13 @@
         '<p class="dnote">The field is cut to the dial circle and sits under the track, markers and text.</p>' +
         '</div>';
     }
+
+    /* A square case takes a square dial. The shape is part of the design, like the markers:
+     * a round design in a round case is the default, so a save from before this keeps its face. */
+    html += '<div class="dgroup"><label class="dlabel">Dial shape</label>' +
+      '<select class="dinput" data-field="shape">' +
+      optionList([{ v: 'round', label: 'Round' }, { v: 'square', label: 'Square (square cases)' }],
+        d.shape || 'round') + '</select></div>';
 
     html += '<div class="dgroup"><label class="dlabel">Indices</label>' +
       '<select class="dinput" data-field="indices">' + optionList(DIAL_INDICES, d.indices) + '</select></div>';
@@ -2458,19 +2505,23 @@
     var mv = partOf(state, 'movement');
     var cs = partOf(state, 'case');
     var style = styleBuild(state);
-    var part = customDialPart(draft, mv);
+    var part = customDialPart(draft, mv, null, cs && cs.dialOpening);
     var span = part.dia + 12;
     el.dpreview.innerHTML = '<svg class="designsvg" viewBox="' + (-span / 2) + ' ' + (-span / 2) + ' ' + span + ' ' + span + '">' +
       dialDefsSvg() +
-      '<circle r="' + (part.dia / 2 + 3.2) + '" fill="#0d1115" stroke="#242b33" stroke-width="0.2"/>' +
+      dialOutlineSvg({ dia: part.dia + 6.4, shape: part.shape },
+        'fill="#0d1115" stroke="#242b33" stroke-width="0.2"') +
       dialFaceSvg(part) +
-      '<circle r="' + (part.dia / 2) + '" fill="none" stroke="#8c97a2" stroke-width="0.09" stroke-dasharray="0.6 0.5" stroke-opacity=".8"/>' +
+      dialOutlineSvg(part,
+        'fill="none" stroke="#8c97a2" stroke-width="0.09" stroke-dasharray="0.6 0.5" stroke-opacity=".8"') +
       '</svg>';
-    var passes = !cs || part.dia <= cs.dialOpening + 0.3;
+    var passes = !cs || (part.dia <= cs.dialOpening + 0.3 &&
+      ((cs.shape === 'square') === (part.shape === 'square')));
     el.dcontext.textContent = (style ? style.name + ' style' : 'No style chosen') + ' · ' + mv.name +
       (cs ? ' · ' + cs.name + ', Ø' + cs.dialOpening + ' mm opening' : '') +
       (cs ? (passes ? ' — the dial passes' : ' — this dial will not pass') : '');
     el.dmeta.textContent = dialFitNote(mv) +
+      (part.shape === 'square' ? ' · cut as a ' + part.dia.toFixed(1) + ' mm square' : '') +
       (part.subdials ? ' · ' + dialLayoutLabel(part.subdials) + ' registers' : ' · no registers');
   }
 
@@ -2534,9 +2585,15 @@
     var mv = partOf(state, 'movement');
     var cs = partOf(state, 'case');
     if (!draft || !mv || !cs) return;
-    /* The diameter is cut to the movement, so the case opening is the one thing that can
-     * still refuse the design. */
-    var part = customDialPart(draft, mv);
+    /* The diameter is cut to the movement, so the case opening is what can still refuse the
+     * design — and a square case only takes a square cut. */
+    var part = customDialPart(draft, mv, null, cs.dialOpening);
+    if ((cs.shape === 'square') !== (part.shape === 'square')) {
+      toast(cs.shape === 'square'
+        ? 'This case is square — set Dial shape to Square before fitting this design.'
+        : 'This case has a round opening — a square dial will not drop into it.');
+      return;
+    }
     if (part.dia > cs.dialOpening + 0.3) {
       toast('This dial Ø' + part.dia + ' mm will not pass the ' + cs.dialOpening + ' mm case opening.');
       return;
@@ -2592,7 +2649,7 @@
 
   function currentSpec() {
     var mv = partOf(state, 'movement');
-    return dialSpecText(customDialPart(draft, mv), mv, state);
+    return dialSpecText(customDialPart(draft, mv, null, (partOf(state, 'case') || {}).dialOpening), mv, state);
   }
 
   function dataUrlText(url) {

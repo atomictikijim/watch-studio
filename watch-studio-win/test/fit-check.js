@@ -472,10 +472,13 @@ check('a 24-hour ring wants a GMT hand',
 check('the ring is priced into the parts list',
   pricedList(stateFor({ chapter: 'ch_31_min' }), false).lines
     .find((line) => line.cat === 'chapter').price === 18);
-check('every case has a chapter ring that seats in it',
-  CATALOG.cases.every((item) => CATALOG.chapters.some((ring) =>
+/* A square case's rehaut is cut square with its crystal, so it is the round cases that
+ * carry a circular chapter ring. */
+const ringCases = CATALOG.cases.filter((item) => (item.shape || 'round') !== 'square');
+check('every round case has a chapter ring that seats in it',
+  ringCases.every((item) => CATALOG.chapters.some((ring) =>
     compat('chapter', ring, stateFor({ case: item.id })).level !== 'block')),
-  CATALOG.cases.filter((item) => !CATALOG.chapters.some((ring) =>
+  ringCases.filter((item) => !CATALOG.chapters.some((ring) =>
     compat('chapter', ring, stateFor({ case: item.id })).level !== 'block')).map((c) => c.id).join(','));
 
 /* ---------------- every strap names the drawing it gets ---------------- */
@@ -591,7 +594,7 @@ check('guarded cases declare both guards and their tube',
 
 const caseDetail = context.caseDetail;
 check('every case declares a shape from the modelled set',
-  CATALOG.cases.every((c) => ['round', 'cushion', 'tonneau'].includes(c.shape || 'round')),
+  CATALOG.cases.every((c) => ['round', 'cushion', 'tonneau', 'square'].includes(c.shape || 'round')),
   [...new Set(CATALOG.cases.map((c) => c.shape || 'round'))].join(','));
 check('the cushion case is the one that says so',
   CATALOG.cases.filter((c) => c.shape === 'cushion').map((c) => c.id).join(',') === 'c42cushion');
@@ -621,6 +624,63 @@ check('the tonneau case clears an NH35 hand stack honestly',
     hands: 'h_baton', crystal: 'x_sapph_305' })).mm >= 0.4,
   handClearance(stateFor({ movement: 'nh35', case: 'c36tonneau', dial: 'd_petrol',
     hands: 'h_baton', crystal: 'x_sapph_305' })).mm + ' mm free');
+
+/* ---------------- a square case takes a square dial and crystal ---------------- */
+
+const squareCase = CATALOG.cases.find((c) => c.id === 'c38square');
+const squareDial = CATALOG.dials.find((d) => d.id === 'd_square_cream');
+const squareCrystal = CATALOG.crystals.find((x) => x.id === 'x_sapph_sq31');
+const squareBuild = (over) => stateFor(Object.assign({
+  movement: 'nh35', case: 'c38square', dial: 'd_square_cream', hands: 'h_baton', crystal: 'x_sapph_sq31'
+}, over || {}));
+
+check('a square case is worded as a square',
+  caseDetail(squareCase) === 'Ø38 mm · 13.0 mm thick · square', caseDetail(squareCase));
+check('the square dial and the square crystal fit the square case',
+  compat('dial', squareDial, squareBuild()).level === 'ok' &&
+  compat('crystal', squareCrystal, squareBuild()).level === 'ok',
+  compat('dial', squareDial, squareBuild()).msg + ' / ' + compat('crystal', squareCrystal, squareBuild()).msg);
+check('a round dial leaves the corners of a square case open',
+  compat('dial', CATALOG.dials.find((d) => d.id === 'd_petrol'), squareBuild()).level === 'block',
+  compat('dial', CATALOG.dials.find((d) => d.id === 'd_petrol'), squareBuild()).msg);
+check('a square dial will not drop into a round case',
+  compat('dial', squareDial, stateFor({ movement: 'nh35', case: 'c40diver', dial: 'd_square_cream' })).level === 'block',
+  compat('dial', squareDial, stateFor({ movement: 'nh35', case: 'c40diver', dial: 'd_square_cream' })).msg);
+check('a round crystal will not press into a square seat',
+  compat('crystal', CATALOG.crystals.find((x) => x.id === 'x_sapph_flat'),
+    stateFor({ movement: 'nh35', case: 'c38square', crystal: 'x_sapph_flat' })).level === 'block',
+  compat('crystal', CATALOG.crystals.find((x) => x.id === 'x_sapph_flat'),
+    stateFor({ movement: 'nh35', case: 'c38square', crystal: 'x_sapph_flat' })).msg);
+check('a square case refuses a circular chapter ring',
+  compat('chapter', CATALOG.chapters.find((r) => r.id === 'ch_306_min'),
+    stateFor({ movement: 'nh35', case: 'c38square', chapter: 'ch_306_min' })).level === 'block',
+  compat('chapter', CATALOG.chapters.find((r) => r.id === 'ch_306_min'),
+    stateFor({ movement: 'nh35', case: 'c38square', chapter: 'ch_306_min' })).msg);
+check('the square case clears an NH35 hand stack honestly',
+  handClearance(squareBuild()).mm >= 0.4, handClearance(squareBuild()).mm + ' mm free');
+
+/* A square dial is cut to the opening it has to sit in, not to the movement's round blank. */
+const squarePart = context.customDialPart(Object.assign({}, FONT_DIAL, { shape: 'square' }), NH35, null, 27.4);
+check('a square custom dial is cut 0.4 mm under the case opening',
+  squarePart.dia === 27 && squarePart.shape === 'square',
+  squarePart.dia + ' mm ' + squarePart.shape);
+const squareArt = context.dialFaceSvg(squarePart);
+check('a square dial is drawn as a rounded square, not a circle',
+  /^<rect x="-13.5" y="-13.5" width="27" height="27" rx="2.43" ry="2.43"/.test(squareArt),
+  squareArt.slice(0, 76));
+const squareField = context.dialFaceSvg(Object.assign({}, PATTERN_DIAL, { shape: 'square' }));
+check('the engraved field on a square dial is clipped to the square',
+  /dialPatternClip"><rect x="-14.25"/.test(squareField),
+  (squareField.match(/dialPatternClip"><[a-z]+[^>]*/) || [''])[0].slice(0, 70));
+const squareExport = context.dialExportSvg(squarePart, NH35);
+check('the artwork and the spec call a square dial square',
+  /Complete square/.test(squareExport) && /27\.00 mm square — trim line/.test(squareExport) &&
+  /27\.00 mm square/.test(context.dialSpecText(squarePart, NH35, null)),
+  (squareExport.match(/[^>]*trim line/) || [''])[0]);
+check('a square dial keeps its markers on a ring inside its flats',
+  squareArt.indexOf('y="-13.25"') > 0 &&
+    context.dialFaceSvg(Object.assign({}, FONT_DIAL)).indexOf('y="-15.35"') > 0,
+  (squareArt.match(/<rect[^>]*y="-[0-9.]+/) || [''])[0]);
 check('the raised rose dress case now clears an NH35',
   handClearance(stateFor({ movement: 'nh35', case: 'c38dress_slim', dial: 'd_petrol', hands: 'h_baton', crystal: 'x_sapph_306' })).mm >= 0.4,
   handClearance(stateFor({ movement: 'nh35', case: 'c38dress_slim', dial: 'd_petrol', hands: 'h_baton', crystal: 'x_sapph_306' })).mm + ' mm free');

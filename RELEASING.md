@@ -46,6 +46,13 @@ A release is cut whenever a change alters what the app can do — a new feature,
 
 ## Changelog
 
+### 0.16.0-beta.1 — a square case, and dials cut square
+
+- **A square case.** The 38 mm square case (`shape: 'square'`, 13.0 mm thick, 21 mm lugs) draws as a rounded square with its lugs, and its plain bezel frame, rehaut and crystal are the same rounded square, so the case reads as one machined block rather than a square body with round parts inside it.
+- **Dials and crystals have a shape.** A square case takes a **27 mm square dial** and a **31 mm square crystal** — two square dials are in the catalogue — and the engine blocks a round dial or crystal in it, a square one in a round case, and any circular chapter ring (a square case's rehaut is cut square). The dial face is drawn as a rounded square: base, print clips, trim guide and the marker ring all follow it, so the markers clear the corners.
+- **The dial designer can cut square.** A design carries `shape` and the designer gains **Dial shape**; it opens in square when the bench is a square case, and a one-off square dial is cut to the case opening less 0.4 mm. The maker's spec and the artwork call it square (`27.00 mm square`, `Complete square`).
+- Checks: 180 fit + 176 window = 356.
+
 ### 0.15.0-beta.1 — a tonneau, drawn as a barrel
 
 - **A second case shape.** The 36 mm pilot tonneau (`shape: 'tonneau'`, 11.2 mm thick, 18 mm lugs, 41.3 mm lug-to-lug, 30.5 mm crystal seat) is drawn as one turned barrel: full width across the middle, drawing in towards 12 and 6, a straight flank over most of the height and a shallow bow across each end, so it is a silhouette rather than a circle with bars on it. The lugs sit inside that outline, and the lugs no longer step past the ends.

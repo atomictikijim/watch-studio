@@ -182,6 +182,12 @@ function compat(cat, p, state) {
   }
 
   if (cat === 'dial') {
+    /* A square dial is cut to a square opening; the two shapes do not interchange. */
+    if (cs && (cs.shape === 'square') !== (p.shape === 'square')) {
+      return block(p.shape === 'square'
+        ? 'A square dial will not drop into a round opening — its corners have nowhere to go.'
+        : 'This case is square: a round dial leaves its corners open, so it takes a square one.');
+    }
     if (mv && p.family !== mv.family) {
       if (mv.gmt) {
         return block('Dial is cut for ' + familyLabel(p.family) + '; the NH34 pinion stack needs a 2.7–2.88 mm centre hole.');
@@ -225,6 +231,10 @@ function compat(cat, p, state) {
 
   if (cat === 'chapter') {
     if (!cs) return ok();
+    /* A square case's rehaut is cut square with its crystal; a round ring cannot press into it. */
+    if (cs.shape === 'square') {
+      return block('A square case has no circular chapter ring — its rehaut is cut square with the crystal.');
+    }
     d = Math.abs(p.od - cs.crystalDia);
     if (d > TOL.ring) return block('Ring Ø' + p.od + ' mm against a Ø' + cs.crystalDia + ' mm crystal seat.');
     if (d > TOL.ringLoose) return warn('Sits ' + d.toFixed(2) + ' mm off the seat — it may not press in.');
@@ -311,6 +321,11 @@ function compat(cat, p, state) {
 
   if (cat === 'crystal') {
     if (!cs) return ok();
+    if ((p.shape === 'square') !== (cs.shape === 'square')) {
+      return block(p.shape === 'square'
+        ? 'A square crystal will not press into a round seat.'
+        : 'This case is cut for a square crystal — a round one leaves the corners open.');
+    }
     d = Math.abs(p.dia - cs.crystalDia);
     if (d > TOL.crystalMax) return block('Crystal Ø' + p.dia + ' mm against a Ø' + cs.crystalDia + ' mm case seat.');
     if (d > TOL.crystal) return warn('Sits ' + d.toFixed(2) + ' mm off the seat — check the gasket.');
