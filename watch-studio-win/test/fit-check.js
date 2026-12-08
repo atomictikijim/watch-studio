@@ -763,30 +763,52 @@ check('each layout puts its registers at the movement\'s own distance',
     Math.abs(distanceAt(layout, dia) - REGISTER_DIST[layout]) < 1e-9)),
   Object.keys(REGISTER_DIST).map((layout) => layout + ' ' +
     [28.5, 30, 30.5].map((dia) => distanceAt(layout, dia).toFixed(2)).join('/')).join(' · '));
-/* The 7750's registers at 6 and 9 were once drawn the other way round. Read the needles back
- * off a fixed time rather than the labels: the pinion at 9 has to turn with the seconds and
- * the one at 6 with the hour, and the two angles are far enough apart that a swap cannot pass.*/
+/* Which register reads what belongs to the movement, not to the drawer — the 7750's 6 and 9
+ * were once drawn the other way round. Read the needles back off two fixed times rather than
+ * the labels: every pinion has to turn with the quantity its role names, and the times are
+ * picked so a swap puts a visibly different angle on that register. The 2 h GMT offset is the
+ * window's. */
+const INK = '#dfe6ee';
+const CHRONO = '#c0392b';
+const GMT_OFFSET = 2;
 const needlesOf = (subdials, time) => [...context.dialSubHandsSvg(
-  { color: '#dfe6ee', chronoColor: '#c0392b' }, { dia: 30, subdials }, time, 2)
+  { color: INK, chronoColor: CHRONO }, { dia: 30, subdials }, time, GMT_OFFSET)
   .matchAll(/translate\((-?[\d.e+-]+),(-?[\d.e+-]+)\) rotate\((-?[\d.e+-]+)\)"><line[^>]*stroke="([^"]+)"/g)]
   .map((m) => ({ x: Number(m[1]), y: Number(m[2]), ang: Number(m[3]), color: m[4] }));
 const needleNear = (needles, x, y) => needles.find((n) =>
   Math.abs(n.x - x) < 0.01 && Math.abs(n.y - y) < 0.01) || {};
-const readsRoles = (time) => {
-  const needles = needlesOf('6912', time);
-  const nine = needleNear(needles, -5.85, 0);
-  const six = needleNear(needles, 0, 5.85);
-  const twelve = needleNear(needles, 0, -5.85);
-  return needles.length === 3 &&
-    Math.abs(nine.ang - (time.s || 0) * 6) < 1e-9 && nine.color === '#dfe6ee' &&
-    Math.abs(six.ang - ((time.h % 12) + time.m / 60) * 30) < 1e-9 && six.color === '#dfe6ee' &&
-    twelve.ang === 0 && twelve.color === '#c0392b';
+const needleAt = (needles, layout, deg) => {
+  const a = deg * Math.PI / 180;
+  return needleNear(needles, Math.sin(a) * REGISTER_DIST[layout],
+    -Math.cos(a) * REGISTER_DIST[layout]);
 };
+const secondsAng = (time) => (time.s || 0) * 6;
+const hourAng = (time) => ((time.h % 12) + time.m / 60) * 30;
+const dayAng = (time) => (((time.h + GMT_OFFSET) % 24) + time.m / 60) * 15;
+const chronoAtRest = () => 0;
 const ROLE_TIMES = [{ h: 3, m: 0, s: 10 }, { h: 9, m: 30, s: 45 }];
+/* [register, angle it has to carry, ink it has to draw in] */
+const readsRoles = (layout, roles) => (time) => {
+  const needles = needlesOf(layout, time);
+  return needles.length === roles.length && roles.every(([deg, ang, color]) => {
+    const needle = needleAt(needles, layout, deg);
+    return Math.abs(needle.ang - ang(time)) < 1e-9 && needle.color === color;
+  });
+};
+const drawnNeedles = (layout) => ROLE_TIMES.map((t) => needlesOf(layout, t).map((n) =>
+  [n.x.toFixed(2), n.y.toFixed(2), n.ang].join(' ')).join(' ')).join(' | ');
 check('the 7750 pinion at 9 drives small seconds and the one at 6 the 12-hour register',
-  ROLE_TIMES.every(readsRoles),
-  ROLE_TIMES.map((t) => needlesOf('6912', t).map((n) =>
-    [n.x.toFixed(2), n.y.toFixed(2), n.ang]).join(' ')).join(' | '));
+  ROLE_TIMES.every(readsRoles('6912',
+    [[270, secondsAng, INK], [180, hourAng, INK], [0, chronoAtRest, CHRONO]])),
+  drawnNeedles('6912'));
+check('the VK63 pinion at 6 drives small seconds, at 3 the 24-hour hand, at 9 its 60-minute counter',
+  ROLE_TIMES.every(readsRoles('369',
+    [[180, secondsAng, INK], [90, dayAng, INK], [270, chronoAtRest, CHRONO]])),
+  drawnNeedles('369'));
+check('the ST1901 pinion at 9 drives small seconds and the one at 3 its 30-minute counter',
+  ROLE_TIMES.every(readsRoles('39',
+    [[270, secondsAng, INK], [90, chronoAtRest, CHRONO]])),
+  drawnNeedles('39'));
 check('the register angles are the movement\'s: 3-6-9, 3 and 9, and 12-6-9',
   JSON.stringify(['369', '39', '6912'].map((layout) =>
     context.dialRegisters({ dia: 30, subdials: layout }).spots.map((s) => s.deg))) ===
