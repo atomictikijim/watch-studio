@@ -57,6 +57,19 @@ function blocking(parts) {
   return out;
 }
 
+/* Every note the fit panel would show — warnings included, not just blocks. */
+function fitNotes(parts) {
+  const state = stateFor(parts);
+  const out = [];
+  for (const category of CATEGORIES) {
+    const part = partOf(state, category.key);
+    if (!part) continue;
+    const result = compat(category.key, part, state);
+    if (result.level !== 'ok') out.push(category.key + ' [' + result.level + '] ' + result.msg);
+  }
+  return out;
+}
+
 function movementIds(style) {
   return movementsForStyle({ style }).map((movement) => movement.id);
 }
@@ -73,29 +86,42 @@ for (const build of BUILDS) {
 const QUARTZ_BUILDS = [
   {
     name: 'VH31',
-    total: 154,
+    total: 152,
     parts: {
       movement: 'vh31', case: 'c36quartz', dial: 'd_qt_black', hands: 'h_vh31_baton',
-      bezel: null, crystal: 'x_sapph_flat30', crown: 'w_sii_dt', strap: 's_leather_18'
+      bezel: null, crystal: 'x_sapph_flat30', crown: 'w_sii_plain', strap: 's_leather_18'
     }
   },
   {
     name: 'Ronda 515',
-    total: 164,
+    total: 162,
     parts: {
       movement: 'r515', case: 'c36quartz', dial: 'd_qt_ivory', hands: 'h_ronda_baton',
-      bezel: null, crystal: 'x_sapph_flat30', crown: 'w_sii_dt', strap: 's_leather_18'
+      bezel: null, crystal: 'x_sapph_flat30', crown: 'w_sii_plain', strap: 's_leather_18'
     }
   },
   {
     name: 'Ronda 515.24H',
-    total: 188,
+    total: 186,
     parts: {
       movement: 'r515_24h', case: 'c36quartz', dial: 'd_qt_gmt', hands: 'h_ronda_gmt',
-      bezel: null, crystal: 'x_sapph_flat30', crown: 'w_sii_dt', strap: 's_leather_18'
+      bezel: null, crystal: 'x_sapph_flat30', crown: 'w_sii_plain', strap: 's_leather_18'
     }
   }
 ];
+
+/* A starting point has to be clean, not merely unblocked: a warning on load would be the
+ * first thing a new build says. This holds every preset to no notes at all, so a catalogue
+ * change — a new crown rule, a smaller case, a slimmer case for the hand stack — cannot
+ * quietly ship a starting build that opens with something to fix. */
+for (const build of BUILDS) {
+  const notes = fitNotes(build.parts);
+  check('preset "' + build.name + '" opens with no fit notes', notes.length === 0, notes.join(' | '));
+}
+for (const build of QUARTZ_BUILDS) {
+  const notes = fitNotes(build.parts);
+  check('quartz build "' + build.name + '" opens with no fit notes', notes.length === 0, notes.join(' | '));
+}
 
 for (const build of QUARTZ_BUILDS) {
   const blocked = blocking(build.parts);

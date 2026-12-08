@@ -46,11 +46,17 @@ A release is cut whenever a change alters what the app can do — a new feature,
 
 ## Changelog
 
+### 0.19.0-beta.2 — no starting build may open with a fit note
+
+- **A suite rule instead of a one-off look.** The fit checks now ask every starting style and every quartz fixture for the whole note list, not just the blocked parts: a warning on load fails the suite with its text. That is the guard that stops a future catalogue change — a crown rule, a smaller case, a slimmer case for the hand stack — from quietly shipping a preset with something to fix.
+- **It immediately found one.** All three quartz fixtures paired the 6.0 mm screw-down crown with the 36 mm quartz case's push-pull tube, which warns that the tube is not threaded. They now carry the 5.5 mm plain crown the case is cut for, and their totals are $152 / $162 / $186 (was $154 / $164 / $188).
+- Checks: 204 fit + 185 window = 389.
+
 ### 0.19.0-beta.1 — an oversized crown is called out
 
 - **A new crown rule, and it only warns.** A crown past a fifth of the case's own width (`TOL.crownShare` 0.20) now gets a note in the fit panel instead of passing silently: an 8.0 mm crown on a 34 mm case reads `An 8.0 mm crown on a Ø34 mm case is 24% of its width — large for the case, fine if that is the look.` It never blocks, because it still fits and some builds want the look; the guards and fitting notes still take priority where they apply.
 - **The line is drawn where it stops being a wristwatch crown.** The same 8 mm crown on a 40 mm case (20%), a 6.5 mm crown on the 34 mm case (19%) and every starting build stay quiet.
-- Checks: 193 fit + 187 window = 380, including the size note reaching both the panel and the sheet with the crown left on the bench.
+- Checks: 195 fit + 185 window = 380, including the size note reaching both the panel and the sheet with the crown left on the bench.
 
 ### 0.18.0-beta.2 — the drawn crown is the size it is declared to be
 
