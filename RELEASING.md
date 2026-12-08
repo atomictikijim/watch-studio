@@ -46,6 +46,13 @@ A release is cut whenever a change alters what the app can do — a new feature,
 
 ## Changelog
 
+### 0.23.0-beta.4 — the logo stays off the 6-9-12 lettering, and the other layouts are measured
+
+- **A logo on a 6-9-12 face goes to the dial centre.** The emblem was drawn at 0.72 of the radius, and with the default 6 mm it covered the brand ink at 0.62 — the band that layout had just been given for its lettering — as well as reaching into the marker ring. Those bands cannot hold both a 6 mm emblem and a line of text, so `dialLogoPlacement(pos, subdials)` now sends a top or bottom logo to the centre on that face, the placement list there offers only the centre and a custom position with a note saying why, and the part carries `pos: 'center'` so the drawing and the spec agree. Other layouts keep the logo exactly where it was put.
+- **The two-register layout's text is measured.** The old check was named for 3-6-9 and 3-and-9 but only ever built a 3-6-9 dial. It now builds a real `d_st19_black` face as well and requires the brand and sub text at their own 0.5 and 0.52 radii, at 0.135 and 0.085 of the radius, and clear of the register discs at 3 and 9.
+- **The README no longer calls the tight cluster the movement's own proportion** — it is a drawing choice that leaves room for the lettering, and it now says so.
+- Checks: 235 fit + 199 window = 434 — three new fit checks (the 3-and-9 lettering, a 6-9-12 logo landing at the centre with its box centred on 0,0, and a plain or 3-6-9 logo staying at 0.72) and one in the window (a 7750 designer offers only the centre and a custom position after a logo is uploaded).
+
 ### 0.23.0-beta.3 — no date window at 6 where a register sits
 
 - **The 6-9-12 face keeps its date window at 3.** The designer offered `6 o'clock · overlay` on any plain-date movement, and on the ETA 7750 that aperture was printed straight on top of the small-seconds register. `dialHasRegisterAt(layout, 180)` now decides it, the option is left out on the 6-9-12 face, and the field says in its place that a register sits at 6 so the window stays at 3. A part that asks for 6 anyway comes back as `date3`, so no path can draw the hole on the disc.

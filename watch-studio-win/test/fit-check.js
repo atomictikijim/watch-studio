@@ -835,6 +835,46 @@ check('the 3-6-9 and 3-and-9 text stays where it was',
     Math.abs(voice369[0].size - voice369[0].rr * 0.135) < 0.01 &&
     Math.abs(voice369[1].y - voice369[0].rr * 0.52) < 0.01,
   JSON.stringify(voice369.map((t) => [t.text, t.y, t.size])));
+/* The two-register layout is the other one that was never measured: its text sits at 12 and 6,
+ * and its registers at 3 and 9, so the lettering has to clear both discs. */
+const voice39 = textPlacements(Object.assign({}, CATALOG.dials.find((d) => d.id === 'd_st19_black'),
+  { brand: 'AURORA', sub: 'AUTOMATIC' }));
+check('a 3-and-9 dial keeps its text at 12 and 6, clear of both registers', (() => {
+  const rr = voice39[0].rr;
+  const regs = context.dialRegisters({ dia: 30, subdials: '39' });
+  const discTop = regs.dist - regs.r;
+  const brand = voice39.find((t) => t.text === 'AURORA');
+  const sub = voice39.find((t) => t.text === 'AUTOMATIC');
+  return !!brand && !!sub && voice39.length === 2 &&
+    Math.abs(brand.y + rr * 0.5) < 0.01 && Math.abs(brand.size - rr * 0.135) < 0.01 &&
+    Math.abs(sub.y - rr * 0.52) < 0.01 && Math.abs(sub.size - rr * 0.085) < 0.01 &&
+    -brand.y - brand.size / 2 >= discTop + INK_GAP && sub.y - sub.size / 2 >= discTop + INK_GAP;
+})(), JSON.stringify(voice39.map((t) => [t.text, t.y, t.size])));
+/* A 6-9-12 face has no clear band above or below its registers once the text is set there, so
+ * a logo put at the top or bottom is drawn at the dial centre, clear of the printed brand. */
+const logoPart = (pos, mv) => context.customDialPart({
+  logo: { data: 'data:image/png;base64,AA', name: 'mark.png', w: 1, h: 1, size: 6, pos }
+}, mv, null);
+const logoBox = (part) => {
+  const m = context.dialFaceSvg(part).match(/<image x="(-?[\d.]+)" y="(-?[\d.]+)" width="([\d.]+)" height="([\d.]+)"/);
+  return m ? { x: Number(m[1]), y: Number(m[2]), w: Number(m[3]), h: Number(m[4]) } : null;
+};
+check('a 6-9-12 face puts a top or bottom logo at the centre, not over the text', (() => {
+  const top = logoPart('top', mv7750);
+  const bottom = logoPart('bottom', mv7750);
+  const custom = logoPart('custom', mv7750);
+  const box = logoBox(top);
+  return top.logo.pos === 'center' && bottom.logo.pos === 'center' && custom.logo.pos === 'custom' &&
+    !!box && Math.abs(box.y + box.h / 2) < 0.01 && Math.abs(box.x + box.w / 2) < 0.01;
+})(), JSON.stringify([logoPart('top', mv7750).logo.pos, logoBox(logoPart('top', mv7750))]));
+check('a plain or 3-6-9 face keeps a logo where it was put', (() => {
+  const top = logoPart('top', NH35);
+  const bottom = logoPart('bottom', NH35);
+  const box = logoBox(top);
+  const rr = top.dia / 2;
+  return top.logo.pos === 'top' && bottom.logo.pos === 'bottom' &&
+    !!box && Math.abs(box.y + box.h / 2 + rr * 0.72) < 0.01;
+})(), JSON.stringify([logoPart('top', NH35).logo.pos, logoBox(logoPart('top', NH35))]));
 check('the registers are drawn where dialRegisters puts them',
   SIX_NINE_TWELVE_DIAS.every((dia) => {
     const regs = context.dialRegisters({ dia, subdials: '6912' });

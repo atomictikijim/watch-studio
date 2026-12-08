@@ -828,6 +828,23 @@ async function run(cdp, profile) {
   const datePos7750 = await evaluate(`(() => { const s = document.querySelector('#dcontrols [data-field="datePos"]');
     return s ? Array.from(s.options).map((o) => o.value).join(',') + '|' + s.value : 'none'; })()`);
   check('a 6-9-12 designer offers no date window at 6', datePos7750 === '3|3', datePos7750);
+  /* And no logo band above or below the text: the centre or a custom position only. */
+  const markArt = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><circle cx="10" cy="10" r="9" fill="#c94"/></svg>';
+  await evaluate(`(() => { const input = document.getElementById('dlogoinput');
+    const dt = new DataTransfer();
+    dt.items.add(new File([${JSON.stringify(markArt)}], 'mark.svg', { type: 'image/svg+xml' }));
+    input.files = dt.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    return true; })()`);
+  let logoPlacement = 'none';
+  for (let attempt = 0; attempt < 40; attempt++) {
+    logoPlacement = await evaluate(`(() => { const s = document.getElementById('dlgopos');
+      return s ? Array.from(s.options).map((o) => o.value).join(',') + '|' + s.value : 'none'; })()`);
+    if (logoPlacement !== 'none') break;
+    await sleep(150);
+  }
+  check('a 6-9-12 designer places a logo at the centre, not over the text',
+    logoPlacement === 'center,custom|center', logoPlacement);
   await click('#dclose');
 
   /* Back to the bench the next checks expect: a chronograph movement with no case it fits. */

@@ -2545,12 +2545,19 @@
         : '<span class="dlogohint">SVG, PNG or JPG · max 800 KB</span>') +
       '</div>';
     if (lg) {
-      var posOptions = [{ v: 'top', label: 'Above the 12 text' }, { v: 'bottom', label: 'Below the 6 text' },
-        { v: 'center', label: 'Dial centre' }, { v: 'custom', label: 'Custom position' }];
+      /* The 6-9-12 face has no room above or below its registers once the printed text is set
+       * there, so its logo is only offered the centre and a custom position. */
+      var logoTight = mv.subdials === '6912';
+      var posOptions = logoTight
+        ? [{ v: 'center', label: 'Dial centre' }, { v: 'custom', label: 'Custom position' }]
+        : [{ v: 'top', label: 'Above the 12 text' }, { v: 'bottom', label: 'Below the 6 text' },
+          { v: 'center', label: 'Dial centre' }, { v: 'custom', label: 'Custom position' }];
       html += '<div class="dlogoedit">' +
         '<div class="dlogopreview"><img src="' + esc(lg.data) + '" alt="Logo"></div>' +
         '<div class="dlogofields">' +
-        '<label class="dlabel">Placement</label><select class="dinput" id="dlgopos">' + optionList(posOptions, lg.pos || 'top') + '</select>' +
+        '<label class="dlabel">Placement</label><select class="dinput" id="dlgopos">' +
+        optionList(posOptions, dialLogoPlacement(lg.pos, mv.subdials)) + '</select>' +
+        (logoTight ? '<p class="dnote">A 6-9-12 face keeps its top and bottom for the printed text, so the logo sits at the centre.</p>' : '') +
         '<label class="dlabel">Width <span class="dval" id="dlgosizeval">' + Number(lg.size || 6).toFixed(1) + ' mm</span></label>' +
         '<input class="dinput drange" id="dlgosize" type="range" min="3" max="14" step="0.5" value="' + Number(lg.size || 6) + '">' +
         (lg.pos === 'custom' ?

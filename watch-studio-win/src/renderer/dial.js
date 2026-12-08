@@ -423,7 +423,7 @@ function customDialPart(design, mv, id, opening) {
       w: d.logo.w || 1,
       h: d.logo.h || 1,
       size: d.logo.size || 6,
-      pos: d.logo.pos || 'top',
+      pos: dialLogoPlacement(d.logo.pos, mv.subdials),
       x: d.logo.x || 0,
       y: d.logo.y || 0
     } : null,
@@ -692,6 +692,16 @@ function dialTextSvg(dl, rr) {
   return s;
 }
 
+/* Where an emblem can sit. A 6-9-12 face spends the band above its 12 register and below its
+ * 6 register on the printed text and the rest on the marker ring, so a top or bottom logo there
+ * would print over the brand or the rim: it goes to the dial centre, the one printed-clear spot
+ * that layout has. A custom position is the user's own, and the other layouts are unchanged. */
+function dialLogoPlacement(pos, subdials) {
+  var p = pos || 'top';
+  if (p === 'custom') return p;
+  return subdials === '6912' ? 'center' : p;
+}
+
 function dialLogoSvg(dl) {
   var l = dl.logo;
   if (!l || !l.data) return '';
@@ -700,9 +710,10 @@ function dialLogoSvg(dl) {
   var ratio = (l.w && l.h) ? l.h / l.w : 1;
   var h = w * ratio;
   var cx = 0, cy = 0;
-  if (l.pos === 'top') cy = -(rr * 0.72);
-  else if (l.pos === 'bottom') cy = rr * 0.72;
-  else if (l.pos === 'custom') { cx = Number(l.x) || 0; cy = Number(l.y) || 0; }
+  var pos = dialLogoPlacement(l.pos, dl.subdials);
+  if (pos === 'top') cy = -(rr * 0.72);
+  else if (pos === 'bottom') cy = rr * 0.72;
+  else if (pos === 'custom') { cx = Number(l.x) || 0; cy = Number(l.y) || 0; }
   return '<image x="' + (cx - w / 2).toFixed(2) + '" y="' + (cy - h / 2).toFixed(2) +
     '" width="' + w.toFixed(2) + '" height="' + h.toFixed(2) +
     '" preserveAspectRatio="xMidYMid meet" href="' + dialEsc(l.data) +
