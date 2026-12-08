@@ -746,14 +746,29 @@ const subCentres = (layout) => {
   const svg = context.dialSubdialsSvg({ dia: 30, color: '#ffffff', accent: '#000000', subdials: layout });
   return [...svg.matchAll(/<circle cx="(-?[\d.e+-]+)" cy="(-?[\d.e+-]+)" r="([\d.]+)"/g)]
     .filter((m) => Number(m[3]) > 2 && Number(m[3]) < 5)
-    .map((m) => [Math.round(Number(m[1])), Math.round(Number(m[2]))]);
+    .map((m) => [Number(Number(m[1]).toFixed(2)), Number(Number(m[2]).toFixed(2))]);
 };
 check('a three-register dial still draws 3, 6 and 9',
-  JSON.stringify(subCentres('369')) === '[[8,0],[0,8],[-8,0]]', JSON.stringify(subCentres('369')));
+  JSON.stringify(subCentres('369')) === '[[7.5,0],[0,7.5],[-7.5,0]]', JSON.stringify(subCentres('369')));
 check('a two-register dial draws 3 and 9',
-  JSON.stringify(subCentres('39')) === '[[8,0],[-8,0]]', JSON.stringify(subCentres('39')));
+  JSON.stringify(subCentres('39')) === '[[7.81,0],[-7.81,0]]', JSON.stringify(subCentres('39')));
 check('a twelve-register dial draws 12, 6 and 9',
-  JSON.stringify(subCentres('6912')) === '[[0,-6],[0,6],[-6,0]]', JSON.stringify(subCentres('6912')));
+  JSON.stringify(subCentres('6912')) === '[[0,-5.85],[0,5.85],[-5.85,0]]', JSON.stringify(subCentres('6912')));
+/* The posts belong to the movement: a VK63 puts its small hands 7.50 mm out (SII's own figure)
+ * and an ST1901 7.81 mm (measured on a dial), and neither moves when the blank is cut wider. */
+const REGISTER_DIST = { '369': 7.50, '39': 7.81, '6912': 5.85 };
+const distanceAt = (layout, dia) => context.dialRegisters({ dia, subdials: layout }).dist;
+check('each layout puts its registers at the movement\'s own distance',
+  Object.keys(REGISTER_DIST).every((layout) => [28.5, 30, 30.5].every((dia) =>
+    Math.abs(distanceAt(layout, dia) - REGISTER_DIST[layout]) < 1e-9)),
+  Object.keys(REGISTER_DIST).map((layout) => layout + ' ' +
+    [28.5, 30, 30.5].map((dia) => distanceAt(layout, dia).toFixed(2)).join('/')).join(' · '));
+check('the register angles are the movement\'s: 3-6-9, 3 and 9, and 12-6-9',
+  JSON.stringify(['369', '39', '6912'].map((layout) =>
+    context.dialRegisters({ dia: 30, subdials: layout }).spots.map((s) => s.deg))) ===
+    '[[90,180,270],[90,270],[0,180,270]]',
+  JSON.stringify(['369', '39', '6912'].map((layout) =>
+    context.dialRegisters({ dia: 30, subdials: layout }).spots.map((s) => s.deg))));
 /* The 6-9-12 cluster sits in the middle of the dial and the lettering goes above and below
  * it: on a two-tone face, text printed across a register is unreadable. */
 const textPlacements = (part) => {
@@ -763,10 +778,11 @@ const textPlacements = (part) => {
     .map((m) => ({ y: Number(m[1]), size: Number(m[2]), text: m[3], rr }));
 };
 const mv7750 = CATALOG.movements.find((m) => m.id === 'm7750');
-/* Every diameter a 6-9-12 face is cut at: the catalogue dials are Ø30 and a custom face can
- * still be cut to the 28.5 mm blank the designer used before the 7750 had a fit entry, so the
- * drawing has to hold at either — and at neither may the checks pass on an empty match. */
-const SIX_NINE_TWELVE_DIAS = [28.5, 30];
+/* Every diameter a 6-9-12 face is cut at: the movement's blank is Ø30 and 7750 dials are sold
+ * at Ø30.5, so the drawing has to hold at either — and at neither may the checks pass on an
+ * empty match. (The registers themselves no longer move with the diameter, so the text keeps
+ * its gap from them at any cut; a 28.5 mm blank just leaves less room inside the marker ring.) */
+const SIX_NINE_TWELVE_DIAS = [30, 30.5];
 const voice6912 = (dia) => textPlacements(Object.assign({}, CATALOG.dials.find((d) => d.id === 'd_7750_black'),
   { dia, brand: 'AURORA', sub: 'AUTOMATIC' }));
 const registerCircles = (dia, layout) => [...context.dialSubdialsSvg(
@@ -977,16 +993,20 @@ check('the 6-9-12 7750 builds end to end',
   blocking(v7750Build).join(' | '));
 /* The spec is what the maker reads, so it names the registers as the ST1901's does. */
 const dial7750 = CATALOG.dials.find((d) => d.id === 'd_7750_silver');
-check('the 6-9-12 dial names each register the way the ST1901 names its two',
-  /30-min at 12 · small sec at 6 · 12-hr at 9/.test(dial7750.spec) &&
+/* The 7750 runs its small seconds at 9 and its 12-hour counter at 6 — ETA's own function list,
+ * and every reference for the calibre — so the maker must not be told the two are the other
+ * way round. */
+check('the 6-9-12 dial names each register the way the movement reads',
+  /30-min at 12 · small sec at 9 · 12-hr at 6/.test(dial7750.spec) &&
+    !/small sec at 6|12-hr at 9/.test(dial7750.spec) &&
     /small sec at 9 · 30-min at 3/.test(CATALOG.dials.find((d) => d.id === 'd_st19_black').spec),
   dial7750.spec);
 const sheetDial = pricedList(stateFor(v7750Build)).lines.filter((l) => l.cat === 'dial')[0];
 check('the sheet carries the dial spec, registers and all',
-  /30-min at 12 · small sec at 6 · 12-hr at 9/.test(sheetDial.detail), sheetDial.detail);
+  /30-min at 12 · small sec at 9 · 12-hr at 6/.test(sheetDial.detail), sheetDial.detail);
 const oneOff7750 = Object.assign({}, dial7750, { id: '', name: 'One-off 7750 dial' });
 check('a one-off 6-9-12 dial names them in its manufacturing spec',
-  /Registers .*6, 9 and 12 \(per movement\) · 30-minute at 12, small seconds at 6, 12-hour at 9/
+  /Registers .*6, 9 and 12 \(per movement\) · 30-minute at 12, small seconds at 9, 12-hour at 6 · centres 5\.85 mm out/
     .test(context.dialSpecText(oneOff7750, CATALOG.movements.find((m) => m.id === 'm7750'), null)),
   (context.dialSpecText(oneOff7750, CATALOG.movements.find((m) => m.id === 'm7750'), null)
     .match(/Registers[^\n]*/) || [''])[0]);

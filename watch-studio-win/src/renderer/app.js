@@ -958,8 +958,8 @@
       s += needle(at(90), (((time.h + GMT_OFFSET) % 24) + time.m / 60) * 15, h.color); // 24 h at 3
     } else if (dl.subdials === '6912') {
       s += needle(at(0), 0, h.chronoColor || '#c0392b');                     // 30-min counter at 12
-      s += needle(at(180), secs, h.color);                                   // small seconds at 6
-      s += needle(at(270), ((time.h % 12) + time.m / 60) * 30, h.color);     // 12-hour register at 9
+      s += needle(at(270), secs, h.color);                                   // small seconds at 9
+      s += needle(at(180), ((time.h % 12) + time.m / 60) * 30, h.color);     // 12-hour register at 6
     } else {
       s += needle(at(270), secs, h.color);                                   // small seconds at 9
       s += needle(at(90), 0, h.chronoColor || '#c0392b');                    // 30-min counter at 3
@@ -1733,7 +1733,7 @@
         row('Date window', dateText) +
         row('Chapter ring', chapter ? chapter.name + ' · Ø' + chapter.od + ' / ' + chapter.inner + ' mm' : 'None') +
         row('Registers', part.subdials ? dialLayoutLabel(part.subdials) + ' (per movement)' +
-          (part.subdials === '6912' ? ' · 30-minute at 12, small seconds at 6, 12-hour at 9' : '') : 'None') +
+          (part.subdials === '6912' ? ' · 30-minute at 12, small seconds at 9, 12-hour at 6' : '') : 'None') +
         (part.subdials ? row('Register colour', part.subColor
           ? String(part.subColor).toUpperCase() + ' — separate from the field'
           : 'Same as the base colour') : '') +

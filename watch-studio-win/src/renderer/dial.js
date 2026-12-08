@@ -446,15 +446,31 @@ function dialLumeColor(v) {
   return v === 'BGW9' ? '#cfe4ea' : '#d3e2b4';
 }
 
-/* Where a layout's registers sit. 3-6-9 is the VK63 layout, 6-9-12 the 7750's (30-min at
- * 12, small sec at 6, 12-hour at 9) and 3-and-9 the ST1901's; angles are clockwise from 12.
- * The 6-9-12 cluster is drawn smaller and nearer the centre than the others, which is both
- * its real proportion and what leaves a band above and below it for the dial's text. */
+/* Where a layout's registers sit. 3-6-9 is the VK63 (small seconds at 6, 60-minute counter
+ * at 9, 24-hour indicator at 3), 3-and-9 the ST1901 (small seconds at 9, 30-minute counter at
+ * 3) and 6-9-12 the 7750's (30-minute counter at 12, small seconds at 9, 12-hour counter at
+ * 6, as ETA and every reference for the calibre has it); angles are clockwise from 12. */
 function dialRegisterAngles(subdials) {
   return subdials === '369' ? [90, 180, 270]
     : subdials === '6912' ? [0, 180, 270]
       : [90, 270];
 }
+
+/* The registers are measured from the movement, not scaled with the blank: the hand posts do
+ * not move when the dial's diameter changes, so neither may the drawing.
+ *   3-6-9   TMI VK63A — "Dimensions of small hands away from center 7.50 mm" (SII
+ *           specification, 13½ ligne quartz chronograph).
+ *   3-and-9 Seagull ST1901 (Venus 175) — 7.81 mm to each register, measured on a dial.
+ *   6-9-12  ETA 7750 — 5.85 mm, the drawing's own figure: the ETA technical communication
+ *           carries no dial-side drawing (the positions are in ETA's separate casing
+ *           information), so it cannot be checked against one here.
+ * The drawn disc is smaller than the movement's own eye: 8.1, 8.4 and 5.1 mm across, the last
+ * cut back so the 6-9-12 lettering keeps its bands above and below the cluster. */
+var DIAL_REGISTERS = {
+  '369': { dist: 7.50, r: 4.06, note: 'SII VK63A specification' },
+  '39': { dist: 7.81, r: 4.20, note: 'measured on an ST1901 dial' },
+  '6912': { dist: 5.85, r: 2.55, note: 'drawing figure' }
+};
 
 /* True when a register sits on that angle — 180 is 6 o'clock, where a date window would have
  * to be cut through the disc. */
@@ -463,10 +479,9 @@ function dialHasRegisterAt(subdials, deg) {
 }
 
 function dialRegisters(dl) {
-  var rr = dl.dia / 2;
-  var tighter = dl.subdials === '6912';
-  var r = rr * (tighter ? 0.17 : 0.28);
-  var dist = rr * (tighter ? 0.39 : 0.52);
+  var fit = DIAL_REGISTERS[dl.subdials];
+  var r = fit ? fit.r : 0;
+  var dist = fit ? fit.dist : 0;
   var degs = dialRegisterAngles(dl.subdials);
   return {
     r: r,
@@ -995,8 +1010,10 @@ function dialSpecText(part, mv, state) {
     ? (part.fontEmbed ? ' · installed font, embedded in the SVG' : ' · installed font, not embedded')
     : ' · built-in stack'));
   row('Date window', dateLine);
-  row('Registers', part.subdials ? dialLayoutLabel(part.subdials) + ' (per movement)' +
-    (part.subdials === '6912' ? ' · 30-minute at 12, small seconds at 6, 12-hour at 9' : '') : 'None');
+      row('Registers', part.subdials ? dialLayoutLabel(part.subdials) + ' (per movement)' +
+      (part.subdials === '6912' ? ' · 30-minute at 12, small seconds at 9, 12-hour at 6' : '') +
+      ' · centres ' + (DIAL_REGISTERS[part.subdials] || { dist: 0 }).dist.toFixed(2) + ' mm out'
+      : 'None');
   if (part.subdials) {
     row('Register colour', part.subColor
       ? String(part.subColor).toUpperCase() + ' — separate from the field'

@@ -80,7 +80,7 @@ var CATALOG = {
       chrono: true, subdials: '6912', pushers: 2, date: 'date3',
       handBores: { h: 2.00, m: 1.20, s: 0.25, chrono: 0.25, sub: 0.20 },
       price: 128.00, supplier: 'Esslinger',
-      spec: 'Ø30.0 × 7.9 mm · automatic · 30-min at 12, small sec at 6, 12-hour at 9'
+      spec: 'Ø30.0 × 7.9 mm · automatic · 30-min at 12, small sec at 9, 12-hour at 6'
     },
     {
       id: 'vh31', name: 'Seiko VH31 quartz', family: 'vh31', mount: 'qt25', dia: 25.6, height: 3.45, stack: 1.50,
@@ -559,13 +559,13 @@ var CATALOG = {
       id: 'd_7750_silver', name: '7750 twelve-register dial, silver', family: 'v7750', dia: 30.0,
       date: 'date3', subdials: '6912', color: '#e9e6de', accent: '#22262b', texture: 'sunray', indices: 'applied',
       price: 46.00, supplier: 'Esslinger',
-      spec: 'Ø30.0 · 30-min at 12 · small sec at 6 · 12-hr at 9 · date at 3'
+      spec: 'Ø30.0 · 30-min at 12 · small sec at 9 · 12-hr at 6 · date at 3'
     },
     {
       id: 'd_7750_black', name: '7750 twelve-register dial, black', family: 'v7750', dia: 30.0,
       date: 'date3', subdials: '6912', color: '#171b20', accent: '#e6e9ec', texture: 'matte', indices: 'baton',
       price: 44.00, supplier: 'AliExpress',
-      spec: 'Ø30.0 · 30-min at 12 · small sec at 6 · 12-hr at 9 · date at 3'
+      spec: 'Ø30.0 · 30-min at 12 · small sec at 9 · 12-hr at 6 · date at 3'
     },
     {
       id: 'd_qt_blue', name: 'Quartz sunburst blue, no date', family: 'vh31', dia: 27.5,

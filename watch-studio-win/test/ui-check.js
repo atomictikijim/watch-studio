@@ -771,7 +771,7 @@ async function run(cdp, profile) {
       !registers.some(([x]) => x > 1),
     JSON.stringify(registers));
 
-  /* The sub hands read those same registers: 30-min at 12, small seconds at 6, 12-hour at 9. */
+  /* The sub hands read those same registers: 30-min at 12, small seconds at 9, 12-hour at 6. */
   await click('.tab[data-tab="hands"]');
   await click('#cards .card[data-id="h_7750"]');
   const subProbe = await evaluate(`(() => {
@@ -793,7 +793,7 @@ async function run(cdp, profile) {
   const sheet7750 = await evaluate(`window.__buildSheet()`);
   check('the sheet carries the 6-9-12 dial, its movement and what each register does',
     /7750 twelve-register dial, silver/.test(sheet7750) && /ETA 7750/.test(sheet7750) &&
-      /30-min at 12 · small sec at 6 · 12-hr at 9/.test(sheet7750),
+      /30-min at 12 · small sec at 9 · 12-hr at 6/.test(sheet7750),
     (sheet7750.match(/Ø30\.0 · 30-min[^<]*/) || [''])[0]);
   /* The designer starts from any of those dial styles, not only the fitted one. */
   await click('#cards .card[data-action="design"]');
