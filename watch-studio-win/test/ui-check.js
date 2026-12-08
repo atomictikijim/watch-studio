@@ -1249,8 +1249,25 @@ async function run(cdp, profile) {
   check('the sheet has a crown section that names the shape',
     /<h2>Crown<\/h2>/.test(crownSheet) && /diamond — faceted to a ridge, dress style/.test(crownSheet),
     (crownSheet.match(/<h2>Crown<\/h2>.{0,0}/) ? 'section present' : 'missing'));
+
+  /* An 8 mm crown on the 34 mm vintage case is a quarter of its width; the panel says so. */
+  await click('.tab[data-tab="case"]');
+  await click('#cards .card[data-id="c34vintage"]');
+  await click('.tab[data-tab="crown"]');
+  await click('#cards .card[data-id="w_big_8mm"]');
+  const bigOnSmall = await evaluate(`(() => ({
+    notes: document.querySelector('#fitnotes').textContent,
+    drawn: (document.querySelector('.watchsvg [data-crown]') || { getAttribute: () => '' }).getAttribute('data-crown-dia')
+  }))()`);
+  check('an oversized crown is flagged in the fit panel, not blocked',
+    /8\.0 mm crown on a Ø34 mm case is 24% of its width/.test(bigOnSmall.notes) && bigOnSmall.drawn === '8',
+    (bigOnSmall.drawn === '8' ? 'crown still fitted · ' : 'crown dropped · ') + bigOnSmall.notes);
+  const sizeSheet = await evaluate(`window.__buildSheet()`);
+  check('the size note reaches the build sheet',
+    /24% of its width/.test(sizeSheet), (sizeSheet.match(/An 8\.0 mm crown[^<]*/) || [''])[0]);
   await click('#cards .card[data-id="w_sii_dt"]');
   await click('.tab[data-tab="case"]');
+  await click('#cards .card[data-id="c40diver"]');
 }
 
 /* A save written before the dial library: the design in `custom`, the bench pointing at it

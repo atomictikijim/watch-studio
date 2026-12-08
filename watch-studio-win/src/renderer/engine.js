@@ -27,7 +27,8 @@ var CATEGORIES = [
 ];
 
 var TOL = { bore: 0.01, boreLoose: 0.03, crystal: 0.05, crystalMax: 0.2, bezel: 0.2, bezelMax: 0.5, lug: 1,
-  ring: 0.4, ringLoose: 0.1, ringCover: 1.0, ringGap: 0.8, handClear: 0.4, crownGuard: 6.5 };
+  ring: 0.4, ringLoose: 0.1, ringCover: 1.0, ringGap: 0.8, handClear: 0.4, crownGuard: 6.5,
+  crownShare: 0.20 };
 
 var BORE_NAME = {
   h: 'hour', m: 'minute', s: 'seconds', gmt: 'GMT / 24-hour', chrono: 'chronograph seconds', sub: 'subdial'
@@ -349,6 +350,14 @@ function compat(cat, p, state) {
       return warn(p.fitting === 'screw'
         ? 'A screw-down crown on this push-pull case — the tube is not threaded, so it will only push in.'
         : 'This case is cut for a screw-down crown; a push-pull one fits but loses that seal.');
+    }
+    /* A crown is a knob on the side of the case, and past a fifth of the case's own width it
+     * starts to read as the point of the watch rather than a part of it. It still fits, and it
+     * is a look some builds want, so this only ever warns — an 8 mm crown on a 34 mm case is
+     * 24% of it, which was going unmentioned. */
+    if (p.dia && cs.dia && p.dia / cs.dia > TOL.crownShare) {
+      return warn('An ' + Number(p.dia).toFixed(1) + ' mm crown on a Ø' + cs.dia + ' mm case is ' +
+        Math.round(p.dia / cs.dia * 100) + '% of its width — large for the case, fine if that is the look.');
     }
     return ok();
   }

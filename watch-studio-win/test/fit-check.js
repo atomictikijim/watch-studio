@@ -568,7 +568,9 @@ const crownOf = (id) => CATALOG.crowns.find((c) => c.id === id);
 const caseOf = (id) => CATALOG.cases.find((c) => c.id === id);
 const diverCrown = stateFor({ movement: 'nh35', case: 'c40diver', crown: 'w_sii_dt' });
 const bigOnDiver = stateFor({ movement: 'nh35', case: 'c40diver', crown: 'w_big_8mm' });
-const bigOnDress = stateFor({ movement: 'nh38', case: 'c36dress', crown: 'w_big_8mm' });
+/* A case big enough that the crown is under a fifth of its width, so this is about guards
+ * and nothing else. */
+const bigOnDress = stateFor({ movement: 'nh35', case: 'c42pilot', crown: 'w_big_8mm' });
 const pushOnDiver = stateFor({ movement: 'nh35', case: 'c40diver', crown: 'w_sii_plain' });
 const screwOnDress = stateFor({ movement: 'nh38', case: 'c36dress', crown: 'w_sii_dt' });
 check('every crown declares a diameter and a fitting',
@@ -736,6 +738,25 @@ check('a crown\'s shape does not change whether it fits',
     crownShapeKey(coin65) !== crownShapeKey(onion65) && verdictOf('w_coin_65') === verdictOf('w_onion_65'),
   verdictOf('w_onion_65') || 'both fit');
 const diverGuardCrown = stateFor({ movement: 'nh35', case: 'c40diver', crown: 'w_big_8mm' });
+const smallCase = stateFor({ movement: 'nh35', case: 'c34vintage', crown: 'w_big_8mm' });
+check('a crown past a fifth of the case width warns for its size',
+  compat('crown', CATALOG.crowns.find((c) => c.id === 'w_big_8mm'), smallCase).level === 'warn' &&
+    /8\.0 mm crown on a Ø34 mm case is 24% of its width/.test(compat('crown', CATALOG.crowns.find((c) => c.id === 'w_big_8mm'), smallCase).msg),
+  compat('crown', CATALOG.crowns.find((c) => c.id === 'w_big_8mm'), smallCase).msg);
+check('the size note stays quiet at or under a fifth of the case',
+  !/of its width/.test(compat('crown', CATALOG.crowns.find((c) => c.id === 'w_big_8mm'),
+    stateFor({ movement: 'nh35', case: 'c40asym', crown: 'w_big_8mm' })).msg) &&
+    !/of its width/.test(compat('crown', CATALOG.crowns.find((c) => c.id === 'w_coin_65'),
+      stateFor({ movement: 'nh35', case: 'c34vintage', crown: 'w_coin_65' })).msg),
+  '8.0 on 40 mm and 6.5 on 34 mm: neither called out for size');
+check('the size note never blocks an oversize crown',
+  ['c34vintage', 'c36dress', 'c33quartz'].every((id) =>
+    compat('crown', CATALOG.crowns.find((c) => c.id === 'w_big_8mm'),
+      stateFor({ movement: 'nh35', case: id, crown: 'w_big_8mm' })).level === 'warn'),
+  ['c34vintage', 'c36dress', 'c33quartz'].map((id) => id + ':' +
+    compat('crown', CATALOG.crowns.find((c) => c.id === 'w_big_8mm'),
+      stateFor({ movement: 'nh35', case: id, crown: 'w_big_8mm' })).level).join(' '));
+
 check('an oversize onion turns the way its diameter says it does',
   compat('crown', CATALOG.crowns.find((c) => c.id === 'w_big_8mm'), diverGuardCrown).level === 'warn' &&
     /wider than the guards/.test(compat('crown', CATALOG.crowns.find((c) => c.id === 'w_big_8mm'), diverGuardCrown).msg) &&
