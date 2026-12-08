@@ -6,6 +6,12 @@ name: CI
 
 on:
   push:
+    # Both keys are needed. With only `tags-ignore`, GitHub reads the trigger as tag-only and
+    # skips branch pushes altogether ("if you define only tags/tags-ignore ... the workflow won't
+    # run for events affecting the undefined Git ref") — which silently disabled this workflow
+    # between the commit that added tags-ignore and the one that added this line.
+    branches:
+      - '**'
     tags-ignore:
       - '**'
 
