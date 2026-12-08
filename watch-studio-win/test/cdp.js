@@ -83,10 +83,12 @@ function electronBinary() {
 
 /* Starts the app on the profile folder given. WS_USER_DATA is what keeps a suite away from
  * the build saved in the user's own profile: that file is never read or written. */
-function launch(profile, port) {
+function launch(profile, port, extra) {
   const binary = electronBinary();
   if (!binary) throw new Error('electron is not installed here — run "npm install" first');
-  return spawn(binary, [ROOT, '--remote-debugging-port=' + (port || PORT)], {
+  /* `extra` is how a check hands the app a `.watchbuild` the way Explorer does: as an argument. */
+  const args = [ROOT, '--remote-debugging-port=' + (port || PORT)].concat(extra || []);
+  return spawn(binary, args, {
     env: Object.assign({}, process.env, { WS_USER_DATA: profile }),
     stdio: 'ignore'
   });

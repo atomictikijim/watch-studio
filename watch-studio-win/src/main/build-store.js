@@ -210,6 +210,24 @@ function buildFileName(filePath) {
   return new RegExp('\\.' + BUILD_EXT + '$', 'i').test(file) ? file : file + '.' + BUILD_EXT;
 }
 
+/* The build file Windows hands the app when a `.watchbuild` is double-clicked. The path arrives
+ * as an argument, beside switches and (in a dev run) the app folder, so only an argument that
+ * ends in `.watchbuild` and is really a file counts: a stray argument can never send the app
+ * looking for something that is not there. */
+function buildPathFromArgs(argv) {
+  for (const arg of Array.isArray(argv) ? argv : []) {
+    if (typeof arg !== 'string' || !arg || arg.charAt(0) === '-') continue;
+    if (arg.toLowerCase().slice(-(BUILD_EXT.length + 1)) !== '.' + BUILD_EXT) continue;
+    try {
+      if (!fs.statSync(arg).isFile()) continue;
+    } catch (err) {
+      continue;
+    }
+    return path.resolve(arg);
+  }
+  return null;
+}
+
 /* A `.watchbuild` file's text, or why it cannot be one. */
 function readBuildFile(file, maxBytes) {
   try {
@@ -380,6 +398,7 @@ module.exports = {
   backupLabel,
   safeStem,
   buildFileName,
+  buildPathFromArgs,
   readBuildFile,
   writeMakerBundle,
   createBuildStore

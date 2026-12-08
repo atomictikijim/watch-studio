@@ -46,11 +46,13 @@ contextBridge.exposeInMainWorld('desktop', {
   /** Write what is queued right now; resolves true once it is on disk. */
   flushState: () => ipcRenderer.invoke('state:flush'),
 
-  /** Save the build as a `.watchbuild` document, with the save dialog. A check run may
-   *  pass `answer`, the path the dialog would have returned. */
+  /** Save the build as a `.watchbuild` document. With `inPlace`, write over the file this
+   *  build was opened from, and ask only when there is no such file. A check run may pass
+   *  `answer`, the path the dialog would have returned. */
   saveBuild: (payload) => ipcRenderer.invoke('build:save', {
     name: payload && payload.name,
     content: payload && payload.content,
+    inPlace: !!(payload && payload.inPlace),
     answer: payload && payload.answer
   }),
 
@@ -58,6 +60,17 @@ contextBridge.exposeInMainWorld('desktop', {
   openBuild: (payload) => ipcRenderer.invoke('build:open', {
     answer: payload && payload.answer
   }),
+
+  /** A `.watchbuild` double-clicked in Explorer before the page was up, read and waiting:
+   *  { opened, name, content }, or { opened: false }. */
+  incomingBuild: () => ipcRenderer.invoke('build:incoming'),
+
+  /** The same file, when the app was already running: a double-click reaches the window the
+   *  app already has instead of opening a second one. */
+  onOpenBuild: (handler) => {
+    if (typeof handler !== 'function') return;
+    ipcRenderer.on('build:open', (_event, read) => handler(read));
+  },
 
   /** Write the build file, dial artwork, spec and logo into one folder for a maker. */
   sendToMaker: (payload) => ipcRenderer.invoke('maker:bundle', {
@@ -95,7 +108,7 @@ contextBridge.exposeInMainWorld('desktop', {
     chars: String(chars == null ? '' : chars)
   }),
 
-  /** Menu items forward here: 'open-build' | 'save-build' | 'maker-bundle' |
+  /** Menu items forward here: 'open-build' | 'save-build' | 'save-build-as' | 'maker-bundle' |
    *  'restore-backup' | 'export-pdf' | 'copy-pdf' | 'choose-folder' | 'export-spec' |
    *  'export-svg'. */
   onMenu: (handler) => {

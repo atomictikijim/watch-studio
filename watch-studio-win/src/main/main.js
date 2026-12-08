@@ -15,7 +15,7 @@ const { execFileSync } = require('node:child_process');
 const { subsetFace } = require('./font-subset');
 const {
   BUILD_EXT, BUILD_MAX_BYTES, MAX_BUILD_BYTES,
-  backupLabel, buildFileName, createBuildStore, readBuildFile, safeStem, writeMakerBundle
+  backupLabel, buildFileName, buildPathFromArgs, createBuildStore, readBuildFile, safeStem, writeMakerBundle
 } = require('./build-store');
 
 const APP_NAME = 'Watch Studio';
@@ -135,15 +135,40 @@ function exportFolder() {
   return typeof chosen === 'string' && isFolder(chosen) ? chosen : defaultExportFolder();
 }
 
-function saveExportFolder(dir) {
-  const settings = readSettings();
-  settings.exportFolder = dir;
+function writeSettings(patch) {
+  const settings = Object.assign(readSettings(), patch || {});
   try {
     fs.mkdirSync(app.getPath('userData'), { recursive: true });
     fs.writeFileSync(settingsPath(), JSON.stringify(settings), 'utf8');
   } catch (err) {
-    /* remembering the folder is a convenience, not a promise */
+    /* remembering a folder is a convenience, not a promise */
   }
+}
+
+function saveExportFolder(dir) {
+  writeSettings({ exportFolder: dir });
+}
+
+/* The folder the build-file dialogs open at: the one last written to or read from, so a save
+ * after a save starts where the last one ended. A remembered folder that has gone — deleted,
+ * unplugged — is a hint that is no longer true, so Documents answers instead. */
+function lastBuildFolder() {
+  const chosen = readSettings().buildFolder;
+  return typeof chosen === 'string' && isFolder(chosen) ? chosen : app.getPath('documents');
+}
+
+function isFile(file) {
+  try { return fs.statSync(file).isFile(); } catch (err) { return false; }
+}
+
+/* The build file the bench came from, so Ctrl+S can write back to it. Kept for the run and no
+ * longer: a path remembered across restarts could point at a file that has since moved, and a
+ * Ctrl+S that writes somewhere nobody named is worse than one that asks. */
+let benchFile = null;
+
+function takeBenchFile(file) {
+  benchFile = path.resolve(file);
+  writeSettings({ buildFolder: path.dirname(benchFile) });
 }
 
 /* ---------------- menu ---------------- */
@@ -170,7 +195,9 @@ function buildMenu() {
       label: 'File',
       submenu: [
         { label: 'Open build…', accelerator: 'CmdOrCtrl+O', click: () => sendMenu('open-build') },
-        { label: 'Save build…', accelerator: 'CmdOrCtrl+Shift+S', click: () => sendMenu('save-build') },
+        /* Ctrl+S itself is taken by the page, so the item needs no accelerator of its own. */
+        { label: 'Save build', click: () => sendMenu('save-build') },
+        { label: 'Save build as…', accelerator: 'CmdOrCtrl+Shift+S', click: () => sendMenu('save-build-as') },
         { label: 'Send to maker…', click: () => sendMenu('maker-bundle') },
         { type: 'separator' },
         { label: 'Restore a backup…', click: () => sendMenu('restore-backup') },
@@ -541,22 +568,27 @@ ipcMain.handle('build:save', async (event, payload) => {
   if (!text || text.length > BUILD_MAX_BYTES) return { saved: false, error: 'unsupported build' };
 
   const owner = BrowserWindow.fromWebContents(event.sender) || mainWindow;
+  /* Two ways to know the file without asking: a check run's answer, and the file this build was
+   * opened from or last saved to. Save as sends neither, which is what makes it ask. */
   const answer = chosenPath(data);
-  const result = answer ? { canceled: false, filePath: answer } : await dialog.showSaveDialog(owner, {
-    title: 'Save build',
-    defaultPath: path.join(app.getPath('documents'), safeStem(data.name) + '.' + BUILD_EXT),
-    filters: [{ name: 'Watch build', extensions: [BUILD_EXT] }],
-    properties: ['createDirectory', 'showOverwriteConfirmation']
-  });
+  const known = answer || (data.inPlace === true ? benchFile : null);
+  let file = known ? buildFileName(known) : '';
 
-  if (result.canceled || !result.filePath) return { saved: false };
-  /* Typing a name without the extension is the normal case in a save dialog, so the file is
-   * still a .watchbuild and still opens by double-click once it is associated. */
-  const file = buildFileName(result.filePath);
+  if (!file) {
+    const result = await dialog.showSaveDialog(owner, {
+      title: 'Save build',
+      defaultPath: path.join(lastBuildFolder(), safeStem(data.name) + '.' + BUILD_EXT),
+      filters: [{ name: 'Watch build', extensions: [BUILD_EXT] }],
+      properties: ['createDirectory', 'showOverwriteConfirmation']
+    });
+    if (result.canceled || !result.filePath) return { saved: false };
+    /* Typing a name without the extension is the normal case in a save dialog, so the file is
+     * still a .watchbuild and still opens by double-click. */
+    file = buildFileName(result.filePath);
+  }
 
   try {
     await fsp.writeFile(file, text, 'utf8');
-    return { saved: true, path: file };
   } catch (err) {
     dialog.showMessageBox(owner, {
       type: 'error',
@@ -566,6 +598,9 @@ ipcMain.handle('build:save', async (event, payload) => {
     });
     return { saved: false, error: 'write failed' };
   }
+  /* From here on Ctrl+S writes here, so the page has one place to save to. */
+  takeBenchFile(file);
+  return { saved: true, path: file, name: path.basename(file), inPlace: !!known };
 });
 
 ipcMain.handle('build:open', async (event, payload) => {
@@ -573,7 +608,7 @@ ipcMain.handle('build:open', async (event, payload) => {
   const answer = chosenPath(payload || {});
   const result = answer ? { canceled: false, filePaths: [answer] } : await dialog.showOpenDialog(owner, {
     title: 'Open a build',
-    defaultPath: app.getPath('documents'),
+    defaultPath: lastBuildFolder(),
     filters: [
       { name: 'Watch build', extensions: [BUILD_EXT] },
       { name: 'All files', extensions: ['*'] }
@@ -581,7 +616,50 @@ ipcMain.handle('build:open', async (event, payload) => {
     properties: ['openFile']
   });
   if (result.canceled || !result.filePaths || !result.filePaths.length) return { opened: false };
-  return readBuildFile(result.filePaths[0]);
+  const read = readBuildFile(result.filePaths[0]);
+  if (read.opened) takeBenchFile(result.filePaths[0]);
+  return read;
+});
+
+/* ---------------- a build opened from Explorer ---------------- */
+
+/* A `.watchbuild` double-clicked in Explorer reaches the app two ways: as an argument when it is
+ * not running yet, and through `second-instance` when it is. Both end here, and both end in the
+ * same message the page opens a dropped file with — so it arrives with its undo offer, and
+ * never as a second window. A file that is not a build says so instead of doing nothing. */
+
+let pendingBuild = null;   // read, waiting for a page that is not up yet
+
+function openIncomingBuild(file) {
+  if (!file) return;
+  const read = readBuildFile(path.resolve(String(file)));
+  if (!read.opened) {
+    if (!TEST_MODE) {
+      const options = {
+        type: 'error',
+        title: 'Could not open',
+        message: 'That file is not a Watch Studio build.',
+        detail: read.error || '',
+        buttons: ['OK']
+      };
+      if (mainWindow && !mainWindow.isDestroyed()) dialog.showMessageBox(mainWindow, options);
+      else dialog.showMessageBox(options);
+    }
+    return;
+  }
+  takeBenchFile(file);
+  if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isLoading()) {
+    mainWindow.webContents.send('build:open', read);
+  } else {
+    pendingBuild = read;
+  }
+}
+
+/* Read once by the page as it starts: a file that was double-clicked before it was up. */
+ipcMain.handle('build:incoming', () => {
+  const read = pendingBuild;
+  pendingBuild = null;
+  return read || { opened: false };
 });
 
 /* ---------------- the maker bundle ---------------- */
@@ -945,17 +1023,29 @@ const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
 } else {
-  app.on('second-instance', () => {
+  app.on('second-instance', (_event, argv) => {
     if (!mainWindow) return;
     if (mainWindow.isMinimized()) mainWindow.restore();
     mainWindow.show();
     mainWindow.focus();
+    /* A second launch carrying a `.watchbuild` is a double-click on a file, not a request for
+     * a second window: the running app opens it. */
+    openIncomingBuild(buildPathFromArgs(argv));
+  });
+
+  /* macOS hands an opened file over as an event rather than an argument. */
+  app.on('open-file', (event, file) => {
+    event.preventDefault();
+    openIncomingBuild(file);
   });
 
   app.whenReady().then(() => {
     store.sweepTemps();
     preserveUnreadableBuild();
     buildMenu();
+    /* The build in the argument is read before the window exists, so the page takes it as it
+     * starts — after the saved state it replaces has loaded. */
+    openIncomingBuild(buildPathFromArgs(process.argv));
     createWindow();
 
     app.on('activate', () => {

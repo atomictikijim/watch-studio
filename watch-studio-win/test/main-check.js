@@ -17,8 +17,8 @@ const os = require('node:os');
 const path = require('node:path');
 
 const {
-  backupContents, backupLabel, createBuildStore, buildFileName, readBuildFile, readBuildState,
-  safeStem, writeMakerBundle
+  backupContents, backupLabel, createBuildStore, buildFileName, buildPathFromArgs, readBuildFile,
+  readBuildState, safeStem, writeMakerBundle
 } = require('../src/main/build-store');
 
 let failed = 0;
@@ -188,6 +188,18 @@ async function main() {
     readBuildFile(path.join(buildDir, 'missing.watchbuild')).opened === false);
   check('a file over the size limit is refused by size',
     readBuildFile(buildFile, 8).opened === false && /too big/.test(readBuildFile(buildFile, 8).error));
+
+  /* Explorer hands a double-clicked file over as an argument, in a list that also holds the
+   * program and its switches. Only a `.watchbuild` that is really there is a file to open. */
+  check('a .watchbuild in the arguments is the file to open',
+    buildPathFromArgs(['C:\\Program Files\\Watch Studio\\Watch Studio.exe', buildFile]) === buildFile &&
+      String(buildPathFromArgs([buildFile.toUpperCase()])).toLowerCase() === buildFile.toLowerCase(),
+    buildPathFromArgs([buildFile]) || 'none');
+  check('the app folder, switches and files that are not builds are not opened',
+    buildPathFromArgs(['.', '--dev', path.join(buildDir, 'gone.watchbuild'),
+      path.join(buildDir, 'notes.txt')]) === null);
+  check('a launch with nothing to open asks for nothing',
+    buildPathFromArgs([]) === null && buildPathFromArgs(undefined) === null);
 
   /* ---------------- the maker folder ---------------- */
 

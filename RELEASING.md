@@ -49,6 +49,12 @@ To prove the runner can build the installer before committing to a tag, run the 
 
 ## Changelog
 
+### 0.25.0-beta.6 — the build file is a file you keep working in
+
+- **Ctrl+S saves over the file the build came from.** Every save used to ask, so a build opened from a `.watchbuild` could not be saved back to it, and the loop of edit, save, send, edit broke at the save. Open a file or save one, and **Ctrl+S** now writes straight over it with no dialog; **Save build as…** still asks, and a build with no file of its own — a fresh state, or one dropped on the window — asks once and is that file from then on. The save and open dialogs open at the folder the last build file came from, and the toast names the file that was written.
+- **A double-click opens the build.** The installer claims `.watchbuild`, so Explorer opens the file in Watch Studio: when the app is closed it starts on that build, and when it is open the running window takes it instead of a second window appearing. A file that is not a build says so. A build opened this way arrives with the same one-step undo a file opened from the menu gets, and stepping back from an open forgets its file, so the next save asks rather than writing the older bench over the newer file.
+- Checks: 267 fit + 40 main + 253 window = 560 — the arguments Windows passes for a double-clicked file are read in the main suite, and the window suite drives Ctrl+S as a real key against a file on disk and opens a build from an argument, both at startup and with the app already running.
+
 ### 0.25.0-beta.5 — a bench that is replaced can be stepped back from
 
 - **One step back from a style, a library build or an opened file.** Each of those replaces every part on the bench at once, and the bench they replaced was kept nowhere: a style chosen by mistake, the wrong build loaded or the wrong file opened meant rebuilding by hand. Each now leaves a toast that says what happened with an **Undo** button, and Ctrl+Z does the same while that toast is up. The step is the saved state as it stood, so it goes back through the same validation a save read at startup gets, and it brings back the bench, the build it was working on and the library.

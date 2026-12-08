@@ -10,7 +10,9 @@
  * the dial library (Save as new, Use this dial, the two-step Delete by mouse and by
  * Enter, Escape handing focus back, Tab staying inside the designer), that the designer
  * waits for a style, movement and case, that a watch design saves to disk and loads
- * back, and what the build-sheet PDF carries, then closes it and deletes the profile.
+ * back, that Ctrl+S writes over the file the build was opened from, what the build-sheet PDF
+ * carries, and that a `.watchbuild` opened from Explorer — at startup, and while the app is
+ * running — lands on the bench, then closes it and deletes the profile.
  * WS_USER_DATA is what keeps it away
  * from the build saved in your own profile: that file is never read or written.
  *
@@ -1163,6 +1165,38 @@ async function run(cdp, profile) {
     !!seamOpen && seamOpen.opened === true && seamOpen.content === buildFileText,
     seamOpen ? seamOpen.name : 'not opened');
 
+  /* The handler above read the file; the page opens it the way File → Open build does, so it
+   * knows the file it came from. Ctrl+S then writes back to that file with no dialog. The save
+   * is compared by the build inside it: every write stamps its own time. */
+  check('a file opened from the page is the one a save writes back to',
+    (await evaluate(`window.__openBuildText(${JSON.stringify(buildFileText)}, ${JSON.stringify(seamName + '.watchbuild')})`)) === true &&
+      (await evaluate(`window.__benchFile()`)) === seamName + '.watchbuild',
+    await evaluate(`window.__benchFile()`));
+  const inPlaceFile = path.join(seamDir, seamName + '.watchbuild');
+  const beforeCtrlS = fs.readFileSync(inPlaceFile, 'utf8');
+  await evaluate(`(() => { if (document.activeElement) document.activeElement.blur(); return true; })()`);
+  await press('s', 'KeyS', 83, { modifiers: 2, text: 's' });
+  let afterCtrlS = beforeCtrlS;
+  for (let attempt = 0; attempt < 40 && afterCtrlS === beforeCtrlS; attempt++) {
+    await sleep(100);
+    afterCtrlS = fs.readFileSync(inPlaceFile, 'utf8');
+  }
+  const pageText = await evaluate(`window.__buildFileText()`);
+  const savedToast = await evaluate(`document.querySelector('#toast').textContent.trim()`);
+  let savedDoc = null;
+  let pageDoc = null;
+  try { savedDoc = JSON.parse(afterCtrlS); pageDoc = JSON.parse(pageText); } catch (error) { /* reported below */ }
+  check('Ctrl+S writes the build back to the file it was opened from, with no dialog',
+    afterCtrlS !== beforeCtrlS && !!savedDoc && !!pageDoc &&
+      savedDoc.name === pageDoc.name &&
+      JSON.stringify(savedDoc.build) === JSON.stringify(pageDoc.build) &&
+      new RegExp('^Saved ' + seamName + '\\.watchbuild\\.').test(savedToast),
+    savedToast.slice(0, 70));
+  check('a build with no path of its own is not saved over the last file',
+    (await evaluate(`window.__openBuildText(${JSON.stringify(buildFileText)})`)) === true &&
+      (await evaluate(`window.__benchFile()`)) === '',
+    'bench file: ' + (await evaluate(`window.__benchFile()`) || 'none'));
+
   const seamBundle = await evaluate(`window.desktop.sendToMaker({
     name: ${JSON.stringify(seamName)},
     files: [{ name: '.hidden', text: 'never' }, { name: 'readme.txt', text: 'what each file is' }],
@@ -1661,7 +1695,7 @@ async function run(cdp, profile) {
   await pickStyle('daytona');
   await evaluate(`window.__undoTestFile = window.__buildFileText()`);
   await pickStyle('dress');
-  await evaluate(`window.__openBuildText(window.__undoTestFile)`);
+  await evaluate(`window.__openBuildText(window.__undoTestFile, 'Undo test.watchbuild')`);
   const openedStyle = await evaluate(`window.__wsState.style`);
   const fileOffer = await evaluate(undoButton);
   await clickUndo();
@@ -1669,6 +1703,64 @@ async function run(cdp, profile) {
     openedStyle === 'daytona' && fileOffer === 'Undo' &&
       (await evaluate(`window.__wsState.style`)) === 'dress',
     'opened ' + openedStyle + ', back to ' + (await evaluate(`window.__wsState.style`)));
+  check('the file goes with the open it came from, so the next save asks',
+    (await evaluate(`window.__benchFile()`)) === '',
+    'bench file: ' + (await evaluate(`window.__benchFile()`) || 'none'));
+}
+
+/* A `.watchbuild` opened from Explorer. When the app is not running the path arrives as an
+ * argument; when it is running, the second copy quits and the running window takes the file.
+ * Both are the path a tester's double-click takes. */
+async function openByArgument(profile) {
+  const dir = fs.mkdtempSync(path.join(profile, 'arg-'));
+  const write = (name) => {
+    const file = path.join(dir, name.replace(/\s+/g, '-') + '.watchbuild');
+    fs.writeFileSync(file, JSON.stringify({
+      format: 'watch-studio-build', version: 1, app: 'Watch Studio',
+      savedAt: new Date().toISOString(), name,
+      build: {
+        style: 'daytona',
+        parts: { movement: 'vk63', case: 'c39daytona', hands: 'h_chrono_gold' },
+        time: { h: 3, m: 7, s: 12 }, tools: false
+      },
+      dial: null, customParts: []
+    }, null, 2), 'utf8');
+    return file;
+  };
+
+  const child = launch(profile, undefined, [write('Arg Build')]);
+  let cdp = null;
+  let second = null;
+  try {
+    cdp = await attach(PORT);
+    let named = '';
+    for (let attempt = 0; attempt < 80 && named !== 'Arg Build'; attempt++) {
+      await sleep(250);
+      named = await cdp.evaluate(`document.getElementById('designname').value`);
+    }
+    check('a .watchbuild double-clicked in Explorer opens on the bench at startup',
+      named === 'Arg Build' && (await cdp.evaluate(`window.__wsState.project`)) === null,
+      named || 'none');
+    check('the file it was opened from is the file Ctrl+S saves to',
+      (await cdp.evaluate(`window.__benchFile()`)) === 'Arg-Build.watchbuild',
+      await cdp.evaluate(`window.__benchFile()`));
+
+    /* A second double-click while the app runs: the new copy quits and this window takes the
+     * file, so a double-click never leaves two windows on one build. */
+    second = launch(profile, PORT + 1, [write('Second Build')]);
+    let secondNamed = '';
+    for (let attempt = 0; attempt < 80 && secondNamed !== 'Second Build'; attempt++) {
+      await sleep(250);
+      secondNamed = await cdp.evaluate(`document.getElementById('designname').value`);
+    }
+    check('a build opened while the app is running replaces the bench in the same window',
+      secondNamed === 'Second Build', secondNamed || 'none');
+  } finally {
+    if (cdp) cdp.close();
+    stop(second);
+    stop(child);
+    await sleep(500);
+  }
 }
 
 /* A save written before the dial library: the design in `custom`, the bench pointing at it
@@ -1760,6 +1852,7 @@ async function main() {
     child = null;
     await sleep(500);
 
+    await openByArgument(profile);
     await unreadableSave(profile);
     await legacySave(profile, Object.assign({}, LEGACY, { dial: 'custom' }),
       'an old save with the custom sentinel keeps its dial');

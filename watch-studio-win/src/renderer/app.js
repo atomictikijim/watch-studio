@@ -201,7 +201,9 @@
   var toastHide = null;   // what leaving the toast on screen ends (the undo step)
 
   function rememberBench(label) {
-    undoBench = { label: label, state: JSON.parse(JSON.stringify(state)) };
+    /* The file goes with the snapshot: a step back from an open must not leave Ctrl+S pointed
+     * at the file that open brought in. */
+    undoBench = { label: label, state: JSON.parse(JSON.stringify(state)), file: benchFileName };
   }
 
   function undoBenchChange() {
@@ -214,6 +216,10 @@
     el.tools.checked = !!state.tools;
     autoPrune(state, null);
     renderAll();
+    /* The bench comes back, not the file: an action that changed which file the bench came from
+     * — an opened build — leaves that file where it is, so the next save asks instead of writing
+     * the older bench over the newer file. */
+    if (back.file !== benchFileName) rememberFile('');
     save();
     toast('Back to the bench from before ' + back.label + '.');
     return true;
@@ -1669,15 +1675,27 @@
     return entry.id;
   }
 
+  /* The name of the file the bench came from, once one has been opened or saved: Ctrl+S writes
+   * back to it. A dropped file has no path, so it clears this name and the next Ctrl+S asks
+   * where to put the build. The path itself is the main process's business, not the page's. */
+  var benchFileName = '';
+
+  function rememberFile(name) {
+    benchFileName = typeof name === 'string' ? name : '';
+  }
+
   /* Opening a file puts it on the bench; it joins the library when Save is pressed, unless
    * that exact build is already there, in which case it becomes the one being worked on. */
-  function openBuildText(text) {
+  function openBuildText(text, fileName) {
     var read = readBuildFile(text);
     if (!read.ok) { toast(read.error); return false; }
     var data = read.data;
     var b = data.build;
     var name = String(data.name || '').trim().slice(0, 30) || 'Watch build';
+    /* The snapshot comes first, so it still knows which file the bench came from before this
+     * open replaces it; only then is the new file the bench's own. */
     rememberBench('opening “' + name + '”');
+    rememberFile(fileName);
     adoptCustomParts(data.customParts);
     var dialId = adoptBuildDial(data.dial);
     applyBuildSnapshot(b);
@@ -1701,14 +1719,39 @@
     return true;
   }
 
+  /* Save as…: always asks, and the file it writes becomes the one Ctrl+S uses. */
   function saveBuildFile() {
     if (!window.desktop || typeof window.desktop.saveBuild !== 'function') {
       toast('Saving a build file needs the desktop app.');
       return;
     }
     window.desktop.saveBuild({ name: designName(), content: buildFileText() }).then(function (res) {
-      if (res && res.saved) toast('Build saved — open it again or send the .watchbuild file to a maker.');
-      else if (res && res.error) toast('The build file could not be saved.');
+      if (res && res.saved) {
+        rememberFile(res.name);
+        toast('Saved as ' + res.name + ' — Ctrl+S saves to it from now on.');
+      } else if (res && res.error) toast('The build file could not be saved.');
+    }, function () { toast('The build file could not be saved.'); });
+  }
+
+  /* Ctrl+S: no dialog, straight over the file the bench came from. A bench that came from
+   * nowhere — a saved state, or a dropped file with no path — asks once instead, the way Save
+   * as does, and that file is the one Ctrl+S uses from then on. */
+  function saveBuildInPlace() {
+    if (!window.desktop || typeof window.desktop.saveBuild !== 'function') {
+      toast('Saving a build file needs the desktop app.');
+      return;
+    }
+    window.desktop.saveBuild({
+      name: designName(), content: buildFileText(), inPlace: !!benchFileName
+    }).then(function (res) {
+      if (res && res.saved) {
+        rememberFile(res.name);
+        toast(res.inPlace
+          ? 'Saved ' + res.name + '.'
+          : 'Saved as ' + res.name + ' — Ctrl+S saves to it from now on.');
+      } else if (res && res.error) {
+        toast('The build file could not be saved.');
+      }
     }, function () { toast('The build file could not be saved.'); });
   }
 
@@ -1722,7 +1765,7 @@
         if (res && res.error) toast(res.error);
         return;
       }
-      openBuildText(res.content);
+      openBuildText(res.content, res.name);
     }, function () { toast('That file could not be opened.'); });
   }
 
@@ -2368,6 +2411,17 @@
     if ((el.designer && !el.designer.hidden) || (el.partadd && !el.partadd.hidden)) return;
     e.preventDefault();
     undoBenchChange();
+  });
+
+  /* Ctrl+S (Cmd+S) writes the build back to the file it came from; the menu keeps Save build
+   * as… for a new file. A text field being typed in keeps its own keys, as with the undo step. */
+  document.addEventListener('keydown', function (e) {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+    if (String(e.key || '').toLowerCase() !== 's') return;
+    var target = e.target || {};
+    if (target.tagName === 'TEXTAREA' || target.isContentEditable) return;
+    e.preventDefault();
+    saveBuildInPlace();
   });
 
   /* An armed Delete goes back to "Delete" as soon as the click lands anywhere else, the
@@ -3700,7 +3754,8 @@
   if (window.desktop && typeof window.desktop.onMenu === 'function') {
     window.desktop.onMenu(function (action) {
       if (action === 'open-build') openBuildFile();
-      else if (action === 'save-build') saveBuildFile();
+      else if (action === 'save-build') saveBuildInPlace();
+      else if (action === 'save-build-as') saveBuildFile();
       else if (action === 'maker-bundle') sendToMaker();
       else if (action === 'restore-backup') restoreFromBackup();
       else if (action === 'export-pdf') exportBuildSheet();
@@ -3720,6 +3775,7 @@
      * call rather than clicking through a save box. */
     window.__buildFileText = buildFileText;
     window.__openBuildText = openBuildText;
+    window.__benchFile = function () { return benchFileName; };
     window.__makerFiles = function () { return makerFiles(); };
     window.__backups = function () { return window.desktop.listBackups(); };
     window.__restoreBackupText = adoptBackupText;
@@ -3734,4 +3790,18 @@
   autoPrune(state, null);
   renderAll();
   checkUnreadableSave();
+
+  /* A file that was double-clicked before the app was up is waiting in the main process, or
+   * one is opened from Explorer while it runs: either way it arrives after the saved state it
+   * replaces has loaded, so it is the bench and the undo offer is the usual one. */
+  if (window.desktop && typeof window.desktop.onOpenBuild === 'function') {
+    window.desktop.onOpenBuild(function (read) {
+      if (read && read.opened) openBuildText(read.content, read.name);
+    });
+  }
+  if (window.desktop && typeof window.desktop.incomingBuild === 'function') {
+    window.desktop.incomingBuild().then(function (read) {
+      if (read && read.opened) openBuildText(read.content, read.name);
+    }, function () { /* nothing was waiting */ });
+  }
 })();
