@@ -144,6 +144,54 @@ function takeBackup(options) {
   }
 }
 
+/* ---------------- what is inside a copy ---------------- */
+
+const LABEL_NAMES = 3;   // how many build names a button names before it counts the rest
+
+/* The builds inside one saved state: the names in its library, and the style of the bench for a
+ * copy that was taken before anything was saved. Null when the text is not a saved state at
+ * all — a `-broken` copy that was kept, or a file something else wrote. */
+function backupContents(text) {
+  let state = null;
+  try {
+    state = JSON.parse(String(text == null ? '' : text));
+  } catch (err) {
+    return null;
+  }
+  if (!state || typeof state !== 'object' || Array.isArray(state)) return null;
+  const names = [];
+  for (const design of Array.isArray(state.designs) ? state.designs : []) {
+    const name = design && typeof design.name === 'string' ? design.name.trim() : '';
+    if (name && names.indexOf(name) === -1) names.push(name);
+  }
+  const style = typeof state.style === 'string' ? state.style.trim() : '';
+  return {
+    names,
+    bench: style ? style.charAt(0).toUpperCase() + style.slice(1) : ''
+  };
+}
+
+/* One dialog button's text: when the copy was taken, how big it is, then what is inside it. The
+ * contents are the point — a date and a size alone make a restore a guess between copies of
+ * work the user cannot see. */
+function backupLabel(entry, when) {
+  const parts = [String(when || ''), Math.max(1, Math.round((entry && entry.bytes) / 1024)) + ' KB'];
+  const inside = (entry && entry.contents) || null;
+  if (!inside) {
+    parts.push('contents unreadable');
+  } else if (inside.names.length > LABEL_NAMES) {
+    parts.push(inside.names.length + ' builds: ' + inside.names.slice(0, LABEL_NAMES).join(', ') +
+      ' +' + (inside.names.length - LABEL_NAMES) + ' more');
+  } else if (inside.names.length) {
+    parts.push(inside.names.join(', '));
+  } else if (inside.bench) {
+    parts.push('bench: ' + inside.bench);
+  } else {
+    parts.push('no saved builds');
+  }
+  return parts.join(' · ');
+}
+
 /* ---------------- the build as a file ---------------- */
 
 function safeStem(name, fallback) {
@@ -249,6 +297,18 @@ function createBuildStore(options) {
       return listBackups(backupsDir, keep);
     },
 
+    /** The builds inside one copy, or null when it cannot be read. Six copies are read when
+     *  the restore chooser opens, which is a few megabytes at most and happens once a click. */
+    contentsOf(name) {
+      const wanted = String(name || '');
+      if (!BACKUP_NAME.test(wanted)) return null;
+      try {
+        return backupContents(fs.readFileSync(path.join(backupsDir, wanted), 'utf8'));
+      } catch (err) {
+        return null;
+      }
+    },
+
     /** One copy's text, by the name the list gave. */
     readBackup(name) {
       const wanted = String(name || '');
@@ -316,6 +376,8 @@ module.exports = {
   pruneBackups,
   listBackups,
   takeBackup,
+  backupContents,
+  backupLabel,
   safeStem,
   buildFileName,
   readBuildFile,

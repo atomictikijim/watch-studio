@@ -17,7 +17,8 @@ const os = require('node:os');
 const path = require('node:path');
 
 const {
-  createBuildStore, buildFileName, readBuildFile, readBuildState, safeStem, writeMakerBundle
+  backupContents, backupLabel, createBuildStore, buildFileName, readBuildFile, readBuildState,
+  safeStem, writeMakerBundle
 } = require('../src/main/build-store');
 
 let failed = 0;
@@ -210,6 +211,56 @@ async function main() {
       !fs.existsSync(path.join(makerDir, 'escape.txt')));
   check('a bundle with no files writes nothing',
     (await writeMakerBundle(folder('emptybundle'), 'Diver v1', [])).saved === false);
+
+  /* ---------------- what is inside a copy ---------------- */
+
+  const inside = backupContents(JSON.stringify({
+    style: 'diver',
+    designs: [{ id: 'd1', name: 'Diver v1' }, { id: 'd2', name: 'GMT traveller' }, { id: 'd3', name: 'Diver v1' }]
+  }));
+  check('a copy names the builds in its library, without repeating one',
+    !!inside && inside.names.join(',') === 'Diver v1,GMT traveller',
+    inside ? inside.names.join(',') : 'no contents');
+
+  check('a copy names the bench when nothing in it was saved',
+    (() => {
+      const benchOnly = backupContents(JSON.stringify({ style: 'gmt', designs: [] }));
+      return !!benchOnly && benchOnly.bench === 'Gmt' && !benchOnly.names.length;
+    })());
+
+  check('a copy of a bench with no name and no builds says there is nothing saved',
+    backupLabel({ bytes: 2048, contents: { names: [], bench: '' } }, '8 Dec, 16:41') ===
+      '8 Dec, 16:41 · 2 KB · no saved builds');
+
+  check('a copy that will not parse is labelled unreadable, not empty',
+    backupContents('not a saved state') === null && backupContents('[]') === null &&
+      backupLabel({ bytes: 300, contents: null }, '8 Dec, 16:41') ===
+        '8 Dec, 16:41 · 1 KB · contents unreadable');
+
+  check('a button names three builds and counts the rest',
+    (() => {
+      const five = {
+        bytes: 4096,
+        contents: backupContents(JSON.stringify({
+          style: 'field', designs: ['A', 'B', 'C', 'D', 'E'].map((name, i) => ({ id: 'd' + i, name }))
+        }))
+      };
+      return backupLabel(five, '8 Dec, 16:41') === '8 Dec, 16:41 · 4 KB · 5 builds: A, B, C +2 more';
+    })(), backupLabel({ bytes: 4096, contents: { names: ['A', 'B', 'C', 'D', 'E'] } }, '8 Dec, 16:41'));
+
+  check('one build is named on its own, after the date and the size',
+    backupLabel({ bytes: 231 * 1024, contents: { names: ['Diver v1'], bench: 'Diver' } }, '8 Dec, 16:41') ===
+      '8 Dec, 16:41 · 231 KB · Diver v1');
+
+  const labelDir = folder('label');
+  const labelled = createBuildStore({ userData: labelDir });
+  labelled.write(JSON.stringify({ style: 'dress', designs: [{ id: 'd1', name: 'Dress 01' }] }));
+  const labelFile = labelled.copy(false);
+  check('a copy on disk is read for the names inside it',
+    !!labelFile && (labelled.contentsOf(path.basename(labelFile)) || { names: [] }).names[0] === 'Dress 01',
+    labelFile ? path.basename(labelFile) : 'no copy');
+  check('a name that is not a backup is never read',
+    labelled.contentsOf('../../build-state.json') === null && labelled.contentsOf('notes.txt') === null);
 
   check('a stem keeps a plain name and never a path',
     safeStem('Diver / v1') === 'Diver - v1' && safeStem('') === 'Watch build' &&

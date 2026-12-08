@@ -15,7 +15,7 @@ const { execFileSync } = require('node:child_process');
 const { subsetFace } = require('./font-subset');
 const {
   BUILD_EXT, BUILD_MAX_BYTES, MAX_BUILD_BYTES,
-  buildFileName, createBuildStore, readBuildFile, safeStem, writeMakerBundle
+  backupLabel, buildFileName, createBuildStore, readBuildFile, safeStem, writeMakerBundle
 } = require('./build-store');
 
 const APP_NAME = 'Watch Studio';
@@ -424,7 +424,9 @@ ipcMain.handle('backups:notice', () => ({
 }));
 
 /* The list is the dialog: the newest six backups are its buttons, each labelled with when it
- * was taken, so restoring is a choice between dates rather than a file path to remember. */
+ * was taken, how big it is and which builds are inside it — so a restore is a choice of work
+ * rather than a guess between six dates. Each button's contents are read once, from the copy
+ * itself, and a copy that will not parse says so instead of pretending to be empty. */
 ipcMain.handle('backups:choose', async (event) => {
   const owner = BrowserWindow.fromWebContents(event.sender) || mainWindow;
   const list = store.backups();
@@ -442,14 +444,15 @@ ipcMain.handle('backups:choose', async (event) => {
     }
     return { chosen: false };
   }
+  const shown = list.slice(0, 6).map((b) => Object.assign({}, b, { contents: store.contentsOf(b.name) }));
+  const label = (b) => backupLabel(b, whenWords(b.at));
   let picked = null;
   if (TEST_MODE) {
     /* Nothing can click a native box in a check run, so the newest copy is the pick and the
      * rest of the handler — the copy taken first of all — runs as it does for a tester. */
-    picked = list[0];
+    picked = shown[0];
   } else {
-    const shown = list.slice(0, 6);
-    const buttons = shown.map((b) => whenWords(b.at) + ' · ' + Math.max(1, Math.round(b.bytes / 1024)) + ' KB');
+    const buttons = shown.map(label);
     const result = await dialog.showMessageBox(owner, {
       type: 'warning',
       title: 'Restore a backup',
@@ -472,7 +475,13 @@ ipcMain.handle('backups:choose', async (event) => {
   flushBuildState(true);
   const keep = store.copyBeforeRestore();
   if (!keep.ok) return { chosen: false, refusal: 'unbacked' };
-  return { chosen: true, name: picked.name, at: new Date(picked.at).toISOString(), kept: keep.name };
+  return {
+    chosen: true,
+    name: picked.name,
+    at: new Date(picked.at).toISOString(),
+    kept: keep.name,
+    label: label(picked)
+  };
 });
 
 /* ---------------- saving exports ---------------- */

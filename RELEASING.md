@@ -49,6 +49,11 @@ To prove the runner can build the installer before committing to a tag, run the 
 
 ## Changelog
 
+### 0.25.0-beta.4 — the restore chooser says what is in each copy
+
+- **A backup is offered with its builds, not just a date.** File → **Restore a backup…** listed six copies as a time and a size, so choosing one was a guess between six dates; the builds inside each copy were already in the file. Every button now reads `8 Dec, 16:41 · 231 KB · Diver v1` — the date, the size, then the names in that copy's build library. A longer library is given as `5 builds: Diver v1, GMT traveller, Field 01 +2 more`, a copy taken before anything was saved reads `bench: Diver`, and a copy that will not parse says `contents unreadable` rather than looking empty. The names are read from the copy itself when the dialog opens; nothing new is written into the save.
+- Checks: 267 fit + 37 main + 241 window = 545 — the labels are held to a repeated name being named once, three names plus a count for a longer library, the bench for one with nothing saved, and `contents unreadable` for a copy that will not parse; in the window suite the pick's own label must name the builds in the library on the bench.
+
 ### 0.25.0-beta.3 — the file work has checks of its own
 
 - **The main process is tested now, not only the page.** Every write the app makes to its own data — the save, the twelve rotating backups, the `-broken` rescue, the copy a restore takes, the `.watchbuild` size and name guards, the maker folder — now lives in `src/main/build-store.js`, a module with no Electron in it. `npm run test:main` runs it against a fresh temp folder 29 times, which is the first time that code has had an assertion of its own: a check run never opens a native dialog, so the writing paths used to run only through the page, and only when the page happened to get there.

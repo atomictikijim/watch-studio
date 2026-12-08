@@ -1236,6 +1236,17 @@ async function run(cdp, profile) {
       fs.readFileSync(path.join(profile, 'backups', restorePick.kept), 'utf8') === restoreSave,
     restorePick && restorePick.kept ? 'byte-equal to build-state.json' : 'no copy');
 
+  /* Each button in the chooser carries the builds that copy holds, read out of the copy itself —
+   * the label the dialog draws is the one the pick answers with. */
+  const shelfNames = (await evaluate(`window.__wsState.designs.map((d) => d.name)`)).filter(Boolean);
+  const pickLabel = restorePick && restorePick.label ? String(restorePick.label) : '';
+  check('a restore button names the builds inside the copy it offers',
+    /^[^·]+· \d+ KB · /.test(pickLabel) &&
+      (shelfNames.length
+        ? shelfNames.some((name) => pickLabel.indexOf(name) !== -1)
+        : /no saved builds|bench: /.test(pickLabel)),
+    pickLabel || 'no label');
+
   /* Put the chapter ring back the way the checks below expect it. */
   await click('.tab[data-tab="chapter"]');
   await click('#cards .card[data-id="ch_31_min"]');
