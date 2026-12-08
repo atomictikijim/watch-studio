@@ -3175,6 +3175,11 @@
     });
   }
 
+  /* A check run (WS_USER_DATA) starts the page on a save it has written into that throwaway
+   * profile, and reads back what the page made of it, so an upgrade from an older save is
+   * tested through the same `load()` a returning user goes through. Nothing else sees this. */
+  if (window.desktop && window.desktop.testMode) window.__wsState = state;
+
   /* ---------------- start ---------------- */
 
   load();

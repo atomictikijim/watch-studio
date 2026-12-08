@@ -1205,15 +1205,208 @@ check('the parts list words the crown',
   pricedList(diverCrown, false).lines.find((line) => line.cat === 'crown').detail === '6.0 mm · screw-down · coin edge',
   pricedList(diverCrown, false).lines.find((line) => line.cat === 'crown').detail);
 
+/* ---------------- a save from an older version still loads ---------------- */
+
+/* Every field added after a part was first sold is missing from a save made before it: the
+ * bracelets had no `weave`, no strap had `quickRelease`, no insert carried an `opening`, and
+ * a case had no `shape`. This is the bench such a save held — the Milanese mesh bracelet, as
+ * it was saved once the bracelets were drawn and before any strap carried its own taper. It
+ * is written out by hand rather than read from the catalogue, so it keeps the older shape as
+ * the catalogue moves on, and it goes through the page's own `load()` so the upgrade path
+ * being tested is the one a returning user takes. */
+
+const OLD_SAVE = {
+  style: 'diver',
+  movement: 'nh35',
+  case: 'c40diver',
+  dial: 'd_petrol',
+  chapter: null,
+  hands: 'h_baton',
+  bezel: 'b_dive_black',
+  crystal: 'x_sapph_dome',
+  crown: 'w_sii_dt',
+  strap: 's_mesh20',
+  time: { h: 3, m: 25, s: 10 },
+  tools: true,
+  library: [],
+  designs: [
+    { id: 'wd_old_1', name: 'Old diver', savedAt: '2026-12-07T20:41:00.000Z', build: { style: 'diver', movement: 'nh35', case: 'c40diver', strap: 's_bracelet' } }
+  ]
+};
+
+const UPGRADE_PORT = Number(process.env.WS_PORT || 9339) + 20;
+const UPGRADE_HTTP = require('node:http');
+const UPGRADE_FS = require('node:fs');
+const UPGRADE_OS = require('node:os');
+const { spawn: upgradeSpawn, execFileSync: upgradeExec } = require('node:child_process');
+
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function electronBinary() {
+  try { return require('electron'); } catch (error) { return ''; }
+}
+
+/* One round trip on the page's DevTools socket: open, evaluate, close, so a hung app cannot
+ * hold the suite. */
+function evaluateOnPage(wsUrl, expression) {
+  return new Promise((resolve, reject) => {
+    const ws = new WebSocket(wsUrl);
+    let id = 0;
+    const timer = setTimeout(() => { try { ws.close(); } catch (e) { /* gone */ } reject(new Error('the page did not answer')); }, 15000);
+    ws.onerror = () => { clearTimeout(timer); reject(new Error('could not open the DevTools socket')); };
+    ws.onopen = () => {
+      id += 1;
+      ws.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, returnByValue: true, awaitPromise: true } }));
+    };
+    ws.onmessage = (event) => {
+      const message = JSON.parse(event.data);
+      if (message.id !== id) return;
+      clearTimeout(timer);
+      try { ws.close(); } catch (e) { /* already gone */ }
+      if (message.error) return reject(new Error(message.error.message || 'DevTools error'));
+      const result = message.result || {};
+      if (result.exceptionDetails) {
+        const details = result.exceptionDetails;
+        return reject(new Error('page threw: ' + ((details.exception && details.exception.description) || details.text)));
+      }
+      resolve(result.result && result.result.value);
+    };
+  });
+}
+
+function closedPage(port) {
+  return new Promise((resolve) => {
+    UPGRADE_HTTP.get({ host: '127.0.0.1', port, path: '/json/list' }, (res) => {
+      let text = '';
+      res.setEncoding('utf8');
+      res.on('data', (chunk) => { text += chunk; });
+      res.on('end', () => resolve(text));
+    }).on('error', () => resolve(''));
+  });
+}
+
+
+async function loadOldSave() {
+  const binary = electronBinary();
+  if (!binary || !UPGRADE_FS.existsSync(binary)) throw new Error('electron is not installed here');
+  if (typeof WebSocket !== 'function') throw new Error('no WebSocket in this node (needs 22 or newer)');
+  const profile = path.join(UPGRADE_OS.tmpdir(), 'ws-upgrade-' + process.pid);
+  /* The save goes where the app reads it: build-state.json in that profile, which is what
+   * the main process hands the page. No part of the loading path is stubbed. */
+  UPGRADE_FS.rmSync(profile, { recursive: true, force: true });
+  UPGRADE_FS.mkdirSync(profile, { recursive: true });
+  UPGRADE_FS.writeFileSync(path.join(profile, 'build-state.json'), JSON.stringify(OLD_SAVE, null, 2), 'utf8');
+  const child = upgradeSpawn(binary, [path.join(__dirname, '..'), '--remote-debugging-port=' + UPGRADE_PORT], {
+    env: Object.assign({}, process.env, { WS_USER_DATA: profile }),
+    stdio: 'ignore'
+  });
+  try {
+    for (let attempt = 0; attempt < 120; attempt++) {
+      let page = null;
+      try {
+        const list = JSON.parse(await closedPage(UPGRADE_PORT));
+        page = list.find((t) => t.type === 'page' && String(t.url).indexOf('index.html') !== -1);
+      } catch (error) { /* not listening yet */ }
+      /* The page target is there before app.js has run, so the state is waited for rather
+       * than assumed: reading a page mid-start would test the defaults, not the save. */
+      if (page && page.webSocketDebuggerUrl) {
+        for (let ready = 0; ready < 60; ready++) {
+          const seen = await evaluateOnPage(page.webSocketDebuggerUrl, `(() => {
+            const state = window.__wsState;
+            if (!state) return { missing: true };
+            const part = (key) => (state[key] ? partOf(state, key) : null);
+            return {
+              state: state,
+              strap: part('strap'), bezel: part('bezel'), dial: part('dial'),
+              bracelets: CATALOG.straps.filter((s) => s.type === 'bracelet').map((s) => s.id + '=' + (s.weave || 'none'))
+            };
+          })()`);
+          if (seen && !seen.missing) return seen;
+          await pause(250);
+        }
+        throw new Error('the page never exposed the state it loaded');
+      }
+      await pause(250);
+    }
+    throw new Error('the app never opened a page on port ' + UPGRADE_PORT);
+  } finally {
+    try {
+      if (process.platform === 'win32') upgradeExec('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
+      else child.kill('SIGKILL');
+    } catch (error) { /* already gone */ }
+    try { UPGRADE_FS.rmSync(profile, { recursive: true, force: true }); } catch (error) { /* the OS sweeps its own temp */ }
+  }
+}
+
+/* The window suite drives the page for everything else; this is the one page the fit suite
+ * opens, because an upgrade only happens on the way in. With no electron installed the check
+ * is skipped rather than passed. */
+const upgradeDone = loadOldSave().then((loaded) => {
+  if (!loaded || loaded.missing) {
+    check('a save from an older version loads through the page', false, 'the page exposed no state');
+    return;
+  }
+  const state = loaded.state;
+  check('a save from an older version keeps every part it named',
+    state.strap === 's_mesh20' && state.bezel === 'b_dive_black' && state.dial === 'd_petrol' &&
+      state.case === 'c40diver' && state.movement === 'nh35',
+    [state.strap, state.bezel, state.dial].join(' · '));
+  check('it keeps the time and the toolkit it was saved with',
+    state.time.h === 3 && state.time.m === 25 && state.time.s === 10 && state.tools === true,
+    state.time.h + ':' + state.time.m + ':' + state.time.s + ' tools=' + state.tools);
+  check('it brings back the watch designs saved with it',
+    state.designs.length === 1 && state.designs[0].id === 'wd_old_1' &&
+      state.designs[0].build.strap === 's_bracelet',
+    JSON.stringify(state.designs.map((d) => d.id + '/' + (d.build && d.build.strap))));
+  /* The fixture is only an older save if this catalogue has moved past it: if every strap
+   * gained its weave in the same commit, this check would otherwise pass on a stale shape. */
+  check('the catalogue still gives every bracelet a weave',
+    loaded.bracelets.length > 0 && loaded.bracelets.every((b) => b.split('=')[1] !== 'none'),
+    loaded.bracelets.join(' '));
+  /* The mesh is width for width at the clasp, so this is the thickness half of the wording:
+   * a field the part had before the taper existed, read back out of an old save. */
+  check('a bracelet saved before weaves existed still words its own figures',
+    pricedList(state, false).lines.find((l) => l.cat === 'strap').detail === '20 mm · 2.6 mm thick',
+    pricedList(state, false).lines.find((l) => l.cat === 'strap').detail);
+  check('an insert saved before openings existed still carries one',
+    loaded.bezel.opening === 30.6 && loaded.bezel.profile === 'slope' && loaded.bezel.material === 'ceramic',
+    loaded.bezel.opening + ' mm ' + loaded.bezel.profile + ' ' + loaded.bezel.material);
+  const paired = Object.assign({}, state, { chapter: 'ch_31_min' });
+  const ring = partOf(paired, 'chapter');
+  check('the chapter-ring rule reads a pairing out of the older save',
+    Boolean(ring) && compat('chapter', ring, paired).level === 'ok',
+    ring ? compat('chapter', ring, paired).level + ': ' + (compat('chapter', ring, paired).msg || 'no note') : 'no ring');
+  /* `load()` copies only the fields the save has, so anything added since is whatever the
+   * page starts with — here the supplier parts list, which an old save never carried. */
+  check('a field added after the save was written keeps the page default',
+    Array.isArray(state.customParts) && state.customParts.length === 0,
+    typeof state.customParts);
+}).catch((err) => {
+  if (/electron is not installed|no WebSocket/.test(String(err && err.message))) {
+    console.log('SKIP the upgrade from an older save (' + err.message + ')');
+    return;
+  }
+  check('a save from an older version loads through the page', false, err && err.message);
+});
+
 /* The main process cuts the face down to those characters; a face that will not cut
  * down (or no characters named) comes back whole so the lettering never breaks. */
 const { subsetFace } = require('../src/main/font-subset');
 const georgiaFile = 'C:/Windows/Fonts/georgia.ttf';
 const georgia = fs.existsSync(georgiaFile) ? fs.readFileSync(georgiaFile) : null;
+/* The upgrade check above opens a page, which takes longer than everything after it, so the
+ * total and the exit code wait for it: a failure found after the summary printed would
+ * otherwise leave the suite green. */
+function finish() {
+  return Promise.resolve(upgradeDone).then(() => {
+    console.log('\n' + (failed ? failed + ' fit check(s) failed' : 'all fit checks passed'));
+    process.exitCode = failed ? 1 : 0;
+  });
+}
+
 if (!georgia) {
   console.log('SKIP the font subsetter (no Georgia face on this machine)');
-  console.log('\n' + (failed ? failed + ' fit check(s) failed' : 'all fit checks passed'));
-  process.exitCode = failed ? 1 : 0;
+  finish();
 } else {
   subsetFace(georgia, dialChars).then((small) => {
     const whole = georgia.length;
@@ -1224,12 +1417,10 @@ if (!georgia) {
     return subsetFace(georgia, '');
   }).then((none) => {
     check('with no characters named the whole face comes back', none === null);
-    console.log('\n' + (failed ? failed + ' fit check(s) failed' : 'all fit checks passed'));
-    process.exitCode = failed ? 1 : 0;
+    return finish();
   }).catch((err) => {
     check('the font subsetter runs', false, err && err.message);
-    console.log('\n' + failed + ' fit check(s) failed');
-    process.exitCode = 1;
+    return finish();
   });
 }
 
