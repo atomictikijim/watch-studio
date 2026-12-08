@@ -1,7 +1,7 @@
 {
   "name": "watch-studio",
   "productName": "Watch Studio",
-  "version": "0.25.0-beta.2",
+  "version": "0.25.0-beta.3",
   "description": "Plan and price watch builds, and design a custom dial for a dial maker.",
   "private": true,
   "license": "UNLICENSED",
@@ -12,8 +12,9 @@
     "dev": "electron . --dev",
     "pack": "electron-builder --dir",
     "dist": "electron-builder --win nsis --x64",
-    "test": "node test/fit-check.js && node test/ui-check.js",
+    "test": "node test/fit-check.js && node test/main-check.js && node test/ui-check.js",
     "test:fit": "node test/fit-check.js",
+    "test:main": "node test/main-check.js",
     "test:ui": "node test/ui-check.js",
     "catalogue:check": "node scripts/catalogue-check.js"
   },

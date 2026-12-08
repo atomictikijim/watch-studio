@@ -1,0 +1,230 @@
+'use strict';
+
+/* Main-process checks — the saved build and its backups, with no window involved.
+ *
+ *   npm run test:main    (node test/main-check.js)
+ *
+ * src/main/build-store.js is every write the app makes to its own data: the save, the twelve
+ * backups, the `-broken` rescue, the `.watchbuild` file and the maker folder. Each check runs
+ * it against a fresh folder in the temp directory, so what is tested is the file work itself —
+ * no dialog, no renderer and no profile. Before this suite none of it had an assertion of its
+ * own: the native dialogs never open in a check run, so the paths that write files ran only
+ * through the page, and only when the page happened to get there.
+ */
+
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+const {
+  createBuildStore, buildFileName, readBuildFile, readBuildState, safeStem, writeMakerBundle
+} = require('../src/main/build-store');
+
+let failed = 0;
+function check(name, ok, detail) {
+  if (!ok) failed += 1;
+  console.log((ok ? 'PASS ' : 'FAIL ') + name + (detail === undefined ? '' : '  -> ' + detail));
+}
+
+const roots = [];
+
+function folder(tag) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ws-store-' + (tag || 'check') + '-'));
+  roots.push(dir);
+  return dir;
+}
+
+function namesIn(dir) {
+  try { return fs.readdirSync(dir).sort(); } catch (err) { return []; }
+}
+
+function backupNames(dir) {
+  return namesIn(path.join(dir, 'backups')).filter((name) => /^watch-build-/.test(name));
+}
+
+async function main() {
+  /* ---------------- the save ---------------- */
+
+  const saveDir = folder('save');
+  const save = createBuildStore({ userData: saveDir });
+
+  const before = JSON.stringify({ style: 'diver', designs: [{ id: 'd1' }] });
+  save.write(before);
+  check('a save written through the store comes back as it went in',
+    JSON.stringify(save.read()) === before, JSON.stringify(save.read()));
+  check('a save is written whole, with no temp file left beside it',
+    namesIn(saveDir).join(',') === 'build-state.json', namesIn(saveDir).join(',') || 'nothing');
+  check('the save on disk is measured, so a dialog can say what it holds',
+    save.bytes() === Buffer.byteLength(before, 'utf8'), save.bytes() + ' bytes');
+
+  check('a profile with no save reads as nothing',
+    createBuildStore({ userData: folder('empty') }).read() === null);
+  const garbageDir = folder('garbage');
+  const garbage = createBuildStore({ userData: garbageDir });
+  garbage.write('{ not json');
+  check('a save that will not parse is not a save', garbage.read() === null);
+
+  const limitDir = folder('limit');
+  fs.writeFileSync(path.join(limitDir, 'build-state.json'), '{"a":1}', 'utf8');
+  check('a save over the size limit is refused, not half-read',
+    readBuildState(path.join(limitDir, 'build-state.json'), 4) === null &&
+      JSON.stringify(readBuildState(path.join(limitDir, 'build-state.json'), 4096)) === '{"a":1}');
+
+  /* A write that was killed leaves `build-state.json.<pid>.tmp`; only this process writes, so
+   * a file of that shape cannot be anything else. */
+  save.write('{"style":"dress"}');
+  fs.writeFileSync(path.join(saveDir, 'build-state.json.4242.tmp'), 'half a save', 'utf8');
+  fs.mkdirSync(path.join(saveDir, 'backups'), { recursive: true });
+  fs.writeFileSync(path.join(saveDir, 'backups', 'watch-build-20260101-090000.json'), '{}', 'utf8');
+  save.sweepTemps();
+  check('the sweep clears a temp file a killed write left behind',
+    namesIn(saveDir).indexOf('build-state.json.4242.tmp') === -1, namesIn(saveDir).join(','));
+  check('the sweep leaves the save and the backups alone',
+    namesIn(saveDir).join(',') === 'backups,build-state.json' &&
+      backupNames(saveDir).length === 1, namesIn(saveDir).join(','));
+
+  /* ---------------- the backups ---------------- */
+
+  const copyDir = folder('copy');
+  const copied = createBuildStore({ userData: copyDir });
+  copied.write('{"style":"field","n":1}');
+  const first = copied.copy(false);
+  check('a backup is a copy of the save as it stands',
+    !!first && fs.readFileSync(first, 'utf8') === '{"style":"field","n":1}',
+    first ? path.basename(first) : 'no copy');
+  check('a copy is listed as a backup, newest first, once it is taken',
+    copied.backups().length === 1 && copied.backups()[0].name === path.basename(first),
+    copied.backups().length + ' listed');
+
+  const sameSecond = [copied.copy(false), copied.copy(false)];
+  check('two copies inside one second get a name each, so neither replaces the other',
+    sameSecond[0] !== sameSecond[1] && sameSecond.every((file) => file && fs.existsSync(file)),
+    sameSecond.map((file) => (file ? path.basename(file) : 'none')).join(' '));
+
+  const manyDir = folder('many');
+  const many = createBuildStore({ userData: manyDir });
+  const base = new Date(2026, 11, 8, 10, 0, 0).getTime();
+  const made = [];
+  for (let i = 0; i < 14; i++) {
+    many.write('{"style":"diver","i":' + i + '}');
+    made.push(many.copy(false, new Date(base + i * 1000)));
+  }
+  check('the twelve newest copies are kept and the rest pruned',
+    backupNames(manyDir).length === 12 &&
+      many.backups().length === 12 &&
+      !fs.existsSync(made[0]) && !fs.existsSync(made[1]) && fs.existsSync(made[13]),
+    backupNames(manyDir).length + ' copies, oldest two gone');
+
+  /* A save that will not parse is copied aside once, before the first write replaces it with
+   * defaults; the copy is kept for inspection and never offered as a restore. */
+  const brokenDir = folder('broken');
+  const brokenSave = createBuildStore({ userData: brokenDir });
+  brokenSave.write('{"style":"diver", half written');
+  const rescue = brokenSave.preserveUnreadable();
+  check('a save that will not parse is copied aside at startup',
+    !!rescue && !!rescue.kept && fs.existsSync(path.join(brokenDir, 'backups', rescue.kept)),
+    rescue && rescue.kept);
+  check('the rescued copy is the save byte for byte, and the save is left as it was',
+    !!rescue && fs.readFileSync(path.join(brokenDir, 'backups', rescue.kept), 'utf8') ===
+      '{"style":"diver", half written' &&
+      fs.readFileSync(path.join(brokenDir, 'build-state.json'), 'utf8') === '{"style":"diver", half written');
+  check('a rescued copy is kept but never offered as a restore',
+    brokenSave.backups().every((b) => !/-broken\.json$/.test(b.name)) && brokenSave.backups().length === 0,
+    backupNames(brokenDir).join(','));
+  check('a save that reads is not rescued',
+    (() => {
+      const goodDir = folder('good');
+      const good = createBuildStore({ userData: goodDir });
+      good.write('{"style":"diver"}');
+      return good.preserveUnreadable() === null && backupNames(goodDir).length === 0;
+    })());
+
+  /* ---------------- the copy a restore takes ---------------- */
+
+  const restoreDir = folder('restore');
+  const restore = createBuildStore({ userData: restoreDir });
+  const nothing = restore.copyBeforeRestore();
+  check('a restore with nothing saved takes no copy and promises none',
+    nothing.ok === true && nothing.name === null, JSON.stringify(nothing));
+
+  restore.write('{"style":"diver","n":1}');
+  restore.copyIfDue(10 * 60 * 1000);
+  restore.write('{"style":"field","n":2}');
+  const pick = restore.copyBeforeRestore();
+  check('a restore takes a copy of the save it is about to replace',
+    pick.ok === true && !!pick.name &&
+      fs.readFileSync(path.join(restoreDir, 'backups', pick.name), 'utf8') === '{"style":"field","n":2}',
+    pick.name);
+  check('that copy is made even inside the gap between ordinary backups',
+    restore.copyIfDue(10 * 60 * 1000) === null && restore.backups().length === 2 &&
+      restore.backups()[0].name === pick.name,
+    restore.backups().length + ' copies');
+
+  restore.write('{"style":"gmt","n":3}');
+  const secondPick = restore.copyBeforeRestore();
+  check('a second restore inside the same gap still copies what it replaces',
+    secondPick.ok === true && restore.backups()[0].name === secondPick.name &&
+      fs.readFileSync(path.join(restoreDir, 'backups', secondPick.name), 'utf8') === '{"style":"gmt","n":3}',
+    secondPick.name);
+
+  /* ---------------- the build file ---------------- */
+
+  check('a name typed without the extension still becomes a build file',
+    buildFileName(path.join('C:', 'builds', 'Diver v1')).endsWith('.watchbuild') &&
+      buildFileName(path.join('C:', 'builds', 'Diver v1.watchbuild')) ===
+        path.join('C:', 'builds', 'Diver v1.watchbuild') &&
+      buildFileName(path.join('C:', 'builds', 'Diver.WATCHBUILD')).endsWith('.WATCHBUILD'));
+
+  const buildDir = folder('buildfile');
+  const buildFile = path.join(buildDir, 'Diver v1.watchbuild');
+  fs.writeFileSync(buildFile, '{"format":"watch-studio-build","version":1}', 'utf8');
+  const opened = readBuildFile(buildFile);
+  check('a build file is read with its own name',
+    opened.opened === true && opened.name === 'Diver v1.watchbuild' &&
+      opened.content === '{"format":"watch-studio-build","version":1}',
+    opened.name);
+  check('a file that is not there cannot be opened',
+    readBuildFile(path.join(buildDir, 'missing.watchbuild')).opened === false);
+  check('a file over the size limit is refused by size',
+    readBuildFile(buildFile, 8).opened === false && /too big/.test(readBuildFile(buildFile, 8).error));
+
+  /* ---------------- the maker folder ---------------- */
+
+  const makerDir = folder('maker');
+  const bundle = await writeMakerBundle(makerDir, 'Diver v1', [
+    { name: '.secret', text: 'never' },
+    { name: '..\\escape.txt', text: 'stays inside' },
+    { name: 'ok.txt', text: 'fine' },
+    { name: 'logo.png', base64: Buffer.from('png bytes').toString('base64') }
+  ]);
+  check('the maker folder is named after the build, inside the folder picked',
+    bundle.saved === true && path.dirname(bundle.folder) === path.resolve(makerDir) &&
+      path.basename(bundle.folder) === 'Diver v1',
+    bundle.folder);
+  check('a dot-prefixed name is not written, a plain one is',
+    bundle.files.sort().join(',') === 'escape.txt,logo.png,ok.txt' &&
+      !fs.existsSync(path.join(bundle.folder, '.secret')),
+    bundle.files.join(','));
+  check('a name with a path in it only reaches the folder as its last part',
+    fs.existsSync(path.join(bundle.folder, 'escape.txt')) &&
+      !fs.existsSync(path.join(makerDir, 'escape.txt')));
+  check('a bundle with no files writes nothing',
+    (await writeMakerBundle(folder('emptybundle'), 'Diver v1', [])).saved === false);
+
+  check('a stem keeps a plain name and never a path',
+    safeStem('Diver / v1') === 'Diver - v1' && safeStem('') === 'Watch build' &&
+      safeStem('..\\..\\Escape') === '..-..-Escape',
+    safeStem('..\\..\\Escape'));
+
+  for (const dir of roots) {
+    try { fs.rmSync(dir, { recursive: true, force: true }); } catch (err) { /* Windows may hold a file */ }
+  }
+
+  console.log('\n' + (failed ? failed + ' main check(s) failed' : 'all main checks passed'));
+  process.exitCode = failed ? 1 : 0;
+}
+
+main().catch((error) => {
+  console.error('check run failed: ' + (error && error.message ? error.message : error));
+  process.exitCode = 1;
+});

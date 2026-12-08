@@ -46,19 +46,24 @@ contextBridge.exposeInMainWorld('desktop', {
   /** Write what is queued right now; resolves true once it is on disk. */
   flushState: () => ipcRenderer.invoke('state:flush'),
 
-  /** Save the build as a `.watchbuild` document, with the save dialog. */
+  /** Save the build as a `.watchbuild` document, with the save dialog. A check run may
+   *  pass `answer`, the path the dialog would have returned. */
   saveBuild: (payload) => ipcRenderer.invoke('build:save', {
     name: payload && payload.name,
-    content: payload && payload.content
+    content: payload && payload.content,
+    answer: payload && payload.answer
   }),
 
   /** Choose a `.watchbuild` file and read it, so the page can put it on the bench. */
-  openBuild: () => ipcRenderer.invoke('build:open'),
+  openBuild: (payload) => ipcRenderer.invoke('build:open', {
+    answer: payload && payload.answer
+  }),
 
   /** Write the build file, dial artwork, spec and logo into one folder for a maker. */
   sendToMaker: (payload) => ipcRenderer.invoke('maker:bundle', {
     name: payload && payload.name,
-    files: payload && payload.files
+    files: payload && payload.files,
+    answer: payload && payload.answer
   }),
 
   /** Earlier copies of the saved build, newest first: [{ name, at, bytes }]. */

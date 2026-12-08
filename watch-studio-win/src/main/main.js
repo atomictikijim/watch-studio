@@ -13,6 +13,10 @@ const fsp = fs.promises;
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { subsetFace } = require('./font-subset');
+const {
+  BUILD_EXT, BUILD_MAX_BYTES, MAX_BUILD_BYTES,
+  buildFileName, createBuildStore, readBuildFile, safeStem, writeMakerBundle
+} = require('./build-store');
 
 const APP_NAME = 'Watch Studio';
 const isDev = process.argv.includes('--dev');
@@ -31,6 +35,10 @@ app.setAppUserModelId('studio.watch.app');
 /* A test run points this at a throwaway folder so it can drive the app without reading
  * or writing the build saved in the real profile. Nothing else sets it. */
 if (process.env.WS_USER_DATA) app.setPath('userData', path.resolve(process.env.WS_USER_DATA));
+
+/* The saved build, its backups and the files it travels in. The store takes the profile path
+ * once; this file keeps the window, the dialogs and the write queue. */
+const store = createBuildStore({ userData: app.getPath('userData') });
 
 /* ---------------- window state ---------------- */
 
@@ -262,24 +270,8 @@ function createWindow() {
 
 /* The saved build lives here and nowhere else. Every change is written through from
  * the renderer, whole (temp file + rename) so a kill in the middle of a write leaves
- * the previous copy intact rather than a truncated one. */
-
-const MAX_BUILD_BYTES = 16 * 1024 * 1024;
-
-function buildPath() {
-  return path.join(app.getPath('userData'), 'build-state.json');
-}
-
-function readBuildState() {
-  try {
-    const raw = fs.readFileSync(buildPath(), 'utf8');
-    if (!raw || raw.length > MAX_BUILD_BYTES) return null;
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? parsed : null;
-  } catch (err) {
-    return null;
-  }
-}
+ * the previous copy intact rather than a truncated one; the file work itself — the save, the
+ * backups, the name guards — is in build-store.js beside this file. */
 
 /* Dragging the hands re-sends the state dozens of times a second, so the newest text
  * is held here and written at most once every 150 ms, plus once when the window
@@ -340,30 +332,6 @@ function scheduleWrite() {
   return true;
 }
 
-/* Written to a temp file of this process's own and renamed into place. A stale file, a
- * directory, or a file another program holds open at some fixed temp name is then
- * something the writer never touches, so it cannot block a save. Leftovers from a write
- * that never finished are swept at startup. */
-function writeBuildFile(target, text) {
-  const temp = `${target}.${process.pid}.tmp`;
-  fs.writeFileSync(temp, text, 'utf8');
-  fs.renameSync(temp, target);
-}
-
-/* Anything beside the build named like a temp file is left over from a write that never
- * finished: only this process writes, and its own temp is not created yet. */
-function sweepTempFiles() {
-  const dir = app.getPath('userData');
-  let names = [];
-  try { names = fs.readdirSync(dir); } catch (err) { return; }
-  for (const name of names) {
-    if (!/^build-state\.json(\.\d+)?\.tmp$/.test(name)) continue;
-    const file = path.join(dir, name);
-    try { fs.chmodSync(file, 0o666); } catch (err) { /* a directory, or already gone */ }
-    try { fs.rmSync(file, { recursive: true, force: true }); } catch (err) { /* in use elsewhere */ }
-  }
-}
-
 function flushBuildState(force) {
   if (buildTimer) { clearTimeout(buildTimer); buildTimer = null; }
   if (!currentBuild || !buildDirty) return true;
@@ -376,13 +344,11 @@ function flushBuildState(force) {
     return failBuildWrite();
   }
   if (!text || text.length > MAX_BUILD_BYTES) return failBuildWrite();
-  const target = buildPath();
   try {
-    fs.mkdirSync(path.dirname(target), { recursive: true });
     /* The copy as it stands, before this write replaces it. Never on the 150 ms cadence:
      * the gap keeps a backup every ten minutes or so rather than one per keystroke. */
-    if (Date.now() - lastBackupAt >= BACKUP_GAP_MS) takeBackup(false);
-    writeBuildFile(target, text);
+    store.copyIfDue(BACKUP_GAP_MS);
+    store.write(text);
   } catch (err) {
     /* Still dirty on purpose: a retry (or the close) writes it instead of the change
      * being dropped. The previous copy of the file is still intact. */
@@ -396,7 +362,7 @@ function flushBuildState(force) {
   return true;
 }
 
-ipcMain.on('state:read', (event) => { event.returnValue = readBuildState(); });
+ipcMain.on('state:read', (event) => { event.returnValue = store.read(); });
 ipcMain.handle('state:send', (_event, state) => queueBuildState(state));
 ipcMain.handle('state:flush', () => flushBuildState(true));
 
@@ -409,122 +375,30 @@ ipcMain.handle('state:flush', () => flushBuildState(true));
  * and the newest dozen in all. A backup is a plain copy of build-state.json, so restoring one
  * goes through the same validation a returning user's save does. */
 
-const BACKUP_KEEP = 12;
 /* A check run points WS_USER_DATA at a throwaway profile: it has seconds rather than weeks, so
  * it backs up on its second write, and there is no one there to click a native dialog. */
 const TEST_MODE = Boolean(process.env.WS_USER_DATA);
 const BACKUP_GAP_MS = TEST_MODE ? 1500 : 10 * 60 * 1000;
 
-function backupsDir() {
-  return path.join(app.getPath('userData'), 'backups');
+/* The copies themselves — the twelve, the `-broken` rescue, the pruning — are in
+ * build-store.js, where a check runs them against a temp folder. What stays here is when a
+ * copy is taken, and what says so. */
+
+/* A check run has no one to answer a native dialog, so a payload may carry the answer the
+ * dialog would have returned — a file, or a folder. Only WS_USER_DATA, which only a check run
+ * sets, makes that answer count. */
+function chosenPath(data) {
+  const answer = data && data.answer;
+  if (!TEST_MODE || typeof answer !== 'string' || !answer) return null;
+  return path.resolve(answer);
 }
 
-const BACKUP_NAME = /^watch-build-\d{8}-\d{6}(?:-\d+)?(?:-broken)?\.json$/;
-const BROKEN_NAME = /-broken\.json$/;
-
-function backupStamp() {
-  const d = new Date();
-  const pad = (n) => String(n).padStart(2, '0');
-  return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' +
-    pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
-}
-
-/* Two writes inside one second would land on one name, so a free one is found instead of
- * the earlier copy being replaced by a later one. */
-function freeBackupPath(dir, stem, suffix) {
-  let file = path.join(dir, stem + suffix + '.json');
-  for (let n = 2; fs.existsSync(file); n += 1) file = path.join(dir, stem + '-' + n + suffix + '.json');
-  return file;
-}
-
-let lastBackupAt = 0;
-
-/* Oldest go first once there are more than BACKUP_KEEP, so the folder is bounded and the
- * newest twelve are the ones a restore offers. */
-function pruneBackups() {
-  const dir = backupsDir();
-  let names = [];
-  try { names = fs.readdirSync(dir); } catch (err) { return; }
-  const files = [];
-  for (const name of names) {
-    if (!BACKUP_NAME.test(name)) continue;
-    try { files.push({ name, at: fs.statSync(path.join(dir, name)).mtimeMs }); } catch (err) { /* gone */ }
-  }
-  files.sort((a, b) => b.at - a.at);
-  for (const old of files.slice(BACKUP_KEEP)) {
-    try { fs.rmSync(path.join(dir, old.name), { force: true }); } catch (err) { /* in use elsewhere */ }
-  }
-}
-
-/* `broken` names a copy of a file that would not parse: it is kept so the weeks of work in
- * it can still be looked at, rather than being replaced by the defaults that follow. */
-function takeBackup(broken) {
-  const src = buildPath();
-  let stat = null;
-  try { stat = fs.statSync(src); } catch (err) { return null; }
-  if (!stat.isFile() || !stat.size) return null;
-  try {
-    const dir = backupsDir();
-    fs.mkdirSync(dir, { recursive: true });
-    const file = freeBackupPath(dir, 'watch-build-' + backupStamp(), broken ? '-broken' : '');
-    fs.copyFileSync(src, file);
-    lastBackupAt = Date.now();
-    pruneBackups();
-    return file;
-  } catch (err) {
-    return null;   // a backup that cannot be written must not stop the save itself
-  }
-}
-
-/* The copies on offer. A `-broken` copy is a file that would not parse, kept so it can still be
- * looked at; restoring one cannot work, so it is not offered as a choice. */
-function listBackups() {
-  const dir = backupsDir();
-  let names = [];
-  try { names = fs.readdirSync(dir); } catch (err) { return []; }
-  const out = [];
-  for (const name of names) {
-    if (!BACKUP_NAME.test(name) || BROKEN_NAME.test(name)) continue;
-    try {
-      const stat = fs.statSync(path.join(dir, name));
-      if (stat.isFile()) out.push({ name, at: stat.mtimeMs, bytes: stat.size });
-    } catch (err) { /* gone */ }
-  }
-  return out.sort((a, b) => b.at - a.at).slice(0, BACKUP_KEEP);
-}
-
-/* A restore replaces the whole saved state, so the copy it replaces is taken at the pick
- * whatever the ten-minute gap between ordinary backups says: the one moment the old save
- * matters is the moment it is about to go. The newest change is flushed first, so what is
- * copied is the save as it stands rather than what was last written. `ok` is false only when
- * there is a save and it could not be copied — a restore that could not be undone. */
-function backupBeforeRestore() {
-  flushBuildState(true);
-  let stat = null;
-  try { stat = fs.statSync(buildPath()); } catch (err) { return { ok: true, name: null }; }
-  if (!stat.isFile() || !stat.size) return { ok: true, name: null };   // nothing saved yet
-  const file = takeBackup(false);
-  return { ok: Boolean(file), name: file ? path.basename(file) : null };
-}
-
-/* A copy made at startup of a file that will not parse — before the first write replaces it
- * with defaults. What it did is remembered so the page can say so: a fresh bench that looks
- * like the old one, with no word said, is a build gone without a trace. */
+/* What startup found of a save that will not parse, remembered so the page can say so: a fresh
+ * bench that looks like the old one, with no word said, is a build gone without a trace. */
 let unreadableSave = null;   // { kept: 'watch-build-…-broken.json' | null }
 
 function preserveUnreadableBuild() {
-  unreadableSave = null;
-  let text = '';
-  try { text = fs.readFileSync(buildPath(), 'utf8'); } catch (err) { return; }
-  if (!text) return;
-  try { JSON.parse(text); return; } catch (err) { /* it is there and it will not parse */ }
-  const file = takeBackup(true);
-  unreadableSave = { kept: file ? path.basename(file) : null };
-}
-
-/* How much is saved right now, so a dialog never promises to keep something that is not there. */
-function savedBytes() {
-  try { return fs.statSync(buildPath()).size; } catch (err) { return 0; }
+  unreadableSave = store.preserveUnreadable();
 }
 
 function whenWords(ms) {
@@ -533,35 +407,27 @@ function whenWords(ms) {
   });
 }
 
-ipcMain.handle('backups:list', () => listBackups().map((b) => ({
+ipcMain.handle('backups:list', () => store.backups().map((b) => ({
   name: b.name,
   at: new Date(b.at).toISOString(),
   bytes: b.bytes
 })));
 
-ipcMain.handle('backups:read', (_event, payload) => {
-  const name = String((payload && payload.name) || '');
-  if (!BACKUP_NAME.test(name)) return { ok: false };
-  try {
-    return { ok: true, text: fs.readFileSync(path.join(backupsDir(), name), 'utf8') };
-  } catch (err) {
-    return { ok: false };
-  }
-});
+ipcMain.handle('backups:read', (_event, payload) => store.readBackup(payload && payload.name));
 
 /* Read once by the page at startup: whether the save it is about to replace was readable, and
  * whether there is an earlier copy worth pointing at. */
 ipcMain.handle('backups:notice', () => ({
   unreadable: Boolean(unreadableSave),
   kept: unreadableSave ? unreadableSave.kept : null,
-  restorable: unreadableSave ? listBackups().length : 0
+  restorable: unreadableSave ? store.backups().length : 0
 }));
 
 /* The list is the dialog: the newest six backups are its buttons, each labelled with when it
  * was taken, so restoring is a choice between dates rather than a file path to remember. */
 ipcMain.handle('backups:choose', async (event) => {
   const owner = BrowserWindow.fromWebContents(event.sender) || mainWindow;
-  const list = listBackups();
+  const list = store.backups();
   if (!list.length) {
     if (!TEST_MODE) {
       dialog.showMessageBox(owner, {
@@ -589,7 +455,7 @@ ipcMain.handle('backups:choose', async (event) => {
       title: 'Restore a backup',
       message: 'Replace the bench and the build library with an earlier copy?',
       detail: 'The backup replaces everything saved: the bench, the build library, the dials and ' +
-        'any parts added from links. ' + (savedBytes()
+        'any parts added from links. ' + (store.bytes()
           ? 'The save as it is now is copied aside first, so restoring again undoes this.'
           : 'Nothing is saved yet, so there is nothing to keep first.'),
       buttons: buttons.concat('Cancel'),
@@ -603,7 +469,8 @@ ipcMain.handle('backups:choose', async (event) => {
   /* The copy is taken here, between the pick and the replacement, so no caller can replace the
    * save without the undo copy being made first. A copy that cannot be written stops the
    * restore: better to change nothing than to promise an undo that does not exist. */
-  const keep = backupBeforeRestore();
+  flushBuildState(true);
+  const keep = store.copyBeforeRestore();
   if (!keep.ok) return { chosen: false, refusal: 'unbacked' };
   return { chosen: true, name: picked.name, at: new Date(picked.at).toISOString(), kept: keep.name };
 });
@@ -659,25 +526,14 @@ ipcMain.handle('file:save', async (event, payload) => {
  * opened on another PC is the build it was. The dialog lives here, as every file does; the
  * page assembles and validates the document itself. */
 
-const BUILD_MAX_BYTES = 24 * 1024 * 1024;
-const BUILD_EXT = 'watchbuild';
-
-function safeStem(name) {
-  const stem = String(name || '')
-    .replace(/[\\/:*?"<>|]+/g, '-')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 80);
-  return stem || 'Watch build';
-}
-
 ipcMain.handle('build:save', async (event, payload) => {
   const data = payload || {};
   const text = String(data.content == null ? '' : data.content);
   if (!text || text.length > BUILD_MAX_BYTES) return { saved: false, error: 'unsupported build' };
 
   const owner = BrowserWindow.fromWebContents(event.sender) || mainWindow;
-  const result = await dialog.showSaveDialog(owner, {
+  const answer = chosenPath(data);
+  const result = answer ? { canceled: false, filePath: answer } : await dialog.showSaveDialog(owner, {
     title: 'Save build',
     defaultPath: path.join(app.getPath('documents'), safeStem(data.name) + '.' + BUILD_EXT),
     filters: [{ name: 'Watch build', extensions: [BUILD_EXT] }],
@@ -687,9 +543,7 @@ ipcMain.handle('build:save', async (event, payload) => {
   if (result.canceled || !result.filePath) return { saved: false };
   /* Typing a name without the extension is the normal case in a save dialog, so the file is
    * still a .watchbuild and still opens by double-click once it is associated. */
-  const file = new RegExp('\\.' + BUILD_EXT + '$', 'i').test(result.filePath)
-    ? result.filePath
-    : result.filePath + '.' + BUILD_EXT;
+  const file = buildFileName(result.filePath);
 
   try {
     await fsp.writeFile(file, text, 'utf8');
@@ -705,21 +559,10 @@ ipcMain.handle('build:save', async (event, payload) => {
   }
 });
 
-function readBuildFile(file) {
-  try {
-    const stat = fs.statSync(file);
-    if (!stat.isFile() || stat.size > BUILD_MAX_BYTES) {
-      return { opened: false, error: 'That file is too big to be a build.' };
-    }
-    return { opened: true, path: file, name: path.basename(file), content: fs.readFileSync(file, 'utf8') };
-  } catch (err) {
-    return { opened: false, error: 'That file could not be read.' };
-  }
-}
-
-ipcMain.handle('build:open', async (event) => {
+ipcMain.handle('build:open', async (event, payload) => {
   const owner = BrowserWindow.fromWebContents(event.sender) || mainWindow;
-  const result = await dialog.showOpenDialog(owner, {
+  const answer = chosenPath(payload || {});
+  const result = answer ? { canceled: false, filePaths: [answer] } : await dialog.showOpenDialog(owner, {
     title: 'Open a build',
     defaultPath: app.getPath('documents'),
     filters: [
@@ -745,7 +588,8 @@ ipcMain.handle('maker:bundle', async (event, payload) => {
   if (!files.length) return { saved: false, error: 'empty bundle' };
 
   const owner = BrowserWindow.fromWebContents(event.sender) || mainWindow;
-  const result = await dialog.showOpenDialog(owner, {
+  const answer = chosenPath(data);
+  const result = answer ? { canceled: false, filePaths: [answer] } : await dialog.showOpenDialog(owner, {
     title: 'Choose a folder for the maker bundle',
     buttonLabel: 'Send here',
     defaultPath: exportFolder(),
@@ -753,23 +597,9 @@ ipcMain.handle('maker:bundle', async (event, payload) => {
   });
   if (result.canceled || !result.filePaths || !result.filePaths.length) return { saved: false };
 
-  const folder = path.join(result.filePaths[0], safeStem(data.name));
-  const written = [];
+  let bundle = null;
   try {
-    fs.mkdirSync(folder, { recursive: true });
-    for (const f of files) {
-      /* Only a plain name inside the folder: a name with a separator or a leading dot is not
-       * something the page has any business writing. */
-      const name = path.basename(String((f && f.name) || ''));
-      if (!name || name.charAt(0) === '.') continue;
-      const target = path.join(folder, name);
-      if (f && typeof f.base64 === 'string' && f.base64) {
-        await fsp.writeFile(target, Buffer.from(f.base64, 'base64'));
-      } else {
-        await fsp.writeFile(target, String((f && f.text) == null ? '' : f.text), 'utf8');
-      }
-      written.push(name);
-    }
+    bundle = await writeMakerBundle(result.filePaths[0], data.name, files);
   } catch (err) {
     dialog.showMessageBox(owner, {
       type: 'error',
@@ -779,8 +609,11 @@ ipcMain.handle('maker:bundle', async (event, payload) => {
     });
     return { saved: false, error: 'write failed' };
   }
-  if (!process.env.WS_USER_DATA && written.length) shell.showItemInFolder(path.join(folder, written[0]));
-  return { saved: true, folder, files: written };
+  if (!bundle.saved) return bundle;
+  if (!process.env.WS_USER_DATA && bundle.files.length) {
+    shell.showItemInFolder(path.join(bundle.folder, bundle.files[0]));
+  }
+  return bundle;
 });
 
 /* ---------------- PDF build sheet ---------------- */
@@ -1111,7 +944,7 @@ if (!gotLock) {
   });
 
   app.whenReady().then(() => {
-    sweepTempFiles();
+    store.sweepTemps();
     preserveUnreadableBuild();
     buildMenu();
     createWindow();

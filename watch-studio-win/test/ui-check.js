@@ -1137,6 +1137,44 @@ async function run(cdp, profile) {
   check('the maker bundle carries real dial artwork',
     /<svg/.test(makerSvg) && /viewBox/.test(makerSvg), makerSvg.slice(0, 48));
 
+  /* The three file handlers themselves. Nothing can click a native dialog in a check run, so
+   * the payload carries the answer the dialog would have returned; everything after it — the
+   * name guard, the write, the read back — runs as it does for a tester. Paths go in with
+   * forward slashes: a backslash inside a template literal is an escape, not a separator. */
+  const seamDir = path.join(profile, 'seam').split(path.sep).join('/');
+  const seamName = 'Seam build';
+  fs.mkdirSync(seamDir, { recursive: true });
+
+  const seamSave = await evaluate(`window.desktop.saveBuild({
+    name: ${JSON.stringify(seamName)},
+    content: ${JSON.stringify(buildFileText)},
+    answer: ${JSON.stringify(seamDir + '/' + seamName)}
+  })`);
+  check('a build saved through the file handler lands on disk as a .watchbuild',
+    !!seamSave && seamSave.saved === true &&
+      seamSave.path === path.join(seamDir, seamName + '.watchbuild') &&
+      fs.readFileSync(seamSave.path, 'utf8') === buildFileText,
+    seamSave && seamSave.path ? path.basename(seamSave.path) : 'not saved');
+
+  const seamOpen = await evaluate(`window.desktop.openBuild({
+    answer: ${JSON.stringify(seamDir + '/' + seamName + '.watchbuild')}
+  })`);
+  check('a build opened through the file handler comes back byte for byte',
+    !!seamOpen && seamOpen.opened === true && seamOpen.content === buildFileText,
+    seamOpen ? seamOpen.name : 'not opened');
+
+  const seamBundle = await evaluate(`window.desktop.sendToMaker({
+    name: ${JSON.stringify(seamName)},
+    files: [{ name: '.hidden', text: 'never' }, { name: 'readme.txt', text: 'what each file is' }],
+    answer: ${JSON.stringify(seamDir)}
+  })`);
+  check('the maker folder is written through the file handler, dot names refused',
+    !!seamBundle && seamBundle.saved === true &&
+      seamBundle.files.join(',') === 'readme.txt' &&
+      fs.readFileSync(path.join(seamBundle.folder, 'readme.txt'), 'utf8') === 'what each file is' &&
+      !fs.existsSync(path.join(seamBundle.folder, '.hidden')),
+    seamBundle && seamBundle.folder ? path.basename(seamBundle.folder) + ': ' + seamBundle.files.join(',') : 'not sent');
+
   /* ---------------- rotating backups ---------------- */
 
   /* The main process copies the saved file before a write replaces it, at most once every

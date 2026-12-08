@@ -17,7 +17,7 @@ A release is cut whenever a change alters what the app can do — a new feature,
 ## Cutting a release
 
 1. Set `version` in `watch-studio-win/package.json`.
-2. `cd watch-studio-win && npm test` — both suites green. A red suite means no release.
+2. `cd watch-studio-win && npm test` — all three suites green. A red suite means no release.
 3. `npm run dist` — writes `dist/Watch-Studio-Setup-<version>.exe` (about 116 MB).
 4. Update the version named in `README.md` and `PLAN.md` (installer file name, About version) and add the release to the changelog below. **That changelog entry is the release notes** — the workflow reads it out of this file with `watch-studio-win/scripts/changelog-entry.js`, so it is the only place they are written. The `pre-push` hook and CI both run that script with `--check`, so forgetting the entry blocks the push on your machine instead of turning up at tag time.
 5. Commit the bump and the docs. The post-commit hook pushes once the suite passes.
@@ -34,10 +34,10 @@ A release is cut whenever a change alters what the app can do — a new feature,
 
    (The numbers in that block are the ones current when this was written — swap them for the version being cut.)
 
-7. Pushing the tag starts **`.github/workflows/release.yml`**. It checks the tag against `package.json`, takes this version's `### <version> — …` entry out of this file's changelog and uses it as the release notes (a version with no entry, or an entry with nothing under it, fails the run there — before the build), reruns both suites on a clean `windows-latest` image, then builds `Watch-Studio-Setup-<version>.exe` from that tag. If the release does not exist it creates it as a prerelease with those notes; if it already exists it rewrites the notes from the changelog, so re-running the tag after editing the entry is enough to fix published notes. Either way it attaches the `.exe` with `Watch-Studio-Setup-<version>.exe.sha256` beside it (`--clobber`, so it replaces one attached by hand). Wait for that run to finish green.
+7. Pushing the tag starts **`.github/workflows/release.yml`**. It checks the tag against `package.json`, takes this version's `### <version> — …` entry out of this file's changelog and uses it as the release notes (a version with no entry, or an entry with nothing under it, fails the run there — before the build), reruns all three suites on a clean `windows-latest` image, then builds `Watch-Studio-Setup-<version>.exe` from that tag. If the release does not exist it creates it as a prerelease with those notes; if it already exists it rewrites the notes from the changelog, so re-running the tag after editing the entry is enough to fix published notes. Either way it attaches the `.exe` with `Watch-Studio-Setup-<version>.exe.sha256` beside it (`--clobber`, so it replaces one attached by hand). Wait for that run to finish green.
 8. Open the release page and confirm both assets are listed — the `.exe` is what testers download, the sum is what they check it against (it is also printed in the run's step summary). A tag without an asset, or a red Release run, is not a release.
 
-To prove the runner can build the installer before committing to a tag, run the same workflow by hand (Actions → **Release** → *Run workflow*): it reruns both suites, builds the installer from the branch you pick and uploads the `.exe` and its `.sha256` as a workflow artifact named `watch-studio-installer-<version>`. That path never touches a release, so it is safe to run at any time.
+To prove the runner can build the installer before committing to a tag, run the same workflow by hand (Actions → **Release** → *Run workflow*): it reruns all three suites, builds the installer from the branch you pick and uploads the `.exe` and its `.sha256` as a workflow artifact named `watch-studio-installer-<version>`. That path never touches a release, so it is safe to run at any time.
 
 `dist/` is not committed, so the `.exe` exists only on the machine that built it, on the runner that rebuilt it, and as the release asset.
 
@@ -48,6 +48,13 @@ To prove the runner can build the installer before committing to a tag, run the 
 - A new release installs over the old one and keeps saved builds, which live in `%APPDATA%\Watch Studio`.
 
 ## Changelog
+
+### 0.25.0-beta.3 — the file work has checks of its own
+
+- **The main process is tested now, not only the page.** Every write the app makes to its own data — the save, the twelve rotating backups, the `-broken` rescue, the copy a restore takes, the `.watchbuild` size and name guards, the maker folder — now lives in `src/main/build-store.js`, a module with no Electron in it. `npm run test:main` runs it against a fresh temp folder 29 times, which is the first time that code has had an assertion of its own: a check run never opens a native dialog, so the writing paths used to run only through the page, and only when the page happened to get there.
+- **A same-second pair of copies, a full folder and a broken save are proven.** Two copies inside one second get a name each instead of one replacing the other; the twelve newest are kept and the rest pruned; a save that will not parse is copied aside once, left as it was, and never offered as a restore; a restore's copy exists whether or not the ten-minute gap has passed, twice in a row; a build file over its size limit is refused; and a maker file named `.hidden` or carrying a path never lands outside the folder.
+- **The three file handlers run without a dialog.** In a check run — the one place `WS_USER_DATA` is set — the payload may carry the answer a dialog would have returned, so `build:save`, `build:open` and `maker:bundle` are driven through the real code: the name guard, the write and the read back all run as they do for a tester. Nothing changes when the app is used normally.
+- Checks: 267 fit + 29 main + 240 window = 536.
 
 ### 0.25.0-beta.2 — a restore keeps what it replaces, and a save that will not read says so
 
