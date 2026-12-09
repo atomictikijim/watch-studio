@@ -303,6 +303,13 @@ h1, h2, p { margin: 0; }
 }
 .dimline { font-size: 11.5px; color: #a6b0ba; font-variant-numeric: tabular-nums; }
 .stageactions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+/* The dial library's count, its empty line, and the rows of the replace chooser. */
+.libcap { font-variant-numeric: tabular-nums; }
+.libempty { margin: 0; padding: 2px 2px 3px; }
+.rcrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; text-align: left; }
+.rcname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rcmeta { font-size: 10.5px; opacity: .7; white-space: nowrap; }
 .stagefoot .hint { font-size: 10.5px; opacity: .75; }
 
 /* ---------- layers / fit check ---------- */

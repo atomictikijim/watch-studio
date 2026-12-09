@@ -93,6 +93,10 @@ async function run(cdp, profile) {
       name: row.querySelector('.libname').textContent.trim(),
       btn: row.querySelector('button').textContent.trim() })); })()`);
 
+  /* The dial library's count sits in its strip at every size, including none. */
+  const dialCap = () => evaluate(`(() => { const n = document.querySelector('.libstrip .libcap');
+    return n ? n.textContent.trim() : 'none'; })()`);
+
   const dialLayer = () => evaluate(`(() => { const row = document.querySelector('.layer[data-goto="dial"]');
     return row.querySelector('.lpart').textContent.trim() + ' / ' + row.querySelector('.badge').textContent.trim(); })()`);
 
@@ -332,7 +336,8 @@ async function run(cdp, profile) {
   /* ---------------- the designer is a modal ---------------- */
 
   await click('.tab[data-tab="dial"]');
-  check('a fresh profile starts with no saved dials', (await library()) === null);
+  check('a fresh profile starts with no saved dials, and the Dial tab says 0 of 8',
+    ((await library()) || []).length === 0 && (await dialCap()) === '0 of 8', await dialCap());
 
   await click('#cards .card[data-action="design"]');
   check('the designer opens as a dialog',
@@ -616,7 +621,9 @@ async function run(cdp, profile) {
   await click('.librow button');
   await click('.librow button');
   shelf = await library();
-  check('the second Delete click removes the design', shelf === null, shelf && shelf.length);
+  check('the second Delete click removes the design',
+    (shelf || []).length === 0 && (await dialCap()) === '0 of 8',
+    (shelf || []).length + ' rows · ' + (await dialCap()));
   check('the deleted dial leaves the dial tray',
     !(await evaluate(`[...document.querySelectorAll('#cards .card')]
       .some((card) => card.querySelector('.pname').textContent.trim() === 'Bench Dial')`)));
@@ -710,7 +717,8 @@ async function run(cdp, profile) {
   check('Enter on the Delete button arms it', !!shelf && shelf[0].btn === 'Sure?', shelf && shelf[0].btn);
 
   await enter();
-  check('Enter on the armed button deletes the dial', (await library()) === null);
+  check('Enter on the armed button deletes the dial',
+    ((await library()) || []).length === 0 && (await dialCap()) === '0 of 8', await dialCap());
 
   /* ---------------- Escape puts the keyboard back ---------------- */
 
@@ -1655,10 +1663,12 @@ async function run(cdp, profile) {
   check('the first click arms the design delete',
     (await evaluate(`document.querySelector('.designitem [data-design-del]').textContent.trim()`)) === 'Sure?');
   await click('.designitem [data-design-del]');
+  const designNames = await evaluate(`[...document.querySelectorAll('.designitem .dname')]
+    .map((n) => n.textContent.trim()).join(', ')`);
   check('the second click removes the saved design',
-    (await evaluate(`document.querySelectorAll('.designitem').length`)) === 0);
+    (await evaluate(`document.querySelectorAll('.designitem').length`)) === 0, designNames || 'none left');
   check('focus moves to the name field once the list is empty',
-    await evaluate(`document.activeElement === document.getElementById('designname')`));
+    await evaluate(`document.activeElement === document.getElementById('designname')`), designNames || 'none left');
 
   /* ---------------- every strap is drawn as the strap it is ---------------- */
 
@@ -2183,6 +2193,91 @@ async function run(cdp, profile) {
     /^Last error: Error: main process check error$/m.test(afterCrash.text || ''),
     (afterCrash.text || '').match(/^Last error: .*$/m) ? (afterCrash.text || '').match(/^Last error: .*$/m)[0]
       : 'no error line');
+  /* ---------------- the dial cap ---------------- */
+
+  /* The dial library holds eight. The Dial tab says where it stands at every size, and a build
+   * whose artwork does not fit offers the one way to keep it: replace a saved dial with it. */
+  const dialsBefore = await evaluate(`JSON.stringify({
+    library: window.__wsState.library, dial: window.__wsState.dial })`);
+  /* The tray is left on the tab it was on: the checks after this one go straight to their cards. */
+  const tabBefore = await evaluate(`(() => { const t = document.querySelector('.tab.on');
+    return t ? t.getAttribute('data-tab') : 'dial'; })()`);
+  await evaluate(`(() => {
+    window.__wsState.library = [];
+    window.__wsState.dial = null;
+    window.__renderDesigns();
+    return true;
+  })()`);
+  await click('.tab[data-tab="dial"]');
+  const emptyCap = await dialCap();
+  const emptyLine = await evaluate(`(() => { const n = document.querySelector('.libstrip .libempty');
+    return n ? n.textContent.trim() : 'none'; })()`);
+  check('the Dial tab counts the saved dials even when there are none',
+    emptyCap === '0 of 8' && /None saved yet/.test(emptyLine), emptyCap + ' · ' + emptyLine);
+
+  const eight = [];
+  for (let n = 1; n <= 8; n += 1) eight.push({ id: 'cd_cap' + n, design: { name: 'Cap dial ' + n } });
+  await evaluate(`(() => {
+    window.__wsState.library = ${JSON.stringify(eight)};
+    window.__syncLibraryDials();
+    window.__renderDesigns();
+    return true;
+  })()`);
+  await click('.tab[data-tab="dial"]');
+  const fullCap = await dialCap();
+  check('a full dial library says so beside the count', fullCap === '8 of 8 — full', fullCap);
+
+  const ninth = JSON.parse(buildFileText);
+  ninth.dial = Object.assign({}, ninth.dial, { name: 'Ninth dial', color: '#123456' });
+  const offered = await evaluate(`window.__openBuildText(
+    ${JSON.stringify(JSON.stringify(ninth))}, 'Ninth.watchbuild')`);
+  const offeredToast = await evaluate(`document.getElementById('toast').textContent.trim()`);
+  const offeredLabels = await evaluate(`[...document.querySelectorAll('#toast .toastbtn')]
+    .map((b) => b.textContent.trim())`);
+  check('a build whose artwork does not fit offers to replace a dial',
+    offered === true && /dial library is full/.test(offeredToast) &&
+      offeredLabels.indexOf('Undo') !== -1 && offeredLabels.indexOf('Replace a dial…') !== -1,
+    offeredLabels.join(' / ') || 'no buttons');
+
+  await evaluate(`(() => { const btn = [...document.querySelectorAll('#toast .toastbtn')]
+    .find((b) => b.textContent.trim() === 'Replace a dial…');
+    if (btn) btn.click();
+    return !!btn; })()`);
+  await sleep(250);
+  check('the offer opens one chooser, with every saved dial in it',
+    (await evaluate(`document.getElementById('dialreplace').hidden`)) === false &&
+      (await evaluate(`document.querySelectorAll('#rccontrols [data-rc]').length`)) === 8,
+    await evaluate(`document.querySelectorAll('#rccontrols [data-rc]').length`));
+
+  await evaluate(`document.querySelector('#rccontrols [data-rc="cd_cap3"]').click()`);
+  await sleep(300);
+  const replaced = await evaluate(`({
+    hidden: document.getElementById('dialreplace').hidden,
+    dial: window.__wsState.dial,
+    count: window.__wsState.library.length,
+    name: window.__wsState.library[2].design.name,
+    color: window.__wsState.library[2].design.color,
+    toast: document.getElementById('toast').textContent.trim()
+  })`);
+  check('replacing a dial keeps eight and puts the new design there',
+    replaced.hidden === true && replaced.count === 8 && replaced.dial === 'cd_cap3' &&
+      replaced.name === 'Ninth dial' && replaced.color === '#123456',
+    replaced.name + ' · ' + replaced.count + ' dials');
+  check('the toast names the dial it replaced',
+    replaced.toast === 'Replaced “Cap dial 3” with “Ninth dial” and fitted it.', replaced.toast);
+
+  /* The bench and the library go back the way the checks after this one expect them. */
+  await evaluate(`(() => {
+    const back = ${dialsBefore};
+    window.__wsState.library = back.library;
+    window.__wsState.dial = back.dial;
+    window.__syncLibraryDials();
+    window.__renderDesigns();
+    return true;
+  })()`);
+  await click(`.tab[data-tab="${tabBefore}"]`);
+  await sleep(200);
+
 }
 
 /* A `.watchbuild` opened from Explorer. When the app is not running the path arrives as an

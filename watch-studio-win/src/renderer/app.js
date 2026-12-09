@@ -78,6 +78,10 @@
     xcard: document.getElementById('xcard'),
     xcontrols: document.getElementById('xcontrols'),
     xnote: document.getElementById('xnote'),
+    dialreplace: document.getElementById('dialreplace'),
+    rccard: document.getElementById('rccard'),
+    rccontrols: document.getElementById('rccontrols'),
+    rcnote: document.getElementById('rcnote'),
     saverecover: document.getElementById('saverecover'),
     saverecovernote: document.getElementById('saverecovernote'),
     saverecoverrestore: document.getElementById('saverecoverrestore'),
@@ -288,43 +292,51 @@
     if (after) after();
   }
 
-  /* An `action` puts its button on the toast and keeps it there longer, because a step back a
-   * user misses is a step back that did not happen. A later toast ends the offer with it. */
+  /* An `action` puts its button on the toast and keeps it there longer, because an offer a user
+   * misses did not happen. A toast may carry more than one — Undo beside a way to keep what the
+   * action could not — and a later toast ends them all with it. */
   function toast(msg, action, onHide) {
+    var actions = action
+      ? (Array.isArray(action) ? action : [action]).filter(function (a) {
+        return a && a.label && typeof a.run === 'function';
+      })
+      : [];
     if (toastHide) hideToast();
     el.toast.innerHTML = '';
     el.toast.appendChild(document.createTextNode(msg));
-    el.toast.classList.toggle('hasaction', !!action);
-    if (action) {
+    el.toast.classList.toggle('hasaction', actions.length > 0);
+    actions.forEach(function (a) {
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'toastbtn';
-      btn.textContent = action.label;
+      btn.textContent = a.label;
       btn.addEventListener('click', function () {
         clearTimeout(toastTimer);
         /* The step is being taken, so hiding the toast must not cancel it first. */
         toastHide = null;
         hideToast();
-        action.run();
+        a.run();
       });
       el.toast.appendChild(document.createTextNode(' '));
       el.toast.appendChild(btn);
-    }
+    });
     toastHide = typeof onHide === 'function' ? onHide : null;
     el.toast.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () {
       hideToast();
-    }, action ? 10000 : 4200);
+    }, actions.length ? 10000 : 4200);
   }
 
   /* The toast for an action that replaced the bench: it says what happened and offers the way
    * back, and the snapshot goes when the toast does. */
-  function undoable(msg) {
+  function undoable(msg, extra) {
     /* The step this toast offers is the one rememberBench just took, and only that one: showing
      * it ends the toast before it, and that toast's expiry must not cancel this step. */
     var mine = undoBench;
-    toast(msg, { label: 'Undo', run: undoBenchChange }, function () {
+    var actions = [{ label: 'Undo', run: undoBenchChange }];
+    if (extra && extra.label) actions.push(extra);
+    toast(msg, actions, function () {
       if (undoBench === mine) undoBench = null;
     });
   }
@@ -1410,18 +1422,22 @@
     }
 
     if (cat === 'dial') {
-      if (state.library.length) {
-        html += '<div class="libstrip"><div class="libhead">' +
-          '<span>Your saved dials</span><span>' + state.library.length + ' / ' + LIB_MAX + '</span></div>' +
-          state.library.map(function (e) {
+      /* The count is on show at every size, including none: the cap is the reason the panel is
+       * worth a look, and an empty strip is where a new design will appear. */
+      var full = state.library.length >= LIB_MAX;
+      html += '<div class="libstrip"><div class="libhead">' +
+        '<span>Your saved dials</span><span class="libcap">' + state.library.length + ' of ' + LIB_MAX +
+        (full ? ' — full' : '') + '</span></div>' +
+        (state.library.length
+          ? state.library.map(function (e) {
             var nm = esc(e.design.name || 'Custom dial');
             var armed = armedDelete === e.id;
             return '<div class="librow"><span class="libname" title="' + nm + '">' + nm + '</span>' +
               '<button class="ghost tiny' + (armed ? ' arming' : '') + '" data-lib-del="' + esc(e.id) + '">' +
               (armed ? 'Sure?' : 'Delete') + '</button></div>';
-          }).join('') +
-          '</div>';
-      }
+          }).join('')
+          : '<p class="hint libempty">None saved yet — a design you use from the designer is kept here.</p>') +
+        '</div>';
       var fittedDial = libraryEntry(state.dial);
       var gate = designGate();
       html += '<button class="card designcard' + (gate.ok ? '' : ' blocked') + '" data-action="design"' +
@@ -1924,12 +1940,75 @@
     renderDesigns();
     save();
     refocus('#designname');
+    /* A build whose artwork does not fit keeps the offer to make room for it: the toast carries
+     * the way to the one dialog that can, beside the step back. */
     undoable((match
       ? 'Opened “' + match.name + '” from the library.'
       : 'Opened “' + name + '” — press Save to keep it in the library.') +
       (data.dial && !dialId ? ' The dial library is full, so its artwork was left out.' : '') +
-      missingNote(missingParts(b)));
+      missingNote(missingParts(b)),
+    data.dial && !dialId
+      ? { label: 'Replace a dial…', run: function () { offerDialReplace(data.dial); } }
+      : null);
     return true;
+  }
+
+  /* ---------------- a design that did not fit ---------------- */
+
+  /* The dial library holds eight, because every design can carry a logo and the saved state is
+   * sent whole on each change. A build opened with artwork that does not fit used to leave that
+   * artwork out with only a line to say so; the line now offers the one way to keep it, and the
+   * count in the Dial tab says where the library stands. */
+
+  var pendingLibraryDial = null;   // a design that did not fit, waiting for a dial to replace
+
+  function offerDialReplace(design) {
+    pendingLibraryDial = design ? JSON.parse(JSON.stringify(design)) : null;
+    if (!pendingLibraryDial) return false;
+    openDialReplace();
+    return true;
+  }
+
+  function openDialReplace() {
+    if (!pendingLibraryDial) { toast('There is no new dial waiting to be kept.'); return; }
+    if (!state.library.length) { toast('The dial library is empty, so there is nothing to replace.'); return; }
+    el.rccontrols.innerHTML = state.library.map(function (e) {
+      var nm = esc(e.design.name || 'Custom dial');
+      return '<button type="button" class="ghost rcrow" data-rc="' + esc(e.id) + '">' +
+        '<span class="rcname">' + nm + '</span><span class="rcmeta">' +
+        (e.id === state.dial ? 'fitted now' : 'replace this') + '</span></button>';
+    }).join('');
+    el.rcnote.textContent = 'The new artwork is “' + (pendingLibraryDial.name || 'Custom dial') +
+      '”. The dial you choose keeps its place in the library and takes this design.';
+    el.dialreplace.hidden = false;
+    document.body.classList.add('designing');
+    setPageInert(true);
+    el.rccard.focus();
+    var first = el.rccontrols.querySelector('[data-rc]');
+    if (first) first.focus();
+  }
+
+  function closeDialReplace() {
+    if (!el.dialreplace || el.dialreplace.hidden) return;
+    el.dialreplace.hidden = true;
+    document.body.classList.remove('designing');
+    setPageInert(false);
+    refocus('#cards .card[data-action="design"]');
+  }
+
+  function replaceLibraryDial(id) {
+    var entry = libraryEntry(id);
+    if (!entry || !pendingLibraryDial) { pendingLibraryDial = null; closeDialReplace(); return; }
+    var was = entry.design && entry.design.name ? entry.design.name : 'Custom dial';
+    var design = Object.assign(defaultDialDesign(), pendingLibraryDial);
+    entry.design = design;
+    state.dial = entry.id;
+    pendingLibraryDial = null;
+    closeDialReplace();
+    syncLibraryDials();
+    renderAll();
+    save();
+    toast('Replaced “' + was + '” with “' + (design.name || 'the new dial') + '” and fitted it.');
   }
 
   /* Save as…: always asks, and the file it writes becomes the one Ctrl+S uses. */
@@ -2314,6 +2393,20 @@
       if (e.key === 'Escape' && !el.pricecheck.hidden) closePriceCheck();
     });
   }
+  if (el.dialreplace) {
+    var dropPending = function () { pendingLibraryDial = null; closeDialReplace(); };
+    document.getElementById('rcclose').addEventListener('click', dropPending);
+    document.getElementById('rccancel').addEventListener('click', dropPending);
+    el.rccontrols.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-rc]');
+      if (btn) replaceLibraryDial(btn.getAttribute('data-rc'));
+    });
+    /* Same rule as the other dialogs: Escape closes, a click beside it does not. */
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !el.dialreplace.hidden) dropPending();
+    });
+  }
+
   if (el.bombody) {
     el.bombody.addEventListener('click', function (e) {
       var btn = e.target.closest('[data-recheck]');
@@ -4337,6 +4430,7 @@
     window.__watchPicturePng = function () { return picturePng(watchPictureSvg(designName())); };
     window.__saveWatchPicture = saveWatchPicture;
     window.__libraryHasSomething = function () { return libraryHasSomething(state); };
+    window.__syncLibraryDials = syncLibraryDials;
     window.__importLibraryText = importLibraryText;
     /* No parts in the request: the main process answers from the snapshot it was sent, which is
      * the path a report takes when the page cannot answer at all. */
