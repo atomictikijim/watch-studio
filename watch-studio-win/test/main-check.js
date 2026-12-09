@@ -15,6 +15,10 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
+
+const APP_DIR = path.join(__dirname, '..');
+const { channelOf, channelNote } = require('../src/main/channel');
 
 const {
   backupContents, backupLabel, createBuildStore, buildFileName, buildPathFromArgs, crashBox,
@@ -332,6 +336,28 @@ async function main() {
     !fs.existsSync(path.join(rollDir, 'crash.log.3')) && rolled.lastError().indexOf('failure 11') === 0,
     rolled.lastError().slice(0, 40));
 
+  /* ---------------- the channel a build is on ---------------- */
+
+  /* A tester has to tell the build that holds still from the betas, on the Releases page and in
+   * Help → About. One rule answers both: a version with a suffix is a beta. */
+  check('a version with a suffix is a beta, and a version without one is stable',
+    channelOf('0.25.0-beta.19') === 'beta' && channelOf('1.0.0') === 'stable' &&
+      channelOf('0.25.0-rc.1') === 'beta' && channelOf('') === 'stable' && channelOf(null) === 'stable',
+    ['0.25.0-beta.19', '1.0.0', '0.25.0-rc.1'].map((v) => v + '=' + channelOf(v)).join(' '));
+  check('the About line says what the channel means for the Releases page',
+    channelNote('0.25.0-beta.19') ===
+      'Beta build: a prerelease. The Releases page marks the newest stable build as Latest.' &&
+      channelNote('1.0.0') === 'Stable build: the Releases page marks it as Latest.',
+    channelNote('0.25.0-beta.19'));
+  /* The workflow cannot import this file, so it asks scripts/channel.js; that script has to give
+   * the app's answer for the version being released, or a tag would be published on the wrong
+   * channel. */
+  const scripted = execFileSync(process.execPath, [path.join(APP_DIR, 'scripts', 'channel.js')],
+    { encoding: 'utf8' }).trim();
+  const pkgVersion = JSON.parse(fs.readFileSync(path.join(APP_DIR, 'package.json'), 'utf8')).version;
+  check('the release script prints the channel the app would give this version',
+    scripted === pkgVersion + ' is a ' + channelOf(pkgVersion) + ' build', scripted);
+
   /* ---------------- the report ---------------- */
 
   const report = reportText({
@@ -354,6 +380,9 @@ async function main() {
       /^Runtime: Electron 45\.6\.1/m.test(report) && /^Bench: Diver v1$/m.test(report) &&
       /^ {2}Case: 40 mm diver case — \$34\.00$/m.test(report),
     report.split('\n').slice(0, 4).join(' | '));
+  check('a report names the channel under its version, and says nothing when it has no version',
+    report.split('\n')[2] === 'Channel: beta' && reportText({}).indexOf('Channel:') === -1,
+    report.split('\n')[2]);
   check('a report puts the last error on one line and names the save that was rescued',
     /^Last error: TypeError: boom at draw \(app\.js:12:5\)$/m.test(report) &&
       /^Rescued: the save would not read, and was kept as watch-build-20261209-010203-broken\.json$/m.test(report));

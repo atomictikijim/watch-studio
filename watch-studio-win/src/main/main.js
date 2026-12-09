@@ -14,6 +14,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { subsetFace } = require('./font-subset');
+const { channelNote } = require('./channel');
 const {
   BUILD_EXT, BUILD_MAX_BYTES, MAX_BUILD_BYTES, LIBRARY_EXT, LIBRARY_MAX_BYTES,
   backupLabel, buildFileName, buildPathFromArgs, crashBox, createBuildStore, createCrashLog,
@@ -229,7 +230,10 @@ function showAbout() {
     type: 'info',
     title: 'About ' + APP_NAME,
     message: APP_NAME + ' ' + app.getVersion(),
-    detail: 'Plan and price watch builds, and design a custom dial for a dial maker.\n\n' +
+    /* The channel first: a tester who opens this box wants to know whether the build they run is
+     * the one that holds still, and the Releases page says the same thing in its Latest badge. */
+    detail: channelNote(app.getVersion()) + '\n\n' +
+      'Plan and price watch builds, and design a custom dial for a dial maker.\n\n' +
       'Electron ' + process.versions.electron + ' · Chromium ' + process.versions.chrome + '\n' +
       'Artwork and specs are saved wherever you choose. Nothing leaves this computer.',
     buttons: ['OK']

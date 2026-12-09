@@ -1,6 +1,6 @@
 # Releasing Watch Studio
 
-Watch Studio is in beta. Every published version carries a `-beta.N` suffix and every GitHub release is marked **prerelease**, so only testers who deliberately download it get it.
+Watch Studio is in beta. A version with a `-beta.N` suffix is published as a GitHub **prerelease** and never becomes the Releases page's **Latest**, so only testers who deliberately download it get it. A version with no suffix is published as the **Latest** release: that is the build that holds still.
 
 ## When a release is cut
 
@@ -46,8 +46,28 @@ To prove the runner can build the installer before committing to a tag, run the 
 - The installer is unsigned, so Windows shows **Windows protected your PC**: click **More info → Run anyway**.
 - It installs per-user with no admin prompt; uninstall from Settings → Apps (or the uninstaller in `%LOCALAPPDATA%\Programs\Watch Studio`).
 - A new release installs over the old one and keeps saved builds, which live in `%APPDATA%\Watch Studio`.
+- The build on the Releases page marked **Latest** is the stable one. The latest `-beta.N` is newer and may still change.
+
+## The stable channel
+
+How a tag is published is decided by the version alone — no flag to set and nothing to remember. `release.yml` asks `scripts/channel.js`, which reads `src/main/channel.js`, the rule **Help → About** and a report also print:
+
+| `package.json` version | On GitHub |
+| --- | --- |
+| `0.26.0-beta.3` | prerelease; never Latest |
+| `0.26.0` | normal release; takes the Latest badge |
+
+**Help → About** says which one the running build is (`Beta build: a prerelease. …` or `Stable build: …`), and so does the line after `Version:` in a report.
+
+When a beta has proved good, do not mark that beta Latest: cut the stable from it. Set `package.json` to the same number without the suffix, add that version's changelog entry, run `npm test`, tag it and push — the installer, the notes and the Latest badge all follow from the number. A beta that stays a prerelease and a stable beside it is the whole point: a tester can see which build will not move.
 
 ## Changelog
+
+### 0.25.0-beta.19 — the release says which channel it is, and the app agrees
+
+- **The version decides the channel.** Every release was a prerelease, so the Releases page had no **Latest** and a tester could not tell which build to use — worse now that `.watchbuild` and `.watchlib` carry a format version. `release.yml` reads the version with `scripts/channel.js` and publishes from it: a `-beta.N` version is a prerelease and never Latest, a version with no suffix takes the Latest badge. A re-run of a tag sets the same flags, so a beta cannot pick the badge up by accident. The rule itself is `src/main/channel.js`, so the workflow, the app and the report read one answer.
+- **The app says which one you run.** **Help → About** puts the channel over its detail — `Beta build: a prerelease. The Releases page marks the newest stable build as Latest.` or `Stable build: the Releases page marks it as Latest.` — and **Help → Copy a report** carries `Channel: beta` under the version, so a pasted report says it too. A version the app cannot read gets no channel line rather than a claim.
+- Checks: 81 main (four new) + the two other suites, all green at 128 s — the rule over `0.25.0-beta.19`, `1.0.0`, `0.25.0-rc.1`, an empty version and a missing one; the two About lines word for word; `scripts/channel.js` required to print the channel the app would give the version in `package.json`; and a report required to carry `Channel: beta` on its own line and no channel line at all when it has no version.
 
 ### 0.25.0-beta.18 — the dial library says how full it is, and makes room
 

@@ -2,6 +2,10 @@
 # suite on a clean windows-latest image, builds the NSIS installer from that tag and attaches it
 # to the release with a .sha256 beside it. ci.yml still tests every push; this runs for tags only.
 #
+# The channel comes from the version (scripts/channel.js, the same rule as the app's About box):
+# a `-beta.N` version is published as a prerelease and never becomes the page's Latest, and a
+# version with no suffix is published as Latest. That is what tells a tester which build to use.
+#
 # Run it by hand (Actions -> Release -> Run workflow) to prove the runner can build the installer
 # before a tag exists: that path builds the same artefact and uploads it as a workflow artifact,
 # and never touches a release.
@@ -45,6 +49,11 @@ jobs:
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
           "version=$version" >> $env:GITHUB_OUTPUT
           Write-Host "package.json says $version"
+
+      # Beta or stable, decided by the version and not by hand: a manual run reads it too.
+      - name: Read the channel
+        id: channel
+        run: node scripts/channel.js --github-output
 
       # The tag and package.json have to be the same number: the installer's file name, Help ->
       # About and the release all read package.json, so a mismatch would ship a build the tag
@@ -120,6 +129,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
           VERSION: ${{ steps.meta.outputs.version }}
+          CHANNEL: ${{ steps.channel.outputs.channel }}
           NOTES: ${{ steps.notes.outputs.notes }}
         run: |
           if ([string]::IsNullOrWhiteSpace($env:NOTES) -or -not (Test-Path $env:NOTES)) {
@@ -127,12 +137,22 @@ jobs:
           }
           gh release view "$env:TAG" 2>$null | Out-Null
           if ($LASTEXITCODE -ne 0) {
-            # No release yet: create it as a prerelease carrying this version's changelog entry.
-            gh release create "$env:TAG" --verify-tag --prerelease --title "Watch Studio $env:VERSION" --notes-file "$env:NOTES"
+            # No release yet: create it carrying this version's changelog entry. A beta is a
+            # prerelease; a stable version takes the Latest badge.
+            if ($env:CHANNEL -eq 'stable') {
+              gh release create "$env:TAG" --verify-tag --latest --title "Watch Studio $env:VERSION" --notes-file "$env:NOTES"
+            } else {
+              gh release create "$env:TAG" --verify-tag --prerelease --latest=false --title "Watch Studio $env:VERSION" --notes-file "$env:NOTES"
+            }
           } else {
             # It exists (cut by hand, or this is a re-run): the notes still come from the changelog,
-            # so editing that entry and re-running the tag is enough to fix published notes.
-            gh release edit "$env:TAG" --notes-file "$env:NOTES"
+            # so editing that entry and re-running the tag is enough to fix published notes. The
+            # channel is set again, so a beta can never take the Latest badge.
+            if ($env:CHANNEL -eq 'stable') {
+              gh release edit "$env:TAG" --notes-file "$env:NOTES" --latest --prerelease=false
+            } else {
+              gh release edit "$env:TAG" --notes-file "$env:NOTES" --latest=false
+            }
           }
           if ($LASTEXITCODE -ne 0) { throw "could not publish the release notes for $env:TAG" }
           $assets = @(Get-ChildItem -Path 'dist/Watch-Studio-Setup-*.exe', 'dist/Watch-Studio-Setup-*.exe.sha256')

@@ -12,6 +12,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { channelOf } = require('./channel');
 
 const fsp = fs.promises;
 
@@ -626,6 +627,9 @@ function reportText(info) {
 
   lines.push('Watch Studio report');
   lines.push('Version: ' + (oneLine(data.version, 40) || 'unknown'));
+  /* A version nobody gave says nothing: a report from a build that cannot name itself should not
+   * claim to be stable. */
+  if (data.version) lines.push('Channel: ' + channelOf(data.version));
   if (data.windows) lines.push('Windows: ' + oneLine(data.windows, 120));
   if (data.runtime) lines.push('Runtime: ' + oneLine(data.runtime, 160));
   if (data.saved) lines.push('Saved build: ' + oneLine(data.saved, 260));
