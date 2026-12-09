@@ -49,6 +49,12 @@ To prove the runner can build the installer before committing to a tag, run the 
 
 ## Changelog
 
+### 0.25.0-beta.11 — a maker folder you can email, and a box whose words are checked
+
+- **The maker folder is something you can send.** **Send to maker…** wrote the build file, the artwork, the spec and the logo into a folder, and left out the build sheet — the one page a maker actually reads. The folder now carries `build-sheet.pdf` as well, printed by the app from the same sheet the PDF button makes, plus a `readme.txt` that says what each file is, and a zip of the whole folder beside it, so one attachment is the whole send. A second send no longer replaces the folder a maker already has: it takes `Diver v1 (2)`. The zip is written by the app itself, with no new dependency.
+- **The error box's words are checked now.** The box an uncaught exception puts up was built from text inside the main process, and no check run can click a native box, so nobody had read it back. Its title, message, detail and buttons now come from one function with the same text, which the main checks read — so the box cannot drift from what this changelog says it does. The box a copied report gets is checked the same way.
+- Checks: 267 fit + 65 main + 272 window = 604 — the readme naming every file and wording the sheet, build and artwork, the zip as a real archive with an entry per file, a second send getting its own folder with the first untouched, the box's wording and button order, and — in the window — a real send whose folder carries a PDF, the readme and the zip.
+
 ### 0.25.0-beta.10 — the report works with a blank window, and a failure says so
 
 - **Help → Copy a report no longer needs the window.** The report used to be assembled by asking the page for the bench and the parts, so the one case it exists for — a window that is blank — was the one case it could not answer. The page now hands the main process a snapshot of the bench and the fitted parts whenever either changes, and the report is built there and copied from there. It also stops asking a page that has stopped: a window that died gets a native box saying the report is on the clipboard, because a toast would be drawn into a page that is not running.

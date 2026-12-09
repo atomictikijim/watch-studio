@@ -1222,15 +1222,40 @@ async function run(cdp, profile) {
 
   const seamBundle = await evaluate(`window.desktop.sendToMaker({
     name: ${JSON.stringify(seamName)},
-    files: [{ name: '.hidden', text: 'never' }, { name: 'readme.txt', text: 'what each file is' }],
+    files: [{ name: '.hidden', text: 'never' }, { name: 'notes.txt', text: 'what each file is' }],
     answer: ${JSON.stringify(seamDir)}
   })`);
   check('the maker folder is written through the file handler, dot names refused',
     !!seamBundle && seamBundle.saved === true &&
-      seamBundle.files.join(',') === 'readme.txt' &&
-      fs.readFileSync(path.join(seamBundle.folder, 'readme.txt'), 'utf8') === 'what each file is' &&
+      seamBundle.files.join(',') === 'notes.txt,readme.txt' &&
+      /^notes\.txt — From the build folder\.$/m.test(
+        fs.readFileSync(path.join(seamBundle.folder, 'readme.txt'), 'utf8')) &&
       !fs.existsSync(path.join(seamBundle.folder, '.hidden')),
     seamBundle && seamBundle.folder ? path.basename(seamBundle.folder) + ': ' + seamBundle.files.join(',') : 'not sent');
+
+  /* A real send: what the page assembles, the sheet printed here, the readme and the zip. */
+  const fullBundle = await evaluate(`window.__makerFiles().then((files) => window.desktop.sendToMaker({
+    name: ${JSON.stringify(seamName)},
+    files: files,
+    sheet: window.__buildSheet(),
+    answer: ${JSON.stringify(seamDir)}
+  }))`);
+  const fullNames = (fullBundle && fullBundle.files) || [];
+  const fullReadme = fullBundle && fullBundle.folder
+    ? fs.readFileSync(path.join(fullBundle.folder, 'readme.txt'), 'utf8') : '';
+  const fullZip = fullBundle && fullBundle.zip ? fs.readFileSync(fullBundle.zip) : Buffer.alloc(0);
+  check('the maker folder carries the build sheet, a readme naming every file, and a zip',
+    !!fullBundle && fullBundle.saved === true &&
+      fullNames.indexOf('build-sheet.pdf') !== -1 && fullNames.indexOf('readme.txt') !== -1 &&
+      fullNames.some((n) => /\.watchbuild$/.test(n)) &&
+      /^build-sheet\.pdf — The build sheet/m.test(fullReadme) &&
+      fullZip.slice(0, 2).toString('latin1') === 'PK' &&
+      fullZip.toString('latin1').indexOf('build-sheet.pdf') !== -1,
+    fullNames.join(',') || 'not sent');
+  check('the sheet in the maker folder is a PDF, not the page it was made from',
+    !!fullBundle && fullBundle.saved === true &&
+      fs.readFileSync(path.join(fullBundle.folder, 'build-sheet.pdf')).slice(0, 5).toString('latin1') === '%PDF-',
+    fullBundle && fullBundle.zip ? path.basename(fullBundle.zip) : 'no zip');
 
   /* ---------------- rotating backups ---------------- */
 

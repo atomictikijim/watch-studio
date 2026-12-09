@@ -17,8 +17,9 @@ const os = require('node:os');
 const path = require('node:path');
 
 const {
-  backupContents, backupLabel, createBuildStore, buildFileName, buildPathFromArgs, createCrashLog,
-  readBuildFile, readBuildState, reportSnapshot, reportText, safeStem, writeMakerBundle
+  backupContents, backupLabel, createBuildStore, buildFileName, buildPathFromArgs, crashBox,
+  createCrashLog, makerFileNote, makerReadme, readBuildFile, readBuildState, reportCopiedBox,
+  reportSnapshot, reportText, safeStem, writeMakerBundle
 } = require('../src/main/build-store');
 
 let failed = 0;
@@ -309,6 +310,31 @@ async function main() {
         /^Last error: none logged$/m.test(reportText({ parts: empty.parts, bench: empty.bench }));
     })());
 
+  /* ---------------- the box an uncaught exception puts up ---------------- */
+
+  /* Nobody sees this box in a check run, because a check run has no one to click it. The words
+   * are checked here instead of being described in a comment, so the box cannot drift. */
+  const box = crashBox('TypeError: boom\n    at draw (app.js:12:5)', 'C:\\Users\\me\\AppData\\Roaming\\Watch Studio\\crash.log');
+  check('the error box says what failed, that the build is safe, and where the log is',
+    box.type === 'error' && box.title === 'Watch Studio hit an error' &&
+      box.message === 'Something in Watch Studio failed. Your build is where you left it.' &&
+      /^TypeError: boom$/m.test(box.detail) && box.detail.indexOf('at draw') === -1 &&
+      box.detail.indexOf('Help → Copy a report puts the version, the parts on the bench and the last error on the clipboard') !== -1 &&
+      /The log is C:\\Users\\me\\AppData\\Roaming\\Watch Studio\\crash\.log\.$/.test(box.detail),
+    box.detail.split('\n')[0]);
+  check('the error box offers the report first and keeping on second',
+    box.buttons.join('|') === 'Copy a report|Keep working' && box.defaultId === 0 &&
+      box.cancelId === 1 && box.noLink === true);
+  check('a box with no error text still says something a tester can read',
+    /^An unknown error$/m.test(crashBox('', '').detail) &&
+      /^An unknown error$/m.test(crashBox(undefined).detail) &&
+      /the app's own data folder\.$/.test(crashBox('x', '').detail));
+  check('the box that follows a copied report says where it went, and what to do when it could not',
+    reportCopiedBox(true, 'C:\\logs\\crash.log').message === 'The report is on the clipboard.' &&
+      /^Paste it into a message to whoever sent you this build\.$/.test(reportCopiedBox(true, 'x').detail) &&
+      reportCopiedBox(false, 'C:\\logs\\crash.log').title === 'Report not copied' &&
+      /could not be copied\. The log is C:\\logs\\crash\.log\.$/.test(reportCopiedBox(false, 'C:\\logs\\crash.log').message));
+
   /* ---------------- the maker folder ---------------- */
 
   const makerDir = folder('maker');
@@ -323,7 +349,7 @@ async function main() {
       path.basename(bundle.folder) === 'Diver v1',
     bundle.folder);
   check('a dot-prefixed name is not written, a plain one is',
-    bundle.files.sort().join(',') === 'escape.txt,logo.png,ok.txt' &&
+    bundle.files.sort().join(',') === 'escape.txt,logo.png,ok.txt,readme.txt' &&
       !fs.existsSync(path.join(bundle.folder, '.secret')),
     bundle.files.join(','));
   check('a name with a path in it only reaches the folder as its last part',
@@ -331,6 +357,44 @@ async function main() {
       !fs.existsSync(path.join(makerDir, 'escape.txt')));
   check('a bundle with no files writes nothing',
     (await writeMakerBundle(folder('emptybundle'), 'Diver v1', [])).saved === false);
+
+  /* The folder is something to send, not something to explain: a readme says what each file is,
+   * and a zip beside it is one attachment instead of four. */
+  const readme = fs.readFileSync(path.join(bundle.folder, 'readme.txt'), 'utf8');
+  check('the readme names every file in the folder and says what it is',
+    /^Maker bundle for Diver v1$/m.test(readme) &&
+      /^escape.txt — From the build folder\.$/m.test(readme) &&
+      /^logo.png — From the build folder\.$/m.test(readme) &&
+      /^ok.txt — From the build folder\.$/m.test(readme) &&
+      /Send the whole folder, or the zip beside it/.test(readme),
+    readme.split('\n').slice(0, 4).join(' | '));
+  check('the readme words the files a maker knows by name',
+    /^build-sheet\.pdf — The build sheet: every part, the dial and the fit check, at true scale\.$/m
+      .test(makerReadme(['build-sheet.pdf', 'Diver v1.watchbuild', 'dial-a.svg', 'dial-spec-a.txt', 'logo-a.png'], 'Diver v1')) &&
+      /The dial artwork at 1:1/.test(makerFileNote('dial-a.svg')) &&
+      /the dial maker's spec/i.test(makerFileNote('dial-spec-a.txt')),
+    makerFileNote('build-sheet.pdf'));
+
+  const zip = fs.readFileSync(bundle.zip);
+  check('a zip is written beside the folder, holding the files and the readme',
+    zip.slice(0, 2).toString('latin1') === 'PK' &&
+      zip.toString('latin1').indexOf('ok.txt') !== -1 &&
+      zip.toString('latin1').indexOf('readme.txt') !== -1 &&
+      path.basename(bundle.zip) === 'Diver v1.zip',
+    path.basename(bundle.zip) + ' · ' + zip.length + ' bytes');
+  check('a zip is a real archive: one end record and a central directory entry per file',
+    zip.readUInt32LE(zip.length - 22) === 0x06054b50 &&
+      zip.readUInt16LE(zip.length - 12) === bundle.files.length &&
+      zip.readUInt32LE(0) === 0x04034b50);
+
+  /* A second send must not replace a folder a maker already has. */
+  const again = await writeMakerBundle(makerDir, 'Diver v1', [{ name: 'ok.txt', text: 'second' }]);
+  check('a second send gets its own folder instead of replacing the first',
+    path.basename(again.folder) === 'Diver v1 (2)' && again.folder !== bundle.folder &&
+      fs.readFileSync(path.join(bundle.folder, 'ok.txt'), 'utf8') === 'fine' &&
+      fs.readFileSync(path.join(again.folder, 'ok.txt'), 'utf8') === 'second',
+    path.basename(again.folder));
+
 
   /* ---------------- what is inside a copy ---------------- */
 

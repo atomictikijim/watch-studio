@@ -1882,9 +1882,15 @@
       return;
     }
     makerFiles().then(function (files) {
-      return window.desktop.sendToMaker({ name: designName(), files: files }).then(function (res) {
-        if (res && res.saved) toast('Sent ' + res.files.length + ' files to ' + res.folder + '.');
-        else if (res && res.error) toast('The maker bundle could not be written.');
+      /* The build sheet goes as HTML and the main process prints it into the folder: the one page
+       * a maker reads, and the only file in the bundle that this side cannot write itself. */
+      return window.desktop.sendToMaker({
+        name: designName(), files: files, sheet: buildSheetHtml()
+      }).then(function (res) {
+        if (res && res.saved) {
+          toast('Sent ' + res.files.length + ' files to ' + res.folder +
+            (res.zip ? ', with a zip beside the folder to email.' : '.'));
+        } else if (res && res.error) toast('The maker bundle could not be written.');
       });
     }).then(null, function () { toast('The maker bundle could not be written.'); });
   }

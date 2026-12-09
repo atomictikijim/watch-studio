@@ -75,10 +75,12 @@ contextBridge.exposeInMainWorld('desktop', {
     ipcRenderer.on('build:open', (_event, read) => handler(read));
   },
 
-  /** Write the build file, dial artwork, spec and logo into one folder for a maker. */
+  /** Write the build file, dial artwork, spec and logo into one folder for a maker, with the
+   *  build sheet printed there too. `sheet` is the sheet's HTML, as the PDF takes it. */
   sendToMaker: (payload) => ipcRenderer.invoke('maker:bundle', {
     name: payload && payload.name,
     files: payload && payload.files,
+    sheet: payload && payload.sheet,
     answer: payload && payload.answer
   }),
 

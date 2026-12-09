@@ -16,8 +16,8 @@ const { execFileSync } = require('node:child_process');
 const { subsetFace } = require('./font-subset');
 const {
   BUILD_EXT, BUILD_MAX_BYTES, MAX_BUILD_BYTES,
-  backupLabel, buildFileName, buildPathFromArgs, createBuildStore, createCrashLog, readBuildFile,
-  reportSnapshot, reportText, safeStem, writeMakerBundle
+  backupLabel, buildFileName, buildPathFromArgs, crashBox, createBuildStore, createCrashLog,
+  readBuildFile, reportCopiedBox, reportSnapshot, reportText, safeStem, writeMakerBundle
 } = require('./build-store');
 
 const APP_NAME = 'Watch Studio';
@@ -728,15 +728,27 @@ ipcMain.handle('build:incoming', () => {
 
 /* ---------------- the maker bundle ---------------- */
 
-/* One folder to send: the build file it can open, the dial artwork, the maker's spec and the
- * logo on its own, because a logo is also a file a dial printer wants. The page assembles
- * every part of it; this writes them into a folder named after the build, under whichever
- * folder was picked. */
+/* One folder to send: the build file it can open, the dial artwork, the maker's spec, the logo on
+ * its own (a logo is also a file a dial printer wants) and the build sheet as a PDF — the one
+ * page a maker reads, which used to be missing from the folder. This side prints the sheet, adds
+ * it to what the page assembled, and writes the folder with its readme and a zip beside it. */
 
 ipcMain.handle('maker:bundle', async (event, payload) => {
   const data = payload || {};
-  const files = Array.isArray(data.files) ? data.files.slice(0, 8) : [];
+  const files = Array.isArray(data.files) ? data.files.slice(0, 7) : [];
   if (!files.length) return { saved: false, error: 'empty bundle' };
+
+  /* A sheet that will not print is worth less than a folder without one, so it is added only
+   * when it comes out. */
+  const sheet = typeof data.sheet === 'string' ? data.sheet : '';
+  if (sheet && sheet.length <= PDF_MAX_HTML) {
+    try {
+      const pdf = await printSheet(sheet);
+      files.push({ name: 'build-sheet.pdf', base64: pdf.toString('base64') });
+    } catch (err) {
+      logCrash('main', err);
+    }
+  }
 
   const owner = BrowserWindow.fromWebContents(event.sender) || mainWindow;
   const answer = chosenPath(data);
@@ -1011,18 +1023,7 @@ function copyReportFromMenu() {
     return;
   }
   if (TEST_MODE) return;
-  dialog.showMessageBox({
-    type: 'info',
-    title: copied ? 'Report copied' : 'Report not copied',
-    message: copied
-      ? 'A report of this copy of Watch Studio is on the clipboard.'
-      : 'The report could not be copied.',
-    detail: copied
-      ? 'Paste it into a message to whoever sent you this build. It names the version, the PC, '
-        + 'the parts on the bench and the last error.'
-      : 'The log is ' + crashLog.path + ' — send that file instead.',
-    buttons: ['OK']
-  });
+  dialog.showMessageBox(reportCopiedBox(copied, crashLog.path));
 }
 
 /* The same report, asked for over the bridge (a check run reads it here). */
@@ -1039,40 +1040,16 @@ ipcMain.handle('report:copy', (_event, payload) => {
  * the failure does nothing. The box names the error, points at the log, and offers the report a
  * tester would otherwise not know how to make. A check run has nobody to answer a box, so it
  * only logs. */
-function crashHeadline(err) {
-  const first = crashText(err).split('\n')[0].trim();
-  return first.slice(0, 300) || 'An unknown error';
-}
-
 async function reportCrashToUser(err) {
   if (TEST_MODE || crashBoxOpen || !app.isReady()) return;
   crashBoxOpen = true;
   const owner = mainWindow && !mainWindow.isDestroyed() ? mainWindow : null;
   try {
-    const options = {
-      type: 'error',
-      title: 'Watch Studio hit an error',
-      message: 'Something in Watch Studio failed. Your build is where you left it.',
-      detail: crashHeadline(err) + '\n\nHelp → Copy a report puts the version, the parts on the bench ' +
-        'and the last error on the clipboard, so you can send them on. The log is ' + crashLog.path + '.',
-      buttons: ['Copy a report', 'Keep working'],
-      defaultId: 0,
-      cancelId: 1,
-      noLink: true
-    };
+    /* The wording is in build-store.js, so a check reads the box rather than describing it. */
+    const options = crashBox(crashText(err), crashLog.path);
     const answer = owner ? await dialog.showMessageBox(owner, options) : await dialog.showMessageBox(options);
     if (!answer || answer.response !== 0) return;
-    const copied = copyReportText(makeReport(null));
-    const done = {
-      type: 'info',
-      title: copied ? 'Report copied' : 'Report not copied',
-      message: copied
-        ? 'The report is on the clipboard.'
-        : 'The report could not be copied. The log is ' + crashLog.path + '.',
-      detail: copied ? 'Paste it into a message to whoever sent you this build.' : '',
-      buttons: ['OK']
-    };
-    await dialog.showMessageBox(done);
+    await dialog.showMessageBox(reportCopiedBox(copyReportText(makeReport(null)), crashLog.path));
   } catch (error) {
     /* a box that cannot open must not take the app with it */
   } finally {

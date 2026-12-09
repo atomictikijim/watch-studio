@@ -243,26 +243,182 @@ function readBuildFile(file, maxBytes) {
 
 /* ---------------- the maker folder ---------------- */
 
+/* One folder to send, written once: a second send gets `Diver v1 (2)` beside the first, because
+ * replacing a folder a maker already has is not a thing a button should do quietly. */
+const MAKER_README = 'readme.txt';
+
+function freeBundleFolder(root, stem) {
+  const base = path.join(String(root || ''), stem);
+  let folder = base;
+  for (let n = 2; fs.existsSync(folder); n += 1) folder = base + ' (' + n + ')';
+  return folder;
+}
+
+/* What one file in the folder is for, in the words the maker gets. A file this list does not
+ * know still gets a line, so the readme never silently misses one. */
+function makerFileNote(name) {
+  const leaf = String(name || '').toLowerCase();
+  if (leaf === 'build-sheet.pdf') {
+    return 'The build sheet: every part, the dial and the fit check, at true scale.';
+  }
+  if (/\.watchbuild$/.test(leaf)) {
+    return 'The build as a Watch Studio file — open it in the app to see or change the build.';
+  }
+  if (/^dial-.*\.svg$/.test(leaf)) return 'The dial artwork at 1:1, as a vector. One unit is one millimetre.';
+  if (/^dial-spec-.*\.txt$/.test(leaf)) return 'The dial maker\'s spec: colours, feet, centre hole, apertures, print.';
+  if (/^logo-.*\.(svg|png|jpg|jpeg)$/.test(leaf)) return 'The logo on its own, at its own size, for the printer.';
+  return 'From the build folder.';
+}
+
+function makerReadme(files, name) {
+  const lines = ['Maker bundle for ' + safeStem(name), ''];
+  lines.push('Send the whole folder, or the zip beside it, to the dial maker.');
+  lines.push('');
+  for (const file of files) lines.push(file + ' — ' + makerFileNote(file));
+  lines.push('');
+  lines.push('Watch Studio · dimensions from supplier data — verify bores, diameters and threads before ordering.');
+  return lines.join('\n') + '\n';
+}
+
+/* A stored zip: the files a maker gets are a PDF, a PNG or a JPG that is already compressed and
+ * a few small text files, so no compression is the whole of what a zip needs here — and it
+ * keeps this app free of a dependency for one button. */
+const CRC_TABLE = (() => {
+  const table = new Int32Array(256);
+  for (let n = 0; n < 256; n += 1) {
+    let c = n;
+    for (let k = 0; k < 8; k += 1) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    table[n] = c;
+  }
+  return table;
+})();
+
+function crc32(buf) {
+  let c = -1;
+  for (let i = 0; i < buf.length; i += 1) c = CRC_TABLE[(c ^ buf[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ -1) >>> 0;
+}
+
+function zipEntries(entries, at) {
+  const when = at instanceof Date ? at : new Date();
+  const time = (when.getHours() << 11) | (when.getMinutes() << 5) | (Math.floor(when.getSeconds() / 2));
+  const date = ((when.getFullYear() - 1980) << 9) | ((when.getMonth() + 1) << 5) | when.getDate();
+  const local = [];
+  const central = [];
+  let offset = 0;
+  for (const entry of entries) {
+    const name = Buffer.from(String(entry.name), 'utf8');
+    const data = entry.data;
+    const crc = crc32(data);
+    const head = Buffer.alloc(30);
+    head.writeUInt32LE(0x04034b50, 0);
+    head.writeUInt16LE(20, 4);          // version needed
+    head.writeUInt16LE(0x0800, 6);      // names are UTF-8
+    head.writeUInt16LE(0, 8);           // stored, not deflated
+    head.writeUInt16LE(time, 10);
+    head.writeUInt16LE(date, 12);
+    head.writeUInt32LE(crc, 14);
+    head.writeUInt32LE(data.length, 18);
+    head.writeUInt32LE(data.length, 22);
+    head.writeUInt16LE(name.length, 26);
+    head.writeUInt16LE(0, 28);
+    local.push(head, name, data);
+
+    const entryHead = Buffer.alloc(46);
+    entryHead.writeUInt32LE(0x02014b50, 0);
+    entryHead.writeUInt16LE(20, 4);     // made by
+    entryHead.writeUInt16LE(20, 6);     // version needed
+    entryHead.writeUInt16LE(0x0800, 8);
+    entryHead.writeUInt16LE(0, 10);
+    entryHead.writeUInt16LE(time, 12);
+    entryHead.writeUInt16LE(date, 14);
+    entryHead.writeUInt32LE(crc, 16);
+    entryHead.writeUInt32LE(data.length, 20);
+    entryHead.writeUInt32LE(data.length, 24);
+    entryHead.writeUInt16LE(name.length, 28);
+    entryHead.writeUInt16LE(0, 30);     // extra field
+    entryHead.writeUInt16LE(0, 32);     // comment
+    entryHead.writeUInt16LE(0, 34);     // disk
+    entryHead.writeUInt16LE(0, 36);     // internal attributes
+    entryHead.writeUInt32LE(0, 38);     // external attributes
+    entryHead.writeUInt32LE(offset, 42);
+    central.push(entryHead, name);
+    offset += head.length + name.length + data.length;
+  }
+  const centralSize = central.reduce((n, part) => n + part.length, 0);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(0, 4);
+  end.writeUInt16LE(0, 6);
+  end.writeUInt16LE(entries.length, 8);
+  end.writeUInt16LE(entries.length, 10);
+  end.writeUInt32LE(centralSize, 12);
+  end.writeUInt32LE(offset, 16);
+  end.writeUInt16LE(0, 20);
+  return Buffer.concat(local.concat(central, [end]));
+}
+
 /* One folder named after the build, holding only plain names: a name with a separator or a
- * leading dot is not something the page has any business writing. */
+ * leading dot is not something the page has any business writing. The readme is written last so
+ * it names every file that is really there, and the zip beside the folder is one attachment a
+ * maker can be sent. */
 async function writeMakerBundle(root, name, files) {
   const list = Array.isArray(files) ? files.slice(0, 8) : [];
   if (!list.length) return { saved: false, error: 'empty bundle' };
-  const folder = path.join(String(root || ''), safeStem(name));
+  const folder = freeBundleFolder(root, safeStem(name));
   const written = [];
+  const entries = [];
   fs.mkdirSync(folder, { recursive: true });
   for (const f of list) {
     const leaf = path.basename(String((f && f.name) || ''));
-    if (!leaf || leaf.charAt(0) === '.') continue;
-    const target = path.join(folder, leaf);
-    if (f && typeof f.base64 === 'string' && f.base64) {
-      await fsp.writeFile(target, Buffer.from(f.base64, 'base64'));
-    } else {
-      await fsp.writeFile(target, String((f && f.text) == null ? '' : f.text), 'utf8');
-    }
+    if (!leaf || leaf.charAt(0) === '.' || leaf === MAKER_README) continue;
+    const data = f && typeof f.base64 === 'string' && f.base64
+      ? Buffer.from(f.base64, 'base64')
+      : Buffer.from(String((f && f.text) == null ? '' : f.text), 'utf8');
+    await fsp.writeFile(path.join(folder, leaf), data);
     written.push(leaf);
+    entries.push({ name: leaf, data });
   }
-  return { saved: true, folder, files: written };
+  const readme = Buffer.from(makerReadme(written, name), 'utf8');
+  await fsp.writeFile(path.join(folder, MAKER_README), readme);
+  written.push(MAKER_README);
+  entries.push({ name: MAKER_README, data: readme });
+  const zip = folder + '.zip';
+  await fsp.writeFile(zip, zipEntries(entries, new Date()));
+  return { saved: true, folder, files: written, zip, readme: readme.toString('utf8') };
+}
+
+/* ---------------- the box an uncaught exception puts up ---------------- */
+
+/* The words of the error box, kept here with the rest of the file work so a check reads exactly
+ * what the box shows: a box nobody has seen is a box nobody can vouch for. */
+function crashBox(err, logPath) {
+  const headline = String(err == null ? '' : err).split('\n')[0].trim().slice(0, 300) || 'An unknown error';
+  const log = logPath || 'the app\'s own data folder';
+  return {
+    type: 'error',
+    title: 'Watch Studio hit an error',
+    message: 'Something in Watch Studio failed. Your build is where you left it.',
+    detail: headline + '\n\nHelp → Copy a report puts the version, the parts on the bench and the last ' +
+      'error on the clipboard, so you can send them on. The log is ' + log + '.',
+    buttons: ['Copy a report', 'Keep working'],
+    defaultId: 0,
+    cancelId: 1,
+    noLink: true
+  };
+}
+
+function reportCopiedBox(copied, logPath) {
+  const log = logPath || 'the app\'s own data folder';
+  return {
+    type: 'info',
+    title: copied ? 'Report copied' : 'Report not copied',
+    message: copied
+      ? 'The report is on the clipboard.'
+      : 'The report could not be copied. The log is ' + log + '.',
+    detail: copied ? 'Paste it into a message to whoever sent you this build.' : '',
+    buttons: ['OK']
+  };
 }
 
 /* ---------------- the crash log ---------------- */
@@ -562,6 +718,13 @@ module.exports = {
   buildPathFromArgs,
   readBuildFile,
   writeMakerBundle,
+  freeBundleFolder,
+  makerFileNote,
+  makerReadme,
+  zipEntries,
+  MAKER_README,
+  crashBox,
+  reportCopiedBox,
   createBuildStore,
   LOG_NAME,
   LOG_MAX_BYTES,
