@@ -24,8 +24,11 @@ const {
   backupContents, backupLabel, createBuildStore, buildFileName, buildPathFromArgs, crashBox,
   createCrashLog, crc32, libraryFileName, libraryPathFromArgs, makerFileNote, makerReadme,
   pictureBytes, pictureFileName, pictureSize, readBuildFile, readLibraryFile, withDpi,
-  readBuildState, reportCopiedBox, reportSnapshot, reportText, safeStem, writeMakerBundle
+  readBuildState, reportCopiedBox, reportSnapshot, reportText, safeStem, writeMakerBundle,
+  MAX_BUILD_BYTES
 } = require('../src/main/build-store');
+
+const { measure: measureSave, verdict: saveVerdict, BUDGET: SAVE_BUDGET } = require('../scripts/save-measure');
 
 let failed = 0;
 function check(name, ok, detail) {
@@ -568,6 +571,33 @@ async function main() {
     safeStem('Diver / v1') === 'Diver - v1' && safeStem('') === 'Watch build' &&
       safeStem('..\\..\\Escape') === '..-..-Escape',
     safeStem('..\\..\\Escape'));
+
+  /* ---------------- the save, measured ---------------- */
+
+  /* The whole save is sent on every change, so what a full one costs is the number the split
+   * would be weighed against. Eight dials with a logo and a printed face is the cap the app
+   * enforces; a season of builds rides along. */
+  const measureDir = folder('measure');
+  const heavy = measureSave({ dir: measureDir });
+  check('a save at the caps fits inside the app\u2019s own limit, written whole',
+    heavy.bytes < MAX_BUILD_BYTES && heavy.onDisk === heavy.bytes,
+    (heavy.bytes / 1048576).toFixed(2) + ' MB of ' + (MAX_BUILD_BYTES / 1048576) + ' MB, ' +
+      heavy.onDisk + ' on disk');
+  const heavyBack = createBuildStore({ userData: measureDir }).read();
+  check('every dial\u2019s artwork comes back from a save that heavy',
+    !!heavyBack && heavyBack.library.length === heavy.dials &&
+      heavyBack.library.every((entry) => !!entry.design.logo.data && !!entry.design.face.data),
+    heavyBack ? heavyBack.library.length + ' dials' : 'no save');
+  check('a save at the caps is written and stringified within budget',
+    saveVerdict(heavy).length === 0,
+    saveVerdict(heavy).join(', ') || heavy.writeMs.toFixed(0) + ' ms to write, ' +
+      heavy.stringifyMs.toFixed(0) + ' ms to stringify, budget ' + SAVE_BUDGET.writeMs + ' ms');
+  const heavyCopy = heavy.copied ? fs.statSync(path.join(measureDir, 'backups', backupNames(measureDir)[0])).size : 0;
+  check('the copy taken beside a save that heavy is the save, byte for byte',
+    !heavy.copied || heavyCopy === heavy.bytes, heavyCopy + ' of ' + heavy.bytes + ' bytes');
+  check('a save written that often leaves no temp file and one file',
+    heavy.temps.length === 0 && namesIn(measureDir).join(',') === 'backups,build-state.json',
+    namesIn(measureDir).join(',') || 'nothing');
 
   for (const dir of roots) {
     try { fs.rmSync(dir, { recursive: true, force: true }); } catch (err) { /* Windows may hold a file */ }

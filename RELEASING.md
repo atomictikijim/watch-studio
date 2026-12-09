@@ -63,6 +63,12 @@ When a beta has proved good, do not mark that beta Latest: cut the stable from i
 
 ## Changelog
 
+### 0.25.0-beta.23 — the save, measured before anything was split
+
+- **A number for the whole save.** Every change sends the whole state — the bench, the build library, every saved dial with its logo and printed face — to the main process, which writes it whole; that is why the save is throttled to 150 ms, or 1 s while a drag continues on a large build. Whether to split it was a guess. `scripts/save-measure.js` (`npm run save:measure`) builds the worst case the app's own caps allow — eight dials, each with a 720 px logo and a 1200 px printed face, and forty builds — and writes it through the real store: **7.01 MB of text, `JSON.stringify` 6.9 ms, the write 6.3 ms, the back-up copy 6.3 ms, no temp file left**, against the 16 MB the store will accept. A build with no artwork is 1.1 KB.
+- **So it stays one file.** A split would save a few milliseconds of a save that happens at most once a second, and would put the failure modes of a partial write in the way of the one thing that must never break. The decision is held by checks, not by this paragraph: the main suite runs the same measurement and fails on a state over 12 MB, a write over 400 ms or a stringify over 400 ms, and on artwork that does not come back from a save that heavy.
+- Checks: 309 fit + 86 main (five new) + 329 window = 724, 142 s.
+
 ### 0.25.0-beta.22 — two builds, side by side, read-only
 
 - **The library compares two builds.** Choosing between two specs is the decision a build actually asks for, and the library had no way to show it: **Compare two builds…** beside **Save a copy** opens a read-only view — two pickers over the saved builds, then a column each with the total, the date its prices were checked, how many parts it has chosen, the fit in words (`3 parts block the build.` / `Nothing to fix — everything fits.`) and the notes that block it, named line by line. Nothing is adopted and nothing is saved: the bench, its total, the library and the build it points at are exactly as they were when the view closes.
