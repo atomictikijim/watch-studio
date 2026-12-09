@@ -1469,7 +1469,7 @@
       el.proofcount.className = done === lines.length ? 'chip ok' : 'muted';
     }
     el.proof.innerHTML = lines.map(function (l) {
-      return '<label class="proofrow' + (l.ticked ? ' done' : '') + '">' +
+      return '<label class="proofrow' + (l.ticked ? ' done' : '') + '" title="' + esc(l.note) + '">' +
         '<input type="checkbox" data-proof="' + esc(l.id) + '"' + (l.ticked ? ' checked' : '') + '> ' +
         '<span class="prooflabel">' + esc(l.label) +
         (l.ticked && l.atWords ? ' <span class="proofday">' + esc(l.atWords) + '</span>' : '') +
@@ -2503,6 +2503,7 @@
             : 'Plain colour') +
         (part.face && part.face.data ? row('Print crop', dialFaceCropText(part)) : '') +
         row('Indices', labelOf(DIAL_INDICES, part.indices)) +
+        row('Maker preset', makerPreset(part.maker).label) +
         row('Markers', dialMarkersLabel(part)) +
         row('Index / print', (labelOf(DIAL_METALS, part.accent) === part.accent ? 'Match to swatch' : labelOf(DIAL_METALS, part.accent)) +
           ' (' + String(part.accent).toUpperCase() + ')') +
@@ -3341,6 +3342,19 @@
     html += '<div class="dgroup"><label class="dlabel">Design name</label>' +
       '<input class="dinput" data-field="name" maxlength="24" value="' + esc(d.name) + '"></div>';
 
+    /* How the dial gets made changes the spec more than any other choice, so it sits by the
+     * name rather than among the drawing controls. What the preset cannot do for this design
+     * is said here, before the spec is written. */
+    var preset = makerPreset(d.maker);
+    html += '<div class="dgroup full"><label class="dlabel">Maker preset</label>' +
+      '<select class="dinput" data-field="maker">' +
+      optionList(DIAL_MAKER_PRESETS.map(function (p) { return { v: p.id, label: p.label }; }), preset.id) +
+      '</select><p class="dnote">' + esc(preset.brief) + '</p></div>';
+    var presetNotes = makerPresetNotes({ maker: preset.id, indices: d.indices });
+    if (presetNotes.length) {
+      html += '<p class="dnote full presetwarn">' + esc(presetNotes.join(' ')) + '</p>';
+    }
+
     html += '<div class="dgroup"><label class="dlabel">Font</label>' +
       '<select class="dinput" data-field="font">' + fontOptions(d.font) + '</select></div>';
 
@@ -4020,6 +4034,14 @@
         renderDesignerControls();
         updatePreview();
         refocus('#dcontrols [data-field="font"]');
+        return;
+      }
+      if (f === 'maker' || f === 'indices') {
+        /* Both change the line under the preset: a preset that prints the markers cannot take
+         * applied indices, and the warning has to appear or go as the choice moves. */
+        renderDesignerControls();
+        updatePreview();
+        refocus('#dcontrols [data-field="' + f + '"]');
         return;
       }
       if (f === 'color') {

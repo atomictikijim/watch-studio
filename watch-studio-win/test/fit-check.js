@@ -1417,7 +1417,7 @@ check('a build with nothing ticked reads 0 of 8 and is not confirmed',
       proofText('Diver v1', {}, new Date('2026-12-09T10:00:00'))));
 check('a tick keeps its day and the count follows',
   proofSummary({ swatch: '2026-12-09' }) === '1 of 8' &&
-    /\[x\] Base colour matched to a physical Pantone \/ RAL swatch  \(9 December 2026\)/.test(
+    /\[x\] Base colour matched to a physical swatch  \(9 December 2026\)/.test(
       proofText('Diver v1', { swatch: '2026-12-09' }, new Date('2026-12-09T10:00:00'))));
 check('an unknown item, a bad day and a non-object are dropped',
   Object.keys(proofState({ swatch: '2026-12-09', nope: '2026-12-09', feet: 'yesterday' })).join() === 'swatch' &&
@@ -1437,6 +1437,49 @@ check('a full checklist says every item is confirmed',
 check('the file names the build and the day it was written',
   /^PROOF CHECKLIST — Diver v1$/m.test(fullText) && /Generated 9 December 2026/.test(fullText) &&
     /8 of 8 confirmed/.test(fullText));
+
+/* ---------------- the maker presets ---------------- */
+
+const PRESETS = context.DIAL_MAKER_PRESETS;
+const makerPreset = context.makerPreset;
+const makerPresetNotes = context.makerPresetNotes;
+const customDialPart = context.customDialPart;
+const dialSpecText = context.dialSpecText;
+const MOVEMENTS = CATALOG.movements || [];
+const nh35 = MOVEMENTS.filter((m) => m.family === 'nh35' && m.date === 'date3')[0] || MOVEMENTS[0];
+
+check('there are two maker presets, each with its own wording',
+  PRESETS.length === 2 && PRESETS.map((p) => p.id).join() === 'made,print' &&
+    PRESETS.every((p) => p.label && p.brief && p.supplies && p.you && p.markers && p.tooling &&
+      p.sample && p.confirm.length >= 2));
+check('an unknown preset falls back to made to order',
+  makerPreset('nope').id === 'made' && makerPreset().id === 'made');
+check('a design names its preset and the part carries it',
+  customDialPart({ maker: 'print' }, nh35).maker === 'print' &&
+    customDialPart({}, nh35).maker === 'made');
+check('a printed blank says why applied indices are not part of it',
+  /applied indices need the made-to-order preset/.test(
+    makerPresetNotes({ maker: 'print', indices: 'applied' }).join(' ')) &&
+    makerPresetNotes({ maker: 'made', indices: 'applied' }).length === 0 &&
+    makerPresetNotes({ maker: 'print', indices: 'printed' }).length === 0);
+
+const printSpecText = dialSpecText(customDialPart({ name: 'Print dial', maker: 'print' }, nh35, null, 31),
+  nh35, stateFor({ movement: nh35.id }));
+const madeSpecText = dialSpecText(customDialPart({ name: 'Made dial' }, nh35, null, 31),
+  nh35, stateFor({ movement: nh35.id }));
+check('the spec has a preset section naming the job',
+  /MAKER PRESET/.test(printSpecText) && /Preset \.+ Print on a supplied blank/.test(printSpecText) &&
+    /Preset \.+ Made to order/.test(madeSpecText));
+check('the print preset says what the blank decides',
+  /A plain blank dial at the diameter below/.test(printSpecText) &&
+    /None: the blank already has its feet and aperture/.test(printSpecText) &&
+    /A print proof on paper/.test(printSpecText));
+check('the made preset asks for a physical sample and names the tooling',
+  /A physical sample before the run/.test(madeSpecText) && /quoted with the dial/.test(madeSpecText));
+check('each preset adds its own confirm lines',
+  /Ask for a print proof with the right ink/.test(printSpecText) &&
+    !/Ask for a print proof/.test(madeSpecText) &&
+    /Agree who pays for the tooling/.test(madeSpecText) && !/Agree who pays/.test(printSpecText));
 
 /* The main process cuts the face down to those characters; a face that will not cut
  * down (or no characters named) comes back whole so the lettering never breaks. */

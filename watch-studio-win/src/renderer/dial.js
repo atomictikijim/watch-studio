@@ -296,7 +296,9 @@ function defaultDialDesign() {
     patternSpacing: 4,
     patternDepth: 0.5,
     shape: 'round',
-    face: null
+    face: null,
+    /* How the dial gets made: an id from DIAL_MAKER_PRESETS. */
+    maker: 'made'
   };
 }
 
@@ -416,6 +418,7 @@ function customDialPart(design, mv, id, opening) {
     family: mv.family,
     dia: dia,
     shape: shape,
+    maker: d.maker || 'made',
     date: date,
     hideDate: !showDate,
     subdials: mv.subdials || null,
@@ -1088,6 +1091,17 @@ function dialSpecText(part, mv, state) {
       : 'Same as the base colour');
   }
   lines.push('');
+  lines.push('MAKER PRESET');
+  var preset = makerPreset(part.maker);
+  row('Preset', preset.label);
+  row('The maker supplies', preset.supplies);
+  row('You supply', preset.you);
+  row('Markers', preset.markers);
+  row('Tooling', preset.tooling);
+  row('Sample', preset.sample);
+  lines.push('  ' + preset.brief);
+  makerPresetNotes(part).forEach(function (note) { lines.push('  ! ' + note); });
+  lines.push('');
   lines.push('COLOUR REFERENCES');
   row('Base colour', colourRefLine(part.color, part.colorRef));
   var printRef = nearestColourRef(part.accent);
@@ -1187,6 +1201,7 @@ function dialSpecText(part, mv, state) {
   lines.push('Bespoke hand-made dial .......... $500+');
   lines.push('');
   lines.push('CONFIRM BEFORE PRODUCTION');
+  makerPreset(part.maker).confirm.forEach(function (line) { lines.push('- ' + line); });
   lines.push('- Centre hole, feet positions and date aperture against the maker\'s movement holder.');
   lines.push('- Base and print colours by physical Pantone/RAL swatch (hex is a screen reference).');
   lines.push('- Applied index height and hand clearance under the crystal.');
@@ -1312,6 +1327,66 @@ function dialExportSvg(part, mv, embedded) {
   return s;
 }
 
+/* ---------------- the maker preset ---------------- */
+
+/* Two ways a one-off dial gets made, and they are not the same job. "Made to order" is the
+ * maker cutting, finishing and printing a dial to this spec; "print on a supplied blank" is a
+ * UV print onto a plain dial the maker already stocks. Each preset says what the maker
+ * supplies, what the owner supplies, how the markers are made, what tooling is involved and
+ * what proof is expected — and the spec prints all of it, because the differences are exactly
+ * the questions a maker asks back. */
+var DIAL_MAKER_PRESETS = [
+  {
+    id: 'made',
+    label: 'Made to order',
+    brief: 'The maker cuts, finishes and prints the dial to this spec.',
+    supplies: 'The dial itself: cut, colour, print, lume and any applied indices',
+    you: 'This spec, the 1:1 artwork and a physical swatch choice',
+    markers: 'Applied or printed, as the design says',
+    tooling: 'Feet and aperture cut to the movement holder; quoted with the dial',
+    sample: 'A physical sample before the run',
+    applied: true,
+    confirm: [
+      'Ask for a physical sample of the colour and the print before the run.',
+      'Agree who pays for the tooling if the feet or the aperture change.'
+    ]
+  },
+  {
+    id: 'print',
+    label: 'Print on a supplied blank',
+    brief: 'A UV print of this artwork onto a plain dial the maker already stocks.',
+    supplies: 'A plain blank dial at the diameter below, with its own feet and aperture',
+    you: 'This spec and the 1:1 artwork; the logo file if there is one',
+    markers: 'Printed only — applied indices are not part of this preset',
+    tooling: 'None: the blank already has its feet and aperture',
+    sample: 'A print proof on paper before the blank is run',
+    applied: false,
+    confirm: [
+      'Confirm the blank the maker will print on: the diameter, feet and aperture are the blank\'s.',
+      'Ask for a print proof with the right ink before the blank is run.'
+    ]
+  }
+];
+
+function makerPreset(id) {
+  for (var i = 0; i < DIAL_MAKER_PRESETS.length; i += 1) {
+    if (DIAL_MAKER_PRESETS[i].id === id) return DIAL_MAKER_PRESETS[i];
+  }
+  return DIAL_MAKER_PRESETS[0];
+}
+
+/* What the chosen preset cannot do for this design, in the words the designer and the spec use.
+ * A printed blank takes no applied indices, and that is the one collision a design can walk
+ * into, so it is said rather than discovered in a maker's email. */
+function makerPresetNotes(part) {
+  var preset = makerPreset(part && part.maker);
+  var out = [];
+  if (!preset.applied && part && part.indices === 'applied') {
+    out.push('This preset prints the markers: applied indices need the made-to-order preset.');
+  }
+  return out;
+}
+
 /* ---------------- the proof checklist ---------------- */
 
 /* What has to be confirmed before a dial is ordered, in the order a maker asks for it. The
@@ -1319,8 +1394,8 @@ function dialExportSvg(part, mv, embedded) {
  * question about this watch, not about the app — and the export writes every item, ticked or
  * not, so an unchecked box is on the sheet where the maker can see it. */
 var DIAL_PROOF_ITEMS = [
-  { id: 'swatch', label: 'Base colour matched to a physical Pantone / RAL swatch',
-    note: 'The screen shows a colour; the maker matches ink or paint.' },
+  { id: 'swatch', label: 'Base colour matched to a physical swatch',
+    note: 'A Pantone or RAL book, not the screen: the maker matches ink or paint.' },
   { id: 'artwork', label: 'Artwork proofed at 1:1 and approved',
     note: 'Check the spelling, the spacing and the cut guides, not just the picture.' },
   { id: 'feet', label: 'Dial feet positions agreed with the maker',
@@ -1329,11 +1404,11 @@ var DIAL_PROOF_ITEMS = [
     note: 'The movement sets both, and a maker may cut either differently.' },
   { id: 'lume', label: 'Lume type and application agreed',
     note: 'Grade, colour, and whether the pip is masked.' },
-  { id: 'fit', label: 'Case, crystal and chapter ring checked against the drawings',
-    note: 'The dial passes the opening and clears the hands.' },
+  { id: 'fit', label: 'Case, crystal and ring fit checked',
+    note: 'The dial passes the case opening and clears the hands under the crystal.' },
   { id: 'price', label: 'Price and lead time confirmed in writing',
     note: 'Including the print, the lume and any tooling.' },
-  { id: 'terms', label: 'Payment, delivery and returns terms agreed',
+  { id: 'terms', label: 'Payment, delivery and returns agreed',
     note: 'Deposit, shipping, and what happens to a rejected dial.' }
 ];
 

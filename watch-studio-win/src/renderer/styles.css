@@ -352,14 +352,14 @@ h1, h2, p { margin: 0; }
 
 /* ---------- proof checklist ---------- */
 
-.proof { display: flex; flex-direction: column; gap: 4px; }
+.proof { display: flex; flex-direction: column; gap: 3px; margin-bottom: 14px; }
 .proofrow {
   display: flex;
   gap: 7px;
   align-items: flex-start;
-  font-size: 11.5px;
-  line-height: 1.35;
-  padding: 5px 7px;
+  font-size: 11px;
+  line-height: 1.3;
+  padding: 4px 7px;
   border-radius: 6px;
   background: #171c22;
   border-left: 2px solid var(--line2);
@@ -555,15 +555,18 @@ h1, h2, p { margin: 0; }
   cursor: pointer;
 }
 .dswatch.on, .dsubswatch.on { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(201,164,92,.25); }
-.drefs { display: flex; flex-wrap: wrap; gap: 4px; }
+/* Fifteen to a row: thirty references make two even rows instead of a ragged third one. */
+.drefs { display: grid; grid-template-columns: repeat(15, 1fr); gap: 4px; }
 .dswatchref {
-  width: 17px;
-  height: 17px;
+  width: 100%;
+  aspect-ratio: 1;
   border-radius: 4px;
   border: 1px solid #333c46;
   padding: 0;
   cursor: pointer;
 }
+.dswatchref:hover { border-color: #5b6670; }
+.presetwarn { color: var(--warn); }
 .dswatchref.on { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(201,164,92,.3); }
 .dcolor { width: 36px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--panel2); }
 .dchecks { display: flex; flex-wrap: wrap; gap: 12px; }

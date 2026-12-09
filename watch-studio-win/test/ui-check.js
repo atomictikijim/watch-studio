@@ -656,6 +656,26 @@ async function run(cdp, profile) {
   const plainSpec = await evaluate(`window.__spec()`);
   check('a plain swatch drops the choice and the nearest match answers',
     !/chosen swatch/.test(plainSpec) && /Nearest match from the screen colour/.test(plainSpec));
+
+  /* The maker preset is a choice of job, and it changes the spec the designer writes. */
+  const presetBefore = await evaluate(`document.querySelector('[data-field="maker"]').value`);
+  await evaluate(`(() => { const s = document.querySelector('[data-field="maker"]');
+    s.value = 'print'; s.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await sleep(250);
+  const printSpec = await evaluate(`window.__spec()`);
+  check('the maker preset changes the spec it writes',
+    presetBefore === 'made' && /MAKER PRESET/.test(printSpec) &&
+      /Print on a supplied blank/.test(printSpec) &&
+      /applied indices need the made-to-order preset/.test(printSpec),
+    presetBefore);
+  check('the designer says it too, beside the picker',
+    /applied indices need the made-to-order preset/.test(
+      await evaluate(`document.getElementById('dcontrols').textContent`)));
+  await evaluate(`(() => { const s = document.querySelector('[data-field="maker"]');
+    s.value = 'made'; s.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await sleep(250);
+  check('going back to made to order drops the warning',
+    !/applied indices need the made-to-order preset/.test(await evaluate(`window.__spec()`)));
   await click('#dclose');
 
   /* ---------------- use this dial ---------------- */
@@ -667,6 +687,9 @@ async function run(cdp, profile) {
   shelf = await library();
   check('Use this dial saves and fits the design',
     !!shelf && shelf.length === 1 && (await dialLayer()).indexOf('Refit Dial') === 0, await dialLayer());
+  check('the sheet names the maker preset',
+    /<th>Maker preset<\/th><td>Made to order/.test(await evaluate(`window.__buildSheet()`)),
+    (await evaluate(`window.__buildSheet()`)).match(/<th>Maker preset<\/th><td>[^<]*/) || 'no row');
 
   /* With a design already fitted the same button edits that entry, so a tweak does not
    * pile up a row per save. */
