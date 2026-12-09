@@ -162,6 +162,26 @@ async function main() {
       restore.backups()[0].name === pick.name,
     restore.backups().length + ' copies');
 
+  /* Two copies inside one mtime tick are ordinary on Windows, and the numbered one has to read
+   * as the newer. A locale-aware compare treats `-2` as the same word as the plain copy and
+   * leaves the older file on top, which is what this holds down. */
+  check('two copies with the same mtime are ordered by their number',
+    (() => {
+      const tieDir = folder('tie');
+      const tie = createBuildStore({ userData: tieDir });
+      const dir = path.join(tieDir, 'backups');
+      fs.mkdirSync(dir, { recursive: true });
+      const base = path.join(dir, 'watch-build-20261208-101500.json');
+      const second = path.join(dir, 'watch-build-20261208-101500-2.json');
+      fs.writeFileSync(base, '{"n":1}');
+      fs.writeFileSync(second, '{"n":2}');
+      const when = new Date(2026, 11, 8, 10, 15, 0);
+      fs.utimesSync(base, when, when);
+      fs.utimesSync(second, when, when);
+      return tie.backups().map((b) => b.name).join(',') ===
+        'watch-build-20261208-101500-2.json,watch-build-20261208-101500.json';
+    })());
+
   restore.write('{"style":"gmt","n":3}');
   const secondPick = restore.copyBeforeRestore();
   check('a second restore inside the same gap still copies what it replaces',

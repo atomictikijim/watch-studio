@@ -43,10 +43,23 @@ function freePath(dir, stem, suffix, ext) {
   return file;
 }
 
-/* Newest first. Copies taken inside one second share an mtime, so the name breaks the tie —
- * `watch-build-20261208-101500-2.json` sorts after the one it was numbered from. */
+/* Newest first, and the name is the order: its stamp is the moment the copy was taken, to the
+ * second, and the number says which of that second's copies it is. The filesystem's mtime is
+ * coarser than that on Windows — fourteen copies written in one tick can share it — and a
+ * locale-aware compare is no better, because it reads `-2` as the same word as the plain copy.
+ * Either one leaves older copies above newer ones in the restore list, and prunes the wrong end.
+ * Fixed-width stamps compare as strings in time order; `-2` is newer than no number, and `-10`
+ * newer than `-2`. */
+function backupOrder(name) {
+  const m = /^watch-build-(\d{8})-(\d{6})(?:-(\d+))?/.exec(String(name));
+  return m ? { stamp: m[1] + m[2], n: m[3] ? Number(m[3]) : 1 } : { stamp: '', n: 0 };
+}
+
 function newestFirst(a, b) {
-  return (b.at - a.at) || String(b.name).localeCompare(String(a.name));
+  const A = backupOrder(a.name);
+  const B = backupOrder(b.name);
+  if (A.stamp !== B.stamp) return A.stamp < B.stamp ? 1 : -1;
+  return B.n - A.n;
 }
 
 /* ---------------- the saved build ---------------- */
