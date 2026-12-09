@@ -1846,6 +1846,36 @@ async function run(cdp, profile) {
   const afterBad = await evaluate(`Object.keys(window.__wsState.priceChecks).length`);
   check('a price note missing its price, supplier or day is dropped, not used',
     badAdopted === true && afterBad === 0, afterBad + ' note(s) kept');
+
+  /* ---------------- an error in the page, and the report ---------------- */
+
+  /* An error nothing caught: a timer that throws reaches window.onerror exactly as a broken
+   * click handler does, and the log beside this profile's build is where it has to land. */
+  await evaluate(`setTimeout(function () { throw new Error('ws-check-page-error'); }, 0)`);
+  let logged = '';
+  for (let attempt = 0; attempt < 40 && logged.indexOf('ws-check-page-error') === -1; attempt++) {
+    await sleep(150);
+    try { logged = fs.readFileSync(path.join(profile, 'crash.log'), 'utf8'); } catch (error) { logged = ''; }
+  }
+  check('an error in the page is written to the log beside the build',
+    /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} {2}renderer {2}Error: ws-check-page-error/m.test(logged),
+    logged.split('\n')[0] || 'no log');
+
+  /* Help → Copy a report, through the same call the menu makes. A check run gets the text back
+   * instead of the clipboard, so the user's clipboard is never replaced by a test. */
+  const report = (await evaluate(`window.__report()`)) || {};
+  const text = report.text || '';
+  check('Help → Copy a report carries the version, the PC and the runtime',
+    /^Watch Studio report$/m.test(text) && /^Version: \d+\.\d+\.\d+-beta\.\d+$/m.test(text) &&
+      /^Windows: /m.test(text) && /^Runtime: Electron 45\./m.test(text),
+    text.split('\n').slice(0, 3).join(' | ') || 'no report');
+  check('the report names the parts on the bench and the error just logged',
+    /^Parts:$/m.test(text) && /^ {2}Movement: /m.test(text) && /^ {2}Case: /m.test(text) &&
+      /^Last error: .*ws-check-page-error$/m.test(text),
+    (text.match(/^ {2}Case: .*$/m) || [])[0] || 'no case line');
+  check('the report carries no link from a supplier listing, and says where the log is',
+    !/https?:\/\//.test(text) && /^Log: .*crash\.log$/m.test(text),
+    (text.match(/^Log: .*$/m) || [])[0] || 'no log line');
 }
 
 /* A `.watchbuild` opened from Explorer. When the app is not running the path arrives as an

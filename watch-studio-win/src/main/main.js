@@ -7,15 +7,17 @@
  * never needs Node access. Keep contextIsolation on, sandbox on, nodeIntegration off.
  */
 
-const { app, BrowserWindow, Menu, dialog, ipcMain, shell, screen } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, shell, screen, clipboard } = require('electron');
 const fs = require('node:fs');
 const fsp = fs.promises;
+const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { subsetFace } = require('./font-subset');
 const {
   BUILD_EXT, BUILD_MAX_BYTES, MAX_BUILD_BYTES,
-  backupLabel, buildFileName, buildPathFromArgs, createBuildStore, readBuildFile, safeStem, writeMakerBundle
+  backupLabel, buildFileName, buildPathFromArgs, createBuildStore, createCrashLog, readBuildFile,
+  reportText, safeStem, writeMakerBundle
 } = require('./build-store');
 
 const APP_NAME = 'Watch Studio';
@@ -39,6 +41,41 @@ if (process.env.WS_USER_DATA) app.setPath('userData', path.resolve(process.env.W
 /* The saved build, its backups and the files it travels in. The store takes the profile path
  * once; this file keeps the window, the dialogs and the write queue. */
 const store = createBuildStore({ userData: app.getPath('userData') });
+
+/* ---------------- the crash log ---------------- */
+
+/* A tester reports "it broke" and there is nothing to look at: the window was blank, or a click
+ * did nothing twice and then worked. Every error the app survives — a throw in the main process,
+ * a promise nothing handled, a throw in the page — is written to `crash.log` beside the saved
+ * build, and Help → Copy a report carries the newest one with the versions and the parts, so a
+ * report can be pasted into a message instead of a DevTools console nobody opens. */
+const crashLog = createCrashLog({ userData: app.getPath('userData') });
+
+/* An Error, a rejected string or a thrown object, as the one text block the log wants: the stack
+ * when there is one, because the line it came from is the whole point. */
+function crashText(err) {
+  if (err == null) return 'something failed, with nothing attached';
+  if (typeof err === 'string') return err;
+  const stack = err && typeof err.stack === 'string' ? err.stack : '';
+  if (stack) return stack;
+  const name = (err && err.name) || 'Error';
+  const message = err && err.message != null ? String(err.message) : String(err);
+  return name + ': ' + message;
+}
+
+function logCrash(source, err) {
+  try {
+    crashLog.append({ source: source, text: crashText(err) });
+  } catch (error) {
+    /* a log is never worth a second failure */
+  }
+}
+
+/* The app keeps running after an error it did not expect: a failed redraw or a dialog that threw
+ * should not take the build on the bench with it. The close still flushes the saved build, so the
+ * work survives whatever went wrong. */
+process.on('uncaughtException', (err) => logCrash('main', err));
+process.on('unhandledRejection', (reason) => logCrash('main', reason));
 
 /* ---------------- window state ---------------- */
 
@@ -229,7 +266,11 @@ function buildMenu() {
     },
     {
       label: 'Help',
-      submenu: [{ label: 'About ' + APP_NAME, click: showAbout }]
+      submenu: [
+        { label: 'Copy a report', click: () => sendMenu('copy-report') },
+        { type: 'separator' },
+        { label: 'About ' + APP_NAME, click: showAbout }
+      ]
     }
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
@@ -281,6 +322,14 @@ function createWindow() {
     storeWindowState();
   });
   mainWindow.on('closed', () => { mainWindow = null; });
+
+  /* The page stopped — killed by the graphics driver, or too deep in a redraw. The window shows
+   * the grey of a page that is not there any more, and this is the only trace of why. */
+  mainWindow.webContents.on('render-process-gone', (_event, details) => {
+    const why = details && details.reason ? details.reason : 'unknown';
+    const code = details && details.exitCode != null ? details.exitCode : '?';
+    logCrash('main', 'the window stopped (' + why + ', exit ' + code + ')');
+  });
 
   // Nothing in this app opens a second window or navigates away.
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
@@ -861,6 +910,55 @@ ipcMain.handle('link:open', async (event, payload) => {
   } catch (err) {
     return { opened: false };
   }
+});
+
+/* ---------------- the crash log and the report ---------------- */
+
+/* An error in the page, sent the moment it happens. `send`, not `invoke`: nothing waits for a
+ * log line, and a page that has just thrown must not need a promise to settle. */
+ipcMain.on('log:error', (_event, payload) => {
+  const data = payload || {};
+  const stack = String(data.stack || '').slice(0, 4000);
+  const message = String(data.message || '').slice(0, 500);
+  if (!stack && !message) return;
+  crashLog.append({ source: 'renderer', text: stack || message });
+});
+
+/* What Windows calls itself, without a library: `getSystemVersion` is the NT version the app is
+ * running on, which is the one a report needs (`10.0.26100`). */
+function windowsVersion() {
+  let version = '';
+  try {
+    version = process.getSystemVersion ? process.getSystemVersion() : os.release();
+  } catch (err) {
+    version = os.release();
+  }
+  return String(version || 'unknown') + ' · ' + (process.arch === 'arm64' ? 'ARM64' : 'x64') +
+    ' · ' + (os.totalmem ? Math.round(os.totalmem() / (1024 * 1024 * 1024)) + ' GB memory' : 'memory unknown');
+}
+
+/* Help → Copy a report. The page sends the bench and the fitted parts, because only the page
+ * knows them; everything here is read from this side. A check run makes the text and does not
+ * touch the clipboard, so a test never replaces what the user copied. */
+ipcMain.handle('report:copy', (_event, payload) => {
+  const data = payload || {};
+  const saved = store.bytes();
+  const text = reportText({
+    version: app.getVersion(),
+    windows: windowsVersion(),
+    runtime: 'Electron ' + process.versions.electron + ' · Chromium ' + process.versions.chrome +
+      ' · Node ' + process.versions.node,
+    saved: saved
+      ? Math.max(1, Math.round(saved / 1024)) + ' KB in ' + store.buildPath
+      : 'nothing saved yet',
+    bench: typeof data.bench === 'string' ? data.bench : '',
+    parts: Array.isArray(data.parts) ? data.parts : [],
+    lastError: crashLog.lastError(),
+    rescued: unreadableSave && unreadableSave.kept ? unreadableSave.kept : '',
+    logPath: crashLog.path
+  });
+  if (!TEST_MODE) clipboard.writeText(text);
+  return { copied: !TEST_MODE, text: text, log: crashLog.path };
 });
 
 /* ---------------- the fonts installed on this PC ---------------- */

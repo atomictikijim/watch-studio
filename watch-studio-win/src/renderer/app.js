@@ -78,6 +78,33 @@
     saverecoverclose: document.getElementById('saverecoverclose')
   };
 
+  /* ---------------- errors in the page ---------------- */
+
+  /* An error the page survives goes into `crash.log` beside the saved build, so a tester who
+   * says "it broke" can be looked at instead of guessed at. Nothing is shown from here: a page
+   * that has just thrown must not raise a second dialog, and Help → Copy a report is where the
+   * log gets read. The stack is kept because the line it came from is the point. */
+  function logPageError(message, stack) {
+    if (!window.desktop || typeof window.desktop.logError !== 'function') return;
+    try {
+      window.desktop.logError({
+        message: String(message == null ? '' : message).slice(0, 500),
+        stack: String(stack == null ? '' : stack).slice(0, 4000)
+      });
+    } catch (e) { /* a log is never worth a second failure */ }
+  }
+
+  window.onerror = function (message, source, line, column, error) {
+    logPageError(message,
+      (error && error.stack) || (source ? source + ':' + line + ':' + column : ''));
+    return false;
+  };
+  window.addEventListener('unhandledrejection', function (event) {
+    var reason = event && event.reason;
+    logPageError(reason && reason.message ? reason.message : String(reason),
+      reason && reason.stack ? reason.stack : '');
+  });
+
   /* ---------------- state ---------------- */
 
   /* build-state.json in the app's user data folder is the only place the build is
@@ -1926,6 +1953,36 @@
     window.desktop.saveNotice().then(function (info) {
       if (info && info.unreadable) showSaveRecover(info);
     }, function () { /* a browser, or an older bridge: nothing to report */ });
+  }
+
+  /* ---------------- a report to attach ---------------- */
+
+  /* The fitted parts as the report lists them: what each layer holds and what it costs. No link
+   * and no artwork — the report is pasted into a message, so it carries what is needed to see
+   * what was on the bench and nothing that only makes sense on this PC. */
+  function reportParts() {
+    var res = pricedList(state, !!state.tools);
+    return res.lines.filter(function (l) { return l.name; }).map(function (l) {
+      return { label: l.label, text: l.name + (l.quote ? ' — a quote, no price' : ' — ' + money(l.price)) };
+    });
+  }
+
+  /* One call to the main process: it knows the versions, the PC, the newest error and which save
+   * was rescued, and this side knows the bench. It puts the text on the clipboard and answers it,
+   * so a check run can read the same text without taking the user's clipboard. */
+  function reportRequest() {
+    if (!window.desktop || typeof window.desktop.copyReport !== 'function') return null;
+    return window.desktop.copyReport({ bench: designName(), parts: reportParts() });
+  }
+
+  function copyReport() {
+    var done = reportRequest();
+    if (!done) { toast('A report needs the desktop app.'); return; }
+    done.then(function (res) {
+      if (res && res.copied) toast('Report copied. Paste it into a message to whoever sent you this build.');
+      else if (res && res.text) toast('Report made. The log is ' + res.log);
+      else toast('The report could not be made.');
+    }, function () { toast('The report could not be made.'); });
   }
 
   /* ---------------- rechecking a price ---------------- */
@@ -3947,6 +4004,7 @@
       else if (action === 'choose-folder') chooseExportFolder();
       else if (action === 'export-spec') exportFromMenu('dspec');
       else if (action === 'export-svg') exportFromMenu('dsvg');
+      else if (action === 'copy-report') copyReport();
     });
   }
 
@@ -3962,6 +4020,7 @@
     window.__benchFile = function () { return benchFileName; };
     window.__renderDesigns = renderDesigns;
     window.__makerFiles = function () { return makerFiles(); };
+    window.__report = reportRequest;
     window.__backups = function () { return window.desktop.listBackups(); };
     window.__restoreBackupText = adoptBackupText;
   }

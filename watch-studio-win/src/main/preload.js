@@ -97,6 +97,20 @@ contextBridge.exposeInMainWorld('desktop', {
    *  and a check run never opens anything. */
   openLink: (url) => ipcRenderer.invoke('link:open', { url: String(url || '') }),
 
+  /** Write one error from the page into `crash.log` beside the saved build. Sent, not asked:
+   *  nothing waits for a log line, and a page that has just thrown gets no promise. */
+  logError: (payload) => ipcRenderer.send('log:error', {
+    message: String((payload && payload.message) || ''),
+    stack: String((payload && payload.stack) || '')
+  }),
+
+  /** Help → Copy a report: the versions, the PC, the parts sent here and the newest error, on
+   *  the clipboard. A check run asks and gets the text back without the clipboard. */
+  copyReport: (payload) => ipcRenderer.invoke('report:copy', {
+    bench: payload && payload.bench,
+    parts: payload && payload.parts
+  }),
+
   /** The fonts installed on this PC: [{ family, style, file }], one per family. */
   listFonts: () => ipcRenderer.invoke('fonts:list'),
 
@@ -110,7 +124,7 @@ contextBridge.exposeInMainWorld('desktop', {
 
   /** Menu items forward here: 'open-build' | 'save-build' | 'save-build-as' | 'maker-bundle' |
    *  'restore-backup' | 'export-pdf' | 'copy-pdf' | 'choose-folder' | 'export-spec' |
-   *  'export-svg'. */
+   *  'export-svg' | 'copy-report'. */
   onMenu: (handler) => {
     if (typeof handler !== 'function') return;
     ipcRenderer.on('menu', (_event, action) => handler(String(action)));

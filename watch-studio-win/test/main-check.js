@@ -17,8 +17,8 @@ const os = require('node:os');
 const path = require('node:path');
 
 const {
-  backupContents, backupLabel, createBuildStore, buildFileName, buildPathFromArgs, readBuildFile,
-  readBuildState, safeStem, writeMakerBundle
+  backupContents, backupLabel, createBuildStore, buildFileName, buildPathFromArgs, createCrashLog,
+  readBuildFile, readBuildState, reportText, safeStem, writeMakerBundle
 } = require('../src/main/build-store');
 
 let failed = 0;
@@ -200,6 +200,81 @@ async function main() {
       path.join(buildDir, 'notes.txt')]) === null);
   check('a launch with nothing to open asks for nothing',
     buildPathFromArgs([]) === null && buildPathFromArgs(undefined) === null);
+
+  /* ---------------- the crash log ---------------- */
+
+  const logAt = new Date(2026, 11, 9, 1, 2, 3).getTime();
+  const logDir = folder('log');
+  const log = createCrashLog({ userData: logDir });
+  const boom = 'TypeError: boom\n    at draw (app.js:12:5)';
+  log.append({ source: 'renderer', text: boom }, logAt);
+  const logText = fs.readFileSync(log.path, 'utf8');
+  check('an error is written to the log beside the build, with the time and where it came from',
+    /^2026-12-09 01:02:03 {2}renderer {2}TypeError: boom$/m.test(logText) &&
+      /^ {4}at draw \(app\.js:12:5\)$/m.test(logText),
+    logText.split('\n')[0]);
+  check('the newest error is the one a report can name',
+    log.lastError() === 'TypeError: boom', log.lastError());
+  check('the same error again inside the same moment is written once',
+    log.append({ source: 'renderer', text: boom }, logAt + 500) === null &&
+      fs.readFileSync(log.path, 'utf8').split('TypeError: boom').length - 1 === 1);
+  check('the same error later is written again, because a repeat is a fact too',
+    !!log.append({ source: 'renderer', text: boom }, logAt + 5000) &&
+      fs.readFileSync(log.path, 'utf8').split('TypeError: boom').length - 1 === 2);
+  check('a log with nothing in it names no error',
+    createCrashLog({ userData: folder('nolog') }).lastError() === '');
+  check('a long stack is cut, so one error cannot fill the log',
+    (() => {
+      const huge = createCrashLog({ userData: folder('huge') });
+      huge.append({ source: 'main', text: 'x'.repeat(50000) });
+      return huge.bytes() > 1000 && huge.bytes() < 9000;
+    })(), 'bytes');
+
+  /* A broken redraw can throw on every frame, so the log is bounded by size rather than trusted
+   * to be quiet: it rolls into `crash.log.1` and `.2`, and no older copy is kept. */
+  const rollDir = folder('roll');
+  const rolled = createCrashLog({ userData: rollDir, maxBytes: 240, keep: 2 });
+  for (let i = 0; i < 12; i++) {
+    rolled.append({ source: 'main', text: 'failure ' + i + ' ' + 'x'.repeat(40) }, logAt + i * 10000);
+  }
+  check('a log that grows rolls into older copies instead of growing without limit',
+    rolled.files().join(',') === 'crash.log,crash.log.1,crash.log.2' &&
+      fs.statSync(path.join(rollDir, 'crash.log')).size <= 240,
+    rolled.files().join(',') + ' · ' + fs.statSync(path.join(rollDir, 'crash.log')).size + ' bytes');
+  check('nothing older than the copies kept is left behind',
+    !fs.existsSync(path.join(rollDir, 'crash.log.3')) && rolled.lastError().indexOf('failure 11') === 0,
+    rolled.lastError().slice(0, 40));
+
+  /* ---------------- the report ---------------- */
+
+  const report = reportText({
+    version: '0.25.0-beta.9',
+    windows: '10.0.26100 · x64',
+    runtime: 'Electron 45.6.1 · Chromium 140 · Node 22',
+    saved: '12 KB in C:\\Users\\me\\AppData\\Roaming\\Watch Studio\\build-state.json',
+    bench: 'Diver v1',
+    parts: [
+      { label: 'Case', text: '40 mm diver case — $34.00', url: 'https://example.com/part' },
+      { label: 'Hands', text: '' }
+    ],
+    lastError: 'TypeError: boom\n    at draw (app.js:12:5)',
+    rescued: 'watch-build-20261209-010203-broken.json',
+    logPath: 'C:\\Users\\me\\AppData\\Roaming\\Watch Studio\\crash.log'
+  });
+  check('a report names the app, the PC, the bench and the parts on it',
+    /^Watch Studio report$/m.test(report) && /^Version: 0\.25\.0-beta\.9$/m.test(report) &&
+      /^Windows: 10\.0\.26100 · x64$/m.test(report) &&
+      /^Runtime: Electron 45\.6\.1/m.test(report) && /^Bench: Diver v1$/m.test(report) &&
+      /^ {2}Case: 40 mm diver case — \$34\.00$/m.test(report),
+    report.split('\n').slice(0, 4).join(' | '));
+  check('a report puts the last error on one line and names the save that was rescued',
+    /^Last error: TypeError: boom at draw \(app\.js:12:5\)$/m.test(report) &&
+      /^Rescued: the save would not read, and was kept as watch-build-20261209-010203-broken\.json$/m.test(report));
+  check('a report carries no link from a listing and no part with nothing in it',
+    !/https?:\/\//.test(report) && report.indexOf('Hands') === -1 && report.indexOf('\n\n\n') === -1);
+  check('a report with no error says so instead of leaving the line out',
+    /^Last error: none logged$/m.test(reportText({ version: '1.0.0' })) &&
+      reportText({}).indexOf('Watch Studio report') === 0);
 
   /* ---------------- the maker folder ---------------- */
 

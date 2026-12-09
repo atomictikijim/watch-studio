@@ -265,6 +265,149 @@ async function writeMakerBundle(root, name, files) {
   return { saved: true, folder, files: written };
 }
 
+/* ---------------- the crash log ---------------- */
+
+/* One file beside the saved build, so a tester who says "it broke" has something to send. It is
+ * a text log of errors only: the app is used for weeks without one, and a log that also records
+ * every part change would be large, personal and unreadable. Rotation is by size — the log rolls
+ * to `crash.log.1` rather than growing without limit — and an error that repeats inside a few
+ * seconds is written once, because a broken redraw can throw on every frame. */
+
+const LOG_NAME = 'crash.log';
+const LOG_MAX_BYTES = 256 * 1024;
+const LOG_KEEP = 2;
+const LOG_ENTRY_MAX = 8000;
+const LOG_REPEAT_MS = 2000;
+
+function logStamp(at) {
+  const d = at instanceof Date ? at : new Date(at == null ? Date.now() : at);
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' +
+    pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+}
+
+/* One block: the stamp, where it came from, the message, then the stack if there is one. The
+ * blank line after it is what splits the file back into entries. */
+function logBlock(entry, at) {
+  const source = String((entry && entry.source) || 'main').replace(/[^a-z]/gi, '').slice(0, 12) || 'main';
+  const text = String((entry && entry.text) || '').replace(/\r\n/g, '\n').trim().slice(0, LOG_ENTRY_MAX);
+  if (!text) return '';
+  return logStamp(at) + '  ' + source + '  ' + text + '\n\n';
+}
+
+/* `crash.log` -> `crash.log.1` -> `crash.log.2`, the oldest dropped, so the folder holds at most
+ * `keep` old files and the newest error is always in the first. */
+function rollLog(file, keep) {
+  const olds = Math.max(1, keep || LOG_KEEP);
+  try { fs.rmSync(file + '.' + olds, { force: true }); } catch (err) { /* already gone */ }
+  for (let n = olds; n > 1; n -= 1) {
+    try {
+      if (fs.existsSync(file + '.' + (n - 1))) fs.renameSync(file + '.' + (n - 1), file + '.' + n);
+    } catch (err) { /* in use elsewhere: the next roll tries again */ }
+  }
+  try { if (fs.existsSync(file)) fs.renameSync(file, file + '.1'); } catch (err) { /* as above */ }
+}
+
+function createCrashLog(options) {
+  const settings = options || {};
+  const dir = path.resolve(String(settings.userData || '.'));
+  const file = path.join(dir, LOG_NAME);
+  const maxBytes = settings.maxBytes || LOG_MAX_BYTES;
+  const keep = settings.keep == null ? LOG_KEEP : settings.keep;
+  let lastText = '';
+  let lastAt = 0;
+
+  return {
+    path: file,
+
+    /** Write one error. Answers the file it went into, or null when it was not written —
+     *  the same error just written, or a log that cannot be written at all. */
+    append(entry, at) {
+      const when = at == null ? Date.now() : new Date(at).getTime();
+      const text = String((entry && entry.text) || '').trim();
+      if (!text) return null;
+      if (text === lastText && when - lastAt < LOG_REPEAT_MS) return null;
+      const block = logBlock(entry, when);
+      if (!block) return null;
+      try {
+        fs.mkdirSync(dir, { recursive: true });
+        if (savedBytes(file) + Buffer.byteLength(block, 'utf8') > maxBytes) rollLog(file, keep);
+        fs.appendFileSync(file, block, 'utf8');
+        lastText = text;
+        lastAt = when;
+        return file;
+      } catch (err) {
+        return null;
+      }
+    },
+
+    /** The message of the newest error in the file, for a report. Empty when there is none. */
+    lastError() {
+      let text = '';
+      try { text = fs.readFileSync(file, 'utf8'); } catch (err) { return ''; }
+      const blocks = text.split(/\n{2,}/).filter((b) => b.trim());
+      if (!blocks.length) return '';
+      const head = blocks[blocks.length - 1].split('\n')[0];
+      const message = head.replace(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}  \S+  /, '').trim();
+      return message.slice(0, 400);
+    },
+
+    /** How big the log is, so a report can say whether there is anything in it. */
+    bytes() {
+      return savedBytes(file);
+    },
+
+    /** The log and its older copies, newest first. */
+    files() {
+      const out = [];
+      for (let n = 0; n <= keep; n += 1) {
+        const name = n ? LOG_NAME + '.' + n : LOG_NAME;
+        if (savedBytes(path.join(dir, name))) out.push(name);
+      }
+      return out;
+    }
+  };
+}
+
+/* ---------------- the report ---------------- */
+
+/* One block of text a tester can paste into a message: what the app is, what the PC is, what is
+ * on the bench, what went wrong last. Names, prices and counts only — a report travels by email,
+ * so it carries no dial artwork and no link from a supplier listing. `parts` and `bench` come
+ * from the page; the rest the main process knows. */
+function reportText(info) {
+  const data = info || {};
+  const lines = [];
+  const oneLine = (value, max) => String(value == null ? '' : value).replace(/\s+/g, ' ').trim().slice(0, max || 200);
+
+  lines.push('Watch Studio report');
+  lines.push('Version: ' + (oneLine(data.version, 40) || 'unknown'));
+  if (data.windows) lines.push('Windows: ' + oneLine(data.windows, 120));
+  if (data.runtime) lines.push('Runtime: ' + oneLine(data.runtime, 160));
+  if (data.saved) lines.push('Saved build: ' + oneLine(data.saved, 260));
+  if (data.bench) lines.push('Bench: ' + oneLine(data.bench, 60));
+
+  const parts = Array.isArray(data.parts) ? data.parts.slice(0, 12) : [];
+  const fitted = parts.map((p) => ({
+    label: oneLine(p && p.label, 24),
+    text: oneLine(p && p.text, 120)
+  })).filter((p) => p.text);
+  if (fitted.length) {
+    lines.push('');
+    lines.push('Parts:');
+    for (const part of fitted) lines.push('  ' + (part.label ? part.label + ': ' : '') + part.text);
+  }
+
+  lines.push('');
+  lines.push('Last error: ' + (oneLine(data.lastError, 400) || 'none logged'));
+  if (data.rescued) {
+    lines.push('Rescued: the save would not read, and was kept as ' + oneLine(data.rescued, 120));
+  }
+  if (data.logPath) lines.push('Log: ' + oneLine(data.logPath, 300));
+  lines.push('');
+  lines.push('Nothing here leaves this computer unless you paste it.');
+  return lines.join('\n');
+}
+
 /* ---------------- one profile's store ---------------- */
 
 /* Everything above, bound to one folder: the app's userData in main.js, a temp folder in a
@@ -401,5 +544,10 @@ module.exports = {
   buildPathFromArgs,
   readBuildFile,
   writeMakerBundle,
-  createBuildStore
+  createBuildStore,
+  LOG_NAME,
+  LOG_MAX_BYTES,
+  LOG_KEEP,
+  createCrashLog,
+  reportText
 };
