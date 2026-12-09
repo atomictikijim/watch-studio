@@ -2193,6 +2193,69 @@ async function run(cdp, profile) {
     /^Last error: Error: main process check error$/m.test(afterCrash.text || ''),
     (afterCrash.text || '').match(/^Last error: .*$/m) ? (afterCrash.text || '').match(/^Last error: .*$/m)[0]
       : 'no error line');
+  /* ---------------- the fit check says what changed, for a screen reader ---------------- */
+
+  /* The notes are redrawn whole on every change, so the panel is not a live region and a blocked
+   * build passed in silence for anyone not looking at it. A hidden sentence beside the notes is
+   * the announcement; the words it may use are the fit suite's, so this holds the wiring. */
+  const fitsay = () => evaluate(`document.getElementById('fitsay').textContent`);
+  const live = await evaluate(`(() => {
+    const n = document.getElementById('fitsay');
+    const s = getComputedStyle(n);
+    return { role: n.getAttribute('role'), live: n.getAttribute('aria-live'),
+      atomic: n.getAttribute('aria-atomic'), width: s.width, height: s.height,
+      clip: s.clipPath || s.clip || '', notes: document.getElementById('fitnotes').getAttribute('aria-live') };
+  })()`);
+  check('the fit panel carries a polite live region that is not drawn on screen',
+    live.role === 'status' && live.live === 'polite' && live.atomic === 'true' &&
+      live.width === '1px' && live.height === '1px' && /inset\(50%\)/.test(live.clip),
+    JSON.stringify(live));
+  check('the notes are not themselves a live region, so the list is not read out on every change',
+    live.notes === null, live.notes);
+
+  /* The VH31 build, which this suite already knows opens with nothing to report. */
+  await click('.tab[data-tab="movement"]');
+  await click('#cards .card[data-id="vh31"]');
+  await click('.tab[data-tab="case"]');
+  await click('#cards .card[data-id="c36quartz"]');
+  await click('.tab[data-tab="dial"]');
+  await click('#cards .card[data-id="d_qt_black"]');
+  await click('.tab[data-tab="hands"]');
+  await click('#cards .card[data-id="h_vh31_baton"]');
+  await click('.tab[data-tab="crystal"]');
+  await click('#cards .card[data-id="x_sapph_flat30"]');
+  await click('.tab[data-tab="strap"]');
+  await click('#cards .card[data-id="s_leather_18"]');
+  await click('.tab[data-tab="crown"]');
+  await click('#cards .card[data-id="w_sii_plain"]');
+  check('a clean bench is announced in one sentence',
+    (await fitsay()) === 'Fit check: everything on the bench fits.', await fitsay());
+
+  /* A calibre change drops the dial and the hands: two blocks, and the sentence says which. */
+  await click('.tab[data-tab="movement"]');
+  await click('#cards .card[data-id="r515"]');
+  check('a change that leaves parts out is announced with how many and why',
+    /^Fit check: 2 parts block the build\. Dial not chosen yet\.$/.test(await fitsay()), await fitsay());
+
+  /* And a warning is a check, not a block: the clearance warning the suite already knows. */
+  await click('#cards .card[data-id="m9015"]');
+  await click('.tab[data-tab="case"]');
+  await click('#cards .card[data-id="c39miyota"]');
+  await click('.tab[data-tab="dial"]');
+  await click('#cards .card[data-id="d_miyota_blue"]');
+  await click('.tab[data-tab="hands"]');
+  await click('#cards .card[data-id="h_miyota"]');
+  await click('.tab[data-tab="crystal"]');
+  await click('#cards .card[data-id="x_sapph_306"]');
+  await click('.tab[data-tab="strap"]');
+  await click('#cards .card[data-id="s_leather_black"]');
+  const panelReason = await evaluate(`(document.querySelector('#fitnotes .note.block, #fitnotes .note.warn')
+    || {}).textContent || ''`);
+  check('a warning is announced as a check, naming the panel\'s own first reason',
+    /^Fit check: \d+ parts? needs? a check\. /.test(await fitsay()) &&
+      !!panelReason && (await fitsay()).slice(-panelReason.length) === panelReason,
+    await fitsay() + ' | panel: ' + panelReason);
+
   /* ---------------- the dial cap ---------------- */
 
   /* The dial library holds eight. The Dial tab says where it stands at every size, and a build

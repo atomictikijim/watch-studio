@@ -504,6 +504,25 @@ function dialDetail(p) {
   return p && p.spec ? p.spec : '';
 }
 
+/* The fit check as one sentence, for a screen reader. The panel's notes are redrawn on every
+ * change, so the note list is not a live region and a blocked or warned build would pass in
+ * silence for anyone not looking at it. This is the one line that is announced: how many parts
+ * are at the worst level, and the first reason. A clean bench says so in as few words. */
+function fitSay(notes) {
+  var list = Array.isArray(notes) ? notes : [];
+  var blocks = list.filter(function (n) { return n && n.level === 'block'; });
+  var warns = list.filter(function (n) { return n && n.level === 'warn'; });
+  if (!blocks.length && !warns.length) return 'Fit check: everything on the bench fits.';
+  var parts = [];
+  if (blocks.length) {
+    parts.push(blocks.length === 1 ? '1 part blocks the build' : blocks.length + ' parts block the build');
+  }
+  if (warns.length) {
+    parts.push(warns.length === 1 ? '1 part needs a check' : warns.length + ' parts need a check');
+  }
+  return 'Fit check: ' + parts.join(' and ') + '. ' + String((blocks[0] || warns[0]).text || '');
+}
+
 /* ---------------- prices ---------------- */
 
 /* Every price is an estimate with a date on it. A part says when its own price was checked;

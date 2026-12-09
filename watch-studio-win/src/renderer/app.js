@@ -43,6 +43,7 @@
     dimline: document.getElementById('dimline'),
     layers: document.getElementById('layers'),
     fitnotes: document.getElementById('fitnotes'),
+    fitsay: document.getElementById('fitsay'),
     proof: document.getElementById('proof'),
     proofcount: document.getElementById('proofcount'),
     bombody: document.getElementById('bombody'),
@@ -1549,9 +1550,17 @@
   }
 
   function renderFitNotes() {
-    el.fitnotes.innerHTML = fitNotes().map(function (n) {
+    var notes = fitNotes();
+    el.fitnotes.innerHTML = notes.map(function (n) {
       return '<div class="note ' + n.level + '">' + esc(n.text) + '</div>';
     }).join('');
+    /* The visible notes are redrawn whole on every change, so they are not a live region: a
+     * reader would hear the list again and again. One hidden sentence says what changed, and
+     * only when it changes — the same words twice are not an announcement. */
+    if (el.fitsay) {
+      var say = fitSay(notes);
+      if (el.fitsay.textContent !== say) el.fitsay.textContent = say;
+    }
   }
 
   /* ---------------- the proof checklist ---------------- */

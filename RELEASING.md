@@ -63,6 +63,12 @@ When a beta has proved good, do not mark that beta Latest: cut the stable from i
 
 ## Changelog
 
+### 0.25.0-beta.20 — the fit check says what changed, out loud
+
+- **A blocked or warned build is announced.** The Fit check panel redrew its whole note list on every change, so it was not a live region and nothing was announced: a part that stopped fitting passed in silence for anyone using a screen reader. A hidden line beside the notes now carries one sentence — `Fit check: 2 parts block the build. Dial not chosen yet.`, `Fit check: 1 part needs a check. Hand clearance: …`, or `Fit check: everything on the bench fits.` — in a `role="status"` region with `aria-live="polite"` and `aria-atomic="true"`, and it is written only when the sentence changes, so a redraw with the same words is not an announcement. The notes themselves stay out of the live region: the list is what the eye reads, not the ear.
+- The words are a rule, not a string in the page: `fitSay` in `engine.js` builds the sentence from the notes, so the headless suite holds every wording and the window suite holds the wiring.
+- Checks: 308 fit (five new) + 81 main + 318 window (five new) = 707, 138 s — the fit suite checks the clean sentence, one block, two blocks, a warning, and a block with two warnings naming only the first reason; the window suite checks the live region's role, `aria-live`, `aria-atomic` and that it is 1 × 1 px and clipped, that `#fitnotes` is not itself a live region, the clean sentence on a VH31 build, `Fit check: 2 parts block the build. Dial not chosen yet.` after a calibre change drops the dial and hands, and the clearance warning announced as a check that ends with the panel's own first reason.
+
 ### 0.25.0-beta.19 — the release says which channel it is, and the app agrees
 
 - **The version decides the channel.** Every release was a prerelease, so the Releases page had no **Latest** and a tester could not tell which build to use — worse now that `.watchbuild` and `.watchlib` carry a format version. `release.yml` reads the version with `scripts/channel.js` and publishes from it: a `-beta.N` version is a prerelease and never Latest, a version with no suffix takes the Latest badge. A re-run of a tag sets the same flags, so a beta cannot pick the badge up by accident. The rule itself is `src/main/channel.js`, so the workflow, the app and the report read one answer.

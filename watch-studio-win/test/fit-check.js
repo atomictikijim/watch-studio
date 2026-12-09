@@ -29,6 +29,7 @@ const compat = context.compat;
 const partOf = context.partOf;
 const pricedList = context.pricedList;
 const movementsForStyle = context.movementsForStyle;
+const fitSay = context.fitSay;
 
 let failed = 0;
 function check(name, ok, detail) {
@@ -70,6 +71,32 @@ function fitNotes(parts) {
   }
   return out;
 }
+
+/* ---------------- what the fit check says out loud ---------------- */
+
+/* The panel's notes are redrawn on every change, so they are not a live region; one hidden
+ * sentence is, and a blocked or warned build is the thing it exists for. The words are checked
+ * here because they are a rule, and a reader hears whatever this returns. */
+check('a clean bench is announced in one sentence',
+  fitSay([{ level: 'ok', text: 'Everything on the bench fits.' }]) ===
+    'Fit check: everything on the bench fits.');
+check('one blocked part is announced with its reason',
+  fitSay([{ level: 'block', text: 'Case not chosen yet.' }]) ===
+    'Fit check: 1 part blocks the build. Case not chosen yet.');
+check('two blocked parts are counted and the first reason is named',
+  fitSay([{ level: 'block', text: 'Case not chosen yet.' },
+    { level: 'block', text: 'Dial not chosen yet.' }]) ===
+    'Fit check: 2 parts block the build. Case not chosen yet.');
+check('a warning is announced as a check, not as a block',
+  fitSay([{ level: 'warn', text: 'Bezel: A sloped insert steps down to a flat crystal.' }]) ===
+    'Fit check: 1 part needs a check. Bezel: A sloped insert steps down to a flat crystal.');
+/* Both at once, and still one reason: the list is what the eye reads, not the ear. */
+const bothNotes = fitSay([{ level: 'block', text: 'Case not chosen yet.' },
+  { level: 'warn', text: 'Bezel: A sloped insert steps down to a flat crystal.' },
+  { level: 'warn', text: 'Hand clearance: The tallest hand has 0.3 mm more stack.' }]);
+check('a block and a warning are announced together, with only the first reason',
+  bothNotes === 'Fit check: 1 part blocks the build and 2 parts need a check. Case not chosen yet.' &&
+    bothNotes.indexOf('Hand clearance') === -1, bothNotes);
 
 function movementIds(style) {
   return movementsForStyle({ style }).map((movement) => movement.id);
