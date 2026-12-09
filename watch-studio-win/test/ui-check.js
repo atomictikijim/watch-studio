@@ -125,6 +125,48 @@ async function run(cdp, profile) {
 
   await ready();
 
+  /* ---------------- the proof checklist ---------------- */
+
+  /* A fresh profile: nothing confirmed yet, and every item on screen. */
+  const proofRows = await evaluate(`[...document.querySelectorAll('#proof .proofrow')].map((row) => row.textContent.trim())`);
+  check('the side panel lists every proof item',
+    proofRows.length === 8 && /Base colour matched/.test(proofRows[0]), proofRows.length + ' rows');
+  check('a new build reads 0 of 8',
+    (await evaluate(`document.getElementById('proofcount').textContent`)) === '0 of 8',
+    await evaluate(`document.getElementById('proofcount').textContent`));
+
+  await click('#proof .proofrow [data-proof="swatch"]');
+  const tickedCount = await evaluate(`document.getElementById('proofcount').textContent`);
+  const tickedDay = await evaluate(`(() => { const d = document.querySelector('#proof .proofrow.done .proofday');
+    return d ? d.textContent : ''; })()`);
+  check('ticking an item counts it and stamps the day',
+    tickedCount === '1 of 8' && /2026/.test(tickedDay), tickedCount + ' · ' + tickedDay);
+
+  await sleep(500);
+  const proofSaved = await evaluate(`(() => { const s = window.desktop.loadState(); return s && s.proof; })()`);
+  check('the tick is written to build-state.json',
+    !!proofSaved && String(proofSaved.swatch).length === 10 &&
+      proofSaved.swatch.charAt(4) === '-' && proofSaved.swatch.charAt(7) === '-',
+    JSON.stringify(proofSaved));
+
+  const proofSheet = await evaluate(`window.__buildSheet()`);
+  check('the build sheet carries the checklist, ticked and unticked',
+    /<h2>Proof checklist<\/h2>/.test(proofSheet) && /1 of 8 confirmed/.test(proofSheet) &&
+      /☑/.test(proofSheet) && /☐/.test(proofSheet),
+    (proofSheet.match(/1 of 8 confirmed/) || ['no count'])[0]);
+
+  const proofFile = await evaluate(`window.__makerFiles().then((files) => {
+    const f = files.filter((x) => /^proof-.*\\.txt$/.test(x.name))[0];
+    return f ? { name: f.name, text: f.text } : null; })`);
+  check('the maker bundle carries the checklist as a text file',
+    !!proofFile && /\[x\] Base colour/.test(proofFile.text) && /\[ \] Lume type/.test(proofFile.text),
+    proofFile && proofFile.name);
+
+  await click('#proof .proofrow [data-proof="swatch"]');
+  check('unticking drops it again',
+    (await evaluate(`document.getElementById('proofcount').textContent`)) === '0 of 8' &&
+      (await evaluate(`window.__proofState().swatch`)) === undefined);
+
   /* ---------------- step one is the style ---------------- */
 
   check('the tray starts with the style step',
@@ -587,6 +629,34 @@ async function run(cdp, profile) {
   check('the toast says the bench lost its dial', /has no dial now/.test(said), said);
   check('focus returns to the dial card after the delete',
     await evaluate(`document.activeElement === document.querySelector('#cards .card[data-action="design"]')`));
+
+  /* ---------------- the swatch picker ---------------- */
+
+  await click('#cards .card[data-action="design"]');
+  const refCount = await evaluate(`document.querySelectorAll('.dswatchref').length`);
+  check('the designer offers the standard swatch list', refCount === 30, refCount + ' swatches');
+  check('the picker starts on the nearest match',
+    /nearest match/.test(await evaluate(`document.getElementById('drefval').textContent`)),
+    await evaluate(`document.getElementById('drefval').textContent`));
+
+  await click('.dswatchref[data-ref="#d8b46a"]');
+  check('picking a swatch sets the base colour to it',
+    (await evaluate(`document.querySelector('#dcontrols .dcolor').value`)) === '#d8b46a',
+    await evaluate(`document.querySelector('#dcontrols .dcolor').value`));
+  check('the label names the chosen reference',
+    /Pantone 465 C/.test(await evaluate(`document.getElementById('drefval').textContent`)),
+    await evaluate(`document.getElementById('drefval').textContent`));
+  const chosenSpec = await evaluate(`window.__spec()`);
+  check('the spec prints the chosen swatch instead of a nearest guess',
+    /Base colour.*#D8B46A · Pantone 465 C · RAL 1002 Sand yellow · chosen swatch/.test(chosenSpec) &&
+      /Chosen swatch: the maker matches this standard reference/.test(chosenSpec),
+    (chosenSpec.match(/COLOUR REFERENCES[\s\S]{0,220}/) || [''])[0].replace(/\s+/g, ' '));
+
+  await click('.dswatch[data-color="#132a45"]');
+  const plainSpec = await evaluate(`window.__spec()`);
+  check('a plain swatch drops the choice and the nearest match answers',
+    !/chosen swatch/.test(plainSpec) && /Nearest match from the screen colour/.test(plainSpec));
+  await click('#dclose');
 
   /* ---------------- use this dial ---------------- */
 

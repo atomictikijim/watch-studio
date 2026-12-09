@@ -374,6 +374,9 @@ async function main() {
       /The dial artwork at 1:1/.test(makerFileNote('dial-a.svg')) &&
       /the dial maker's spec/i.test(makerFileNote('dial-spec-a.txt')),
     makerFileNote('build-sheet.pdf'));
+  check('the readme names the proof checklist',
+    /proof checklist/i.test(makerFileNote('proof-diver-v1.txt')),
+    makerFileNote('proof-diver-v1.txt'));
 
   const zip = fs.readFileSync(bundle.zip);
   check('a zip is written beside the folder, holding the files and the readme',

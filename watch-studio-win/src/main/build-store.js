@@ -261,6 +261,9 @@ function makerFileNote(name) {
   if (leaf === 'build-sheet.pdf') {
     return 'The build sheet: every part, the dial and the fit check, at true scale.';
   }
+  if (/^proof-.*\.txt$/.test(leaf)) {
+    return 'The proof checklist: every item confirmed before the order, with the day it was ticked.';
+  }
   if (/\.watchbuild$/.test(leaf)) {
     return 'The build as a Watch Studio file — open it in the app to see or change the build.';
   }

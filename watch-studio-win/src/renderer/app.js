@@ -25,7 +25,8 @@
     designs: [],         // the build library: [{ id, name, savedAt, build }] — parts, never artwork
     project: null,       // the library build the bench is: { id, name }, or null when unnamed
     customParts: [],     // parts the user added from a supplier link, one object per part
-    priceChecks: {}      // prices rechecked against the supplier, by part id: { price, supplier, checked }
+    priceChecks: {},     // prices rechecked against the supplier, by part id: { price, supplier, checked }
+    proof: {}            // the proof checklist ticks, by item id: { swatch: 'YYYY-MM-DD' }
   };
 
   var activeTab = 'movement';
@@ -42,6 +43,8 @@
     dimline: document.getElementById('dimline'),
     layers: document.getElementById('layers'),
     fitnotes: document.getElementById('fitnotes'),
+    proof: document.getElementById('proof'),
+    proofcount: document.getElementById('proofcount'),
     bombody: document.getElementById('bombody'),
     bomcount: document.getElementById('bomcount'),
     suppliers: document.getElementById('suppliers'),
@@ -202,6 +205,10 @@
         if (!/^\d{4}-\d{2}-\d{2}$/.test(String(c.checked || ''))) return;
         state.priceChecks[id] = { price: price, supplier: c.supplier.trim().slice(0, 40), checked: c.checked };
       });
+
+      /* The proof ticks are normalised like the price notes: only a known item with a real
+       * day survives, so a hand-edited save cannot invent a confirmation. */
+      state.proof = proofState(saved.proof);
 
       if (state.dial === 'custom') state.dial = null;
       if (isLibraryDial(state.dial) && !libraryEntry(state.dial)) state.dial = null;
@@ -1448,6 +1455,46 @@
     }).join('');
   }
 
+  /* ---------------- the proof checklist ---------------- */
+
+  /* Every item is shown, ticked or not: the one a maker needs to see is the one nobody has
+   * answered yet. A tick carries its day, which is what the sheet and the maker's file print,
+   * so "confirmed" is never a claim without a date. */
+  function renderProof() {
+    if (!el.proof) return;
+    var lines = proofLines(state.proof);
+    var done = proofTicked(state.proof);
+    if (el.proofcount) {
+      el.proofcount.textContent = done + ' of ' + lines.length;
+      el.proofcount.className = done === lines.length ? 'chip ok' : 'muted';
+    }
+    el.proof.innerHTML = lines.map(function (l) {
+      return '<label class="proofrow' + (l.ticked ? ' done' : '') + '">' +
+        '<input type="checkbox" data-proof="' + esc(l.id) + '"' + (l.ticked ? ' checked' : '') + '> ' +
+        '<span class="prooflabel">' + esc(l.label) +
+        (l.ticked && l.atWords ? ' <span class="proofday">' + esc(l.atWords) + '</span>' : '') +
+        '</span></label>';
+    }).join('');
+  }
+
+  function toggleProof(id, on) {
+    var known = proofItems().some(function (i) { return i.id === id; });
+    if (!id || !known) return;
+    var p = proofState(state.proof);
+    if (on) {
+      if (!p[id]) {
+        var today = new Date();
+        p[id] = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') +
+          '-' + String(today.getDate()).padStart(2, '0');
+      }
+    } else {
+      delete p[id];
+    }
+    state.proof = p;
+    renderProof();
+    save();
+  }
+
   /* ---------------- watch designs ---------------- */
 
   function buildSnapshot() {
@@ -1457,7 +1504,10 @@
       style: state.style,
       parts: parts,
       time: { h: state.time.h, m: state.time.m, s: state.time.s || 0 },
-      tools: !!state.tools
+      tools: !!state.tools,
+      /* The proof ticks belong to the build, not to the app: they travel in the library, in a
+       * `.watchbuild` file and into the maker folder with the parts they describe. */
+      proof: proofState(state.proof)
     };
   }
 
@@ -1665,6 +1715,7 @@
     }
     state.tools = !!b.tools;
     el.tools.checked = state.tools;
+    state.proof = proofState(b.proof);
     if (isLibraryDial(state.dial) && !libraryEntry(state.dial)) state.dial = null;
     syncLibraryDials();
     autoPrune(state, null);
@@ -1853,7 +1904,8 @@
   function makerFiles() {
     var name = designName();
     var slug = dialSlug(name);
-    var files = [{ name: slug + '.watchbuild', text: buildFileText() }];
+    var files = [{ name: slug + '.watchbuild', text: buildFileText() },
+      { name: 'proof-' + slug + '.txt', text: proofText(name, state.proof, new Date()) }];
     var entry = libraryEntry(state.dial);
     var mv = partOf(state, 'movement');
     var cs = partOf(state, 'case');
@@ -2186,6 +2238,7 @@
     renderCards();
     renderLayers();
     renderFitNotes();
+    renderProof();
     renderDesigns();
     renderCanvas();
     renderBOM();
@@ -2394,6 +2447,10 @@
     'ul.fit li { margin: 2px 0; }',
     'ul.fit li.warn { color: #8a5a00; }',
     'ul.fit li.block { color: #a02c22; }',
+    'table.proof { width: 100%; border-collapse: collapse; font-size: 9pt; }',
+    'table.proof td { border-bottom: 1px solid #e5e9ec; padding: 1.4mm 2mm; vertical-align: top; }',
+    'table.proof td.box { width: 6mm; font-size: 12pt; }',
+    'table.proof tr.done td.box { color: #2f6b4f; }',
     'footer { margin-top: 18px; border-top: 1px solid #d6dbe0; padding-top: 6px; font-size: 8.5pt; color: #5b6670; }'
   ].join('\n');
 
@@ -2436,10 +2493,8 @@
               : "At 3 o'clock";
       var fit = DIAL_FIT[mv.family] || {};
       var feet = (fit.feetSet && fit.feetSet.positions) || [];
-      var ref = nearestColourRef(part.color);
       dialRows = row('Name', part.name) +
-        row('Base colour', String(part.color).toUpperCase() +
-          (ref ? ' · Pantone ' + ref.pantone + ' · ' + ref.ral : '')) +
+        row('Base colour', colourRefLine(part.color, part.colorRef)) +
         row('Finish', labelOf(DIAL_FINISHES, part.texture)) +
         row('Surface', part.face && part.face.data
           ? 'Full-dial UV print · ' + part.face.name + ' (embedded)'
@@ -2547,6 +2602,16 @@
       return '<li class="' + n.level + '">' + esc(n.text) + '</li>';
     }).join('');
 
+    /* What has been confirmed and what has not. The sheet is the page a maker works from, so
+     * an unticked box has to be as plain on it as a ticked one. */
+    var proofRows = proofLines(state.proof).map(function (l) {
+      return '<tr' + (l.ticked ? ' class="done"' : '') + '><td class="box">' + (l.ticked ? '\u2611' : '\u2610') +
+        '</td><td>' + esc(l.label) + '</td><td>' + (l.ticked ? esc(l.atWords) : 'not confirmed') + '</td></tr>';
+    }).join('');
+    var proofBlock = '<section><h2>Proof checklist</h2><p class="note">' +
+      esc(proofSummary(state.proof)) + ' confirmed. A box that is not ticked is not confirmed.</p>' +
+      '<table class="proof">' + proofRows + '</table></section>';
+
     return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">' +
       '<title>' + esc(title) + ' — build sheet</title><style>' + SHEET_CSS + '</style></head><body>' +
       '<header><h1>Watch build sheet</h1><p class="sub">' + esc(title) + ' · ' + esc(today) + '</p></header>' +
@@ -2558,6 +2623,7 @@
       bezBlock +
       crownBlock +
       strapBlock +
+      proofBlock +
       '<section class="partsblock"><h2>Parts list</h2><table class="parts"><thead><tr><th>Layer</th>' +
       '<th>Part</th><th>Supplier</th><th class="r">Price</th></tr></thead><tbody>' + parts + '</tbody></table>' +
       '<div class="grandtotal"><span>Total</span><span>' + esc(total) + '</span></div></section>' +
@@ -2600,6 +2666,9 @@
    * so it can assert what goes into the file without a native save dialog. */
   if (window.desktop.testMode) {
     window.__buildSheet = buildSheetHtml;
+    window.__proof = function () { return proofText(designName(), state.proof, new Date()); };
+    window.__spec = function () { return currentSpec(); };
+    window.__proofState = function () { return JSON.parse(JSON.stringify(state.proof)); };
     window.__dialSvgText = function () {
       return dialSvgText().then(function (out) { return out.text; });
     };
@@ -2687,6 +2756,12 @@
   });
   document.getElementById('pdfcopy').addEventListener('click', copyBuildSheet);
   document.getElementById('pdf').addEventListener('click', exportBuildSheet);
+  if (el.proof) {
+    el.proof.addEventListener('change', function (e) {
+      var box = e.target.closest('[data-proof]');
+      if (box) toggleProof(box.getAttribute('data-proof'), box.checked);
+    });
+  }
 
   /* ---------------- dial designer ---------------- */
 
@@ -3286,6 +3361,21 @@
       }).join('') +
       '<input type="color" class="dcolor" data-field="color" value="' + d.color + '"></div></div>';
 
+    /* The maker's own standard, picked instead of guessed. The nearest-match line in the spec
+     * is a reading of the screen colour; a swatch chosen here is the reference the spec, the
+     * sheet and the designer print, because a maker matches ink or paint to a physical book. */
+    html += '<div class="dgroup full"><label class="dlabel">Pantone / RAL swatch <span class="dval" id="drefval">' +
+      (isChosenSwatch(d.color, d.colorRef) ? esc(swatchLabel(colourRefFor(d.color, d.colorRef))) : 'nearest match') +
+      '</span></label><div class="drefs">' +
+      DIAL_COLOUR_REFS.map(function (r) {
+        var on = isChosenSwatch(d.color, d.colorRef) && String(r.hex).toLowerCase() === String(d.color).toLowerCase();
+        return '<button class="dswatchref' + (on ? ' on' : '') + '" data-ref="' + r.hex + '" style="background:' + r.hex +
+          '" title="' + esc(swatchLabel(r)) + '" aria-label="' + esc(swatchLabel(r)) + '"' +
+          ' aria-pressed="' + (on ? 'true' : 'false') + '"></button>';
+      }).join('') + '</div>' +
+      '<p class="dnote">Pick the standard the maker works to, and the spec prints that reference ' +
+      'instead of the nearest match. Changing the colour with a plain swatch or the picker drops it again.</p></div>';
+
     /* A second colour for the registers, offered only where the face has subdials: they are
      * cut, printed and finished apart from the field, which is how a panda chrono reads. */
     if (mv.subdials) {
@@ -3485,6 +3575,17 @@
     if (inp) inp.value = draft.color;
     Array.prototype.forEach.call(el.dcontrols.querySelectorAll('.dswatch'), function (b) {
       b.classList.toggle('on', b.getAttribute('data-color').toLowerCase() === String(draft.color).toLowerCase());
+    });
+    var refVal = document.getElementById('drefval');
+    if (refVal) {
+      refVal.textContent = isChosenSwatch(draft.color, draft.colorRef)
+        ? swatchLabel(colourRefFor(draft.color, draft.colorRef)) : 'nearest match';
+    }
+    var chosen = isChosenSwatch(draft.color, draft.colorRef);
+    Array.prototype.forEach.call(el.dcontrols.querySelectorAll('.dswatchref'), function (b) {
+      var on = chosen && b.getAttribute('data-ref').toLowerCase() === String(draft.color).toLowerCase();
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
   }
 
@@ -3921,7 +4022,12 @@
         refocus('#dcontrols [data-field="font"]');
         return;
       }
-      if (f === 'color') syncColorUI();
+      if (f === 'color') {
+        /* A colour set by hand is not one of the standard references, so the nearest match
+         * speaks for it again. */
+        draft.colorRef = null;
+        syncColorUI();
+      }
       updatePreview();
     });
 
@@ -3957,9 +4063,18 @@
         updatePreview();
         return;
       }
+      var refSw = e.target.closest('.dswatchref');
+      if (refSw && draft) {
+        draft.color = refSw.getAttribute('data-ref');
+        draft.colorRef = draft.color;
+        syncColorUI();
+        updatePreview();
+        return;
+      }
       var sw = e.target.closest('.dswatch');
       if (!sw || !draft) return;
       draft.color = sw.getAttribute('data-color');
+      draft.colorRef = null;
       syncColorUI();
       updatePreview();
     });

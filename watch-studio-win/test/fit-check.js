@@ -1378,6 +1378,66 @@ const upgradeDone = loadOldSave().then((loaded) => {
   check('a save from an older version loads through the page', false, err && err.message);
 });
 
+/* ---------------- the swatch list and the proof checklist ---------------- */
+
+const refs = context.DIAL_COLOUR_REFS;
+const colourRefFor = context.colourRefFor;
+const colourRefLine = context.colourRefLine;
+const swatchLabel = context.swatchLabel;
+const proofState = context.proofState;
+const proofLines = context.proofLines;
+const proofSummary = context.proofSummary;
+const proofText = context.proofText;
+const PROOF_ITEMS = context.DIAL_PROOF_ITEMS;
+
+check('every swatch names a Pantone and a RAL reference',
+  refs.length >= 25 && refs.every((r) => /^#[0-9a-f]{6}$/i.test(r.hex) &&
+    /C$|^Black$|^White$/.test(r.pantone) && /^RAL \d{4} /.test(r.ral)), refs.length + ' swatches');
+check('no swatch is listed twice', new Set(refs.map((r) => r.hex.toLowerCase())).size === refs.length);
+
+const gold = refs.find((r) => r.hex === '#d8b46a');
+check('a swatch hex is its own reference, not a guess', colourRefFor('#d8b46a') === gold);
+check('a colour off the list still gets the nearest match',
+  colourRefFor('#d9b56b').pantone === gold.pantone, colourRefFor('#d9b56b').pantone);
+check('a chosen swatch is printed as chosen',
+  /· chosen swatch$/.test(colourRefLine('#d8b46a', '#d8b46a')) &&
+    !/chosen swatch/.test(colourRefLine('#d8b46a')));
+check('a choice that no longer matches the colour is dropped',
+  !/chosen swatch/.test(colourRefLine('#132a45', '#d8b46a')),
+  colourRefLine('#132a45', '#d8b46a'));
+check('the swatch label names both reference systems',
+  /Pantone 465 C/.test(swatchLabel(gold)) && /RAL 1002/.test(swatchLabel(gold)), swatchLabel(gold));
+
+check('the checklist is eight items with unique ids, a label and a note',
+  PROOF_ITEMS.length === 8 && new Set(PROOF_ITEMS.map((i) => i.id)).size === 8 &&
+    PROOF_ITEMS.every((i) => i.label.length > 15 && i.note.length > 15));
+check('a build with nothing ticked reads 0 of 8 and is not confirmed',
+  proofSummary({}) === '0 of 8' &&
+    /not confirmed\. Do not order until every box is ticked/.test(
+      proofText('Diver v1', {}, new Date('2026-12-09T10:00:00'))));
+check('a tick keeps its day and the count follows',
+  proofSummary({ swatch: '2026-12-09' }) === '1 of 8' &&
+    /\[x\] Base colour matched to a physical Pantone \/ RAL swatch  \(9 December 2026\)/.test(
+      proofText('Diver v1', { swatch: '2026-12-09' }, new Date('2026-12-09T10:00:00'))));
+check('an unknown item, a bad day and a non-object are dropped',
+  Object.keys(proofState({ swatch: '2026-12-09', nope: '2026-12-09', feet: 'yesterday' })).join() === 'swatch' &&
+    Object.keys(proofState(null)).length === 0 && Object.keys(proofState([])).length === 0 &&
+    Object.keys(proofState({ hole: '2026-02-31' })).length === 0);
+
+const everyItem = {};
+PROOF_ITEMS.forEach((i) => { everyItem[i.id] = '2026-12-09'; });
+const fullText = proofText('Diver v1', everyItem, new Date('2026-12-09T10:00:00'));
+check('the file writes every item, ticked or not',
+  proofLines({ swatch: '2026-12-09' }).length === 8 &&
+    (fullText.match(/\[x\] /g) || []).length === 8 &&
+    (proofText('Diver v1', { swatch: '2026-12-09' }).match(/\[ \] /g) || []).length === 7);
+check('a full checklist says every item is confirmed',
+  proofSummary(everyItem) === '8 of 8' && /Every item is confirmed/.test(fullText) &&
+    !/Do not order/.test(fullText));
+check('the file names the build and the day it was written',
+  /^PROOF CHECKLIST — Diver v1$/m.test(fullText) && /Generated 9 December 2026/.test(fullText) &&
+    /8 of 8 confirmed/.test(fullText));
+
 /* The main process cuts the face down to those characters; a face that will not cut
  * down (or no characters named) comes back whole so the lettering never breaks. */
 const { subsetFace } = require('../src/main/font-subset');

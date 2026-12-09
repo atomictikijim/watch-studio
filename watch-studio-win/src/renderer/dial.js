@@ -141,10 +141,35 @@ function nearestColourRef(hex) {
   return best;
 };
 
-function colourRefLine(hex) {
-  var ref = nearestColourRef(hex);
+/* A swatch picked from the standard list outranks the nearest match: the maker matches a
+ * physical swatch, so a reference the owner chose is the one that gets printed. A choice that
+ * no longer matches the colour — the colour was changed after the pick — is dropped rather
+ * than printed beside the wrong hex, and the nearest match answers again. */
+function colourRefFor(hex, chosen) {
+  var c = dialRgb(hex);
+  if (!c) return null;
+  if (chosen && String(chosen).toLowerCase() === String(hex).toLowerCase()) {
+    for (var i = 0; i < DIAL_COLOUR_REFS.length; i += 1) {
+      if (DIAL_COLOUR_REFS[i].hex.toLowerCase() === String(hex).toLowerCase()) return DIAL_COLOUR_REFS[i];
+    }
+  }
+  return nearestColourRef(hex);
+}
+
+function isChosenSwatch(hex, chosen) {
+  return !!chosen && !!dialRgb(hex) && String(chosen).toLowerCase() === String(hex).toLowerCase();
+}
+
+function swatchLabel(ref) {
   if (!ref) return '';
-  return String(hex).toUpperCase() + ' · Pantone ' + ref.pantone + ' · ' + ref.ral;
+  return 'Pantone ' + ref.pantone + ' · ' + ref.ral;
+}
+
+function colourRefLine(hex, chosen) {
+  var ref = colourRefFor(hex, chosen);
+  if (!ref) return '';
+  return String(hex).toUpperCase() + ' · Pantone ' + ref.pantone + ' · ' + ref.ral +
+    (isChosenSwatch(hex, chosen) ? ' · chosen swatch' : '');
 }
 
 function feetPairs(fs) {
@@ -247,6 +272,9 @@ function defaultDialDesign() {
   return {
     name: 'Custom dial',
     color: '#132a45',
+    /* The standard swatch picked for the colour — the hex of an entry in DIAL_COLOUR_REFS — or
+     * null to let the nearest match speak for the colour. */
+    colorRef: null,
     /* A chronograph's registers can be a second colour: null follows the field. */
     subColor: null,
     finish: 'sunray',
@@ -393,6 +421,7 @@ function customDialPart(design, mv, id, opening) {
     subdials: mv.subdials || null,
     gmtTrack: !!mv.gmt && d.gmtTrack !== false,
     color: d.color,
+    colorRef: d.colorRef || null,
     subColor: d.subColor || null,
     accent: d.metal,
     texture: d.finish,
@@ -1060,7 +1089,7 @@ function dialSpecText(part, mv, state) {
   }
   lines.push('');
   lines.push('COLOUR REFERENCES');
-  row('Base colour', colourRefLine(part.color));
+  row('Base colour', colourRefLine(part.color, part.colorRef));
   var printRef = nearestColourRef(part.accent);
   row('Print / indices', labelOf(DIAL_METALS, part.accent) + ' · ' +
     (DIAL_PRINT_METALS[String(part.accent).toLowerCase()] || 'match to the swatch') +
@@ -1071,9 +1100,11 @@ function dialSpecText(part, mv, state) {
     colourRefLine(lumeHex).split(' · ').slice(1).join(' · '));
   var discRef = nearestColourRef('#f1efe8');
   row('Date disc', part.date === 'none' ? 'None' : 'Pantone ' + discRef.pantone + ' · ' + discRef.ral);
-  lines.push('  Nearest match from the screen colour. Post a physical Pantone Solid Coated');
-  lines.push('  swatch (RAL Classic for painted parts): the maker matches the swatch, not');
-  lines.push('  the hex value. Metallic print is a separate ink family (see Print).');
+  lines.push(isChosenSwatch(part.color, part.colorRef)
+    ? '  Chosen swatch: the maker matches this standard reference.'
+    : '  Nearest match from the screen colour — pick a swatch in the designer to fix it.');
+  lines.push('  Pantone Solid Coated for print, RAL Classic for painted parts: the maker matches');
+  lines.push('  the swatch, not the hex value. Metallic print is a separate ink family (see Print).');
   lines.push('');
   lines.push('LOGO');
   if (part.logo && part.logo.data) {
@@ -1279,4 +1310,113 @@ function dialExportSvg(part, mv, embedded) {
   s += '</g>';
   s += '</svg>';
   return s;
+}
+
+/* ---------------- the proof checklist ---------------- */
+
+/* What has to be confirmed before a dial is ordered, in the order a maker asks for it. The
+ * ticks are the owner's answer kept with the build — "did anyone match the swatch?" is a
+ * question about this watch, not about the app — and the export writes every item, ticked or
+ * not, so an unchecked box is on the sheet where the maker can see it. */
+var DIAL_PROOF_ITEMS = [
+  { id: 'swatch', label: 'Base colour matched to a physical Pantone / RAL swatch',
+    note: 'The screen shows a colour; the maker matches ink or paint.' },
+  { id: 'artwork', label: 'Artwork proofed at 1:1 and approved',
+    note: 'Check the spelling, the spacing and the cut guides, not just the picture.' },
+  { id: 'feet', label: 'Dial feet positions agreed with the maker',
+    note: 'The pair the movement needs, in the clock positions the spec names.' },
+  { id: 'hole', label: 'Centre hole and date aperture confirmed',
+    note: 'The movement sets both, and a maker may cut either differently.' },
+  { id: 'lume', label: 'Lume type and application agreed',
+    note: 'Grade, colour, and whether the pip is masked.' },
+  { id: 'fit', label: 'Case, crystal and chapter ring checked against the drawings',
+    note: 'The dial passes the opening and clears the hands.' },
+  { id: 'price', label: 'Price and lead time confirmed in writing',
+    note: 'Including the print, the lume and any tooling.' },
+  { id: 'terms', label: 'Payment, delivery and returns terms agreed',
+    note: 'Deposit, shipping, and what happens to a rejected dial.' }
+];
+
+function proofItems() { return DIAL_PROOF_ITEMS.slice(); }
+
+/* A real calendar day, not just a shape: 2026-02-31 parses in JavaScript and rolls over to
+ * 3 March, so the day, month and year are read back and compared. */
+function proofDay(value) {
+  var s = typeof value === 'string' ? value : '';
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return '';
+  var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  if (isNaN(d.getTime())) return '';
+  if (d.getFullYear() !== Number(m[1]) || d.getMonth() !== Number(m[2]) - 1 || d.getDate() !== Number(m[3])) return '';
+  return s;
+}
+
+/* Only the items this version knows, and only a real day: a hand-edited save cannot invent a
+ * tick, and an item added in a later version starts unticked. */
+function proofState(saved) {
+  var out = {};
+  if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return out;
+  DIAL_PROOF_ITEMS.forEach(function (item) {
+    var day = proofDay(saved[item.id]);
+    if (day) out[item.id] = day;
+  });
+  return out;
+}
+
+function proofTicked(proof) {
+  var p = proofState(proof);
+  return DIAL_PROOF_ITEMS.filter(function (i) { return !!p[i.id]; }).length;
+}
+
+function proofDayWords(day) {
+  var d = new Date(String(day) + 'T00:00:00');
+  if (isNaN(d.getTime())) return '';
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+/* Every item in order, ticked or not, with the day it was ticked — what the panel draws and
+ * what the sheet and the text file are made from, so the three cannot disagree. */
+function proofLines(proof) {
+  var p = proofState(proof);
+  return DIAL_PROOF_ITEMS.map(function (item) {
+    return {
+      id: item.id,
+      label: item.label,
+      note: item.note || '',
+      ticked: !!p[item.id],
+      at: p[item.id] || '',
+      atWords: p[item.id] ? proofDayWords(p[item.id]) : ''
+    };
+  });
+}
+
+function proofSummary(proof) {
+  var done = proofTicked(proof);
+  return done + ' of ' + DIAL_PROOF_ITEMS.length;
+}
+
+/* The file the maker gets: the build's name, the day it was written, the count, a line per
+ * item with its box, and the plain statement that an unticked box is not confirmed. */
+function proofText(name, proof, at) {
+  /* A date is taken by its methods, not `instanceof`: the headless suite runs this file in
+   * another realm, where a Date from outside is not the realm's own Date. */
+  var when = at && typeof at.getTime === 'function' ? at : new Date();
+  var lines = proofLines(proof);
+  var done = proofTicked(proof);
+  var out = [];
+  out.push('PROOF CHECKLIST — ' + (name || 'Watch build'));
+  out.push('Generated ' + when.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }));
+  out.push(proofSummary(proof) + ' confirmed');
+  out.push('');
+  lines.forEach(function (l) {
+    out.push((l.ticked ? '[x] ' : '[ ] ') + l.label +
+      (l.ticked ? '  (' + l.atWords + ')' : ''));
+    if (l.note) out.push('      ' + l.note);
+  });
+  out.push('');
+  out.push(done === lines.length
+    ? 'Every item is confirmed. Keep this sheet with the order.'
+    : 'A box that is not ticked is not confirmed. Do not order until every box is ticked.');
+  out.push('Watch Studio · the ticks are the owner\'s record, not a maker\'s guarantee.');
+  return out.join('\n') + '\n';
 }
