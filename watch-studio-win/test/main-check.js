@@ -18,8 +18,8 @@ const path = require('node:path');
 
 const {
   backupContents, backupLabel, createBuildStore, buildFileName, buildPathFromArgs, crashBox,
-  createCrashLog, libraryFileName, libraryPathFromArgs, makerFileNote, makerReadme, readBuildFile,
-  readLibraryFile,
+  createCrashLog, crc32, libraryFileName, libraryPathFromArgs, makerFileNote, makerReadme,
+  pictureBytes, pictureFileName, pictureSize, readBuildFile, readLibraryFile, withDpi,
   readBuildState, reportCopiedBox, reportSnapshot, reportText, safeStem, writeMakerBundle
 } = require('../src/main/build-store');
 
@@ -247,6 +247,43 @@ async function main() {
     libraryPathFromArgs(['C:\\Program Files\\Watch Studio\\Watch Studio.exe', libraryPath]) === libraryPath &&
       String(libraryPathFromArgs([libraryPath.toUpperCase()])).toLowerCase() === libraryPath.toLowerCase(),
     libraryPathFromArgs([libraryPath]) || 'none');
+  /* ---------------- a picture to share ---------------- */
+
+  /* The page draws the watch on a canvas and sends one PNG as a data URL. This side writes it,
+   * and writes the dpi into the file so a print at 100% comes out at the watch's real size. */
+
+  const ONE_PIXEL_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+  const pngUrl = 'data:image/png;base64,' + ONE_PIXEL_PNG;
+  const png = pictureBytes(pngUrl);
+  check('a name typed without the extension still becomes a picture file',
+    pictureFileName(path.join('C:', 'builds', 'Diver 300')).endsWith('.png') &&
+      pictureFileName('C:/builds/Diver 300.png') === 'C:/builds/Diver 300.png' &&
+      pictureFileName('C:/builds/Diver 300.PNG').endsWith('.PNG'));
+  check('a picture is taken only when its bytes are one',
+    !!png && png.length > 0 &&
+      pictureBytes('data:image/jpeg;base64,' + ONE_PIXEL_PNG) === null &&
+      pictureBytes(Buffer.from('hello').toString('base64')) === null &&
+      pictureBytes('data:image/png;base64,' + Buffer.from('not a png').toString('base64')) === null &&
+      pictureBytes('') === null && pictureBytes(null) === null &&
+      pictureBytes(pngUrl, 8) === null,
+    png ? png.length + ' bytes' : 'none');
+  check('the picture says how big it is', pictureSize(png).width === 1 && pictureSize(png).height === 1);
+  check('the dpi is written where a viewer reads it',
+    (() => {
+      const withPpi = withDpi(png, 600);
+      const chunk = withPpi.slice(33, 54);
+      return withPpi.length === png.length + 21 &&
+        withPpi.slice(0, 33).equals(png.slice(0, 33)) &&
+        withPpi.slice(54).equals(png.slice(33)) &&
+        chunk.slice(4, 8).toString('ascii') === 'pHYs' &&
+        chunk.readUInt32BE(0) === 9 &&
+        chunk.readUInt32BE(8) === 23622 && chunk.readUInt32BE(12) === 23622 &&
+        chunk.readUInt8(16) === 1 &&
+        chunk.readUInt32BE(17) === crc32(chunk.slice(4, 17));
+    })());
+  check('a dpi outside what a printer does is clamped, not written as it came',
+    withDpi(png, 5000).readUInt32BE(41) === 47244 && withDpi(png, 1).readUInt32BE(41) === 2835);
+
   check('a build is not a library and a library is not a build',
     libraryPathFromArgs([buildFile]) === null && buildPathFromArgs([libraryPath]) === null &&
       libraryPathFromArgs(['.', '--dev', path.join(buildDir, 'gone.watchlib'), buildFile]) === null);

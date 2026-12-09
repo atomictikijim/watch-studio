@@ -20,6 +20,8 @@ const BUILD_MAX_BYTES = 24 * 1024 * 1024;   // one `.watchbuild` document
 const BUILD_EXT = 'watchbuild';
 const LIBRARY_MAX_BYTES = 48 * 1024 * 1024; // one `.watchlib` document: every build and dial
 const LIBRARY_EXT = 'watchlib';
+const PICTURE_MAX_BYTES = 16 * 1024 * 1024; // one share picture, as written
+const PICTURE_EXT = 'png';
 const BACKUP_KEEP = 12;
 const BACKUP_NAME = /^watch-build-\d{8}-\d{6}(?:-\d+)?(?:-broken)?\.json$/;
 const BROKEN_NAME = /-broken\.json$/;
@@ -232,6 +234,44 @@ function buildFileName(filePath) {
 
 function libraryFileName(filePath) {
   return withExt(filePath, LIBRARY_EXT);
+}
+
+function pictureFileName(filePath) {
+  return withExt(filePath, PICTURE_EXT);
+}
+
+/* A share picture is a PNG the page drew on a canvas and sent as a data URL, and nothing else is
+ * written: the bytes are checked by their own signature, so a payload that says PNG and is not
+ * one never reaches a disk. */
+function pictureBytes(dataUrl, maxBytes) {
+  const text = String(dataUrl == null ? '' : dataUrl);
+  const match = /^data:image\/png;base64,([A-Za-z0-9+/=\s]+)$/.exec(text);
+  if (!match) return null;
+  const buffer = Buffer.from(match[1], 'base64');
+  if (!buffer.length || buffer.length > (maxBytes || PICTURE_MAX_BYTES)) return null;
+  if (buffer.slice(0, 8).toString('hex') !== '89504e470d0a1a0a') return null;
+  return buffer;
+}
+
+/* A canvas PNG carries no pixels-per-metre chunk, so its dpi is a claim nothing can check when
+ * it is printed. This writes the claim into the file, right after the header, where Windows,
+ * macOS and most image viewers read it — a 40 mm case then prints 40 mm wide at 100%. */
+function withDpi(buffer, dpi) {
+  const perMetre = Math.round(Math.max(72, Math.min(1200, Number(dpi) || 300)) / 0.0254);
+  const chunk = Buffer.alloc(21);
+  chunk.writeUInt32BE(9, 0);            // what follows the length: type and 9 bytes
+  chunk.write('pHYs', 4, 'ascii');
+  chunk.writeUInt32BE(perMetre, 8);     // pixels per unit, across
+  chunk.writeUInt32BE(perMetre, 12);    // and down
+  chunk.writeUInt8(1, 16);              // the unit is the metre
+  chunk.writeUInt32BE(crc32(chunk.slice(4, 17)), 17);
+  /* IHDR is always the first chunk and is 25 bytes long with its length and CRC. */
+  return Buffer.concat([buffer.slice(0, 33), chunk, buffer.slice(33)]);
+}
+
+/* What the picture says it is, read from the header rather than taken from the page. */
+function pictureSize(buffer) {
+  return { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) };
 }
 
 /* The file Windows hands the app when a `.watchbuild` or a `.watchlib` is double-clicked. The
@@ -765,6 +805,13 @@ module.exports = {
   safeStem,
   buildFileName,
   libraryFileName,
+  pictureFileName,
+  pictureBytes,
+  crc32,
+  withDpi,
+  pictureSize,
+  PICTURE_EXT,
+  PICTURE_MAX_BYTES,
   buildPathFromArgs,
   libraryPathFromArgs,
   readBuildFile,

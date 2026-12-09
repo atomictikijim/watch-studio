@@ -1415,6 +1415,41 @@ async function run(cdp, profile) {
     return true;
   })()`);
 
+  /* ---------------- a picture to share ---------------- */
+
+  /* The stage saves the assembled watch as one PNG. Nothing can click a native dialog in a check
+   * run, so the save is given the answer the dialog would have returned; the drawing, the
+   * raster, the dpi and the write all run as they do for a tester. */
+  const pictureButton = await evaluate(`(document.getElementById('picturebtn') || {}).textContent`);
+  check('the stage offers a picture to share', pictureButton === 'Save a picture…', pictureButton);
+  const pictureSvg = await evaluate('window.__watchPictureSvg()');
+  check('the picture is a standalone SVG, in millimetres, with the watch in it',
+    pictureSvg.indexOf('<svg xmlns="http://www.w3.org/2000/svg" width="56mm" height="92mm" viewBox="0 0 56 92">') === 0 &&
+      pictureSvg.indexOf('fill="url(#sharebg)"') !== -1 &&
+      pictureSvg.indexOf('data-case=') !== -1 &&
+      pictureSvg.indexOf('<g id="hands">') !== -1 &&
+      /<title>[^<]* · Watch Studio<\/title>/.test(pictureSvg),
+    pictureSvg.slice(0, 60));
+
+  const picturePath = path.join(seamDir, 'Watch picture').split(path.sep).join('/');
+  const pictureSaved = await evaluate(`window.__saveWatchPicture(${JSON.stringify(picturePath)})
+    .then((ok) => ({ ok: ok, toast: document.getElementById('toast').textContent.trim() }))`);
+  const pictureFile = path.join(seamDir, 'Watch picture.png');
+  const pngBytes = fs.existsSync(pictureFile) ? fs.readFileSync(pictureFile) : Buffer.alloc(0);
+  check('a picture saved from the stage is one PNG at 600 dpi and its real size',
+    !!pictureSaved && pictureSaved.ok === true &&
+      pngBytes.slice(0, 8).toString('hex') === '89504e470d0a1a0a' &&
+      pngBytes.readUInt32BE(16) === Math.round(56 * 600 / 25.4) &&
+      pngBytes.readUInt32BE(20) === Math.round(92 * 600 / 25.4) &&
+      pngBytes.slice(37, 41).toString('ascii') === 'pHYs' && pngBytes.readUInt32BE(41) === 23622,
+    pngBytes.length
+      ? pngBytes.readUInt32BE(16) + ' × ' + pngBytes.readUInt32BE(20) + ' px, ' + pngBytes.length + ' bytes'
+      : 'no file');
+  check('the toast names the picture, its pixels and the size it prints at',
+    !!pictureSaved &&
+      pictureSaved.toast === 'Saved Watch picture.png — 1323 × 2173 px at 600 dpi, so it prints at 56 × 92 mm.',
+    pictureSaved && pictureSaved.toast);
+
   /* The folder a build file is written to or read from is remembered in settings.json, so the
    * next dialog opens where the last one ended. A copy opened from another folder moves it. */
   const settingsFile = path.join(profile, 'settings.json');

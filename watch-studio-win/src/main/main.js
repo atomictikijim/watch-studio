@@ -17,8 +17,9 @@ const { subsetFace } = require('./font-subset');
 const {
   BUILD_EXT, BUILD_MAX_BYTES, MAX_BUILD_BYTES, LIBRARY_EXT, LIBRARY_MAX_BYTES,
   backupLabel, buildFileName, buildPathFromArgs, crashBox, createBuildStore, createCrashLog,
-  libraryFileName, libraryPathFromArgs, readBuildFile, readLibraryFile, reportCopiedBox,
-  reportSnapshot, reportText, safeStem, writeMakerBundle
+  libraryFileName, libraryPathFromArgs, pictureBytes, pictureFileName, pictureSize,
+  PICTURE_EXT, readBuildFile, readLibraryFile, reportCopiedBox, reportSnapshot, reportText,
+  safeStem, withDpi, writeMakerBundle
 } = require('./build-store');
 
 const APP_NAME = 'Watch Studio';
@@ -255,6 +256,7 @@ function buildMenu() {
         { label: 'Copy build sheet to export folder', accelerator: 'CmdOrCtrl+Shift+P', click: () => sendMenu('copy-pdf') },
         { label: 'Choose export folder…', click: () => sendMenu('choose-folder') },
         { type: 'separator' },
+        { label: 'Save a picture of the watch…', click: () => sendMenu('save-picture') },
         { label: 'Export dial spec…', accelerator: 'CmdOrCtrl+E', click: () => sendMenu('export-spec') },
         { label: 'Export dial artwork (SVG)…', accelerator: 'CmdOrCtrl+Shift+E', click: () => sendMenu('export-svg') },
         { type: 'separator' },
@@ -695,6 +697,48 @@ ipcMain.handle('build:open', async (event, payload) => {
  * document, for moving to another PC or handing a season's work on. The dialog is here with
  * every other file; what is inside is the page's business, and an import merges rather than
  * replaces. */
+
+/* ---------------- a picture to share ---------------- */
+
+/* One PNG of the assembled watch, drawn on a canvas by the page and written here. The dialog is
+ * here with every other file; the dpi the page asked for is written into the picture, so a print
+ * at 100% comes out at the watch's real size. */
+
+ipcMain.handle('picture:save', async (event, payload) => {
+  const data = payload || {};
+  const bytes = pictureBytes(data.data);
+  if (!bytes) return { saved: false, error: 'unsupported picture' };
+  const dpi = Math.max(72, Math.min(1200, Math.round(Number(data.dpi) || 300)));
+
+  const owner = BrowserWindow.fromWebContents(event.sender) || mainWindow;
+  const answer = chosenPath(data);
+  let file = answer ? pictureFileName(answer) : '';
+
+  if (!file) {
+    const result = await dialog.showSaveDialog(owner, {
+      title: 'Save a picture of the watch',
+      defaultPath: path.join(lastBuildFolder(), safeStem(data.name) + '.' + PICTURE_EXT),
+      filters: [{ name: 'PNG picture', extensions: [PICTURE_EXT] }],
+      properties: ['createDirectory', 'showOverwriteConfirmation']
+    });
+    if (result.canceled || !result.filePath) return { saved: false };
+    file = pictureFileName(result.filePath);
+  }
+
+  try {
+    await fsp.writeFile(file, withDpi(bytes, dpi));
+  } catch (err) {
+    dialog.showMessageBox(owner, {
+      type: 'error',
+      title: 'Could not save',
+      message: 'The picture was not written.',
+      detail: String((err && err.message) || err)
+    });
+    return { saved: false, error: 'write failed' };
+  }
+  const size = pictureSize(bytes);
+  return { saved: true, path: file, name: path.basename(file), width: size.width, height: size.height, dpi: dpi };
+});
 
 ipcMain.handle('library:save', async (event, payload) => {
   const data = payload || {};

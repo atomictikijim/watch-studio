@@ -302,6 +302,7 @@ h1, h2, p { margin: 0; }
   flex-wrap: wrap;
 }
 .dimline { font-size: 11.5px; color: #a6b0ba; font-variant-numeric: tabular-nums; }
+.stageactions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .stagefoot .hint { font-size: 10.5px; opacity: .75; }
 
 /* ---------- layers / fit check ---------- */

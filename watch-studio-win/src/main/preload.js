@@ -71,6 +71,15 @@ contextBridge.exposeInMainWorld('desktop', {
     answer: payload && payload.answer
   }),
 
+  /** Save the assembled watch as one PNG, drawn on a canvas by the page. A check run may pass
+   *  `answer`, the path the dialog would have returned. */
+  savePicture: (payload) => ipcRenderer.invoke('picture:save', {
+    name: payload && payload.name,
+    data: payload && payload.data,
+    dpi: payload && payload.dpi,
+    answer: payload && payload.answer
+  }),
+
   /** Choose a `.watchlib` file and read it, so the page can merge it into the library. */
   openLibrary: (payload) => ipcRenderer.invoke('library:open', {
     answer: payload && payload.answer
@@ -164,7 +173,7 @@ contextBridge.exposeInMainWorld('desktop', {
 
   /** Menu items forward here: 'open-build' | 'save-build' | 'save-build-as' | 'maker-bundle' |
    *  'export-library' | 'import-library' | 'restore-backup' | 'export-pdf' | 'copy-pdf' |
-   *  'choose-folder' | 'export-spec' | 'export-svg'. (Help → Copy a report is handled in the
+   *  'choose-folder' | 'save-picture' | 'export-spec' | 'export-svg'. (Help → Copy a report is handled in the
    *  main process, not here.) */
   onMenu: (handler) => {
     if (typeof handler !== 'function') return;

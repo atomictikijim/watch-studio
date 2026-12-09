@@ -67,6 +67,7 @@
     designsavefilebtn: document.getElementById('designsavefilebtn'),
     designmakerbtn: document.getElementById('designmakerbtn'),
     libraryexportbtn: document.getElementById('libraryexportbtn'),
+    picturebtn: document.getElementById('picturebtn'),
     libraryimportbtn: document.getElementById('libraryimportbtn'),
     designlist: document.getElementById('designlist'),
     partadd: document.getElementById('partadd'),
@@ -402,6 +403,14 @@
       '<radialGradient id="dialSheen" cx=".5" cy=".34" r=".62">' +
         '<stop offset="0" stop-color="#ffffff" stop-opacity=".15"/>' +
         '<stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>' +
+      /* the stage's own backdrop, copied into the picture so a shared file looks like the window */
+      '<radialGradient id="sharebg" cx=".5" cy=".4" r=".8">' +
+        '<stop offset="0" stop-color="#1a2128"/><stop offset=".72" stop-color="#0c0f12"/>' +
+        '<stop offset="1" stop-color="#0a0d10"/></radialGradient>' +
+      /* the strap is drawn longer than any frame, so its ends fade into the backdrop */
+      '<linearGradient id="sharefade" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="#0b0e11"/><stop offset="1" stop-color="#0b0e11" stop-opacity="0"/>' +
+        '</linearGradient>' +
       '<filter id="softBlur" x="-40%" y="-40%" width="180%" height="180%">' +
         '<feGaussianBlur stdDeviation="2.4"/></filter>' +
       '<filter id="handShadow" x="-40%" y="-40%" width="180%" height="180%">' +
@@ -1140,7 +1149,9 @@
 
   /* ---------------- canvas ---------------- */
 
-  function renderCanvas() {
+  /* The watch itself, layer over layer, drawn around the centre: one drawing for the window and
+   * for the picture saved from it, so the two cannot come apart. */
+  function watchPartsSvg() {
     var cs = partOf(state, 'case');
     var dl = partOf(state, 'dial');
     var hd = partOf(state, 'hands');
@@ -1155,9 +1166,6 @@
     var crR = cr ? cr.dia / 2 : (cs ? cs.crystalDia / 2 : 15.75);
 
     var out = [];
-    out.push('<svg class="watchsvg" viewBox="0 0 56 74" preserveAspectRatio="xMidYMid meet">');
-    out.push(defs());
-    out.push('<g transform="translate(' + CX + ',' + CY + ')">');
     out.push('<ellipse cx="0" cy="' + (r * 0.6) + '" rx="' + (r * 1.3) + '" ry="3.4" fill="#000" opacity=".55" filter="url(#softBlur)"/>');
     out.push(strapSvg(st, r, lugW));
     out.push(crownSvg(cw, cs, r));
@@ -1173,10 +1181,85 @@
       : bezelSvg(bz, cs, r, crR));
     if (cr) out.push(glassSvg(cr, crR, cs));
     out.push('<g id="hands">' + handsSvg(hd, dl, mv, state.time) + '</g>');
-    out.push('</g></svg>');
+    return out.join('');
+  }
 
-    el.canvas.innerHTML = out.join('');
+  function renderCanvas() {
+    el.canvas.innerHTML = '<svg class="watchsvg" viewBox="0 0 56 74" preserveAspectRatio="xMidYMid meet">' +
+      defs() + '<g transform="translate(' + CX + ',' + CY + ')">' + watchPartsSvg() + '</g></svg>';
     bindCanvas();
+  }
+
+  /* ---------------- a picture to share ---------------- */
+
+  /* Hobbyists post renders, and the window was the only place the assembled watch was drawn: a
+   * PDF needs a sheet around it, and the dial SVG is the dial alone. This saves the watch itself
+   * as one PNG on the stage's dark backdrop. The drawing is in millimetres, so 1 mm of it is
+   * 1 mm of the picture and the dpi is written into the file: a print at 100% comes out at the
+   * real size. The frame is 56 x 92 mm, which holds the strap ends the window crops. */
+  var PICTURE_W = 56, PICTURE_H = 92, PICTURE_DPI = 600;
+
+  function pictureText(text) {
+    return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function watchPictureSvg(name) {
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + PICTURE_W + 'mm" height="' + PICTURE_H +
+      'mm" viewBox="0 0 ' + PICTURE_W + ' ' + PICTURE_H + '">' +
+      '<title>' + pictureText(name || 'Watch build') + ' · Watch Studio</title>' +
+      defs() +
+      '<rect x="0" y="0" width="' + PICTURE_W + '" height="' + PICTURE_H + '" fill="url(#sharebg)"/>' +
+      '<g transform="translate(' + (PICTURE_W / 2) + ',' + (PICTURE_H / 2) + ')">' +
+      watchPartsSvg() + '</g>' +
+      '<rect x="0" y="0" width="' + PICTURE_W + '" height="16" fill="url(#sharefade)"/>' +
+      '<rect x="0" y="' + (PICTURE_H - 16) + '" width="' + PICTURE_W + '" height="16" fill="url(#sharefade)"' +
+      ' transform="rotate(180 ' + (PICTURE_W / 2) + ' ' + (PICTURE_H - 8) + ')"/>' +
+      '</svg>';
+  }
+
+  /* The drawing as pixels: the browser rasterises the same SVG, so the picture is the preview at
+   * any size rather than a second drawing. 600 dpi keeps a 40 mm case at 945 px. */
+  function picturePng(svg) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.onload = function () {
+        var width = Math.round(PICTURE_W * PICTURE_DPI / 25.4);
+        var height = Math.round(PICTURE_H * PICTURE_DPI / 25.4);
+        var canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+        resolve({ data: canvas.toDataURL('image/png'), width: width, height: height });
+      };
+      img.onerror = function () { reject(new Error('no picture')); };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    });
+  }
+
+  /* `answer` is a check run's stand-in for the save dialog, as with the other files. */
+  function saveWatchPicture(answer) {
+    if (!window.desktop || typeof window.desktop.savePicture !== 'function') {
+      toast('Saving a picture needs the desktop app.');
+      return Promise.resolve(false);
+    }
+    var name = 'watch-' + dialSlug(designName()) + '.png';
+    return picturePng(watchPictureSvg(designName())).then(function (png) {
+      return window.desktop.savePicture({
+        name: name, data: png.data, dpi: PICTURE_DPI, answer: answer
+      });
+    }).then(function (res) {
+      if (res && res.saved) {
+        toast('Saved ' + res.name + ' — ' + res.width + ' × ' + res.height + ' px at ' + res.dpi +
+          ' dpi, so it prints at ' + PICTURE_W + ' × ' + PICTURE_H + ' mm.');
+        return true;
+      }
+      if (res && res.error) toast('The picture could not be saved.');
+      return false;
+    }, function () {
+      toast('The picture could not be drawn.');
+      return false;
+    });
   }
 
   /* Dragging changes nothing but the time, so only the hands are redrawn. Rebuilding
@@ -2747,6 +2830,7 @@
   if (el.designsavefilebtn) el.designsavefilebtn.addEventListener('click', saveBuildFile);
   if (el.designmakerbtn) el.designmakerbtn.addEventListener('click', sendToMaker);
   if (el.libraryexportbtn) el.libraryexportbtn.addEventListener('click', exportLibraryFile);
+  if (el.picturebtn) el.picturebtn.addEventListener('click', function () { saveWatchPicture(); });
   if (el.libraryimportbtn) el.libraryimportbtn.addEventListener('click', importLibraryFile);
   if (el.saverecoverrestore) el.saverecoverrestore.addEventListener('click', restoreFromBackup);
   if (el.saverecoverclose) el.saverecoverclose.addEventListener('click', hideSaveRecover);
@@ -4216,6 +4300,7 @@
       else if (action === 'save-build-as') saveBuildFile();
       else if (action === 'maker-bundle') sendToMaker();
       else if (action === 'export-library') exportLibraryFile();
+      else if (action === 'save-picture') saveWatchPicture();
       else if (action === 'import-library') importLibraryFile();
       else if (action === 'restore-backup') restoreFromBackup();
       else if (action === 'export-pdf') exportBuildSheet();
@@ -4248,6 +4333,9 @@
     window.__renderDesigns = renderDesigns;
     window.__makerFiles = function () { return makerFiles(); };
     window.__libraryText = libraryText;
+    window.__watchPictureSvg = function () { return watchPictureSvg(designName()); };
+    window.__watchPicturePng = function () { return picturePng(watchPictureSvg(designName())); };
+    window.__saveWatchPicture = saveWatchPicture;
     window.__libraryHasSomething = function () { return libraryHasSomething(state); };
     window.__importLibraryText = importLibraryText;
     /* No parts in the request: the main process answers from the snapshot it was sent, which is
