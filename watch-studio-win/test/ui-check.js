@@ -28,6 +28,7 @@ const path = require('node:path');
  * suite's upgrade check, so there is one place to change when either suite's view of the app
  * changes. */
 const { PORT, launch, attach, stop } = require('./cdp');
+const { buildState, BUDGET: SAVE_BUDGET } = require('../scripts/save-measure');
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 if (typeof fetch !== 'function' || typeof WebSocket !== 'function') {
@@ -2478,6 +2479,65 @@ async function run(cdp, profile) {
   })()`);
   await click(`.tab[data-tab="${tabBefore}"]`);
   await sleep(200);
+
+  /* ---------------- the hop the save takes ---------------- */
+
+  /* Every change crosses from the page to the main process before anything is written, and at
+   * the caps the state travels whole: eight dials with artwork, forty builds. The main suite
+   * times the stringify and the write of that state; the send is the part only a real window
+   * has, so it is timed here, through the real bridge, against the same `buildState()` and the
+   * `hopMs` budget. The state goes to a handler that counts it and drops it, so what is timed
+   * is the hop itself and not the write behind it. */
+  const heavy = buildState({});
+  const heavyText = JSON.stringify(heavy);
+  const heavyBytes = Buffer.byteLength(heavyText, 'utf8');
+  const heavyDials = heavy.library.length;
+  const pageBytes = await evaluate(`(() => {
+    window.__heavyState = JSON.parse(${JSON.stringify(heavyText)});
+    return JSON.stringify(window.__heavyState).length;
+  })()`);
+  check('the state a hop is timed with is the one the save measurement builds',
+    pageBytes === heavyBytes, pageBytes + ' of ' + heavyBytes + ' bytes');
+
+  const HOP_RUNS = 5;
+  const hops = [];
+  let arrived = null;
+  for (let attempt = 0; attempt < HOP_RUNS; attempt++) {
+    const run = await evaluate(`(() => { const t0 = performance.now();
+      return window.desktop.probeState(window.__heavyState)
+        .then((got) => ({ ms: performance.now() - t0, got: got })); })()`);
+    hops.push(run.ms);
+    arrived = run.got;
+  }
+  hops.sort((a, b) => a - b);
+  const hopMs = hops[Math.floor(hops.length / 2)];
+  check('the whole state arrives on the main side of the hop, artwork included',
+    !!arrived && arrived.ok === true && arrived.dials === heavyDials && arrived.artwork > 0,
+    arrived && arrived.ok ? arrived.dials + ' dials, ' + arrived.artwork + ' bytes of artwork' : 'nothing arrived');
+  check('a save at the caps crosses to the main process within budget',
+    hopMs <= SAVE_BUDGET.hopMs,
+    hopMs.toFixed(0) + ' ms to cross, budget ' + SAVE_BUDGET.hopMs + ' ms · ' +
+      hops.map((ms) => ms.toFixed(0)).join(', ') + ' ms');
+
+  /* The hop is not the save: the state the page sends is then written whole, and the file on
+   * disk holds every byte of it. */
+  await evaluate(`window.desktop.saveState(window.__heavyState)`);
+  const flushed = await evaluate(`window.desktop.flushState()`);
+  let heavyOnDisk = 0;
+  for (let attempt = 0; attempt < 40; attempt++) {
+    try { heavyOnDisk = fs.statSync(path.join(profile, 'build-state.json')).size; }
+    catch (error) { heavyOnDisk = 0; }
+    if (heavyOnDisk === heavyBytes) break;
+    await sleep(100);
+  }
+  check('a state that big is written whole once it has crossed',
+    flushed === true && heavyOnDisk === heavyBytes,
+    heavyOnDisk + ' of ' + heavyBytes + ' bytes on disk');
+
+  /* The checks after this one start from a small save, not a 7 MB one. */
+  await evaluate(`(() => { delete window.__heavyState;
+    return window.desktop.saveState(window.__wsState); })()`);
+  await evaluate(`window.desktop.flushState()`);
 
 }
 

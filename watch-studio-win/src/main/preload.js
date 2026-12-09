@@ -49,6 +49,10 @@ contextBridge.exposeInMainWorld('desktop', {
   /** Write what is queued right now; resolves true once it is on disk. */
   flushState: () => ipcRenderer.invoke('state:flush'),
 
+  /** A check run only: hand a state over and get a count of what arrived, so the cost of the
+   *  page-to-main hop can be timed without a write behind it. */
+  probeState: process.env.WS_USER_DATA ? (state) => ipcRenderer.invoke('state:probe', state) : undefined,
+
   /** Save the build as a `.watchbuild` document. With `inPlace`, write over the file this
    *  build was opened from, and ask only when there is no such file. A check run may pass
    *  `answer`, the path the dialog would have returned. */

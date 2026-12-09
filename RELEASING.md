@@ -63,6 +63,12 @@ When a beta has proved good, do not mark that beta Latest: cut the stable from i
 
 ## Changelog
 
+### 0.25.0-beta.24 — the hop to the main process, timed too
+
+- **The send is a number now.** The save measurement timed what a change costs once the state has landed — the stringify and the write — and left out the hop from the page to the main process, which was assumed to be the biggest part of a change. It is not. The window suite builds the same worst case (eight dials with a 720 px logo and a 1200 px printed face each, forty builds, 7,336,518 bytes) and hands it across the real bridge five times to a handler that counts it and drops it: **14 ms median (13–17 ms)**, every dial's artwork arriving, then the app's own path writes the whole state, 7,336,518 bytes on disk. That is 14 ms against 7.1 ms to stringify and 6.3 ms to write — about 27 ms for a whole change at the caps, which is why the save stays one file.
+- **The budget covers the hop.** `BUDGET.hopMs` is 400 ms, beside the 12 MB state, the 400 ms write and the 400 ms stringify, and the window suite fails a hop over it. `npm run save:measure` says on its own line where the hop is timed, because only a window can time it; the window suite reaches it through `desktop.probeState` → `state:probe`, which is registered and exposed only in a check run and stores nothing.
+- Checks: 309 fit + 86 main + 333 window (four new) = 728, 145 s.
+
 ### 0.25.0-beta.23 — the save, measured before anything was split
 
 - **A number for the whole save.** Every change sends the whole state — the bench, the build library, every saved dial with its logo and printed face — to the main process, which writes it whole; that is why the save is throttled to 150 ms, or 1 s while a drag continues on a large build. Whether to split it was a guess. `scripts/save-measure.js` (`npm run save:measure`) builds the worst case the app's own caps allow — eight dials, each with a 720 px logo and a 1200 px printed face, and forty builds — and writes it through the real store: **7.01 MB of text, `JSON.stringify` 6.9 ms, the write 6.3 ms, the back-up copy 6.3 ms, no temp file left**, against the 16 MB the store will accept. A build with no artwork is 1.1 KB.

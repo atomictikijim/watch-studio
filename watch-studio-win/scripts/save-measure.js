@@ -12,6 +12,11 @@
  * app enforces: eight dials (LIB_MAX), each with a logo at 720 px and a printed face at 1200 px,
  * and a season of builds.
  *
+ * The state crosses from the page to the main process before any of this work starts, and at
+ * the caps that hop is the biggest part of a change. It needs a real renderer and bridge, so
+ * it is timed in the window suite (`npm run test:ui`) against the same `buildState()` and the
+ * `hopMs` budget here; this script measures what happens once the state has landed.
+ *
  * The artwork here is payload of the size the app's own caps allow, not a picture: what is
  * measured is bytes and time, and a deterministic blob of that size measures both honestly.
  * `test/main-check.js` runs the same measurement against budgets, so a change that makes the
@@ -144,6 +149,7 @@ function measure(options) {
  * whole-save design starts to hurt a tester, not the numbers on one machine. */
 const BUDGET = {
   bytes: 12 * 1024 * 1024,   // the caps leave room inside MAX_BUILD_BYTES
+  hopMs: 400,                // page to main, timed in the window suite
   writeMs: 400,
   stringifyMs: 400
 };
@@ -151,6 +157,9 @@ const BUDGET = {
 function verdict(result) {
   const over = [];
   if (result.bytes > BUDGET.bytes) over.push('state ' + (result.bytes / 1048576).toFixed(1) + ' MB');
+  if (typeof result.hopMs === 'number' && result.hopMs > BUDGET.hopMs) {
+    over.push('hop ' + result.hopMs.toFixed(0) + ' ms');
+  }
   if (result.writeMs > BUDGET.writeMs) over.push('write ' + result.writeMs.toFixed(0) + ' ms');
   if (result.stringifyMs > BUDGET.stringifyMs) over.push('stringify ' + result.stringifyMs.toFixed(0) + ' ms');
   return over;
@@ -165,6 +174,9 @@ function report(result) {
   console.log('  builds           ' + result.builds);
   console.log('  state, pretty    ' + mb(result.bytes) + '   (the text the page sends)');
   console.log('  state, compact   ' + mb(result.compactBytes));
+  console.log('  hop to main      ' + (typeof result.hopMs === 'number'
+    ? result.hopMs.toFixed(1) + ' ms   median, in the window suite'
+    : 'timed in the window suite (npm run test:ui)'));
   console.log('  JSON.stringify   ' + result.stringifyMs.toFixed(1) + ' ms   median of ' + WRITES);
   console.log('  write            ' + result.writeMs.toFixed(1) + ' ms   median of ' + WRITES + ', whole file');
   console.log('  back-up copy     ' + result.backupMs.toFixed(1) + ' ms   ' + (result.copied ? 'one copy' : 'not due'));
@@ -175,7 +187,8 @@ function report(result) {
   const over = verdict(result);
   console.log(over.length
     ? 'Over budget: ' + over.join(', ')
-    : 'Within budget: a whole save at the caps costs ' + result.writeMs.toFixed(0) + ' ms of writing.');
+    : 'Within budget: a whole save at the caps costs ' + result.writeMs.toFixed(0) + ' ms of writing,' +
+      ' after the hop the window suite times (budget ' + BUDGET.hopMs + ' ms).');
 }
 
 module.exports = { buildState, measure, report, verdict, BUDGET, DIALS, BUILDS, LOGO_BYTES, FACE_BYTES };

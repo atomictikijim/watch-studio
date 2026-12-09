@@ -467,6 +467,20 @@ ipcMain.on('state:read', (event) => { event.returnValue = store.read(); });
 ipcMain.handle('state:send', (_event, state) => queueBuildState(state));
 ipcMain.handle('state:flush', () => flushBuildState(true));
 
+/* The page-to-main hop, timed by a check run: the state is taken, counted and dropped, so the
+ * number is the send itself rather than the write that follows it. Only a check run can ask
+ * (the bridge offers it under WS_USER_DATA), and nothing here is stored. */
+ipcMain.handle('state:probe', (_event, state) => {
+  if (!TEST_MODE || !state || typeof state !== 'object') return { ok: false };
+  const library = Array.isArray(state.library) ? state.library : [];
+  const face = library.length && library[0] && library[0].design && library[0].design.face;
+  return {
+    ok: true,
+    dials: library.length,
+    artwork: face && typeof face.data === 'string' ? face.data.length : 0
+  };
+});
+
 /* ---------------- rotating backups of the saved build ---------------- */
 
 /* A write-through temp file already protects against a half-written save, but not against a
