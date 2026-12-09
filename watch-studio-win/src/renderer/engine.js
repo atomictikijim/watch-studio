@@ -508,14 +508,15 @@ function dialDetail(p) {
  * change, so the note list is not a live region and a blocked or warned build would pass in
  * silence for anyone not looking at it. This is the one line that is announced: how many parts
  * are at the worst level, and the first reason. A clean bench says so in as few words. */
-function fitSay(notes) {
+/* The clauses a fit result reads as: one per thing to fix, in the order the eye meets them.
+ * Empty on a clean bench, so the caller says that in its own words. A warning can be about one
+ * part or about the stack of hands across several, and calling the stack "1 part" would name
+ * the wrong thing: it is the height of four parts together. Each clause is a subject and its
+ * verb, so the sentence stays true whatever is on the bench. */
+function fitClauses(notes) {
   var list = Array.isArray(notes) ? notes : [];
   var blocks = list.filter(function (n) { return n && n.level === 'block'; });
   var warns = list.filter(function (n) { return n && n.level === 'warn'; });
-  if (!blocks.length && !warns.length) return 'Fit check: everything on the bench fits.';
-  /* A warning can be about one part or about the stack of hands across several, and calling the
-   * stack "1 part" would name the wrong thing: it is the height of four parts together. Each
-   * clause is a subject and its verb, so the sentence stays true whatever is on the bench. */
   var partWarns = warns.filter(function (n) { return n && n.kind !== 'stack'; }).length;
   var stackWarns = warns.length - partWarns;
   var clauses = [];
@@ -524,6 +525,15 @@ function fitSay(notes) {
   }
   if (partWarns) clauses.push(partWarns === 1 ? '1 part needs a check' : partWarns + ' parts need a check');
   if (stackWarns) clauses.push('the hand stack needs a check');
+  return clauses;
+}
+
+function fitSay(notes) {
+  var list = Array.isArray(notes) ? notes : [];
+  var blocks = list.filter(function (n) { return n && n.level === 'block'; });
+  var warns = list.filter(function (n) { return n && n.level === 'warn'; });
+  var clauses = fitClauses(list);
+  if (!clauses.length) return 'Fit check: everything on the bench fits.';
   return 'Fit check: ' + clauses.join(' and ') + '. ' + String((blocks[0] || warns[0]).text || '');
 }
 

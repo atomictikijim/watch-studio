@@ -71,6 +71,12 @@
     picturebtn: document.getElementById('picturebtn'),
     libraryimportbtn: document.getElementById('libraryimportbtn'),
     designlist: document.getElementById('designlist'),
+    designcomparebtn: document.getElementById('designcomparebtn'),
+    compare: document.getElementById('compare'),
+    cmcard: document.getElementById('cmcard'),
+    cmbody: document.getElementById('cmbody'),
+    cmpa: document.getElementById('cmpa'),
+    cmpb: document.getElementById('cmpb'),
     partadd: document.getElementById('partadd'),
     pcard: document.getElementById('pcard'),
     pcontrols: document.getElementById('pcontrols'),
@@ -1525,27 +1531,31 @@
     el.layers.innerHTML = html;
   }
 
-  function fitNotes() {
+  /* The fit check, on the bench or on a build held in the library: `from` is any object shaped
+   * like the bench (a library build's parts, style and tools), so a comparison can ask the same
+   * questions without adopting anything. */
+  function fitNotes(from) {
+    var s = from || state;
     var notes = [];
     CATEGORIES.forEach(function (c) {
-      var p = partOf(state, c.key);
+      var p = partOf(s, c.key);
       if (!p) {
         if (c.required) notes.push({ level: 'block', text: c.label + ' not chosen yet.' });
         return;
       }
-      var res = compat(c.key, p, state);
+      var res = compat(c.key, p, s);
       if (res.level === 'warn') notes.push({ level: 'warn', text: c.label + ': ' + res.msg });
     });
 
     /* The hand stack is measured across four parts, so it is its own note rather than a
      * compat result on any one of them. */
-    var clearance = handClearance(state);
+    var clearance = handClearance(s);
     if (clearance && clearance.warn) {
       notes.push({ level: 'warn', kind: 'stack', text: 'Hand clearance: ' + clearance.msg });
     }
 
     if (!notes.length) {
-      var h = buildHeight(state);
+      var h = buildHeight(s);
       notes.push({ level: 'ok', text: 'Everything on the bench fits' + (h ? ' — about ' + h + ' mm thick on the wrist.' : '.') });
     }
     return notes;
@@ -1779,6 +1789,104 @@
     refocus(state.designs.length ? '.designload' : '#designname');
     save();
     toast('Deleted “' + name + '” from the library.');
+  }
+
+  /* ---------------- compare two builds ---------------- */
+
+  /* A read-only look at two builds from the library: what each costs and what the fit check
+   * says about it. Choosing between two specs is the decision a build actually asks for, so it
+   * gets its own view — and nothing here is adopted or saved, so looking cannot cost the work
+   * on the bench. */
+
+  /* A library build as something the engine can price and the fit check can read: its parts,
+   * the style it was saved under, its toolkit. Nothing on the bench moves. */
+  function buildStateOf(b) {
+    var s = { style: b.style, time: b.time, tools: !!b.tools, proof: b.proof };
+    CATEGORIES.forEach(function (c) {
+      s[c.key] = partOf(b.parts || {}, c.key) ? b.parts[c.key] : null;
+    });
+    return s;
+  }
+
+  function compareSide(id) {
+    var d = null;
+    state.designs.forEach(function (x) { if (x.id === id) d = x; });
+    var b = (d && d.build) || {};
+    var s = buildStateOf(b);
+    var priced = pricedList(s, b.tools);
+    var notes = fitNotes(s).filter(function (n) { return n.level !== 'ok'; });
+    return {
+      name: d ? d.name : 'Not chosen',
+      total: money(priced.total) + (priced.lines.some(function (l) { return l.quote; }) ? ' + dial quote' : ''),
+      checked: priced.checked,
+      chosen: CATEGORIES.filter(function (c) { return !!partOf(s, c.key); }).length,
+      clauses: fitClauses(notes),
+      notes: notes
+    };
+  }
+
+  function fillComparePickers() {
+    var list = state.designs;
+    var saved = state.project && list.some(function (d) { return d.id === state.project.id; })
+      ? state.project.id : (list[0] ? list[0].id : '');
+    var other = (list.filter(function (d) { return d.id !== saved; })[0] || list[0] || {}).id || '';
+    function options(chosen) {
+      return list.map(function (d) {
+        return '<option value="' + esc(d.id) + '"' + (d.id === chosen ? ' selected' : '') + '>' +
+          esc(d.name) + '</option>';
+      }).join('');
+    }
+    el.cmpa.innerHTML = options(saved);
+    el.cmpb.innerHTML = options(other);
+  }
+
+  function renderCompare() {
+    var a = compareSide(el.cmpa.value);
+    var b = compareSide(el.cmpb.value);
+    function row(label, one, two) {
+      return '<tr><th>' + esc(label) + '</th><td>' + one + '</td><td>' + two + '</td></tr>';
+    }
+    function fitCell(side) {
+      return side.clauses.length
+        ? esc(side.clauses.join(' and ')) + '.'
+        : 'Nothing to fix — everything fits.';
+    }
+    function notesCell(side) {
+      if (!side.notes.length) return '—';
+      return '<ul class="cmnotes">' + side.notes.map(function (n) {
+        return '<li class="' + n.level + '">' + esc(n.text) + '</li>';
+      }).join('') + '</ul>';
+    }
+    function moneyCell(side) { return esc(side.total); }
+    function dateCell(side) {
+      return esc(side.checked ? 'Checked ' + isoDateWords(side.checked) : 'Not dated');
+    }
+    el.cmbody.innerHTML = '<table class="cmtable">' +
+      '<thead><tr><th></th><th>' + esc(a.name) + '</th><th>' + esc(b.name) + '</th></tr></thead><tbody>' +
+      row('Total', moneyCell(a), moneyCell(b)) +
+      row('Prices', dateCell(a), dateCell(b)) +
+      row('Parts chosen', a.chosen + ' of ' + CATEGORIES.length, b.chosen + ' of ' + CATEGORIES.length) +
+      row('Fit', fitCell(a), fitCell(b)) +
+      row('What needs attention', notesCell(a), notesCell(b)) +
+      '</tbody></table>';
+  }
+
+  function openCompare() {
+    if (state.designs.length < 2) {
+      toast(state.designs.length ?
+        'Two saved builds are needed to compare — the library has one.' :
+        'Two saved builds are needed to compare — the library is empty.');
+      return;
+    }
+    fillComparePickers();
+    renderCompare();
+    el.compare.hidden = false;
+    refocus('#cmpa');
+  }
+
+  function closeCompare() {
+    el.compare.hidden = true;
+    refocus('#designcomparebtn');
   }
 
   /* Save updates the build the bench is, or adds one when the bench has never been named.
@@ -2942,6 +3050,21 @@
   }
 
   el.designsavebtn.addEventListener('click', saveWatchDesign);
+
+  if (el.designcomparebtn) el.designcomparebtn.addEventListener('click', openCompare);
+  if (el.cmpa) el.cmpa.addEventListener('change', renderCompare);
+  if (el.cmpb) el.cmpb.addEventListener('change', renderCompare);
+  if (el.compare) {
+    /* Same rule as the other dialogs: the buttons or Escape close it, a click beside it does
+     * not — and nothing in it changes a build. */
+    ['cmclose', 'cmdone'].forEach(function (id) {
+      var btn = document.getElementById(id);
+      if (btn) btn.addEventListener('click', closeCompare);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !el.compare.hidden) closeCompare();
+    });
+  }
   if (el.designcopybtn) el.designcopybtn.addEventListener('click', saveWatchCopy);
   if (el.designopenbtn) el.designopenbtn.addEventListener('click', openBuildFile);
   if (el.designsavefilebtn) el.designsavefilebtn.addEventListener('click', saveBuildFile);

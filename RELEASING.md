@@ -63,6 +63,12 @@ When a beta has proved good, do not mark that beta Latest: cut the stable from i
 
 ## Changelog
 
+### 0.25.0-beta.22 — two builds, side by side, read-only
+
+- **The library compares two builds.** Choosing between two specs is the decision a build actually asks for, and the library had no way to show it: **Compare two builds…** beside **Save a copy** opens a read-only view — two pickers over the saved builds, then a column each with the total, the date its prices were checked, how many parts it has chosen, the fit in words (`3 parts block the build.` / `Nothing to fix — everything fits.`) and the notes that block it, named line by line. Nothing is adopted and nothing is saved: the bench, its total, the library and the build it points at are exactly as they were when the view closes.
+- The fit check and the comparison say the same words: `fitClauses` in `engine.js` builds the clause list once, `fitSay` turns it into the announcement, and `fitNotes` now takes any bench-shaped object, so a build held in the library is measured by the same rules as the one on the bench.
+- Checks: 309 fit + 81 main + 329 window (eight new) = 719, 142 s — the window suite saves two builds with known totals, opens the view, requires both pickers to list the library and nothing in it to be a button that changes a build, checks each column's total against the engine's own maths for that build, the fit words, the notes, the part counts, and that Escape closes it with the library, the entry and the total unchanged.
+
 ### 0.25.0-beta.21 — a 50 mm bar on the build sheet, so a scaled print shows itself
 
 - **The sheet carries a bar of known length.** The dial is drawn at 1:1 and the caption says so, but a printer set to "fit to page" shrinks it and says nothing: the maker cuts to a dial that is 4% small. The dial figure now carries a 50 mm bar under it — a bracket 50 mm wide, borders included, with `50 mm` under it and the line `Measure the bar: 50 mm at 100%. If it is not 50 mm, the page was scaled and the dial is not true size.` The figure is 50 mm wide, so the dial sits centred over the bar and the note wraps inside it instead of stretching the spec table beside it.

@@ -2284,6 +2284,116 @@ async function run(cdp, profile) {
       !!panelReason && (await fitsay()).slice(-panelReason.length) === panelReason,
     await fitsay() + ' | panel: ' + panelReason);
 
+  /* ---------------- two builds, side by side ---------------- */
+
+  /* Choosing between two specs is the decision a build asks for, so the library shows them side
+   * by side. The view is read-only: the bench, the library and the total must be exactly as they
+   * were after it opens, changes and closes. */
+  const designsBefore = await evaluate(`JSON.stringify({ designs: window.__wsState.designs,
+    project: window.__wsState.project })`);
+
+  /* Two builds with known prices: the VH31 build the suite already knows ($152.00), and the same
+   * bench after a calibre change, which leaves the dial and the hands out. */
+  await click('.tab[data-tab="movement"]');
+  await click('#cards .card[data-id="vh31"]');
+  await click('.tab[data-tab="case"]');
+  await click('#cards .card[data-id="c36quartz"]');
+  await click('.tab[data-tab="dial"]');
+  await click('#cards .card[data-id="d_qt_black"]');
+  await click('.tab[data-tab="hands"]');
+  await click('#cards .card[data-id="h_vh31_baton"]');
+  await click('.tab[data-tab="crystal"]');
+  await click('#cards .card[data-id="x_sapph_flat30"]');
+  await click('.tab[data-tab="strap"]');
+  await click('#cards .card[data-id="s_leather_18"]');
+  await click('.tab[data-tab="crown"]');
+  await click('#cards .card[data-id="w_sii_plain"]');
+  await typeInto('#designname', 'Cmp clean');
+  await click('#designsavebtn');
+  await click('.tab[data-tab="movement"]');
+  await click('#cards .card[data-id="r515"]');
+  await click('#designcopybtn');
+  await typeInto('#designname', 'Cmp blocked');
+  await click('#designsavebtn');
+  const libraryNow = await evaluate(`JSON.stringify({ count: window.__wsState.designs.length,
+    total: document.getElementById('total').textContent.trim() })`);
+
+  await click('#designcomparebtn');
+  const pickers = await evaluate(`(() => {
+    const names = (sel) => [...document.querySelectorAll(sel + ' option')].map((o) => o.textContent.trim());
+    return { open: !document.getElementById('compare').hidden, a: names('#cmpa'), b: names('#cmpb'),
+      primary: document.querySelectorAll('#compare .primary').length };
+  })()`);
+  check('the comparison opens with both pickers listing the library',
+    pickers.open && pickers.a.length === JSON.parse(libraryNow).count &&
+      pickers.a.includes('Cmp clean') && pickers.b.includes('Cmp blocked'),
+    pickers.a.join(', '));
+  check('the comparison has nothing that changes a build', pickers.primary === 0);
+
+  await evaluate(`(() => {
+    const pick = (sel, name) => {
+      const s = document.querySelector(sel);
+      const opt = [...s.options].find((o) => o.textContent.trim() === name);
+      s.value = opt.value;
+      s.dispatchEvent(new Event('change', { bubbles: true }));
+      return opt.value;
+    };
+    window.__cmpIds = { a: pick('#cmpa', 'Cmp clean'), b: pick('#cmpb', 'Cmp blocked') };
+    return true;
+  })()`);
+  await sleep(200);
+
+  const side = await evaluate(`(() => {
+    const ids = window.__cmpIds;
+    const total = (id) => {
+      const d = window.__wsState.designs.find((x) => x.id === id);
+      const s = { style: d.build.style, tools: !!d.build.tools };
+      CATEGORIES.forEach((c) => { s[c.key] = partOf(d.build.parts || {}, c.key) ? d.build.parts[c.key] : null; });
+      return money(pricedList(s, d.build.tools).total);
+    };
+    const rows = [...document.querySelectorAll('#cmbody tbody tr')];
+    const cells = (n) => (rows[n] ? [...rows[n].querySelectorAll('td')].map((td) => td.textContent.trim()) : []);
+    return {
+      heads: [...document.querySelectorAll('#cmbody thead th')].map((th) => th.textContent.trim()),
+      labels: [...document.querySelectorAll('#cmbody tbody th')].map((th) => th.textContent.trim()),
+      total: cells(0), parts: cells(2), fit: cells(3), notes: cells(4), cats: CATEGORIES.length,
+      expected: { a: total(ids.a), b: total(ids.b) }
+    };
+  })()`);
+  check('the two builds are named over their own columns',
+    side.heads[1] === 'Cmp clean' && side.heads[2] === 'Cmp blocked', side.heads.join(' | '));
+  check('each column carries that build\'s own total',
+    side.total[0] === side.expected.a && side.total[1] === side.expected.b,
+    side.total.join(' | ') + ' (engine: ' + side.expected.a + ' | ' + side.expected.b + ')');
+  check('the fit of each build is compared in words',
+    side.fit[0] === 'Nothing to fix — everything fits.' &&
+      side.fit[1] === '2 parts block the build.',
+    side.fit.join(' | '));
+  check('the parts that block a build are named beside it',
+    /Dial not chosen yet\./.test(side.notes[1]) && side.notes[0] === '—',
+    side.notes.join(' | '));
+  check('the comparison counts the parts each build has chosen',
+    side.parts[0] === '7 of ' + side.cats && side.parts[1] === '5 of ' + side.cats,
+    side.parts.join(' | ') + ' of ' + side.cats);
+
+  await press('Escape', 'Escape', 27);
+  const afterCompare = await evaluate(`JSON.stringify({ open: !document.getElementById('compare').hidden,
+    count: window.__wsState.designs.length, total: document.getElementById('total').textContent.trim() })`);
+  check('Escape closes the comparison, and neither the bench nor the library moved',
+    JSON.parse(afterCompare).open === false &&
+      JSON.parse(afterCompare).count === JSON.parse(libraryNow).count &&
+      JSON.parse(afterCompare).total === JSON.parse(libraryNow).total,
+    afterCompare);
+
+  /* The library and the bench's own entry go back the way the checks after this one expect. */
+  await evaluate(`(() => {
+    const back = ${designsBefore};
+    window.__wsState.designs = back.designs;
+    window.__wsState.project = back.project;
+    window.__renderDesigns();
+    return true;
+  })()`);
+
   /* ---------------- the dial cap ---------------- */
 
   /* The dial library holds eight. The Dial tab says where it stands at every size, and a build

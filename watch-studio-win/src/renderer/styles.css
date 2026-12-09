@@ -627,6 +627,41 @@ h1, h2, p { margin: 0; }
 /* ---------- adding a part from a supplier link ---------- */
 
 .designercard.narrow { width: min(680px, 100%); }
+
+/* ---------- two builds side by side ---------- */
+
+.designercard.compare { width: min(820px, 100%); }
+.cmpick { display: flex; gap: 12px; margin-bottom: 14px; }
+.cmfield {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+  font-size: 10.5px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.cmfield select {
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+  background: var(--panel2);
+  border: 1px solid var(--line2);
+  border-radius: 6px;
+  padding: 7px 9px;
+}
+.cmtable { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.cmtable th, .cmtable td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.cmtable thead th { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink); border-bottom: 1.5px solid var(--line2); }
+.cmtable tbody th { width: 26%; color: var(--muted); font-weight: 400; }
+.cmtable tbody tr:last-child th, .cmtable tbody tr:last-child td { border-bottom: 0; }
+.cmnotes { margin: 0; padding-left: 16px; }
+.cmnotes li { margin: 2px 0; }
+.cmnotes li.warn { color: #e0b969; }
+.cmnotes li.block { color: #e08b84; }
 .dbody.single { grid-template-columns: minmax(0, 1fr); }
 .dcontrols.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); border-left: 0; }
 .dcontrols.wide .dgroup.full { grid-column: 1 / -1; }

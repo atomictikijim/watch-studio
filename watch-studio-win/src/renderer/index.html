@@ -78,6 +78,7 @@
       <button class="ghost" id="designsavebtn">Save</button>
     </div>
     <button class="ghost designcopy" id="designcopybtn" title="Keep this build and start a variant from it">Save a copy</button>
+    <button class="ghost designcopy" id="designcomparebtn" title="Two saved builds side by side: what each costs and what the fit check says. Read-only — nothing on the bench changes">Compare two builds…</button>
     <div class="designfiles">
       <button class="ghost tiny" id="designopenbtn" title="Open a .watchbuild file on the bench">Open file…</button>
       <button class="ghost tiny" id="designsavefilebtn" title="Save this build as a new .watchbuild file — Ctrl+S saves over the file it came from">Save file…</button>
@@ -180,6 +181,31 @@
       <p class="dnote" id="rcnote"></p>
       <div class="dactions">
         <button class="ghost" id="rccancel">Keep the library as it is</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="compare" class="designer" hidden>
+  <div class="designercard compare" id="cmcard" role="dialog" aria-modal="true" aria-labelledby="cmtitle" tabindex="-1">
+    <div class="dhead">
+      <div>
+        <h2 id="cmtitle">Compare two builds</h2>
+        <p class="hint">Cost and fit side by side. Read-only: the bench and the library stay as they are.</p>
+      </div>
+      <button class="ghost" id="cmclose">Close</button>
+    </div>
+    <div class="dbody single">
+      <div class="cmpick">
+        <label class="cmfield">Build A<select id="cmpa"></select></label>
+        <label class="cmfield">Build B<select id="cmpb"></select></label>
+      </div>
+      <div id="cmbody" class="cmbody"></div>
+    </div>
+    <div class="dfoot">
+      <p class="dnote">Prices are rough estimates, before shipping, duties and a maker’s labour.</p>
+      <div class="dactions">
+        <button class="ghost" id="cmdone">Done</button>
       </div>
     </div>
   </div>
