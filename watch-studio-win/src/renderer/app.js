@@ -1927,15 +1927,19 @@
     renderAll();
     save();
     refocus('.designload');
-    toast(libraryImportNote(merged.counts) + ' ' + state.designs.length + ' build' +
-      (state.designs.length === 1 ? '' : 's') + ' and ' + state.library.length + ' dial' +
-      (state.library.length === 1 ? '' : 's') + ' are here now.');
+    toast(libraryImportNote(merged.counts));
     return true;
   }
 
+  /* An empty library makes no file: an import would refuse it as "nothing in it", so the save
+   * dialog never opens and one line says why. */
   function exportLibraryFile() {
     if (!window.desktop || typeof window.desktop.saveLibrary !== 'function') {
       toast('Exporting the library needs the desktop app.');
+      return;
+    }
+    if (!libraryHasSomething(state)) {
+      toast('Nothing to export yet: the library is empty.');
       return;
     }
     window.desktop.saveLibrary({ content: libraryText() }).then(function (res) {
@@ -4244,6 +4248,7 @@
     window.__renderDesigns = renderDesigns;
     window.__makerFiles = function () { return makerFiles(); };
     window.__libraryText = libraryText;
+    window.__libraryHasSomething = function () { return libraryHasSomething(state); };
     window.__importLibraryText = importLibraryText;
     /* No parts in the request: the main process answers from the snapshot it was sent, which is
      * the path a report takes when the page cannot answer at all. */

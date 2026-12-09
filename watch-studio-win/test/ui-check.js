@@ -1326,6 +1326,39 @@ async function run(cdp, profile) {
     !!libOpen && libOpen.opened === true && libOpen.content === libText,
     libOpen ? libOpen.name : 'not opened');
 
+  /* An empty library must not write a file: an import would refuse it as "nothing in it". The
+   * export stops with one line, and no save dialog opens. */
+  const filled = await evaluate(`JSON.stringify({
+    designs: window.__wsState.designs,
+    library: window.__wsState.library,
+    customParts: window.__wsState.customParts,
+    priceChecks: window.__wsState.priceChecks
+  })`);
+  await evaluate(`(() => {
+    window.__wsState.designs = [];
+    window.__wsState.library = [];
+    window.__wsState.customParts = [];
+    window.__wsState.priceChecks = {};
+    return true;
+  })()`);
+  check('an empty library has nothing to send',
+    (await evaluate(`window.__libraryHasSomething()`)) === false);
+  await evaluate(`document.getElementById('libraryexportbtn').click()`);
+  const emptyToast = await evaluate(`document.getElementById('toast').textContent.trim()`);
+  check('exporting an empty library says so in one line and opens no save dialog',
+    emptyToast === 'Nothing to export yet: the library is empty.', emptyToast);
+  await evaluate(`(() => {
+    const filled = ${filled};
+    window.__wsState.designs = filled.designs;
+    window.__wsState.library = filled.library;
+    window.__wsState.customParts = filled.customParts;
+    window.__wsState.priceChecks = filled.priceChecks;
+    window.__renderDesigns();
+    return true;
+  })()`);
+  check('a library with a build has something to send',
+    (await evaluate(`window.__libraryHasSomething()`)) === true);
+
   const libBefore = await evaluate(`({
     designs: window.__wsState.designs.length,
     library: window.__wsState.library.length,
@@ -1336,7 +1369,8 @@ async function run(cdp, profile) {
       (await evaluate(`window.__wsState.designs.length`)) === libBefore.designs &&
       (await evaluate(`window.__wsState.library.length`)) === libBefore.library &&
       (await evaluate(`window.__wsState.dial`)) === libBefore.dial &&
-      /already here/.test(await evaluate(`document.getElementById('toast').textContent`)),
+      /^Imported nothing new — .+ (was|were) already here\.$/.test(
+        await evaluate(`document.getElementById('toast').textContent.trim()`)),
     await evaluate(`document.getElementById('toast').textContent`));
 
   /* One build the file has and this copy does not: a name of its own and another second, so it
@@ -2212,7 +2246,7 @@ async function openLibraryByArgument(profile) {
     }
     const startToast = await cdp.evaluate(`document.getElementById('toast').textContent.trim()`);
     check('a .watchlib double-clicked in Explorer is merged when the app starts',
-      listed.indexOf('Arg Library') !== -1 && /^Imported 1 build and 0 dials\./.test(startToast),
+      listed.indexOf('Arg Library') !== -1 && startToast === 'Imported 1 build.',
       (listed || 'none') + ' — ' + startToast);
 
     /* A second double-click while the app runs: the new copy quits and this window merges it,

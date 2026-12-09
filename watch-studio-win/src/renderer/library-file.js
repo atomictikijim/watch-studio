@@ -34,6 +34,17 @@ function usableLibraryPrice(c) {
   return /^\d{4}-\d{2}-\d{2}$/.test(String(c.checked || ''));
 }
 
+/* Is there anything to send? A build, a saved dial, a part from a link or a price recheck. An
+ * empty library writes no file, because an import would refuse one. */
+function libraryHasSomething(source) {
+  var src = source || {};
+  if (Array.isArray(src.designs) && src.designs.length) return true;
+  if (Array.isArray(src.library) && src.library.length) return true;
+  if (Array.isArray(src.customParts) && src.customParts.length) return true;
+  var prices = src.priceChecks && typeof src.priceChecks === 'object' ? src.priceChecks : {};
+  return Object.keys(prices).length > 0;
+}
+
 /* The document itself. `source` is the app's state: only the four library fields travel, never
  * the bench, so an import cannot move the watch being built. */
 function libraryFileText(source, at) {
@@ -199,32 +210,53 @@ function mergeLibrary(current, incoming, maxDials) {
   };
 }
 
-/* One line for the toast, in the order a reader cares about: what came in, then what was left
- * alone, then what could not come in at all. */
+/* "a", "a and b", "a, b and c": the same list in any length, with nothing left over for none. */
+function noteList(items) {
+  if (items.length < 2) return items.join('');
+  return items.slice(0, -1).join(', ') + ' and ' + items[items.length - 1];
+}
+
+function noteCount(count, one, many) {
+  return count + ' ' + (count === 1 ? one : many);
+}
+
+/* One sentence for the toast, in the order a reader cares about: what came in, then what was left
+ * alone, then what could not come in at all. An import that adds nothing says that once, rather
+ * than counting zeroes and then repeating what is here. */
 function libraryImportNote(counts) {
   var c = counts || {};
   var builds = c.builds || 0;
   var dials = c.dials || 0;
-  var line = 'Imported ' + builds + ' build' + (builds === 1 ? '' : 's') + ' and ' +
-    dials + ' dial' + (dials === 1 ? '' : 's');
-  if (c.parts) line += ', ' + c.parts + ' linked part' + (c.parts === 1 ? '' : 's');
-  if (c.prices) line += ', ' + c.prices + ' price recheck' + (c.prices === 1 ? '' : 's');
-  line += '.';
-  if (c.buildsSkipped) {
-    line += ' ' + c.buildsSkipped + ' build' + (c.buildsSkipped === 1 ? ' was' : 's were') +
-      ' already here.';
+  var parts = c.parts || 0;
+  var prices = c.prices || 0;
+  var skipped = c.buildsSkipped || 0;
+  var reused = c.dialsReused || 0;
+  var dialsDropped = c.dialsDropped || 0;
+  var buildsDropped = c.buildsDropped || 0;
+  var came = builds + dials + parts + prices;
+  var here = skipped + reused;
+
+  var head = came ? 'Imported ' + noteList([
+    builds ? noteCount(builds, 'build', 'builds') : '',
+    dials ? noteCount(dials, 'dial', 'dials') : '',
+    parts ? noteCount(parts, 'linked part', 'linked parts') : '',
+    prices ? noteCount(prices, 'price recheck', 'price rechecks') : ''
+  ].filter(Boolean)) : 'Imported nothing new';
+
+  var tail = [];
+  if (here) {
+    tail.push(noteList([
+      skipped ? noteCount(skipped, 'build', 'builds') : '',
+      reused ? noteCount(reused, 'dial', 'dials') : ''
+    ].filter(Boolean)) + (here === 1 ? ' was' : ' were') + ' already here');
   }
-  if (c.dialsReused) {
-    line += ' ' + c.dialsReused + ' dial' + (c.dialsReused === 1 ? ' was' : 's were') +
-      ' already here.';
+  if (dialsDropped) {
+    tail.push(noteCount(dialsDropped, 'dial', 'dials') +
+      ' did not fit, because the dial library is full');
   }
-  if (c.dialsDropped) {
-    line += ' ' + c.dialsDropped + ' dial' + (c.dialsDropped === 1 ? '' : 's') +
-      ' did not fit: the dial library is full.';
+  if (buildsDropped) {
+    tail.push(noteCount(buildsDropped, 'row', 'rows') + ' in the file ' +
+      (buildsDropped === 1 ? 'was' : 'were') + ' not a build');
   }
-  if (c.buildsDropped) {
-    line += ' ' + c.buildsDropped + ' row' + (c.buildsDropped === 1 ? '' : 's') +
-      ' in the file was not a build.';
-  }
-  return line;
+  return tail.length ? head + ' — ' + noteList(tail) + '.' : head + '.';
 }

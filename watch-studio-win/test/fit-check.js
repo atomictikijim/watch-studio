@@ -1444,6 +1444,7 @@ const libraryFileText = context.libraryFileText;
 const readLibrary = context.readLibraryFile;
 const mergeLibrary = context.mergeLibrary;
 const libraryImportNote = context.libraryImportNote;
+const libraryHasSomething = context.libraryHasSomething;
 
 const libBuild = {
   style: 'diver',
@@ -1479,6 +1480,15 @@ check('a library from a newer Watch Studio is refused by version',
 check('a library file with nothing in it says so',
   /nothing in it/.test(readLibrary(
     '{"format":"watch-studio-library","version":1,"designs":[],"library":[]}').error));
+check('an empty library has nothing to send',
+  libraryHasSomething({}) === false &&
+    libraryHasSomething({ designs: [], library: [], customParts: [], priceChecks: {} }) === false,
+  'empty');
+check('one build, one dial, one linked part or one recheck is enough to send',
+  libraryHasSomething({ designs: [{ id: 'wd_a', build: libBuild }] }) === true &&
+    libraryHasSomething({ library: [{ id: 'cd_1', design: { name: 'Lib dial' } }] }) === true &&
+    libraryHasSomething({ customParts: [libSource.customParts[0]] }) === true &&
+    libraryHasSomething({ priceChecks: { c40diver: { price: 99 } } }) === true);
 
 const firstImport = mergeLibrary({}, readLibrary(libText).data);
 check('an import into an empty library brings every build, dial and part',
@@ -1495,7 +1505,13 @@ check('a second import of the same file adds nothing and leaves the rest alone',
   secondImport.designs.length === 1 && secondImport.library.length === 1 &&
     secondImport.counts.builds === 0 && secondImport.counts.dials === 0 &&
     secondImport.counts.buildsSkipped === 1 && secondImport.counts.dialsReused === 1 &&
-    /already here/.test(libraryImportNote(secondImport.counts)));
+    libraryImportNote(secondImport.counts) ===
+      'Imported nothing new — 1 build and 1 dial were already here.',
+  libraryImportNote(secondImport.counts));
+check('an import that brings something names only what came in, in one sentence',
+  libraryImportNote(firstImport.counts) ===
+    'Imported 1 build, 1 dial, 1 linked part and 1 price recheck.',
+  libraryImportNote(firstImport.counts));
 
 const taken = { designs: [], library: [{ id: 'cd_1', design: { name: 'Another dial' } }] };
 const moved = mergeLibrary(taken, readLibrary(libText).data);
