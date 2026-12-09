@@ -17,7 +17,7 @@ const { subsetFace } = require('./font-subset');
 const {
   BUILD_EXT, BUILD_MAX_BYTES, MAX_BUILD_BYTES,
   backupLabel, buildFileName, buildPathFromArgs, createBuildStore, createCrashLog, readBuildFile,
-  reportText, safeStem, writeMakerBundle
+  reportSnapshot, reportText, safeStem, writeMakerBundle
 } = require('./build-store');
 
 const APP_NAME = 'Watch Studio';
@@ -51,6 +51,9 @@ const store = createBuildStore({ userData: app.getPath('userData') });
  * report can be pasted into a message instead of a DevTools console nobody opens. */
 const crashLog = createCrashLog({ userData: app.getPath('userData') });
 
+/* One box at a time: a failure inside an error box would otherwise stack boxes. */
+let crashBoxOpen = false;
+
 /* An Error, a rejected string or a thrown object, as the one text block the log wants: the stack
  * when there is one, because the line it came from is the whole point. */
 function crashText(err) {
@@ -71,10 +74,15 @@ function logCrash(source, err) {
   }
 }
 
-/* The app keeps running after an error it did not expect: a failed redraw or a dialog that threw
- * should not take the build on the bench with it. The close still flushes the saved build, so the
- * work survives whatever went wrong. */
-process.on('uncaughtException', (err) => logCrash('main', err));
+/* The app keeps running after an error it did not expect: a failed dialog or a broken menu click
+ * should not take the build on the bench with it. What it does not do any more is keep that to
+ * itself — an uncaught exception says so on screen and offers the report (below). The close still
+ * flushes the saved build, so the work survives whatever went wrong. A rejection nothing handled
+ * is logged only: it is usually a dialog that was cancelled, and a box for each would be noise. */
+process.on('uncaughtException', (err) => {
+  logCrash('main', err);
+  reportCrashToUser(err);
+});
 process.on('unhandledRejection', (reason) => logCrash('main', reason));
 
 /* ---------------- window state ---------------- */
@@ -267,7 +275,9 @@ function buildMenu() {
     {
       label: 'Help',
       submenu: [
-        { label: 'Copy a report', click: () => sendMenu('copy-report') },
+        /* Answered here rather than by the page: the report is wanted most when the window is
+         * blank, and a page that has stopped cannot answer anything. */
+        { label: 'Copy a report', click: () => copyReportFromMenu() },
         { type: 'separator' },
         { label: 'About ' + APP_NAME, click: showAbout }
       ]
@@ -324,12 +334,17 @@ function createWindow() {
   mainWindow.on('closed', () => { mainWindow = null; });
 
   /* The page stopped — killed by the graphics driver, or too deep in a redraw. The window shows
-   * the grey of a page that is not there any more, and this is the only trace of why. */
+   * the grey of a page that is not there any more, and this is the only trace of why. Help →
+   * Copy a report stops asking this page for anything from here on, and reports from what this
+   * side kept. */
   mainWindow.webContents.on('render-process-gone', (_event, details) => {
+    pageStopped = true;
     const why = details && details.reason ? details.reason : 'unknown';
     const code = details && details.exitCode != null ? details.exitCode : '?';
     logCrash('main', 'the window stopped (' + why + ', exit ' + code + ')');
   });
+  /* A reload brings the page back, so the toast is the right answer again. */
+  mainWindow.webContents.on('did-finish-load', () => { pageStopped = false; });
 
   // Nothing in this app opens a second window or navigates away.
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
@@ -937,13 +952,29 @@ function windowsVersion() {
     ' · ' + (os.totalmem ? Math.round(os.totalmem() / (1024 * 1024 * 1024)) + ' GB memory' : 'memory unknown');
 }
 
-/* Help → Copy a report. The page sends the bench and the fitted parts, because only the page
- * knows them; everything here is read from this side. A check run makes the text and does not
- * touch the clipboard, so a test never replaces what the user copied. */
-ipcMain.handle('report:copy', (_event, payload) => {
+/* The bench and its parts, kept here so a report never needs the page. The page sends this on
+ * every change that alters either (a part, the build's name); the main process holds the newest
+ * one for the life of the run, which is exactly as long as a report can be asked for. */
+let benchReport = { bench: '', parts: [] };
+
+/* False until the page says it is up. A window that stopped — or never started — is the case
+ * this report exists for, so it is a state this side tracks rather than asks about. */
+let pageStopped = false;
+
+ipcMain.on('report:snapshot', (_event, payload) => {
+  benchReport = reportSnapshot(payload);
+});
+
+/* One text, from what this side knows plus the newest snapshot. A page that is still there may
+ * send the parts with the request; with none, the kept copy answers — which is the only answer
+ * there is when the window is blank. */
+function makeReport(payload) {
   const data = payload || {};
+  const fresh = Array.isArray(data.parts) && data.parts.length
+    ? reportSnapshot({ bench: data.bench, parts: data.parts })
+    : benchReport;
   const saved = store.bytes();
-  const text = reportText({
+  return reportText({
     version: app.getVersion(),
     windows: windowsVersion(),
     runtime: 'Electron ' + process.versions.electron + ' · Chromium ' + process.versions.chrome +
@@ -951,15 +982,113 @@ ipcMain.handle('report:copy', (_event, payload) => {
     saved: saved
       ? Math.max(1, Math.round(saved / 1024)) + ' KB in ' + store.buildPath
       : 'nothing saved yet',
-    bench: typeof data.bench === 'string' ? data.bench : '',
-    parts: Array.isArray(data.parts) ? data.parts : [],
+    bench: fresh.bench,
+    parts: fresh.parts,
     lastError: crashLog.lastError(),
     rescued: unreadableSave && unreadableSave.kept ? unreadableSave.kept : '',
     logPath: crashLog.path
   });
-  if (!TEST_MODE) clipboard.writeText(text);
-  return { copied: !TEST_MODE, text: text, log: crashLog.path };
+}
+
+/* A check run makes the text and does not touch the clipboard, so a test never replaces what the
+ * user copied. */
+function copyReportText(text) {
+  if (TEST_MODE || !text) return false;
+  try {
+    clipboard.writeText(text);
+    return true;
+  } catch (err) {
+    return false;
+  }
+}
+
+/* Help → Copy a report. The page is told when it is there (the toast names it); a window that has
+ * stopped gets a native box, because a toast would be drawn into a page that is not running. */
+function copyReportFromMenu() {
+  const copied = copyReportText(makeReport(null));
+  if (mainWindow && !mainWindow.isDestroyed() && !pageStopped) {
+    mainWindow.webContents.send('report:copied', { copied: copied });
+    return;
+  }
+  if (TEST_MODE) return;
+  dialog.showMessageBox({
+    type: 'info',
+    title: copied ? 'Report copied' : 'Report not copied',
+    message: copied
+      ? 'A report of this copy of Watch Studio is on the clipboard.'
+      : 'The report could not be copied.',
+    detail: copied
+      ? 'Paste it into a message to whoever sent you this build. It names the version, the PC, '
+        + 'the parts on the bench and the last error.'
+      : 'The log is ' + crashLog.path + ' — send that file instead.',
+    buttons: ['OK']
+  });
+}
+
+/* The same report, asked for over the bridge (a check run reads it here). */
+ipcMain.handle('report:copy', (_event, payload) => {
+  const text = makeReport(payload);
+  return { copied: copyReportText(text), text: text, log: crashLog.path };
 });
+
+/* ---------------- an error in the main process, said out loud ---------------- */
+
+
+/* Keeping the window open after an uncaught exception is only right if the app says what
+ * happened: a run that quietly carries on looks like it is working while every menu click behind
+ * the failure does nothing. The box names the error, points at the log, and offers the report a
+ * tester would otherwise not know how to make. A check run has nobody to answer a box, so it
+ * only logs. */
+function crashHeadline(err) {
+  const first = crashText(err).split('\n')[0].trim();
+  return first.slice(0, 300) || 'An unknown error';
+}
+
+async function reportCrashToUser(err) {
+  if (TEST_MODE || crashBoxOpen || !app.isReady()) return;
+  crashBoxOpen = true;
+  const owner = mainWindow && !mainWindow.isDestroyed() ? mainWindow : null;
+  try {
+    const options = {
+      type: 'error',
+      title: 'Watch Studio hit an error',
+      message: 'Something in Watch Studio failed. Your build is where you left it.',
+      detail: crashHeadline(err) + '\n\nHelp → Copy a report puts the version, the parts on the bench ' +
+        'and the last error on the clipboard, so you can send them on. The log is ' + crashLog.path + '.',
+      buttons: ['Copy a report', 'Keep working'],
+      defaultId: 0,
+      cancelId: 1,
+      noLink: true
+    };
+    const answer = owner ? await dialog.showMessageBox(owner, options) : await dialog.showMessageBox(options);
+    if (!answer || answer.response !== 0) return;
+    const copied = copyReportText(makeReport(null));
+    const done = {
+      type: 'info',
+      title: copied ? 'Report copied' : 'Report not copied',
+      message: copied
+        ? 'The report is on the clipboard.'
+        : 'The report could not be copied. The log is ' + crashLog.path + '.',
+      detail: copied ? 'Paste it into a message to whoever sent you this build.' : '',
+      buttons: ['OK']
+    };
+    await dialog.showMessageBox(done);
+  } catch (error) {
+    /* a box that cannot open must not take the app with it */
+  } finally {
+    crashBoxOpen = false;
+  }
+}
+
+/* A check run can ask the main process to fail, because the one path a tester cannot click is
+ * the one that matters most here. Nothing but a check run sets WS_USER_DATA, so this is not
+ * reachable from a shipped window. */
+if (TEST_MODE) {
+  ipcMain.handle('test:throw', () => {
+    setImmediate(() => { throw new Error('main process check error'); });
+    return true;
+  });
+}
 
 /* ---------------- the fonts installed on this PC ---------------- */
 

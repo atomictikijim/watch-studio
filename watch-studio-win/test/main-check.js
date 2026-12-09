@@ -18,7 +18,7 @@ const path = require('node:path');
 
 const {
   backupContents, backupLabel, createBuildStore, buildFileName, buildPathFromArgs, createCrashLog,
-  readBuildFile, readBuildState, reportText, safeStem, writeMakerBundle
+  readBuildFile, readBuildState, reportSnapshot, reportText, safeStem, writeMakerBundle
 } = require('../src/main/build-store');
 
 let failed = 0;
@@ -275,6 +275,39 @@ async function main() {
   check('a report with no error says so instead of leaving the line out',
     /^Last error: none logged$/m.test(reportText({ version: '1.0.0' })) &&
       reportText({}).indexOf('Watch Studio report') === 0);
+
+  /* ---------------- the bench the main process keeps ---------------- */
+
+  /* A report has to work with the window blank, so the bench and its parts are held here. What
+   * arrives is from the page, so it is read the way a save is: strings only, twelve parts, a
+   * length on each. */
+  const kept = reportSnapshot({
+    bench: '  Diver\nv1  ',
+    parts: [
+      { label: 'Case', text: '  40 mm diver case — $68.00 ' },
+      { label: 'Hands', text: '' },
+      { label: 'Dial' },
+      'not a part',
+      { label: 'S'.repeat(40), text: 'x'.repeat(400) }
+    ]
+  });
+  check('a kept snapshot is one line per part, from strings that have something in them',
+    kept.bench === 'Diver v1' && kept.parts.length === 2 &&
+      kept.parts[0].label === 'Case' && kept.parts[0].text === '40 mm diver case — $68.00',
+    kept.parts.length + ' parts · ' + kept.parts[0].text);
+  check('a snapshot cuts a long label and a long line rather than growing the report',
+    kept.parts[1].label.length === 24 && kept.parts[1].text.length === 120,
+    kept.parts[1].label.length + '/' + kept.parts[1].text.length);
+  check('a snapshot keeps twelve parts, because a report is a few lines',
+    reportSnapshot({
+      parts: Array.from({ length: 15 }, (_, i) => ({ label: 'Part ' + i, text: 'line ' + i }))
+    }).parts.length === 12);
+  check('a snapshot of nothing is still a snapshot a report can use',
+    (() => {
+      const empty = reportSnapshot(undefined);
+      return empty.bench === '' && empty.parts.length === 0 &&
+        /^Last error: none logged$/m.test(reportText({ parts: empty.parts, bench: empty.bench }));
+    })());
 
   /* ---------------- the maker folder ---------------- */
 

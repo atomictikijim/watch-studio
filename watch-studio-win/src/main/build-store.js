@@ -408,6 +408,24 @@ function reportText(info) {
   return lines.join('\n');
 }
 
+/* The bench as the main process keeps it for its own report: the name and the fitted parts as
+ * lines of text. It arrives from the page on every change, because a report is wanted most when
+ * the window is blank and cannot answer — so nothing in a report may depend on the page being
+ * there. Strings only, twelve parts, a length on each: it is a few lines, and it is pasted into
+ * a message. */
+function reportSnapshot(entry, maxParts) {
+  const data = entry || {};
+  const limit = maxParts || 12;
+  const oneLine = (value, max) => String(value == null ? '' : value).replace(/\s+/g, ' ').trim().slice(0, max);
+  const parts = [];
+  for (const p of Array.isArray(data.parts) ? data.parts.slice(0, limit) : []) {
+    const text = oneLine(p && p.text, 120);
+    if (!text) continue;
+    parts.push({ label: oneLine(p && p.label, 24), text });
+  }
+  return { bench: oneLine(data.bench, 60), parts };
+}
+
 /* ---------------- one profile's store ---------------- */
 
 /* Everything above, bound to one folder: the app's userData in main.js, a temp folder in a
@@ -549,5 +567,6 @@ module.exports = {
   LOG_MAX_BYTES,
   LOG_KEEP,
   createCrashLog,
-  reportText
+  reportText,
+  reportSnapshot
 };

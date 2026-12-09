@@ -12,6 +12,9 @@ contextBridge.exposeInMainWorld('desktop', {
    *  the page then lends itself a read-only handle for the checks. */
   testMode: Boolean(process.env.WS_USER_DATA),
 
+  /** A check run only: make the main process throw, so the error box's path is covered. */
+  testThrow: process.env.WS_USER_DATA ? () => ipcRenderer.invoke('test:throw') : undefined,
+
   /** Ask for a save location and write UTF-8 text there. */
   saveFile: (payload) => ipcRenderer.invoke('file:save', {
     name: payload && payload.name,
@@ -111,6 +114,19 @@ contextBridge.exposeInMainWorld('desktop', {
     parts: payload && payload.parts
   }),
 
+  /** The bench and its parts, sent whenever either changes, so the main process can make a
+   *  report when the window is not there to answer. */
+  saveReportSnapshot: (payload) => ipcRenderer.send('report:snapshot', {
+    bench: String((payload && payload.bench) || ''),
+    parts: Array.isArray(payload && payload.parts) ? payload.parts : []
+  }),
+
+  /** Help → Copy a report was answered by the main process: say so here while the page is up. */
+  onReportCopied: (handler) => {
+    if (typeof handler !== 'function') return;
+    ipcRenderer.on('report:copied', (_event, result) => handler(result || {}));
+  },
+
   /** The fonts installed on this PC: [{ family, style, file }], one per family. */
   listFonts: () => ipcRenderer.invoke('fonts:list'),
 
@@ -124,7 +140,7 @@ contextBridge.exposeInMainWorld('desktop', {
 
   /** Menu items forward here: 'open-build' | 'save-build' | 'save-build-as' | 'maker-bundle' |
    *  'restore-backup' | 'export-pdf' | 'copy-pdf' | 'choose-folder' | 'export-spec' |
-   *  'export-svg' | 'copy-report'. */
+   *  'export-svg'. (Help → Copy a report is handled in the main process, not here.) */
   onMenu: (handler) => {
     if (typeof handler !== 'function') return;
     ipcRenderer.on('menu', (_event, action) => handler(String(action)));

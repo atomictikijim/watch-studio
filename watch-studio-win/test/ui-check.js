@@ -1876,6 +1876,35 @@ async function run(cdp, profile) {
   check('the report carries no link from a supplier listing, and says where the log is',
     !/https?:\/\//.test(text) && /^Log: .*crash\.log$/m.test(text),
     (text.match(/^Log: .*$/m) || [])[0] || 'no log line');
+
+  /* The main process keeps the bench and the parts, so a report is answered with nothing sent
+   * from the page — which is the only thing that can happen with a blank window. */
+  const keptReport = (await evaluate(`window.desktop.copyReport({})`)) || {};
+  check('a report is made from what the main process kept, with nothing sent from the page',
+    /^Bench: /m.test(keptReport.text || '') && /^Parts:$/m.test(keptReport.text || '') &&
+      /^ {2}Case: .*\$/m.test(keptReport.text || ''),
+    (keptReport.text || '').match(/^ {2}Case: .*$/m) ? (keptReport.text || '').match(/^ {2}Case: .*$/m)[0]
+      : 'no case line');
+
+  /* An uncaught exception in the main process: it must be written as the main process's own,
+   * and the app must still answer afterwards instead of quietly carrying on. A check run has
+   * nobody to answer the error box, so only the log can be read here. */
+  await evaluate(`window.desktop.testThrow()`);
+  let mainLog = '';
+  for (let attempt = 0; attempt < 40 && mainLog.indexOf('main process check error') === -1; attempt++) {
+    await sleep(150);
+    try { mainLog = fs.readFileSync(path.join(profile, 'crash.log'), 'utf8'); } catch (error) { mainLog = ''; }
+  }
+  const stillUp = await evaluate(`1 + 1`);
+  check('an error in the main process is written as its own, and the app goes on answering',
+    /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} {2}main {2}Error: main process check error/m.test(mainLog) &&
+      stillUp === 2,
+    (mainLog.match(/main {2}Error: .*/) || ['no main log line'])[0]);
+  const afterCrash = (await evaluate(`window.__report()`)) || {};
+  check('the report made after that error names it as the last one',
+    /^Last error: Error: main process check error$/m.test(afterCrash.text || ''),
+    (afterCrash.text || '').match(/^Last error: .*$/m) ? (afterCrash.text || '').match(/^Last error: .*$/m)[0]
+      : 'no error line');
 }
 
 /* A `.watchbuild` opened from Explorer. When the app is not running the path arrives as an

@@ -1522,6 +1522,8 @@
       text = '“' + name + '” · saved';
     }
     el.projectline.textContent = text;
+    /* The name is part of a report, and it changes here. */
+    pushReportSnapshot();
     el.projectline.className = cls;
     el.designname.placeholder = name ? 'Rename this build' : 'Name this build';
     el.designsavebtn.textContent = name ? 'Save changes' : 'Save';
@@ -1967,22 +1969,26 @@
     });
   }
 
-  /* One call to the main process: it knows the versions, the PC, the newest error and which save
-   * was rescued, and this side knows the bench. It puts the text on the clipboard and answers it,
-   * so a check run can read the same text without taking the user's clipboard. */
-  function reportRequest() {
-    if (!window.desktop || typeof window.desktop.copyReport !== 'function') return null;
-    return window.desktop.copyReport({ bench: designName(), parts: reportParts() });
+  /* The report is made by the main process, which holds the bench and the parts itself so the
+   * menu can answer when this page is gone. All this side does is hand over what only it knows —
+   * the name of the build and the fitted parts — whenever either changes, and say when a copy
+   * has happened while the page is still up to say it. One snapshot is sent per change: the
+   * text is compared first, so dragging the hands sends nothing. */
+  var reportSent = '';
+
+  function reportSnapshotNow() {
+    return { bench: designName(), parts: reportParts() };
   }
 
-  function copyReport() {
-    var done = reportRequest();
-    if (!done) { toast('A report needs the desktop app.'); return; }
-    done.then(function (res) {
-      if (res && res.copied) toast('Report copied. Paste it into a message to whoever sent you this build.');
-      else if (res && res.text) toast('Report made. The log is ' + res.log);
-      else toast('The report could not be made.');
-    }, function () { toast('The report could not be made.'); });
+  function pushReportSnapshot() {
+    if (!window.desktop || typeof window.desktop.saveReportSnapshot !== 'function') return;
+    var snap = reportSnapshotNow();
+    var text = JSON.stringify(snap);
+    if (text === reportSent) return;
+    reportSent = text;
+    try {
+      window.desktop.saveReportSnapshot(snap);
+    } catch (e) { /* the report is a convenience, never the build */ }
   }
 
   /* ---------------- rechecking a price ---------------- */
@@ -2135,6 +2141,8 @@
           : '') + '</span></div>';
     });
     el.bombody.innerHTML = html;
+    /* The parts are part of a report, and this is where they are read. */
+    pushReportSnapshot();
     var hasQuote = res.lines.some(function (l) { return l.quote; });
     el.total.textContent = money(res.total) + (hasQuote ? ' + dial quote' : '');
 
@@ -4004,7 +4012,15 @@
       else if (action === 'choose-folder') chooseExportFolder();
       else if (action === 'export-spec') exportFromMenu('dspec');
       else if (action === 'export-svg') exportFromMenu('dsvg');
-      else if (action === 'copy-report') copyReport();
+    });
+  }
+
+  /* Help → Copy a report is handled in the main process, which keeps the bench and the parts, so
+   * it works with the window blank. While this page is up it is told, and says so here. */
+  if (window.desktop && typeof window.desktop.onReportCopied === 'function') {
+    window.desktop.onReportCopied(function (res) {
+      if (res && res.copied) toast('Report copied. Paste it into a message to whoever sent you this build.');
+      else toast('The report could not be copied. The log is in the app\'s own data folder.');
     });
   }
 
@@ -4020,7 +4036,9 @@
     window.__benchFile = function () { return benchFileName; };
     window.__renderDesigns = renderDesigns;
     window.__makerFiles = function () { return makerFiles(); };
-    window.__report = reportRequest;
+    /* No parts in the request: the main process answers from the snapshot it was sent, which is
+     * the path a report takes when the page cannot answer at all. */
+    window.__report = function () { return window.desktop.copyReport({}); };
     window.__backups = function () { return window.desktop.listBackups(); };
     window.__restoreBackupText = adoptBackupText;
   }
