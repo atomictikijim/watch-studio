@@ -18,7 +18,8 @@ const path = require('node:path');
 
 const {
   backupContents, backupLabel, createBuildStore, buildFileName, buildPathFromArgs, crashBox,
-  createCrashLog, libraryFileName, makerFileNote, makerReadme, readBuildFile, readLibraryFile,
+  createCrashLog, libraryFileName, libraryPathFromArgs, makerFileNote, makerReadme, readBuildFile,
+  readLibraryFile,
   readBuildState, reportCopiedBox, reportSnapshot, reportText, safeStem, writeMakerBundle
 } = require('../src/main/build-store');
 
@@ -239,6 +240,16 @@ async function main() {
   check('a library over the size limit is refused by size',
     readLibraryFile(libraryPath, 8).opened === false &&
       /too big/.test(readLibraryFile(libraryPath, 8).error));
+
+  /* A `.watchlib` double-clicked in Explorer arrives the same way a build does — as an
+   * argument — and each file is only recognised by its own extension. */
+  check('a .watchlib in the arguments is the library to open',
+    libraryPathFromArgs(['C:\\Program Files\\Watch Studio\\Watch Studio.exe', libraryPath]) === libraryPath &&
+      String(libraryPathFromArgs([libraryPath.toUpperCase()])).toLowerCase() === libraryPath.toLowerCase(),
+    libraryPathFromArgs([libraryPath]) || 'none');
+  check('a build is not a library and a library is not a build',
+    libraryPathFromArgs([buildFile]) === null && buildPathFromArgs([libraryPath]) === null &&
+      libraryPathFromArgs(['.', '--dev', path.join(buildDir, 'gone.watchlib'), buildFile]) === null);
 
   /* ---------------- the crash log ---------------- */
 

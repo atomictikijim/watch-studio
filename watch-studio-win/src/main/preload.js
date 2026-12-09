@@ -87,6 +87,16 @@ contextBridge.exposeInMainWorld('desktop', {
     ipcRenderer.on('build:open', (_event, read) => handler(read));
   },
 
+  /** A `.watchlib` double-clicked in Explorer before the page was up: the whole library, read
+   *  and waiting, or { opened: false }. The page merges it. */
+  incomingLibrary: () => ipcRenderer.invoke('library:incoming'),
+
+  /** The same library file, when the app was already running. */
+  onOpenLibrary: (handler) => {
+    if (typeof handler !== 'function') return;
+    ipcRenderer.on('library:open', (_event, read) => handler(read));
+  },
+
   /** Write the build file, dial artwork, spec and logo into one folder for a maker, with the
    *  build sheet printed there too. `sheet` is the sheet's HTML, as the PDF takes it. */
   sendToMaker: (payload) => ipcRenderer.invoke('maker:bundle', {

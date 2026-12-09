@@ -12,7 +12,8 @@
  * waits for a style, movement and case, that a watch design saves to disk and loads
  * back, that Ctrl+S writes over the file the build was opened from, what the build-sheet PDF
  * carries, and that a `.watchbuild` opened from Explorer — at startup, and while the app is
- * running — lands on the bench, then closes it and deletes the profile.
+ * running — lands on the bench, and that a `.watchlib` opened the same way is merged into the
+ * library, then closes it and deletes the profile.
  * WS_USER_DATA is what keeps it away
  * from the build saved in your own profile: that file is never read or written.
  *
@@ -2170,6 +2171,80 @@ async function openByArgument(profile) {
   }
 }
 
+/* A `.watchlib` opened from Explorer. A double-click is an argument when the app is not running
+ * and a second launch when it is; both merge into the library, which is what the Import button
+ * does, so the toast is the one an import gives and the bench does not move. */
+async function openLibraryByArgument(profile) {
+  const dir = fs.mkdtempSync(path.join(profile, 'libarg-'));
+  const write = (name, second) => {
+    const file = path.join(dir, name.replace(/\s+/g, '-') + '.watchlib');
+    fs.writeFileSync(file, JSON.stringify({
+      format: 'watch-studio-library', version: 1, app: 'Watch Studio',
+      savedAt: new Date().toISOString(),
+      designs: [{
+        id: 'wd_' + name.replace(/\W+/g, '_').toLowerCase(),
+        name: name,
+        savedAt: new Date().toISOString(),
+        build: {
+          style: 'daytona',
+          parts: { movement: 'vk63', case: 'c39daytona', hands: 'h_chrono_gold' },
+          time: { h: 3, m: 7, s: second ? 13 : 12 }, tools: false
+        }
+      }],
+      library: [], customParts: [], priceChecks: {}
+    }, null, 2), 'utf8');
+    return file;
+  };
+  const junk = path.join(dir, 'Not-a-library.watchlib');
+  fs.writeFileSync(junk, '{"format":"watch-studio-build"}', 'utf8');
+
+  const child = launch(profile, undefined, [write('Arg Library')]);
+  let cdp = null;
+  let second = null;
+  let third = null;
+  try {
+    cdp = await attach(PORT);
+    const names = () => cdp.evaluate(`window.__wsState.designs.map((d) => d.name).join(', ')`);
+    let listed = '';
+    for (let attempt = 0; attempt < 80 && listed.indexOf('Arg Library') === -1; attempt++) {
+      await sleep(250);
+      listed = await names();
+    }
+    const startToast = await cdp.evaluate(`document.getElementById('toast').textContent.trim()`);
+    check('a .watchlib double-clicked in Explorer is merged when the app starts',
+      listed.indexOf('Arg Library') !== -1 && /^Imported 1 build and 0 dials\./.test(startToast),
+      (listed || 'none') + ' — ' + startToast);
+
+    /* A second double-click while the app runs: the new copy quits and this window merges it,
+     * so the first library is still there. */
+    second = launch(profile, PORT + 1, [write('Second Library', true)]);
+    let both = '';
+    for (let attempt = 0; attempt < 80 && both.indexOf('Second Library') === -1; attempt++) {
+      await sleep(250);
+      both = await names();
+    }
+    check('a library opened while the app is running is merged into the same window',
+      both.indexOf('Arg Library') !== -1 && both.indexOf('Second Library') !== -1, both || 'none');
+
+    /* A file that is not a library says so, and the library does not change. */
+    third = launch(profile, PORT + 2, [junk]);
+    let refused = '';
+    for (let attempt = 0; attempt < 60 && !/not a Watch Studio library/.test(refused); attempt++) {
+      await sleep(250);
+      refused = await cdp.evaluate(`document.getElementById('toast').textContent.trim()`);
+    }
+    check('a .watchlib that is not a library is refused and adds nothing',
+      /not a Watch Studio library/.test(refused) && (await names()) === both,
+      refused || 'no toast');
+  } finally {
+    if (cdp) cdp.close();
+    stop(third);
+    stop(second);
+    stop(child);
+    await sleep(500);
+  }
+}
+
 /* A save written before the dial library: the design in `custom`, the bench pointing at it
  * with the `custom` sentinel, or at the part id the older save kept in `customId`. */
 const LEGACY = {
@@ -2260,6 +2335,7 @@ async function main() {
     await sleep(500);
 
     await openByArgument(profile);
+    await openLibraryByArgument(profile);
     await unreadableSave(profile);
     await legacySave(profile, Object.assign({}, LEGACY, { dial: 'custom' }),
       'an old save with the custom sentinel keeps its dial');

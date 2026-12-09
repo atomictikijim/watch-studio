@@ -4275,4 +4275,17 @@
       if (read && read.opened) openBuildText(read.content, read.name);
     }, function () { /* nothing was waiting */ });
   }
+
+  /* A `.watchlib` double-clicked in Explorer is a merge, not a replacement, so it goes through
+   * the same `importLibraryText` the Import button does — toast and all. */
+  function takeIncomingLibrary(read) {
+    if (read && read.opened) importLibraryText(read.content);
+  }
+  if (window.desktop && typeof window.desktop.onOpenLibrary === 'function') {
+    window.desktop.onOpenLibrary(takeIncomingLibrary);
+  }
+  if (window.desktop && typeof window.desktop.incomingLibrary === 'function') {
+    window.desktop.incomingLibrary().then(takeIncomingLibrary,
+      function () { /* nothing was waiting */ });
+  }
 })();

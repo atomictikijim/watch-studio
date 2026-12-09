@@ -17,8 +17,8 @@ const { subsetFace } = require('./font-subset');
 const {
   BUILD_EXT, BUILD_MAX_BYTES, MAX_BUILD_BYTES, LIBRARY_EXT, LIBRARY_MAX_BYTES,
   backupLabel, buildFileName, buildPathFromArgs, crashBox, createBuildStore, createCrashLog,
-  libraryFileName, readBuildFile, readLibraryFile, reportCopiedBox, reportSnapshot, reportText,
-  safeStem, writeMakerBundle
+  libraryFileName, libraryPathFromArgs, readBuildFile, readLibraryFile, reportCopiedBox,
+  reportSnapshot, reportText, safeStem, writeMakerBundle
 } = require('./build-store');
 
 const APP_NAME = 'Watch Studio';
@@ -746,12 +746,13 @@ ipcMain.handle('library:open', async (event, payload) => {
   return readLibraryFile(result.filePaths[0]);
 });
 
-/* ---------------- a build opened from Explorer ---------------- */
+/* ---------------- a build or a library opened from Explorer ---------------- */
 
-/* A `.watchbuild` double-clicked in Explorer reaches the app two ways: as an argument when it is
- * not running yet, and through `second-instance` when it is. Both end here, and both end in the
- * same message the page opens a dropped file with — so it arrives with its undo offer, and
- * never as a second window. A file that is not a build says so instead of doing nothing. */
+/* A file double-clicked in Explorer reaches the app two ways: as an argument when it is not
+ * running yet, and through `second-instance` when it is. Both end here, and both end in the
+ * same message the page uses for a button — so a build arrives with its undo offer, a library
+ * is merged, and neither is ever a second window. A file that is not what its name says says so
+ * instead of doing nothing. */
 
 let pendingBuild = null;   // read, waiting for a page that is not up yet
 
@@ -786,6 +787,53 @@ ipcMain.handle('build:incoming', () => {
   pendingBuild = null;
   return read || { opened: false };
 });
+
+/* A `.watchlib` is the whole library, so a double-click merges it: the page reads what is
+ * inside, and a file written by a newer app is refused by the page rather than here. */
+let pendingLibrary = null;
+
+function openIncomingLibrary(file) {
+  if (!file) return;
+  const read = readLibraryFile(path.resolve(String(file)));
+  if (!read.opened) {
+    if (!TEST_MODE) {
+      const options = {
+        type: 'error',
+        title: 'Could not open',
+        message: 'That file is not a Watch Studio library.',
+        detail: read.error || '',
+        buttons: ['OK']
+      };
+      if (mainWindow && !mainWindow.isDestroyed()) dialog.showMessageBox(mainWindow, options);
+      else dialog.showMessageBox(options);
+    }
+    return;
+  }
+  if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isLoading()) {
+    mainWindow.webContents.send('library:open', read);
+  } else {
+    pendingLibrary = read;
+  }
+}
+
+ipcMain.handle('library:incoming', () => {
+  const read = pendingLibrary;
+  pendingLibrary = null;
+  return read || { opened: false };
+});
+
+/* One path from Explorer, whichever file it is: a build goes on the bench, a library is merged
+ * into the library. The extension is the only thing that decides, because that is the only
+ * thing Windows knows. */
+function openIncomingFile(file) {
+  if (!file) return;
+  if (/\.watchlib$/i.test(String(file))) openIncomingLibrary(file);
+  else openIncomingBuild(file);
+}
+
+function incomingFromArgs(argv) {
+  return buildPathFromArgs(argv) || libraryPathFromArgs(argv);
+}
 
 /* ---------------- the maker bundle ---------------- */
 
@@ -1293,24 +1341,24 @@ if (!gotLock) {
     if (mainWindow.isMinimized()) mainWindow.restore();
     mainWindow.show();
     mainWindow.focus();
-    /* A second launch carrying a `.watchbuild` is a double-click on a file, not a request for
-     * a second window: the running app opens it. */
-    openIncomingBuild(buildPathFromArgs(argv));
+    /* A second launch carrying a file is a double-click, not a request for a second window:
+     * the running app opens it. */
+    openIncomingFile(incomingFromArgs(argv));
   });
 
   /* macOS hands an opened file over as an event rather than an argument. */
   app.on('open-file', (event, file) => {
     event.preventDefault();
-    openIncomingBuild(file);
+    openIncomingFile(file);
   });
 
   app.whenReady().then(() => {
     store.sweepTemps();
     preserveUnreadableBuild();
     buildMenu();
-    /* The build in the argument is read before the window exists, so the page takes it as it
+    /* The file in the argument is read before the window exists, so the page takes it as it
      * starts — after the saved state it replaces has loaded. */
-    openIncomingBuild(buildPathFromArgs(process.argv));
+    openIncomingFile(incomingFromArgs(process.argv));
     createWindow();
 
     app.on('activate', () => {
