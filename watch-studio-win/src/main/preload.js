@@ -64,6 +64,18 @@ contextBridge.exposeInMainWorld('desktop', {
     answer: payload && payload.answer
   }),
 
+  /** Save every build, saved dial and linked part as one `.watchlib` document. A check run
+   *  may pass `answer`, the path the dialog would have returned. */
+  saveLibrary: (payload) => ipcRenderer.invoke('library:save', {
+    content: payload && payload.content,
+    answer: payload && payload.answer
+  }),
+
+  /** Choose a `.watchlib` file and read it, so the page can merge it into the library. */
+  openLibrary: (payload) => ipcRenderer.invoke('library:open', {
+    answer: payload && payload.answer
+  }),
+
   /** A `.watchbuild` double-clicked in Explorer before the page was up, read and waiting:
    *  { opened, name, content }, or { opened: false }. */
   incomingBuild: () => ipcRenderer.invoke('build:incoming'),
@@ -141,8 +153,9 @@ contextBridge.exposeInMainWorld('desktop', {
   }),
 
   /** Menu items forward here: 'open-build' | 'save-build' | 'save-build-as' | 'maker-bundle' |
-   *  'restore-backup' | 'export-pdf' | 'copy-pdf' | 'choose-folder' | 'export-spec' |
-   *  'export-svg'. (Help → Copy a report is handled in the main process, not here.) */
+   *  'export-library' | 'import-library' | 'restore-backup' | 'export-pdf' | 'copy-pdf' |
+   *  'choose-folder' | 'export-spec' | 'export-svg'. (Help → Copy a report is handled in the
+   *  main process, not here.) */
   onMenu: (handler) => {
     if (typeof handler !== 'function') return;
     ipcRenderer.on('menu', (_event, action) => handler(String(action)));

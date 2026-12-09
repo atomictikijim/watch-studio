@@ -66,6 +66,8 @@
     designopenbtn: document.getElementById('designopenbtn'),
     designsavefilebtn: document.getElementById('designsavefilebtn'),
     designmakerbtn: document.getElementById('designmakerbtn'),
+    libraryexportbtn: document.getElementById('libraryexportbtn'),
+    libraryimportbtn: document.getElementById('libraryimportbtn'),
     designlist: document.getElementById('designlist'),
     partadd: document.getElementById('partadd'),
     pcard: document.getElementById('pcard'),
@@ -198,12 +200,10 @@
       state.priceChecks = {};
       Object.keys(checks).forEach(function (id) {
         var c = checks[id];
-        if (!c || typeof c !== 'object') return;
-        var price = Number(c.price);
-        if (!isFinite(price) || price <= 0) return;
-        if (typeof c.supplier !== 'string' || !c.supplier.trim()) return;
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(c.checked || ''))) return;
-        state.priceChecks[id] = { price: price, supplier: c.supplier.trim().slice(0, 40), checked: c.checked };
+        if (!usableLibraryPrice(c)) return;
+        state.priceChecks[id] = {
+          price: Number(c.price), supplier: c.supplier.trim().slice(0, 40), checked: c.checked
+        };
       });
 
       /* The proof ticks are normalised like the price notes: only a known item with a real
@@ -1899,6 +1899,68 @@
     }, function () { toast('That file could not be opened.'); });
   }
 
+  /* ---------------- the whole library as one file ---------------- */
+
+  /* A `.watchlib` is every build, every saved dial, the parts added from links and the price
+   * rechecks in one document: the answer to "get my work out" when the PC changes or a season's
+   * builds go to someone else. The rules — what counts as a build or a dial, which ids move,
+   * what a full dial library does — live in `library-file.js`, where the headless suite checks
+   * them; this side moves the merged fields back into the app. */
+
+  function libraryText() {
+    return libraryFileText(state, new Date());
+  }
+
+  function importLibraryText(text) {
+    var read = readLibraryFile(text);
+    if (!read.ok) { toast(read.error); return false; }
+    var merged = mergeLibrary(state, read.data, LIB_MAX);
+    state.designs = merged.designs;
+    state.library = merged.library;
+    state.customParts = merged.customParts;
+    state.priceChecks = merged.priceChecks;
+    /* The bench is not in the file, so it is only tidied: a dial id that moved is dropped
+     * rather than left pointing at a design that is no longer there. */
+    if (isLibraryDial(state.dial) && !libraryEntry(state.dial)) state.dial = null;
+    syncCustomParts();
+    syncLibraryDials();
+    renderAll();
+    save();
+    refocus('.designload');
+    toast(libraryImportNote(merged.counts) + ' ' + state.designs.length + ' build' +
+      (state.designs.length === 1 ? '' : 's') + ' and ' + state.library.length + ' dial' +
+      (state.library.length === 1 ? '' : 's') + ' are here now.');
+    return true;
+  }
+
+  function exportLibraryFile() {
+    if (!window.desktop || typeof window.desktop.saveLibrary !== 'function') {
+      toast('Exporting the library needs the desktop app.');
+      return;
+    }
+    window.desktop.saveLibrary({ content: libraryText() }).then(function (res) {
+      if (res && res.saved) {
+        toast('Saved ' + res.name + ' — ' + state.designs.length + ' build' +
+          (state.designs.length === 1 ? '' : 's') + ' and ' + state.library.length + ' dial' +
+          (state.library.length === 1 ? '' : 's') + '.');
+      } else if (res && res.error) toast('The library file could not be saved.');
+    }, function () { toast('The library file could not be saved.'); });
+  }
+
+  function importLibraryFile() {
+    if (!window.desktop || typeof window.desktop.openLibrary !== 'function') {
+      toast('Importing a library needs the desktop app.');
+      return;
+    }
+    window.desktop.openLibrary().then(function (res) {
+      if (!res || !res.opened) {
+        if (res && res.error) toast(res.error);
+        return;
+      }
+      importLibraryText(res.content);
+    }, function () { toast('That library could not be read.'); });
+  }
+
   /* Everything a maker needs, in one folder: the build file, the dial artwork, the spec and
    * the logo on its own. Only the dial being made has artwork — a catalogue dial does not. */
   function makerFiles() {
@@ -2680,6 +2742,8 @@
   if (el.designopenbtn) el.designopenbtn.addEventListener('click', openBuildFile);
   if (el.designsavefilebtn) el.designsavefilebtn.addEventListener('click', saveBuildFile);
   if (el.designmakerbtn) el.designmakerbtn.addEventListener('click', sendToMaker);
+  if (el.libraryexportbtn) el.libraryexportbtn.addEventListener('click', exportLibraryFile);
+  if (el.libraryimportbtn) el.libraryimportbtn.addEventListener('click', importLibraryFile);
   if (el.saverecoverrestore) el.saverecoverrestore.addEventListener('click', restoreFromBackup);
   if (el.saverecoverclose) el.saverecoverclose.addEventListener('click', hideSaveRecover);
 
@@ -2822,11 +2886,9 @@
   function adoptCustomParts(list) {
     var added = 0;
     (Array.isArray(list) ? list : []).forEach(function (p) {
-      if (!p || typeof p !== 'object') return;
-      if (typeof p.id !== 'string' || p.id.indexOf('cp_') !== 0) return;
-      if (p.cat !== 'case' && p.cat !== 'dial' && p.cat !== 'strap') return;
-      if (typeof p.name !== 'string' || !p.name.trim()) return;
-      if (!/^https?:\/\/[^\s]+$/i.test(String(p.url || ''))) return;
+      /* The same rule the library import uses: a part with no link or no kind could never be
+       * ordered from the sheet, which is the only reason to keep it. */
+      if (!usableLibraryPart(p)) return;
       if (customPart(p.id)) return;
       var copy = JSON.parse(JSON.stringify(p));
       copy.price = Number(copy.price) || 0;
@@ -4149,6 +4211,8 @@
       else if (action === 'save-build') saveBuildInPlace();
       else if (action === 'save-build-as') saveBuildFile();
       else if (action === 'maker-bundle') sendToMaker();
+      else if (action === 'export-library') exportLibraryFile();
+      else if (action === 'import-library') importLibraryFile();
       else if (action === 'restore-backup') restoreFromBackup();
       else if (action === 'export-pdf') exportBuildSheet();
       else if (action === 'copy-pdf') copyBuildSheet();
@@ -4179,6 +4243,8 @@
     window.__benchFile = function () { return benchFileName; };
     window.__renderDesigns = renderDesigns;
     window.__makerFiles = function () { return makerFiles(); };
+    window.__libraryText = libraryText;
+    window.__importLibraryText = importLibraryText;
     /* No parts in the request: the main process answers from the snapshot it was sent, which is
      * the path a report takes when the page cannot answer at all. */
     window.__report = function () { return window.desktop.copyReport({}); };

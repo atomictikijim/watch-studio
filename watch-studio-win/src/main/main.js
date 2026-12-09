@@ -15,9 +15,10 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { subsetFace } = require('./font-subset');
 const {
-  BUILD_EXT, BUILD_MAX_BYTES, MAX_BUILD_BYTES,
+  BUILD_EXT, BUILD_MAX_BYTES, MAX_BUILD_BYTES, LIBRARY_EXT, LIBRARY_MAX_BYTES,
   backupLabel, buildFileName, buildPathFromArgs, crashBox, createBuildStore, createCrashLog,
-  readBuildFile, reportCopiedBox, reportSnapshot, reportText, safeStem, writeMakerBundle
+  libraryFileName, readBuildFile, readLibraryFile, reportCopiedBox, reportSnapshot, reportText,
+  safeStem, writeMakerBundle
 } = require('./build-store');
 
 const APP_NAME = 'Watch Studio';
@@ -244,6 +245,9 @@ function buildMenu() {
         { label: 'Save build', click: () => sendMenu('save-build') },
         { label: 'Save build as…', accelerator: 'CmdOrCtrl+Shift+S', click: () => sendMenu('save-build-as') },
         { label: 'Send to maker…', click: () => sendMenu('maker-bundle') },
+        { type: 'separator' },
+        { label: 'Export the whole library…', click: () => sendMenu('export-library') },
+        { label: 'Import a library…', click: () => sendMenu('import-library') },
         { type: 'separator' },
         { label: 'Restore a backup…', click: () => sendMenu('restore-backup') },
         { type: 'separator' },
@@ -683,6 +687,63 @@ ipcMain.handle('build:open', async (event, payload) => {
   const read = readBuildFile(result.filePaths[0]);
   if (read.opened) takeBenchFile(result.filePaths[0]);
   return read;
+});
+
+/* ---------------- the whole library as one file ---------------- */
+
+/* Every build, every saved dial, the parts from links and the price rechecks in one JSON
+ * document, for moving to another PC or handing a season's work on. The dialog is here with
+ * every other file; what is inside is the page's business, and an import merges rather than
+ * replaces. */
+
+ipcMain.handle('library:save', async (event, payload) => {
+  const data = payload || {};
+  const text = String(data.content == null ? '' : data.content);
+  if (!text || text.length > LIBRARY_MAX_BYTES) return { saved: false, error: 'unsupported library' };
+
+  const owner = BrowserWindow.fromWebContents(event.sender) || mainWindow;
+  const answer = chosenPath(data);
+  let file = answer ? libraryFileName(answer) : '';
+
+  if (!file) {
+    const result = await dialog.showSaveDialog(owner, {
+      title: 'Save the whole library',
+      defaultPath: path.join(lastBuildFolder(), 'Watch Studio library.' + LIBRARY_EXT),
+      filters: [{ name: 'Watch Studio library', extensions: [LIBRARY_EXT] }],
+      properties: ['createDirectory', 'showOverwriteConfirmation']
+    });
+    if (result.canceled || !result.filePath) return { saved: false };
+    file = libraryFileName(result.filePath);
+  }
+
+  try {
+    await fsp.writeFile(file, text, 'utf8');
+  } catch (err) {
+    dialog.showMessageBox(owner, {
+      type: 'error',
+      title: 'Could not save',
+      message: 'The library file was not written.',
+      detail: String((err && err.message) || err)
+    });
+    return { saved: false, error: 'write failed' };
+  }
+  return { saved: true, path: file, name: path.basename(file) };
+});
+
+ipcMain.handle('library:open', async (event, payload) => {
+  const owner = BrowserWindow.fromWebContents(event.sender) || mainWindow;
+  const answer = chosenPath(payload || {});
+  const result = answer ? { canceled: false, filePaths: [answer] } : await dialog.showOpenDialog(owner, {
+    title: 'Open a library',
+    defaultPath: lastBuildFolder(),
+    filters: [
+      { name: 'Watch Studio library', extensions: [LIBRARY_EXT] },
+      { name: 'All files', extensions: ['*'] }
+    ],
+    properties: ['openFile']
+  });
+  if (result.canceled || !result.filePaths || !result.filePaths.length) return { opened: false };
+  return readLibraryFile(result.filePaths[0]);
 });
 
 /* ---------------- a build opened from Explorer ---------------- */

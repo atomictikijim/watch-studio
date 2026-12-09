@@ -1290,6 +1290,96 @@ async function run(cdp, profile) {
       (await evaluate(`window.__benchFile()`)) === '',
     'bench file: ' + (await evaluate(`window.__benchFile()`) || 'none'));
 
+  /* ---------------- the whole library as one file ---------------- */
+
+  /* Every build and every saved dial go out as one document, and one comes back in through the
+   * same validation an import uses: what leaves can return, and a second copy adds nothing. */
+  const libButtons = await evaluate(`[
+    (document.getElementById('libraryexportbtn') || {}).textContent,
+    (document.getElementById('libraryimportbtn') || {}).textContent
+  ].join('|')`);
+  check('the library panel offers an export and an import',
+    libButtons === 'Export library…|Import library…', libButtons);
+
+  const libText = await evaluate(`window.__libraryText()`);
+  const libDoc = JSON.parse(libText);
+  check('the library file holds every build and every saved dial',
+    libDoc.format === 'watch-studio-library' && libDoc.version === 1 &&
+      libDoc.designs.length >= 1 && libDoc.library.length >= 1 &&
+      Array.isArray(libDoc.customParts) && !!libDoc.priceChecks,
+    libDoc.designs.length + ' builds, ' + libDoc.library.length + ' dials');
+
+  const libSave = await evaluate(`window.desktop.saveLibrary({
+    content: ${JSON.stringify(libText)},
+    answer: ${JSON.stringify(seamDir + '/Seam library')}
+  })`);
+  check('the library is written through the file handler as one .watchlib',
+    !!libSave && libSave.saved === true &&
+      libSave.path === path.join(seamDir, 'Seam library.watchlib') &&
+      fs.readFileSync(libSave.path, 'utf8') === libText,
+    libSave && libSave.path ? path.basename(libSave.path) : 'not saved');
+  const libOpen = await evaluate(`window.desktop.openLibrary({
+    answer: ${JSON.stringify(seamDir + '/Seam library.watchlib')}
+  })`);
+  check('the library opened through the file handler comes back byte for byte',
+    !!libOpen && libOpen.opened === true && libOpen.content === libText,
+    libOpen ? libOpen.name : 'not opened');
+
+  const libBefore = await evaluate(`({
+    designs: window.__wsState.designs.length,
+    library: window.__wsState.library.length,
+    dial: window.__wsState.dial
+  })`);
+  check('importing the file it just exported adds nothing and leaves the bench alone',
+    (await evaluate(`window.__importLibraryText(${JSON.stringify(libText)})`)) === true &&
+      (await evaluate(`window.__wsState.designs.length`)) === libBefore.designs &&
+      (await evaluate(`window.__wsState.library.length`)) === libBefore.library &&
+      (await evaluate(`window.__wsState.dial`)) === libBefore.dial &&
+      /already here/.test(await evaluate(`document.getElementById('toast').textContent`)),
+    await evaluate(`document.getElementById('toast').textContent`));
+
+  /* One build the file has and this copy does not: a name of its own and another second, so it
+   * has to arrive rather than be skipped as one already here. */
+  const extraDoc = JSON.parse(libText);
+  const extraTime = Object.assign({}, extraDoc.designs[0].build.time || {});
+  extraTime.s = ((Number(extraTime.s) || 0) + 1) % 60;
+  extraDoc.designs[0] = Object.assign({}, extraDoc.designs[0], {
+    id: 'wd_imported_1',
+    name: 'Imported build',
+    build: Object.assign({}, extraDoc.designs[0].build, { time: extraTime })
+  });
+  const extraText = JSON.stringify(extraDoc);
+  const imported = await evaluate(`window.__importLibraryText(${JSON.stringify(extraText)})`);
+  check('a build the file has and this copy does not is added by name',
+    imported === true &&
+      (await evaluate(`window.__wsState.designs.length`)) === libBefore.designs + 1 &&
+      (await evaluate(`window.__wsState.designs.some((d) => d.name === 'Imported build')`)) === true,
+    await evaluate(`window.__wsState.designs.map((d) => d.name).join(', ')`));
+
+  let libSaved = null;
+  for (let attempt = 0; attempt < 40 && !(libSaved && libSaved.designs.some((d) => d.name === 'Imported build')); attempt++) {
+    await sleep(100);
+    try { libSaved = JSON.parse(fs.readFileSync(path.join(profile, 'build-state.json'), 'utf8')); }
+    catch (error) { libSaved = null; }
+  }
+  check('an imported build reaches the saved library on disk',
+    !!libSaved && Array.isArray(libSaved.designs) &&
+      libSaved.designs.some((d) => d.name === 'Imported build'),
+    libSaved && Array.isArray(libSaved.designs) ? libSaved.designs.length + ' builds' : 'no save');
+
+  check('a file that is not a library is refused and leaves the library as it was',
+    (await evaluate(`window.__importLibraryText('{"format":"watch-studio-build"}')`)) === false &&
+      /not a Watch Studio library/.test(await evaluate(`document.getElementById('toast').textContent`)) &&
+      (await evaluate(`window.__wsState.designs.length`)) === libBefore.designs + 1,
+    await evaluate(`document.getElementById('toast').textContent`));
+
+  /* The build arrived to be checked, not to stay: the checks after this one count the library. */
+  await evaluate(`(() => {
+    window.__wsState.designs = window.__wsState.designs.filter((d) => d.name !== 'Imported build');
+    window.__renderDesigns();
+    return true;
+  })()`);
+
   /* The folder a build file is written to or read from is remembered in settings.json, so the
    * next dialog opens where the last one ended. A copy opened from another folder moves it. */
   const settingsFile = path.join(profile, 'settings.json');

@@ -782,8 +782,10 @@ h1, h2, p { margin: 0; }
 .projectline.dirty { color: var(--gold); }
 .designcopy { width: 100%; margin-bottom: 6px; }
 
-/* The three file actions are secondary to Save, so they share one row under it. */
+/* The file actions are secondary to Save, so they share rows under it: one build, one the
+ * whole library. */
 .designfiles { display: flex; gap: 6px; margin-bottom: 8px; }
+.libraryfiles { margin-bottom: 10px; }
 .designfiles .tiny { flex: 1 1 auto; white-space: nowrap; padding-left: 4px; padding-right: 4px; }
 
 /* A .watchbuild dragged over the window: the whole page is the target. */

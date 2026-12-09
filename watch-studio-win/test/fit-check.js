@@ -18,7 +18,7 @@ const vm = require('node:vm');
 const RENDERER = path.join(__dirname, '..', 'src', 'renderer');
 
 const context = vm.createContext({ console });
-for (const file of ['catalog.js', 'engine.js', 'dial.js']) {
+for (const file of ['catalog.js', 'engine.js', 'dial.js', 'library-file.js']) {
   vm.runInContext(fs.readFileSync(path.join(RENDERER, file), 'utf8'), context, { filename: file });
 }
 
@@ -1437,6 +1437,87 @@ check('a full checklist says every item is confirmed',
 check('the file names the build and the day it was written',
   /^PROOF CHECKLIST — Diver v1$/m.test(fullText) && /Generated 9 December 2026/.test(fullText) &&
     /8 of 8 confirmed/.test(fullText));
+
+/* ---------------- the whole library as one file ---------------- */
+
+const libraryFileText = context.libraryFileText;
+const readLibrary = context.readLibraryFile;
+const mergeLibrary = context.mergeLibrary;
+const libraryImportNote = context.libraryImportNote;
+
+const libBuild = {
+  style: 'diver',
+  parts: { case: 'c40diver', dial: 'cd_1' },
+  time: { h: 10, m: 10, s: 0 },
+  tools: false,
+  proof: { swatch: '2026-12-09' }
+};
+const libSource = {
+  designs: [{ id: 'wd_a', name: 'Aurora', savedAt: '2026-12-01T00:00:00.000Z', build: libBuild }],
+  library: [{ id: 'cd_1', design: { name: 'Lib dial', colour: '#123456', maker: 'print' } }],
+  customParts: [{
+    id: 'cp_1', cat: 'strap', name: 'Canvas strap', url: 'https://example.com/p',
+    price: 12, checked: '2026-12-01'
+  }],
+  priceChecks: { c40diver: { price: 99, supplier: 'Example', checked: '2026-12-01' } }
+};
+const libText = libraryFileText(libSource, new Date(Date.UTC(2026, 11, 9, 12, 0, 0)));
+const libDoc = JSON.parse(libText);
+
+check('the library file names its format, its version and what it holds',
+  libDoc.format === 'watch-studio-library' && libDoc.version === 1 &&
+    libDoc.app === 'Watch Studio' && libDoc.savedAt === '2026-12-09T12:00:00.000Z' &&
+    libDoc.designs.length === 1 && libDoc.library.length === 1 &&
+    libDoc.customParts.length === 1 && libDoc.priceChecks.c40diver.price === 99);
+check('a file that is not a library is refused by name',
+  readLibrary('{"format":"watch-studio-build","version":1}').ok === false &&
+    /not a Watch Studio library/.test(readLibrary('{"format":"watch-studio-build"}').error) &&
+    readLibrary('not json at all').ok === false);
+check('a library from a newer Watch Studio is refused by version',
+  /newer Watch Studio/.test(readLibrary(
+    '{"format":"watch-studio-library","version":99,"designs":[],"library":[]}').error));
+check('a library file with nothing in it says so',
+  /nothing in it/.test(readLibrary(
+    '{"format":"watch-studio-library","version":1,"designs":[],"library":[]}').error));
+
+const firstImport = mergeLibrary({}, readLibrary(libText).data);
+check('an import into an empty library brings every build, dial and part',
+  firstImport.designs.length === 1 && firstImport.library.length === 1 &&
+    firstImport.customParts.length === 1 && firstImport.priceChecks.c40diver.price === 99 &&
+    firstImport.counts.builds === 1 && firstImport.counts.dials === 1 &&
+    firstImport.counts.parts === 1 && firstImport.counts.prices === 1);
+check('the build it brings still points at the dial it was saved with',
+  firstImport.designs[0].build.parts.dial === 'cd_1' &&
+    firstImport.designs[0].build.proof.swatch === '2026-12-09');
+
+const secondImport = mergeLibrary(firstImport, readLibrary(libText).data);
+check('a second import of the same file adds nothing and leaves the rest alone',
+  secondImport.designs.length === 1 && secondImport.library.length === 1 &&
+    secondImport.counts.builds === 0 && secondImport.counts.dials === 0 &&
+    secondImport.counts.buildsSkipped === 1 && secondImport.counts.dialsReused === 1 &&
+    /already here/.test(libraryImportNote(secondImport.counts)));
+
+const taken = { designs: [], library: [{ id: 'cd_1', design: { name: 'Another dial' } }] };
+const moved = mergeLibrary(taken, readLibrary(libText).data);
+check('a dial whose id is taken gets one of its own, and its build follows it',
+  moved.library.length === 2 && moved.library[1].id === 'cd_1-2' &&
+    moved.designs[0].build.parts.dial === 'cd_1-2');
+
+const full = { designs: [], library: [] };
+for (let n = 1; n <= 8; n += 1) full.library.push({ id: 'cd_' + n, design: { name: 'Local ' + n } });
+const capped = mergeLibrary(full, readLibrary(libText).data, 8);
+check('a full dial library leaves the extra dial out but still brings its build',
+  capped.library.length === 8 && capped.counts.dialsDropped === 1 &&
+    capped.designs.length === 1 && capped.designs[0].build.parts.dial === null &&
+    /did not fit/.test(libraryImportNote(capped.counts)));
+check('a part from a link without a link is not imported',
+  mergeLibrary({}, {
+    designs: [], library: [], customParts: [{ id: 'cp_9', cat: 'strap', name: 'No link' }]
+  }).counts.parts === 0);
+check('a price rechecked here is not overwritten by the file',
+  mergeLibrary({
+    priceChecks: { c40diver: { price: 50, supplier: 'Mine', checked: '2026-12-08' } }
+  }, readLibrary(libText).data).priceChecks.c40diver.price === 50);
 
 /* ---------------- the maker presets ---------------- */
 

@@ -18,8 +18,8 @@ const path = require('node:path');
 
 const {
   backupContents, backupLabel, createBuildStore, buildFileName, buildPathFromArgs, crashBox,
-  createCrashLog, makerFileNote, makerReadme, readBuildFile, readBuildState, reportCopiedBox,
-  reportSnapshot, reportText, safeStem, writeMakerBundle
+  createCrashLog, libraryFileName, makerFileNote, makerReadme, readBuildFile, readLibraryFile,
+  readBuildState, reportCopiedBox, reportSnapshot, reportText, safeStem, writeMakerBundle
 } = require('../src/main/build-store');
 
 let failed = 0;
@@ -221,6 +221,24 @@ async function main() {
       path.join(buildDir, 'notes.txt')]) === null);
   check('a launch with nothing to open asks for nothing',
     buildPathFromArgs([]) === null && buildPathFromArgs(undefined) === null);
+
+  /* ---------------- the whole library as one file ---------------- */
+
+  check('a name typed without the extension still becomes a library file',
+    libraryFileName(path.join('C:', 'builds', 'Everything')).endsWith('.watchlib') &&
+      libraryFileName('C:/builds/Everything.watchlib') === 'C:/builds/Everything.watchlib' &&
+      libraryFileName('C:/builds/Everything.WATCHLIB').endsWith('.WATCHLIB'));
+
+  const libraryPath = path.join(buildDir, 'Everything.watchlib');
+  fs.writeFileSync(libraryPath, '{"format":"watch-studio-library","version":1}', 'utf8');
+  const openedLibrary = readLibraryFile(libraryPath);
+  check('a library file is read with its own name, and a missing one is not opened',
+    openedLibrary.opened === true && openedLibrary.name === 'Everything.watchlib' &&
+      /watch-studio-library/.test(openedLibrary.content) &&
+      readLibraryFile(path.join(buildDir, 'missing.watchlib')).opened === false);
+  check('a library over the size limit is refused by size',
+    readLibraryFile(libraryPath, 8).opened === false &&
+      /too big/.test(readLibraryFile(libraryPath, 8).error));
 
   /* ---------------- the crash log ---------------- */
 

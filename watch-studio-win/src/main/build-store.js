@@ -18,6 +18,8 @@ const fsp = fs.promises;
 const MAX_BUILD_BYTES = 16 * 1024 * 1024;   // one saved state, as written
 const BUILD_MAX_BYTES = 24 * 1024 * 1024;   // one `.watchbuild` document
 const BUILD_EXT = 'watchbuild';
+const LIBRARY_MAX_BYTES = 48 * 1024 * 1024; // one `.watchlib` document: every build and dial
+const LIBRARY_EXT = 'watchlib';
 const BACKUP_KEEP = 12;
 const BACKUP_NAME = /^watch-build-\d{8}-\d{6}(?:-\d+)?(?:-broken)?\.json$/;
 const BROKEN_NAME = /-broken\.json$/;
@@ -216,11 +218,20 @@ function safeStem(name, fallback) {
   return stem || fallback || 'Watch build';
 }
 
-/* A save dialog's answer as a `.watchbuild`: typing a name without the extension is the normal
- * case, so the file is still one and still opens by double-click once it is associated. */
-function buildFileName(filePath) {
+/* A save dialog's answer with the extension the file has to carry: typing a name without it is
+ * the normal case, so the file is still one and still opens by double-click once it is
+ * associated. */
+function withExt(filePath, ext) {
   const file = String(filePath || '');
-  return new RegExp('\\.' + BUILD_EXT + '$', 'i').test(file) ? file : file + '.' + BUILD_EXT;
+  return new RegExp('\\.' + ext + '$', 'i').test(file) ? file : file + '.' + ext;
+}
+
+function buildFileName(filePath) {
+  return withExt(filePath, BUILD_EXT);
+}
+
+function libraryFileName(filePath) {
+  return withExt(filePath, LIBRARY_EXT);
 }
 
 /* The build file Windows hands the app when a `.watchbuild` is double-clicked. The path arrives
@@ -251,6 +262,20 @@ function readBuildFile(file, maxBytes) {
     return { opened: true, path: file, name: path.basename(file), content: fs.readFileSync(file, 'utf8') };
   } catch (err) {
     return { opened: false, error: 'That file could not be read.' };
+  }
+}
+
+/* A `.watchlib` file's text, or why it cannot be one. The page decides what is inside it; this
+ * side only says whether the file can be read at all, by the same size rule as a build. */
+function readLibraryFile(file, maxBytes) {
+  try {
+    const stat = fs.statSync(file);
+    if (!stat.isFile() || stat.size > (maxBytes || LIBRARY_MAX_BYTES)) {
+      return { opened: false, error: 'That file is too big to be a library.' };
+    }
+    return { opened: true, path: file, name: path.basename(file), content: fs.readFileSync(file, 'utf8') };
+  } catch (err) {
+    return { opened: false, error: 'That library file could not be read.' };
   }
 }
 
@@ -731,8 +756,12 @@ module.exports = {
   backupLabel,
   safeStem,
   buildFileName,
+  libraryFileName,
   buildPathFromArgs,
   readBuildFile,
+  readLibraryFile,
+  LIBRARY_EXT,
+  LIBRARY_MAX_BYTES,
   writeMakerBundle,
   freeBundleFolder,
   makerFileNote,
