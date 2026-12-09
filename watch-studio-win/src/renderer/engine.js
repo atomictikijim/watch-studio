@@ -513,14 +513,18 @@ function fitSay(notes) {
   var blocks = list.filter(function (n) { return n && n.level === 'block'; });
   var warns = list.filter(function (n) { return n && n.level === 'warn'; });
   if (!blocks.length && !warns.length) return 'Fit check: everything on the bench fits.';
-  var parts = [];
+  /* A warning can be about one part or about the stack of hands across several, and calling the
+   * stack "1 part" would name the wrong thing: it is the height of four parts together. Each
+   * clause is a subject and its verb, so the sentence stays true whatever is on the bench. */
+  var partWarns = warns.filter(function (n) { return n && n.kind !== 'stack'; }).length;
+  var stackWarns = warns.length - partWarns;
+  var clauses = [];
   if (blocks.length) {
-    parts.push(blocks.length === 1 ? '1 part blocks the build' : blocks.length + ' parts block the build');
+    clauses.push(blocks.length === 1 ? '1 part blocks the build' : blocks.length + ' parts block the build');
   }
-  if (warns.length) {
-    parts.push(warns.length === 1 ? '1 part needs a check' : warns.length + ' parts need a check');
-  }
-  return 'Fit check: ' + parts.join(' and ') + '. ' + String((blocks[0] || warns[0]).text || '');
+  if (partWarns) clauses.push(partWarns === 1 ? '1 part needs a check' : partWarns + ' parts need a check');
+  if (stackWarns) clauses.push('the hand stack needs a check');
+  return 'Fit check: ' + clauses.join(' and ') + '. ' + String((blocks[0] || warns[0]).text || '');
 }
 
 /* ---------------- prices ---------------- */

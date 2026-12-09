@@ -1540,7 +1540,9 @@
     /* The hand stack is measured across four parts, so it is its own note rather than a
      * compat result on any one of them. */
     var clearance = handClearance(state);
-    if (clearance && clearance.warn) notes.push({ level: 'warn', text: 'Hand clearance: ' + clearance.msg });
+    if (clearance && clearance.warn) {
+      notes.push({ level: 'warn', kind: 'stack', text: 'Hand clearance: ' + clearance.msg });
+    }
 
     if (!notes.length) {
       var h = buildHeight(state);

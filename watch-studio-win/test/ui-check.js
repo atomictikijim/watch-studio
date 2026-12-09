@@ -2251,8 +2251,8 @@ async function run(cdp, profile) {
   await click('#cards .card[data-id="s_leather_black"]');
   const panelReason = await evaluate(`(document.querySelector('#fitnotes .note.block, #fitnotes .note.warn')
     || {}).textContent || ''`);
-  check('a warning is announced as a check, naming the panel\'s own first reason',
-    /^Fit check: \d+ parts? needs? a check\. /.test(await fitsay()) &&
+  check('the hand stack is announced as the stack, naming the panel\'s own first reason',
+    /^Fit check: the hand stack needs a check\. /.test(await fitsay()) &&
       !!panelReason && (await fitsay()).slice(-panelReason.length) === panelReason,
     await fitsay() + ' | panel: ' + panelReason);
 

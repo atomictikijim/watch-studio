@@ -90,13 +90,18 @@ check('two blocked parts are counted and the first reason is named',
 check('a warning is announced as a check, not as a block',
   fitSay([{ level: 'warn', text: 'Bezel: A sloped insert steps down to a flat crystal.' }]) ===
     'Fit check: 1 part needs a check. Bezel: A sloped insert steps down to a flat crystal.');
+/* The clearance warning is about the height of four parts together, not about one of them, so
+ * it is not counted as a part: calling the stack "1 part" would name the wrong thing. */
+check('the hand stack is named as the stack, not as a part',
+  fitSay([{ level: 'warn', kind: 'stack', text: 'Hand clearance: The tallest hand has 0.3 mm more stack.' }]) ===
+    'Fit check: the hand stack needs a check. Hand clearance: The tallest hand has 0.3 mm more stack.');
 /* Both at once, and still one reason: the list is what the eye reads, not the ear. */
 const bothNotes = fitSay([{ level: 'block', text: 'Case not chosen yet.' },
   { level: 'warn', text: 'Bezel: A sloped insert steps down to a flat crystal.' },
-  { level: 'warn', text: 'Hand clearance: The tallest hand has 0.3 mm more stack.' }]);
-check('a block and a warning are announced together, with only the first reason',
-  bothNotes === 'Fit check: 1 part blocks the build and 2 parts need a check. Case not chosen yet.' &&
-    bothNotes.indexOf('Hand clearance') === -1, bothNotes);
+  { level: 'warn', kind: 'stack', text: 'Hand clearance: The tallest hand has 0.3 mm more stack.' }]);
+check('a block, a part warning and the stack are announced together, with only the first reason',
+  bothNotes === 'Fit check: 1 part blocks the build and 1 part needs a check and the hand stack ' +
+    'needs a check. Case not chosen yet.' && bothNotes.indexOf('Hand clearance') === -1, bothNotes);
 
 function movementIds(style) {
   return movementsForStyle({ style }).map((movement) => movement.id);
