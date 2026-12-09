@@ -63,6 +63,11 @@ When a beta has proved good, do not mark that beta Latest: cut the stable from i
 
 ## Changelog
 
+### 0.25.0-beta.21 — a 50 mm bar on the build sheet, so a scaled print shows itself
+
+- **The sheet carries a bar of known length.** The dial is drawn at 1:1 and the caption says so, but a printer set to "fit to page" shrinks it and says nothing: the maker cuts to a dial that is 4% small. The dial figure now carries a 50 mm bar under it — a bracket 50 mm wide, borders included, with `50 mm` under it and the line `Measure the bar: 50 mm at 100%. If it is not 50 mm, the page was scaled and the dial is not true size.` The figure is 50 mm wide, so the dial sits centred over the bar and the note wraps inside it instead of stretching the spec table beside it.
+- Checks: 309 fit + 81 main + 321 window (three new) = 711, 136 s — the window suite renders the sheet's own HTML in a frame at A4 width and measures the bar: 50.00 mm, in the dial figure, with the caption `50 mm` and the sentence word for word. A width in the markup is not a width on paper, so the check measures rather than reads.
+
 ### 0.25.0-beta.20 — the fit check says what changed, out loud
 
 - **A blocked or warned build is announced.** The Fit check panel redrew its whole note list on every change, so it was not a live region and nothing was announced: a part that stopped fitting passed in silence for anyone using a screen reader. A hidden line beside the notes now carries one sentence — `Fit check: 2 parts block the build. Dial not chosen yet.`, `Fit check: the hand stack needs a check. Hand clearance: …`, or `Fit check: everything on the bench fits.` — in a `role="status"` region with `aria-live="polite"` and `aria-atomic="true"`, and it is written only when the sentence changes, so a redraw with the same words is not an announcement. The notes themselves stay out of the live region: the list is what the eye reads, not the ear.

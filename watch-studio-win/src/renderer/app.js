@@ -2671,9 +2671,16 @@
     'h2 { font-size: 10.5pt; letter-spacing: .08em; text-transform: uppercase; margin: 15px 0 5px; color: #3c454e; break-after: avoid; }',
     '.hero { display: flex; gap: 14px; align-items: flex-start; }',
     '.dialdesign { display: flex; gap: 12px; align-items: flex-start; }',
-    '.dialart { margin: 0; flex: 0 0 auto; }',
-    '.dialart svg { display: block; }',
+    /* The figure is as wide as the bar, so the dial sits centred over it and the note wraps
+     * inside the same 50 mm instead of stretching the spec table beside it. */
+    '.dialart { margin: 0; flex: 0 0 auto; width: 50mm; text-align: center; }',
+    '.dialart svg { display: block; margin: 0 auto; }',
     '.dialart figcaption { margin-top: 2mm; font-size: 8.5pt; color: #5b6670; }',
+    /* The bar is 50 mm of paper, borders included, so a maker can measure it with a rule. */
+    '.scalebar { margin: 4mm auto 0; width: 50mm; }',
+    '.scalebar .bar { display: block; width: 50mm; height: 2.4mm; border: 0.3mm solid #1c2228; border-top: 0; }',
+    '.scalebar .cap { display: block; margin-top: 1mm; font-size: 8.5pt; color: #5b6670; }',
+    '.dialart .note { margin: 1mm 0 0; text-align: left; }',
     '.dialdesign .spec { flex: 1; min-width: 0; }',
     '.shot { width: 62mm; flex: 0 0 62mm; border: 1px solid #d6dbe0; border-radius: 6px; padding: 4mm; background: #f4f6f8; }',
     '.shot svg { width: 100%; height: auto; display: block; }',
@@ -2796,7 +2803,13 @@
         '<circle r="' + (part.dia / 2).toFixed(2) + '"/>' +
         (fit.hole ? '<circle r="' + (fit.hole / 2).toFixed(3) + '"/>' : '') +
         '</g></svg>' +
-        '<figcaption>True scale · Ø' + part.dia.toFixed(2) + ' mm</figcaption></figure>';
+        '<figcaption>True scale · Ø' + part.dia.toFixed(2) + ' mm</figcaption>' +
+        /* "Fit to page" breaks true scale and says nothing about it, so the sheet carries a bar
+         * of known length: measured at 50 mm, the dial above it is true size; measured short or
+         * long, the page was scaled and the maker knows before cutting anything. */
+        '<div class="scalebar"><span class="bar"></span><span class="cap">50 mm</span></div>' +
+        '<p class="note">Measure the bar: 50 mm at 100%. If it is not 50 mm, the page was scaled ' +
+        'and the dial is not true size.</p></figure>';
     }
 
     var parts = res.lines.map(function (l) {

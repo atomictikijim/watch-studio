@@ -1148,6 +1148,34 @@ async function run(cdp, profile) {
   check('the sheet draws the watch', /<svg/.test(sheet));
   check('the sheet draws the dial artwork at true scale',
     /class="dialart"/.test(sheet) && /<svg[^>]*width="30\.50mm"[^>]*height="30\.50mm"/.test(sheet));
+
+  /* "Fit to page" breaks true scale and says nothing about it, so the sheet carries a bar of
+   * known length. It is measured in a frame: a width in the markup is not a width on paper. */
+  const bar = await evaluate(`new Promise((resolve) => {
+    const frame = document.createElement('iframe');
+    frame.style.cssText = 'position:fixed;left:-9999px;top:0;width:210mm;height:297mm;border:0';
+    frame.onload = () => {
+      const doc = frame.contentDocument;
+      const el = doc.querySelector('.scalebar .bar');
+      const cap = doc.querySelector('.scalebar .cap');
+      const note = doc.querySelector('.dialart .note');
+      const out = { width: el ? el.getBoundingClientRect().width : 0,
+        cap: cap ? cap.textContent.trim() : '', note: note ? note.textContent.trim() : '',
+        inFigure: !!(el && el.closest('.dialart')) };
+      frame.remove();
+      resolve(out);
+    };
+    frame.srcdoc = ${JSON.stringify(sheet)};
+    document.body.appendChild(frame);
+  })`);
+  const barMm = bar.width / (96 / 25.4);
+  check('the sheet carries a 50 mm bar beside the dial, in the dial figure',
+    bar.inFigure && bar.cap === '50 mm', bar.cap + (bar.inFigure ? ' · in the figure' : ' · outside the figure'));
+  check('the bar measures 50 mm when the sheet is laid out',
+    Math.abs(barMm - 50) < 0.5, barMm.toFixed(2) + ' mm');
+  check('the bar says what a wrong measurement means',
+    /^Measure the bar: 50 mm at 100%\. If it is not 50 mm, the page was scaled and the dial is not true size\.$/
+      .test(bar.note), bar.note);
   check('every part links to its supplier',
     /href="https:\/\/www\.aliexpress\.com\/wholesale\?SearchText=/.test(sheet) &&
     /href="https:\/\/www\.namokimods\.com\/search\?q=/.test(sheet));
