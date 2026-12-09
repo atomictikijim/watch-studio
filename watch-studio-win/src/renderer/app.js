@@ -24,7 +24,8 @@
     library: [],         // saved dial designs: [{ id, design }] — the only place one lives
     designs: [],         // the build library: [{ id, name, savedAt, build }] — parts, never artwork
     project: null,       // the library build the bench is: { id, name }, or null when unnamed
-    customParts: []      // parts the user added from a supplier link, one object per part
+    customParts: [],     // parts the user added from a supplier link, one object per part
+    priceChecks: {}      // prices rechecked against the supplier, by part id: { price, supplier, checked }
   };
 
   var activeTab = 'movement';
@@ -67,6 +68,10 @@
     pcard: document.getElementById('pcard'),
     pcontrols: document.getElementById('pcontrols'),
     pnote: document.getElementById('pnote'),
+    pricecheck: document.getElementById('pricecheck'),
+    xcard: document.getElementById('xcard'),
+    xcontrols: document.getElementById('xcontrols'),
+    xnote: document.getElementById('xnote'),
     saverecover: document.getElementById('saverecover'),
     saverecovernote: document.getElementById('saverecovernote'),
     saverecoverrestore: document.getElementById('saverecoverrestore'),
@@ -155,6 +160,21 @@
        * it could never be ordered from the sheet, which is the point of keeping it. */
       state.customParts = [];
       adoptCustomParts(saved.customParts);
+
+      /* Prices rechecked against the supplier: a price above zero, a supplier and a day, keyed
+       * by part id and merged over the catalogue by `priceCheckedPart`. A note that is not all
+       * three is dropped, so a hand-edited save cannot make the total lie. */
+      var checks = saved.priceChecks && typeof saved.priceChecks === 'object' ? saved.priceChecks : {};
+      state.priceChecks = {};
+      Object.keys(checks).forEach(function (id) {
+        var c = checks[id];
+        if (!c || typeof c !== 'object') return;
+        var price = Number(c.price);
+        if (!isFinite(price) || price <= 0) return;
+        if (typeof c.supplier !== 'string' || !c.supplier.trim()) return;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(c.checked || ''))) return;
+        state.priceChecks[id] = { price: price, supplier: c.supplier.trim().slice(0, 40), checked: c.checked };
+      });
 
       if (state.dial === 'custom') state.dial = null;
       if (isLibraryDial(state.dial) && !libraryEntry(state.dial)) state.dial = null;
@@ -1908,6 +1928,129 @@
     }, function () { /* a browser, or an older bridge: nothing to report */ });
   }
 
+  /* ---------------- rechecking a price ---------------- */
+
+  /* The catalogue is shipped data; a recheck is the user's own note over it, kept in the saved
+   * state and merged by `priceCheckedPart` wherever a price is read. The dialog edits that note
+   * — the price, the supplier and the day it was read — and "Use the catalogue" drops it. */
+
+  var priceCheckId = null;
+  var restorePriceFocus = null;
+
+  function pricedTarget(id) {
+    if (!id) return null;
+    for (var i = 0; i < CATEGORIES.length; i++) {
+      var list = listFor(CATEGORIES[i].key);
+      for (var j = 0; j < list.length; j++) if (list[j].id === id) return list[j];
+    }
+    for (var t = 0; t < CATALOG.tools.length; t++) if (CATALOG.tools[t].id === id) return CATALOG.tools[t];
+    return null;
+  }
+
+  function openPriceCheck(id) {
+    var p = pricedTarget(id);
+    if (!p) { toast('That part is no longer in the parts list.'); return; }
+    priceCheckId = id;
+    restorePriceFocus = document.activeElement;
+    var mine = state.priceChecks[id] || null;
+    var checked = mine ? mine.checked : priceCheckedOf(p);
+    el.xcontrols.innerHTML =
+      '<div class="dgroup"><label class="dlabel">Price the supplier asks ($)</label>' +
+        '<input class="dinput" type="number" min="0" step="0.01" data-field="xprice" value="' +
+        esc(mine ? String(mine.price) : (p.quote ? '' : String(p.price))) + '"></div>' +
+      '<div class="dgroup"><label class="dlabel">Supplier</label>' +
+        '<input class="dinput" maxlength="40" data-field="xsupplier" value="' +
+        esc(mine ? mine.supplier : (p.supplier || '')) + '"></div>' +
+      '<div class="dgroup"><label class="dlabel">Checked on (YYYY-MM-DD)</label>' +
+        '<input class="dinput" data-field="xchecked" value="' + esc(checked) + '"></div>';
+    el.xnote.textContent = 'Catalogue: ' + (p.quote ? 'a quote, no price' : money(p.price)) +
+      ' · ' + (p.supplier || 'no supplier') + ' · checked ' + isoDateWords(priceCheckedOf(p)) +
+      (p.custom ? ' · this part is yours, from a link' : '') +
+      '. A recheck is kept in this app\'s own data and travels with the save, not with the catalogue.';
+    el.pricecheck.hidden = false;
+    document.body.classList.add('designing');
+    setPageInert(true);
+    el.xcard.focus();
+    var first = el.xcontrols.querySelector('[data-field="xprice"]');
+    if (first) first.focus();
+  }
+
+  function closePriceCheck() {
+    if (!el.pricecheck || el.pricecheck.hidden) return;
+    el.pricecheck.hidden = true;
+    document.body.classList.remove('designing');
+    setPageInert(false);
+    if (restorePriceFocus && document.contains(restorePriceFocus)) restorePriceFocus.focus();
+    restorePriceFocus = null;
+    priceCheckId = null;
+  }
+
+  function priceFieldValue(name) {
+    var node = el.xcontrols.querySelector('[data-field="' + name + '"]');
+    return node ? String(node.value || '').trim() : '';
+  }
+
+  function savePriceCheck() {
+    var p = pricedTarget(priceCheckId);
+    if (!p) { closePriceCheck(); return; }
+    var price = parseFloat(priceFieldValue('xprice').replace(/[^0-9.]/g, ''));
+    if (!isFinite(price) || price <= 0) {
+      toast('Give the price the supplier asks — a number above zero.');
+      var f = el.xcontrols.querySelector('[data-field="xprice"]');
+      if (f) f.focus();
+      return;
+    }
+    var supplier = priceFieldValue('xsupplier').slice(0, 40) || p.supplier || '';
+    var when = priceFieldValue('xchecked');
+    if (!isoDateWords(when)) {
+      toast('Give the day you checked it, as YYYY-MM-DD.');
+      var d = el.xcontrols.querySelector('[data-field="xchecked"]');
+      if (d) d.focus();
+      return;
+    }
+    if (isoDateAge(when) < 0) {
+      toast('That day is in the future — a price cannot be checked ahead of time.');
+      return;
+    }
+    state.priceChecks[p.id] = { price: price, supplier: supplier, checked: when };
+    closePriceCheck();
+    renderAll();
+    save();
+    refocus('#bombody [data-recheck="' + p.id + '"]');
+    toast('“' + p.name + '” rechecked at ' + money(price) + ' on ' + isoDateWords(when) + '.');
+  }
+
+  /* Back to the shipped number: the note is dropped, not set to the catalogue's value, so a
+   * later refresh of the catalogue reaches this part again. */
+  function resetPriceCheck() {
+    var p = pricedTarget(priceCheckId);
+    if (!p) { closePriceCheck(); return; }
+    var had = !!state.priceChecks[p.id];
+    delete state.priceChecks[p.id];
+    closePriceCheck();
+    renderAll();
+    save();
+    toast(had ? '“' + p.name + '” is priced from the catalogue again.'
+      : 'Nothing had been rechecked for “' + p.name + '”.');
+  }
+
+  if (el.pricecheck) {
+    document.getElementById('xclose').addEventListener('click', closePriceCheck);
+    document.getElementById('xcancel').addEventListener('click', closePriceCheck);
+    document.getElementById('xsave').addEventListener('click', savePriceCheck);
+    document.getElementById('xreset').addEventListener('click', resetPriceCheck);
+    /* Same rule as the other dialogs: Escape closes, a click beside it does not. */
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !el.pricecheck.hidden) closePriceCheck();
+    });
+  }
+  if (el.bombody) {
+    el.bombody.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-recheck]');
+      if (btn) openPriceCheck(btn.getAttribute('data-recheck'));
+    });
+  }
+
   /* ---------------- parts list ---------------- */
 
   function renderBOM() {
@@ -1916,7 +2059,8 @@
     CATEGORIES.forEach(function (c) { if (partOf(state, c.key)) chosen++; });
     el.bomcount.textContent = '· ' + chosen + ' of ' + CATEGORIES.length + ' chosen';
 
-    var html = '<div class="bomrow head"><span>Layer</span><span>Part</span><span>Supplier</span><span class="r">Price</span></div>';
+    var html = '<div class="bomrow head"><span>Layer</span><span>Part</span><span>Supplier</span>' +
+      '<span class="r">Price</span><span class="r">Price checked</span></div>';
     res.lines.forEach(function (l) {
       html += '<div class="bomrow' + (l.name ? '' : ' miss') + '">' +
         '<span class="cl">' + l.label + '</span>' +
@@ -1924,8 +2068,14 @@
           (l.detail ? '<span class="muted"> · ' + esc(l.detail) + '</span>' : '') + '</span>' +
         '<span class="sup">' + (l.name ? esc(l.supplier) : '') + '</span>' +
         '<span class="r"' + (!l.name || l.quote || !l.checked ? '' :
-          ' title="price checked ' + esc(isoDateWords(l.checked)) + '"') + '>' +
-          (l.name ? (l.quote ? 'quote' : money(l.price)) : '—') + '</span></div>';
+          ' title="price ' + (l.rechecked ? 'rechecked by you' : 'checked') + ' ' +
+            esc(isoDateWords(l.checked)) + '"') + '>' +
+          (l.name ? (l.quote ? 'quote' : money(l.price)) : '—') + '</span>' +
+        '<span class="r">' + (l.name && l.id
+          ? '<button class="ghost tiny recheckbtn" data-recheck="' + esc(l.id) + '" title="' +
+            (l.rechecked ? 'You rechecked this on ' + esc(isoDateWords(l.checked)) + ' — change it or go back to the catalogue'
+              : 'Recheck this price against the supplier') + '">Recheck</button>'
+          : '') + '</span></div>';
     });
     el.bombody.innerHTML = html;
     var hasQuote = res.lines.some(function (l) { return l.quote; });
@@ -1936,10 +2086,14 @@
     if (el.pricedate) {
       var oldest = res.checked ? isoDateWords(res.checked) : '';
       var stale = priceStale(res.checked);
+      /* How many of these numbers are the user's own recheck: without it, "nobody rechecked
+       * this" reads the same as "the developer has not shipped a refresh". */
+      var mine = res.lines.filter(function (l) { return l.name && l.rechecked; }).length;
       el.pricedate.className = 'pricedate' + (stale ? ' stale' : '');
       el.pricedate.textContent = (oldest
         ? 'Prices are rough estimates, checked ' + oldest + '.'
         : 'Prices are rough estimates.') +
+        (mine ? ' ' + mine + ' of these you checked yourself.' : '') +
         ' Shipping, duties and a maker\'s labour are not included.' +
         (stale ? ' Some are over six months old — worth rechecking.' : '');
     }

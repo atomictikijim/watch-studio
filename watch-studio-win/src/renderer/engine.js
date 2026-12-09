@@ -535,6 +535,24 @@ function priceStale(iso, now) {
   return days != null && days > PRICE_FRESH_DAYS;
 }
 
+/* A part's price, supplier and date as the user last checked them against the supplier. The
+ * notes live in the saved state, keyed by part id, so the catalogue stays shipped data and a
+ * recheck is the user's own layer on top of it — the total, the suppliers row and the build
+ * sheet all read the same answer. Only a complete note counts: a price above zero, a supplier
+ * and a real date. */
+function priceCheckedPart(state, p) {
+  if (!p || !state || !state.priceChecks || typeof state.priceChecks !== 'object') return p;
+  var mine = state.priceChecks[p.id];
+  if (!mine || typeof mine !== 'object') return p;
+  var out = Object.assign({}, p);
+  var price = Number(mine.price);
+  if (isFinite(price) && price > 0) { out.price = price; out.quote = false; }
+  if (typeof mine.supplier === 'string' && mine.supplier.trim()) out.supplier = mine.supplier.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(mine.checked || ''))) out.checked = mine.checked;
+  out.rechecked = true;
+  return out;
+}
+
 /* Priced bill of materials. */
 function pricedList(state, includeTools) {
   var lines = [];
@@ -543,12 +561,12 @@ function pricedList(state, includeTools) {
 
   for (var i = 0; i < CATEGORIES.length; i++) {
     var c = CATEGORIES[i];
-    var p = partOf(state, c.key);
+    var p = priceCheckedPart(state, partOf(state, c.key));
     if (p) {
       var checked = priceCheckedOf(p);
       if (!p.quote && checked && (!oldest || checked < oldest)) oldest = checked;
-      lines.push({ cat: c.key, label: c.label, name: p.name, supplier: p.supplier, price: p.price,
-        quote: !!p.quote, url: p.url || '', checked: checked,
+      lines.push({ cat: c.key, label: c.label, name: p.name, id: p.id, supplier: p.supplier, price: p.price,
+        quote: !!p.quote, url: p.url || '', checked: checked, rechecked: !!p.rechecked,
         detail: c.key === 'strap' ? strapDetail(p) : c.key === 'bezel' ? bezelDetail(p) :
           c.key === 'crown' ? crownDetail(p) : c.key === 'case' ? caseDetail(p) :
             c.key === 'dial' ? dialDetail(p) : '' });
@@ -560,11 +578,11 @@ function pricedList(state, includeTools) {
 
   if (includeTools) {
     for (var t = 0; t < CATALOG.tools.length; t++) {
-      var tool = CATALOG.tools[t];
+      var tool = priceCheckedPart(state, CATALOG.tools[t]);
       var toolChecked = priceCheckedOf(tool);
       if (toolChecked && (!oldest || toolChecked < oldest)) oldest = toolChecked;
-      lines.push({ cat: 'tool', label: 'Tool', name: tool.name, supplier: tool.supplier, price: tool.price,
-        tool: true, checked: toolChecked });
+      lines.push({ cat: 'tool', label: 'Tool', name: tool.name, id: tool.id, supplier: tool.supplier,
+        price: tool.price, tool: true, checked: toolChecked, rechecked: !!tool.rechecked });
       total += tool.price;
     }
   }

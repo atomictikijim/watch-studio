@@ -49,6 +49,12 @@ To prove the runner can build the installer before committing to a tag, run the 
 
 ## Changelog
 
+### 0.25.0-beta.8 — a price can be rechecked without a release
+
+- **Every priced row can be rechecked.** The catalogue's prices are shipped data, so a supplier's change waited for the next beta and the total drifted from what a part actually costs. Each row in the parts list now has a **Recheck** button: it opens that part's price, supplier and the day it was read, and saving the note overrides the catalogue for that part — the row, the total, the suppliers row, the date line and the build sheet all follow it. **Use the catalogue** drops the note again, so a later refresh of the shipped price reaches the part once more.
+- **Your own rechecks are named as yours.** The date line under the total says how many of the numbers you checked yourself, so "nobody rechecked this" no longer reads the same as "no refresh has shipped". The notes live in the app's own data (`priceChecks` in `build-state.json`, keyed by part id); a note that is not a price above zero, a supplier and a real day is dropped on load, and a day in the future is refused. `npm run catalogue:check` says in its own output that it reads the shipped catalogue only.
+- Checks: 267 fit + 40 main + 263 window = 570 — the row, the total moving by the difference, the date line, the build sheet, the refusal of a zero price, going back to the catalogue, and a broken note being dropped on load.
+
 ### 0.25.0-beta.7 — a build that has lost a part says so
 
 - **A saved build whose parts have gone is no longer silent.** Opening a build drops any part the catalogue no longer knows, so an old build never opens with a broken part fitted, but it did that without a word: the bench opened with an empty layer and a build from another machine, or an older version, quietly became a different watch. The toast that opens it now names the parts — `2 parts in this build are no longer in the catalogue: case, hands` — and the same line comes when a library build with a missing part is loaded. The library row carries a **2 gone** marker whose tooltip lists them, so a build that has drifted is visible in the list before it is opened. Nothing else changes: the part is still dropped.

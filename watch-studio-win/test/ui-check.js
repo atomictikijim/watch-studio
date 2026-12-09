@@ -1766,6 +1766,86 @@ async function run(cdp, profile) {
   check('loading that build from the library says the part is gone too',
     /1 part in this build is no longer in the catalogue: case\./.test(loadDriftSaid),
     loadDriftSaid.slice(-90));
+
+  /* ---------------- a price rechecked against the supplier ---------------- */
+
+  /* The catalogue is shipped data; a recheck is the user's own note over it, and every price
+   * the app reads must follow it: the row, the total and the date line under the list. */
+  await pickStyle('diver');
+  const numberIn = (text) => parseFloat(String(text).replace(/[^0-9.]/g, ''));
+  const totalBefore = await evaluate(`document.getElementById('total').textContent.trim()`);
+  const checkId = await evaluate(`(() => { const btn = document.querySelector('#bombody [data-recheck]');
+    return btn ? btn.getAttribute('data-recheck') : ''; })()`);
+  const priceBefore = await evaluate(`(() => { const row = [...document.querySelectorAll('#bombody .bomrow')]
+    .find((r) => r.querySelector('[data-recheck]'));
+    return row ? row.querySelectorAll('.r')[0].textContent.trim() : ''; })()`);
+
+  await click(`#bombody [data-recheck="${checkId}"]`);
+  const dialogUp = await evaluate(`!document.getElementById('pricecheck').hidden`);
+  await evaluate(`(() => {
+    const set = (field, value) => {
+      const node = document.querySelector('#pricecheck [data-field="' + field + '"]');
+      if (node) node.value = value;
+    };
+    set('xprice', '99.50'); set('xsupplier', 'Esslinger'); set('xchecked', '2026-01-05');
+    return true; })()`);
+  await click('#xsave');
+  const rechecked = await evaluate(`(() => { const id = ${JSON.stringify(checkId)};
+    const rows = [...document.querySelectorAll('#bombody .bomrow')];
+    const row = rows.find((r) => r.querySelector('[data-recheck]') &&
+      r.querySelector('[data-recheck]').getAttribute('data-recheck') === id);
+    return { stored: window.__wsState.priceChecks[id] || null,
+      price: row ? row.querySelectorAll('.r')[0].textContent.trim() : '',
+      title: row ? row.querySelectorAll('.r')[0].title : '',
+      note: document.getElementById('pricedate').textContent,
+      total: document.getElementById('total').textContent.trim(),
+      open: !document.getElementById('pricecheck').hidden }; })()`);
+  check('a price rechecked in the app is saved on the part and shown in its row',
+    dialogUp && !rechecked.open && !!rechecked.stored &&
+      rechecked.stored.price === 99.5 && rechecked.stored.supplier === 'Esslinger' &&
+      rechecked.stored.checked === '2026-01-05' && rechecked.price === '$99.50' &&
+      /rechecked by you 5 January 2026/.test(rechecked.title),
+    rechecked.price + ' · ' + (rechecked.title || 'no title'));
+  check('the total moves by the difference, and the date line counts your own check',
+    Math.abs(numberIn(rechecked.total) - (numberIn(totalBefore) + 99.5 - numberIn(priceBefore))) < 0.005 &&
+      /1 of these you checked yourself\./.test(rechecked.note) &&
+      /checked 5 January 2026/.test(rechecked.note),
+    totalBefore + ' → ' + rechecked.total + ' · ' + rechecked.note.slice(0, 80));
+
+  /* The sheet is where the number is spent, so it reads the same note. */
+  const sheetAfterRecheck = await evaluate(`window.__buildSheet()`);
+  check('the rechecked price reaches the build sheet',
+    sheetAfterRecheck.indexOf('99.50') !== -1 && /5 January 2026/.test(sheetAfterRecheck),
+    (sheetAfterRecheck.match(/\$99\.50/g) || []).length + ' line(s) at $99.50');
+
+  await click(`#bombody [data-recheck="${checkId}"]`);
+  await evaluate(`document.querySelector('#pricecheck [data-field="xprice"]').value = '0'`);
+  await click('#xsave');
+  const refused = await evaluate(`(() => ({ open: !document.getElementById('pricecheck').hidden,
+    said: document.querySelector('#toast').textContent.trim(),
+    price: (window.__wsState.priceChecks[${JSON.stringify(checkId)}] || {}).price }))()`);
+  check('a price of zero is refused and the note is left as it stood',
+    refused.open && /above zero/.test(refused.said) && refused.price === 99.5, refused.said);
+  await click('#xcancel');
+
+  await click(`#bombody [data-recheck="${checkId}"]`);
+  await click('#xreset');
+  const catalogueAgain = await evaluate(`(() => ({ stored: window.__wsState.priceChecks[${JSON.stringify(checkId)}] || null,
+    note: document.getElementById('pricedate').textContent,
+    total: document.getElementById('total').textContent.trim() }))()`);
+  check('going back to the catalogue drops the note and the price it made',
+    catalogueAgain.stored === null && !/you checked yourself/.test(catalogueAgain.note) &&
+      catalogueAgain.total === totalBefore,
+    catalogueAgain.total + ' · ' + catalogueAgain.note.slice(0, 60));
+
+  /* A note that is not a price, a supplier and a day cannot make the total lie: the validation
+   * a save read at startup goes through drops it. */
+  await evaluate(`(() => { window.__badSave = JSON.parse(JSON.stringify(window.__wsState));
+    window.__badSave.priceChecks = { d_black_sun: { price: 0, supplier: '', checked: 'soon' } }; })()`);
+  const badAdopted = await evaluate(`window.__restoreBackupText(JSON.stringify(window.__badSave))`);
+  const afterBad = await evaluate(`Object.keys(window.__wsState.priceChecks).length`);
+  check('a price note missing its price, supplier or day is dropped, not used',
+    badAdopted === true && afterBad === 0, afterBad + ' note(s) kept');
 }
 
 /* A `.watchbuild` opened from Explorer. When the app is not running the path arrives as an

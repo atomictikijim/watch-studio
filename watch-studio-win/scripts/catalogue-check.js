@@ -54,6 +54,8 @@ const stale = prices.filter((p) => p.days != null && p.days > PRICE_FRESH_DAYS);
 
 console.log(prices.length + ' priced parts across ' + CATEGORIES.length + ' layers and ' +
   CATALOG.tools.length + ' tools · ' + suppliers.size + ' suppliers');
+console.log('  (this reads the shipped catalogue only: a price rechecked in the app is kept in the ' +
+  'app\'s own data, over these numbers, and is not part of this check)');
 
 /* One line per check date, oldest first: that is the refresh pass in order. */
 const byDate = new Map();

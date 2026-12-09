@@ -377,7 +377,7 @@ h1, h2, p { margin: 0; }
 
 .bomrow {
   display: grid;
-  grid-template-columns: 78px minmax(0, 1fr) 108px 74px;
+  grid-template-columns: 78px minmax(0, 1fr) 108px 74px 88px;
   gap: 10px;
   align-items: baseline;
   padding: 5px 0;
@@ -399,6 +399,9 @@ h1, h2, p { margin: 0; }
 .bomrow .cl { color: var(--muted); font-size: 11.5px; }
 .bomrow .sup { color: #9aa4ae; font-size: 11.5px; }
 .bomrow .r { text-align: right; font-variant-numeric: tabular-nums; }
+/* A price the user checked against the supplier is still a number in the list, so the way to
+   change it stays where the number is. */
+.bomrow .recheckbtn { padding: 1px 7px; font-size: 10.5px; }
 .bomrow.miss { color: #6b7681; }
 .bomrow.miss .sup { color: transparent; }
 
