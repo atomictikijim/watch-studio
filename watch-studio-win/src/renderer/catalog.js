@@ -36,12 +36,46 @@ var SUPPLIER_SITES = {
  * so a refresher pass is a task list rather than a guess. */
 var PRICES_CHECKED = '2026-12-08';
 
-/* The finishes a case can declare. A case carries one `finish` and the drawing paints its body,
- * lugs and pushers with it, so a case named for its finish is not drawn as plain steel. A value
- * outside this list is refused by `npm run catalogue:check`, so a new finish is a value here, a
- * gradient in `app.js` and then the case rows — in that order. */
-var CASE_FINISHES = ['steel', 'polished', 'brushed', 'bead-blasted', 'black-pvd', 'titanium',
-  'bronze', 'gold-plate', 'rose-gold'];
+/* A brushed case is banded, not bright: fine alternating light and dark lines across the case,
+ * which is what a lathe and a hand pad leave. At tray size the bands read as a texture the
+ * polished case does not have. */
+var CASE_BRUSH_STOPS = (function () {
+  var out = [];
+  for (var i = 0; i < 9; i++) {
+    out.push([i / 9, '#d7dee5']);
+    out.push([i / 9 + 0.055, '#aeb7c0']);
+  }
+  out.push([1, '#d3dae1']);
+  return out;
+})();
+
+/* The finishes a case can declare, each one with the tone the drawing paints it in. A case
+ * carries one `finish` from this list, and `defs()` in `app.js` builds one gradient per entry
+ * here, so a finish cannot be sold with no paint: the drawing reads its colours from this list
+ * and has none of its own. `tone` is the gradient's id — steel keeps the plain `steel` gradient
+ * the crown, buckle and bracelet also draw with — `stops` are that gradient's colour stops, and
+ * `x2` is the diagonal, 0.3 unless the finish wants a different fall of light. A new finish is
+ * one row here and then the case rows; a value outside this list is refused by
+ * `npm run catalogue:check`, and so is a row with no tone or no stops. */
+var CASE_FINISHES = [
+  { id: 'steel', tone: 'steel', x2: 0.25, stops: [[0, '#e3e8ed'], [0.26, '#a9b2bc'], [0.5, '#828b95'],
+    [0.74, '#adb6c0'], [1, '#dde3e9']] },
+  { id: 'polished', tone: 'finishPolished', stops: [[0, '#ffffff'], [0.18, '#e4eaef'], [0.42, '#9fa8b2'],
+    [0.62, '#f5f9fc'], [0.82, '#aab3bd'], [1, '#eef3f8']] },
+  { id: 'brushed', tone: 'finishBrushed', x2: 0, stops: CASE_BRUSH_STOPS },
+  { id: 'bead-blasted', tone: 'finishBead', x2: 0.25, stops: [[0, '#bcc3ca'], [0.34, '#9aa2aa'],
+    [0.62, '#8d959d'], [1, '#aeb5bd']] },
+  { id: 'black-pvd', tone: 'finishBlackPvd', stops: [[0, '#6f767e'], [0.22, '#3a4046'], [0.5, '#191d21'],
+    [0.78, '#2b3137'], [1, '#4d545b']] },
+  { id: 'titanium', tone: 'finishTitanium', stops: [[0, '#d1d7dd'], [0.3, '#9aa2ab'], [0.56, '#79808a'],
+    [0.8, '#a5adb6'], [1, '#c2cad1']] },
+  { id: 'bronze', tone: 'finishBronze', stops: [[0, '#e4bb90'], [0.3, '#bb8352'], [0.56, '#7d5230'],
+    [0.8, '#aa7742'], [1, '#d2a576']] },
+  { id: 'gold-plate', tone: 'finishGold', stops: [[0, '#fcf4c8'], [0.3, '#e0c067'], [0.56, '#a5822e'],
+    [0.8, '#d3b356'], [1, '#f2e2aa']] },
+  { id: 'rose-gold', tone: 'finishRose', stops: [[0, '#f8dbce'], [0.3, '#ddaa97'], [0.56, '#a86e5c'],
+    [0.8, '#d19c88'], [1, '#eec8b9']] }
+];
 
 var CATALOG = {
 

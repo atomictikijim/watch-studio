@@ -120,7 +120,37 @@ function hygiene(data) {
    * drawing has a paint for. The name is what a maker reads, so a name that claims a finish and
    * a field that says otherwise is the same silent slip as a duplicate id: the row looks right in
    * the tray and is the wrong colour on the bench. */
-  const finishes = new Set(data.CASE_FINISHES || []);
+  /* The finish's own row carries the tone the drawing paints it in, and `defs()` in `app.js`
+   * builds one gradient from each row, so a finish with no tone would be a case drawn with a
+   * gradient that is not there. The rows are checked with the case rows: an id, a tone no other
+   * finish uses, and colour stops. */
+  const finishRows = data.CASE_FINISHES || [];
+  const finishes = new Set();
+  const tones = new Set();
+  for (const row of finishRows) {
+    const finish = row && typeof row === 'object' ? row.id : null;
+    if (!finish) {
+      problems.push({ kind: 'finish', text: 'A case finish has no id' });
+      continue;
+    }
+    finishes.add(finish);
+    if (!row.tone) {
+      problems.push({ kind: 'finish', text: 'The "' + finish + '" finish has no tone to paint' });
+    } else if (tones.has(row.tone)) {
+      problems.push({
+        kind: 'finish',
+        text: 'The "' + finish + '" finish paints with the tone "' + row.tone +
+          '", which another finish already uses'
+      });
+    } else {
+      tones.add(row.tone);
+    }
+    const stops = Array.isArray(row.stops) ? row.stops : [];
+    if (stops.length < 2 || !stops.every((stop) => Array.isArray(stop) &&
+      Number.isFinite(stop[0]) && /^#[0-9a-f]{6}$/i.test(stop[1] || ''))) {
+      problems.push({ kind: 'finish', text: 'The "' + finish + '" finish has no colour stops to paint' });
+    }
+  }
   const CLAIM = [
     { test: /pvd/i, finish: 'black-pvd' },
     { test: /bead-blasted/i, finish: 'bead-blasted' },

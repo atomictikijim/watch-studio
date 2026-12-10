@@ -1364,7 +1364,7 @@ function tidyProblemsAfter(mutate) {
     CATEGORIES,
     KEY: context.KEY,
     SUPPLIER_SITES: context.SUPPLIER_SITES,
-    CASE_FINISHES: context.CASE_FINISHES
+    CASE_FINISHES: JSON.parse(JSON.stringify(context.CASE_FINISHES))
   };
   mutate(copy);
   return hygiene(copy).problems;
@@ -1397,6 +1397,12 @@ check('the tidy check finds a case cut for a mount no movement has',
 
 /* ---------------- every case names a finish the drawing paints ---------------- */
 
+/* The list carries the tone too, so the checks here compare the lists instead of naming a
+ * gradient: a finish is the row in `CASE_FINISHES`, and the drawing builds its paint from that
+ * row. Nothing below knows or cares what the gradient is called. */
+const FINISH_IDS = context.CASE_FINISHES.map((row) => row.id);
+const FINISH_TONES = new Map(context.CASE_FINISHES.map((row) => [row.id, row.tone]));
+
 check('every case names a finish, and only a finish the drawing has',
   tidyOf('finish').length === 0, tidyText(tidyOf('finish')));
 
@@ -1404,9 +1410,23 @@ const finishOf = (cs) => cs.finish || 'steel';
 const finishCount = new Map();
 for (const cs of CATALOG.cases) finishCount.set(finishOf(cs), (finishCount.get(finishOf(cs)) || 0) + 1);
 check('every finish the catalogue lists is on at least one case',
-  context.CASE_FINISHES.every((finish) => finishCount.get(finish) > 0) &&
-    [...finishCount.keys()].every((finish) => context.CASE_FINISHES.indexOf(finish) !== -1),
+  FINISH_IDS.every((finish) => finishCount.get(finish) > 0) &&
+    [...finishCount.keys()].every((finish) => FINISH_IDS.indexOf(finish) !== -1),
   [...finishCount.entries()].map(([finish, count]) => finish + ' ' + count).join(', '));
+
+/* A finish's paint is its own row, so a row with no tone or no stops would paint nothing, and a
+ * tone two finishes share would draw one of them as the other. */
+check('every finish carries the tone the drawing paints it in',
+  context.CASE_FINISHES.every((row) => typeof row.tone === 'string' && row.tone.length > 0 &&
+    Array.isArray(row.stops) && row.stops.length >= 2 &&
+    row.stops.every((stop) => Array.isArray(stop) && Number.isFinite(stop[0]) &&
+      /^#[0-9a-f]{6}$/i.test(stop[1] || ''))),
+  [...FINISH_TONES.entries()].map(([finish, tone]) => finish + '=' + tone).join(', '));
+const toneCount = new Map();
+for (const tone of FINISH_TONES.values()) toneCount.set(tone, (toneCount.get(tone) || 0) + 1);
+check('no two finishes are painted with the same tone',
+  [...toneCount.values()].every((count) => count === 1),
+  [...toneCount.entries()].filter(([, count]) => count > 1).map(([tone]) => tone).join(', '));
 /* The finishes exist to tell cases apart, so a finish that lands on one row of 63 is a name, not
  * a range; steel is the plain one and is allowed to be the common case. */
 check('a finished case is not plain steel with a different name',
@@ -1426,6 +1446,14 @@ check('the tidy check finds a case whose name claims a finish it does not carry'
 const madeUpFinish = tidyOf('finish', tidyProblemsAfter((copy) => { copy.CATALOG.cases[1].finish = 'gunmetal'; }));
 check('the tidy check finds a finish the drawing has no paint for',
   madeUpFinish.length === 1 && madeUpFinish[0].text.indexOf('gunmetal') !== -1, tidyText(madeUpFinish));
+
+const bareTone = tidyOf('finish', tidyProblemsAfter((copy) => { delete copy.CASE_FINISHES[1].tone; }));
+check('the tidy check finds a finish with no tone to paint',
+  bareTone.length === 1 && bareTone[0].text.indexOf('no tone') !== -1, tidyText(bareTone));
+
+const sharedTone = tidyOf('finish', tidyProblemsAfter((copy) => { copy.CASE_FINISHES[2].tone = copy.CASE_FINISHES[1].tone; }));
+check('the tidy check finds two finishes painted with one tone',
+  sharedTone.length === 1 && sharedTone[0].text.indexOf('already uses') !== -1, tidyText(sharedTone));
 
 /* Every field added after a part was first sold is missing from a save made before it: the
  * bracelets had no `weave`, no strap had `quickRelease`, no insert carried an `opening`, and

@@ -397,74 +397,43 @@
       ' L' + (-h) + ' ' + (-h + k) + ' A' + k + ' ' + k + ' 0 0 1 ' + (-h + k) + ' ' + (-h) + ' Z';
   }
 
-  /* A brushed case is banded, not bright: fine alternating light and dark lines running across
-   * the case, which is what a lathe and a hand pad leave. At tray size the bands read as a
-   * texture the polished case does not have. */
-  function brushedBands() {
+  /* One gradient per case finish, built from the list in `catalog.js`: the colours live beside
+   * the finish they name, so a finish cannot be sold with no paint and a tone is changed in one
+   * place. Steel is the plain gradient the crown, buckle and bracelet also draw with. */
+  function finishGradients() {
     var out = '';
-    for (var i = 0; i < 9; i++) {
-      out += '<stop offset="' + (i / 9).toFixed(4) + '" stop-color="#d7dee5"/>' +
-        '<stop offset="' + (i / 9 + 0.055).toFixed(4) + '" stop-color="#aeb7c0"/>';
+    for (var i = 0; i < CASE_FINISHES.length; i++) {
+      var row = CASE_FINISHES[i];
+      out += '<linearGradient id="' + row.tone + '" x1="0" y1="0" x2="' +
+        (row.x2 === undefined ? 0.3 : row.x2) + '" y2="1">';
+      for (var s = 0; s < row.stops.length; s++) {
+        out += '<stop offset="' + row.stops[s][0] + '" stop-color="' + row.stops[s][1] + '"/>';
+      }
+      out += '</linearGradient>';
     }
-    return out + '<stop offset="1" stop-color="#d3dae1"/>';
+    return out;
   }
 
-  /* The finish names the tone, and the tone is the only thing that has to change when a case
-   * says PVD, bronze, gold, titanium, brushed, polished, bead-blasted or rose gold. */
-  var CASE_PAINT = {
-    'steel': 'steel', 'polished': 'finishPolished', 'brushed': 'finishBrushed',
-    'bead-blasted': 'finishBead', 'black-pvd': 'finishBlackPvd', 'titanium': 'finishTitanium',
-    'bronze': 'finishBronze', 'gold-plate': 'finishGold', 'rose-gold': 'finishRose'
-  };
-
+  /* The finish a case row names is the finish it is drawn in. A save that names a finish the
+   * catalogue no longer has falls back to steel; `catalogue:check` keeps that from shipping. */
   function casePaint(cs) {
-    return 'url(#' + (CASE_PAINT[cs && cs.finish] || 'steel') + ')';
+    var finish = cs && cs.finish;
+    for (var i = 0; i < CASE_FINISHES.length; i++) {
+      if (CASE_FINISHES[i].id === finish) return 'url(#' + CASE_FINISHES[i].tone + ')';
+    }
+    return 'url(#steel)';
   }
 
   function defs() {
     return '<defs>' +
-      '<linearGradient id="steel" x1="0" y1="0" x2="0.25" y2="1">' +
-        '<stop offset="0" stop-color="#e3e8ed"/><stop offset=".26" stop-color="#a9b2bc"/>' +
-        '<stop offset=".5" stop-color="#828b95"/><stop offset=".74" stop-color="#adb6c0"/>' +
-        '<stop offset="1" stop-color="#dde3e9"/></linearGradient>' +
+      finishGradients() +
       '<linearGradient id="steelRing" x1="0" y1="0" x2="0" y2="1">' +
         '<stop offset="0" stop-color="#f4f7fa"/><stop offset=".45" stop-color="#98a1ab"/>' +
         '<stop offset="1" stop-color="#e4e9ee"/></linearGradient>' +
       '<linearGradient id="gold" x1="0" y1="0" x2="0.3" y2="1">' +
         '<stop offset="0" stop-color="#f0dba8"/><stop offset=".5" stop-color="#c9a45c"/>' +
         '<stop offset="1" stop-color="#8d6f39"/></linearGradient>' +
-      /* One paint per case finish. A finish is one value on the case row, so the case body, its
-       * lugs and its pushers all take the tone from here and a new finish cannot end up as
-       * steel by accident: `catalogue:check` refuses a value that has no entry below. */
-      '<linearGradient id="finishPolished" x1="0" y1="0" x2="0.3" y2="1">' +
-        '<stop offset="0" stop-color="#ffffff"/><stop offset=".18" stop-color="#e4eaef"/>' +
-        '<stop offset=".42" stop-color="#9fa8b2"/><stop offset=".62" stop-color="#f5f9fc"/>' +
-        '<stop offset=".82" stop-color="#aab3bd"/><stop offset="1" stop-color="#eef3f8"/></linearGradient>' +
-      '<linearGradient id="finishBrushed" x1="0" y1="0" x2="0" y2="1">' + brushedBands() +
-        '</linearGradient>' +
-      '<linearGradient id="finishBead" x1="0" y1="0" x2="0.25" y2="1">' +
-        '<stop offset="0" stop-color="#bcc3ca"/><stop offset=".34" stop-color="#9aa2aa"/>' +
-        '<stop offset=".62" stop-color="#8d959d"/><stop offset="1" stop-color="#aeb5bd"/></linearGradient>' +
-      '<linearGradient id="finishBlackPvd" x1="0" y1="0" x2="0.3" y2="1">' +
-        '<stop offset="0" stop-color="#6f767e"/><stop offset=".22" stop-color="#3a4046"/>' +
-        '<stop offset=".5" stop-color="#191d21"/><stop offset=".78" stop-color="#2b3137"/>' +
-        '<stop offset="1" stop-color="#4d545b"/></linearGradient>' +
-      '<linearGradient id="finishTitanium" x1="0" y1="0" x2="0.3" y2="1">' +
-        '<stop offset="0" stop-color="#d1d7dd"/><stop offset=".3" stop-color="#9aa2ab"/>' +
-        '<stop offset=".56" stop-color="#79808a"/><stop offset=".8" stop-color="#a5adb6"/>' +
-        '<stop offset="1" stop-color="#c2cad1"/></linearGradient>' +
-      '<linearGradient id="finishBronze" x1="0" y1="0" x2="0.3" y2="1">' +
-        '<stop offset="0" stop-color="#e4bb90"/><stop offset=".3" stop-color="#bb8352"/>' +
-        '<stop offset=".56" stop-color="#7d5230"/><stop offset=".8" stop-color="#aa7742"/>' +
-        '<stop offset="1" stop-color="#d2a576"/></linearGradient>' +
-      '<linearGradient id="finishGold" x1="0" y1="0" x2="0.3" y2="1">' +
-        '<stop offset="0" stop-color="#fcf4c8"/><stop offset=".3" stop-color="#e0c067"/>' +
-        '<stop offset=".56" stop-color="#a5822e"/><stop offset=".8" stop-color="#d3b356"/>' +
-        '<stop offset="1" stop-color="#f2e2aa"/></linearGradient>' +
-      '<linearGradient id="finishRose" x1="0" y1="0" x2="0.3" y2="1">' +
-        '<stop offset="0" stop-color="#f8dbce"/><stop offset=".3" stop-color="#ddaa97"/>' +
-        '<stop offset=".56" stop-color="#a86e5c"/><stop offset=".8" stop-color="#d19c88"/>' +
-        '<stop offset="1" stop-color="#eec8b9"/></linearGradient>' +
+
       '<linearGradient id="rehaut" x1="0" y1="0" x2="0" y2="1">' +
         '<stop offset="0" stop-color="#2e353d"/><stop offset=".5" stop-color="#0d1115"/>' +
         '<stop offset="1" stop-color="#272e35"/></linearGradient>' +

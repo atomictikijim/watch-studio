@@ -2555,7 +2555,11 @@ async function run(cdp, profile) {
   /* The finished cases exist so a maker can tell them apart at a glance; if the drawing painted
    * every case with the steel gradient, the name would be the only difference. One card each for
    * the tones an NH35 build can take, then the paints themselves, which are in the drawing for
-   * every finish the catalogue lists whatever case is on the bench. */
+   * every finish the catalogue lists whatever case is on the bench. The name of each tone is
+   * read from `CASE_FINISHES` in the page, not written here, so this check compares the two
+   * lists instead of a third copy of the gradient ids. */
+  const finishTones = new Map((await evaluate(`(() => CASE_FINISHES.map((f) => f.id + '=' + f.tone))()`))
+    .map((pair) => pair.split('=')));
   await click('.tab[data-tab="case"]');
   const casePaint = async (id) => {
     await click('#cards .card[data-id="' + id + '"]');
@@ -2565,19 +2569,22 @@ async function run(cdp, profile) {
       return g.getAttribute('data-finish') + ':' +
         (shapes.length ? shapes[0].getAttribute('fill') : 'none'); })()`);
   };
+  const inTone = (finish) => finish + ':url(#' + finishTones.get(finish) + ')';
   const pvdCase = await casePaint('c42pilot');
-  check('a black PVD case is drawn in its own tone', pvdCase === 'black-pvd:url(#finishBlackPvd)', pvdCase);
+  check('a black PVD case is drawn in its own tone', pvdCase === inTone('black-pvd'), pvdCase);
   const brushedCase = await casePaint('c34field');
-  check('a brushed case is drawn in its own tone', brushedCase === 'brushed:url(#finishBrushed)', brushedCase);
+  check('a brushed case is drawn in its own tone', brushedCase === inTone('brushed'), brushedCase);
   const roseCase = await casePaint('c38dress_slim');
-  check('a rose gold case is drawn in its own tone', roseCase === 'rose-gold:url(#finishRose)', roseCase);
+  check('a rose gold case is drawn in its own tone', roseCase === inTone('rose-gold'), roseCase);
   const steelCase = await casePaint('c40field_steel');
-  check('a plain steel case keeps the steel tone', steelCase === 'steel:url(#steel)', steelCase);
-  const paints = await evaluate(`(() => { const svg = document.querySelector('.watchsvg');
-    return ['finishPolished', 'finishBrushed', 'finishBead', 'finishBlackPvd', 'finishTitanium',
-      'finishBronze', 'finishGold', 'finishRose']
-      .filter((id) => svg.querySelector('linearGradient#' + id)); })()`);
-  check('the drawing carries a paint for every finish but steel', paints.length === 8, paints.join(','));
+  check('a plain steel case keeps the steel tone', steelCase === inTone('steel'), steelCase);
+  const unpainted = await evaluate(`(() => { const svg = document.querySelector('.watchsvg');
+    return CASE_FINISHES.map((f) => f.tone)
+      .filter((tone) => !svg.querySelector('linearGradient[id="' + tone + '"]')); })()`);
+  const tonesUsed = [...finishTones.values()];
+  check('the drawing carries a paint for every finish the catalogue lists, and one each',
+    unpainted.length === 0 && tonesUsed.length > 0 && new Set(tonesUsed).size === tonesUsed.length,
+    unpainted.length ? unpainted.join(',') : tonesUsed.length + ' tones');
 
 }
 
