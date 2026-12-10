@@ -1151,11 +1151,19 @@ check('a face with no subdials has no register colour at all',
 /* Every dial a movement takes is a potential design: the designer starts from it. */
 const v7750Mv = CATALOG.movements.find((m) => m.id === 'm7750');
 const seedIds = context.dialStartChoices(v7750Mv).map((d) => d.id);
-check('the 7750 offers both of its dial styles as starting designs',
-  JSON.stringify(seedIds) === '["d_7750_silver","d_7750_black"]', JSON.stringify(seedIds));
+/* Every catalogue dial is a starting design, so the list is read against the catalogue rather
+ * than a fixed count: a dial added there has to appear here, and neither check can pass by
+ * holding a number that happens to match the data it is meant to watch. */
+const every7750 = CATALOG.dials.filter((d) => d.family === 'v7750').map((d) => d.id);
+check('the 7750 offers every one of its dial styles as a starting design',
+  seedIds.length === every7750.length && every7750.every((id) => seedIds.indexOf(id) !== -1) &&
+    seedIds.indexOf('d_7750_silver') !== -1 && seedIds.indexOf('d_7750_black') !== -1,
+  JSON.stringify(seedIds));
 const st19Seeds = context.dialStartChoices(CATALOG.movements.find((m) => m.id === 'st1901'));
-check('the ST1901 offers its three two-register dials as starting designs',
-  st19Seeds.length === 3 && st19Seeds.every((d) => d.subdials === '39'),
+const everySt19 = CATALOG.dials.filter((d) => d.family === 'st1901');
+check('the ST1901 offers every one of its two-register dials as a starting design',
+  st19Seeds.length === everySt19.length && st19Seeds.every((d) => d.subdials === '39') &&
+    everySt19.every((d) => st19Seeds.some((s) => s.id === d.id)),
   st19Seeds.map((d) => d.id).join(' '));
 const blackSeed = context.dialDesignFromCatalogue(CATALOG.dials.find((d) => d.id === 'd_7750_black'), null);
 check('a design started from a catalogue dial copies its look, not its cut',

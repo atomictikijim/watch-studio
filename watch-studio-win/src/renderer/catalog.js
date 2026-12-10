@@ -598,6 +598,360 @@ var CATALOG = {
       date: 'date3', gmtTrack: true, color: '#10141a', accent: '#dfe6ee', texture: 'sunray', indices: 'applied',
       price: 36.00, supplier: 'AliExpress',
       spec: 'Ø27.5 · 24 h track · date at 3'
+    },
+
+    /* ---- NH35 / 36 / 38, 28.5 mm: the depth Namoki and AliExpress keep in stock ----
+     * Every one is cut for the Seiko feet and a 3 o'clock crown. The Namoki range is the
+     * S$45–65 band (about $33–48); the AliExpress prints are the cheaper end. */
+    {
+      id: 'd_env_tiffany', name: 'Enamel Tiffany blue dial', family: 'nh35', dia: 28.5,
+      date: 'date3', color: '#7fd2c8', accent: '#1d2b33', texture: 'matte', indices: 'applied',
+      lume: 'BGW9', price: 44.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Ø28.5 · date at 3 · enamel, applied batons'
+    },
+    {
+      id: 'd_env_rose', name: 'Enamel rose dial', family: 'nh35', dia: 28.5,
+      date: 'date3', color: '#e7b6b8', accent: '#3a2a2c', texture: 'matte', indices: 'applied',
+      price: 44.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Ø28.5 · date at 3 · enamel, applied batons'
+    },
+    {
+      id: 'd_env_forest', name: 'Enamel forest green dial', family: 'nh35', dia: 28.5,
+      date: 'date3', color: '#1f4636', accent: '#c9a45c', texture: 'matte', indices: 'applied',
+      price: 46.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Ø28.5 · date at 3 · enamel, gilt indices'
+    },
+    {
+      id: 'd_58_black', name: 'Fifty-eight black and gold dial', family: 'nh35', dia: 28.5,
+      date: 'date3', color: '#101317', accent: '#c8a45c', texture: 'sunray', indices: 'applied',
+      price: 38.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Ø28.5 · date at 3 · gilt indices'
+    },
+    {
+      id: 'd_58_navy', name: 'Fifty-eight navy dial', family: 'nh35', dia: 28.5,
+      date: 'date3', color: '#14243a', accent: '#cfd6dd', texture: 'sunray', indices: 'applied',
+      price: 36.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Ø28.5 · date at 3 · applied batons'
+    },
+    {
+      id: 'd_ice_red', name: 'Shattered-ice red dial', family: 'nh35', dia: 28.5,
+      date: 'date3', color: '#8a1f2b', accent: '#e7dfd3', texture: 'sunray', indices: 'applied',
+      price: 41.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Ø28.5 · date at 3 · textured sunray, applied batons'
+    },
+    {
+      id: 'd_ice_purple', name: 'Shattered-ice purple dial', family: 'nh35', dia: 28.5,
+      date: 'date3', color: '#4a2a63', accent: '#e7dfd3', texture: 'sunray', indices: 'applied',
+      price: 41.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Ø28.5 · date at 3 · textured sunray, applied batons'
+    },
+    {
+      id: 'd_ice_teal', name: 'Shattered-ice teal dial', family: 'nh35', dia: 28.5,
+      date: 'date3', color: '#14605e', accent: '#e7dfd3', texture: 'sunray', indices: 'applied',
+      price: 41.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Ø28.5 · date at 3 · textured sunray, applied batons'
+    },
+    {
+      id: 'd_golf_white', name: 'Golf-ball texture dial', family: 'nh35', dia: 28.5,
+      date: 'date3', color: '#f1efe9', accent: '#2a2f36', texture: 'matte', indices: 'dots',
+      price: 39.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Ø28.5 · date at 3 · dimpled finish, printed dots'
+    },
+    {
+      id: 'd_wave_blue', name: 'Great-wave blue dial', family: 'nh35', dia: 28.5,
+      date: 'date3', color: '#123c5a', accent: '#e8eef2', texture: 'matte', indices: 'none',
+      price: 47.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Ø28.5 · date at 3 · printed scene, no markers'
+    },
+    {
+      id: 'd_sakura', name: 'Sakura pink sunray dial', family: 'nh35', dia: 28.5,
+      date: 'date3', color: '#d8a4ab', accent: '#4a2f33', texture: 'sunray', indices: 'applied',
+      price: 46.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Ø28.5 · date at 3 · fan pattern, applied batons'
+    },
+    {
+      id: 'd_exp_369', name: 'Explorer 3-6-9 dial', family: 'nh35', dia: 28.5,
+      date: 'none', hideDate: true, color: '#101317', accent: '#e3dcc4', texture: 'matte', indices: 'arabic',
+      lume: 'C3', price: 38.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Ø28.5 · no window · 3-6-9 numerals, batons between'
+    },
+    {
+      id: 'd_fume_red', name: 'Fumé red dial', family: 'nh35', dia: 28.5,
+      date: 'date3', color: '#5a1518', accent: '#e6d8c8', texture: 'fume', indices: 'applied',
+      price: 42.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Ø28.5 · date at 3 · red fumé, applied batons'
+    },
+    {
+      id: 'd_pr_black', name: 'Black sunray dial, silver print', family: 'nh35', dia: 28.5,
+      date: 'date3', color: '#0d0f12', accent: '#cfd6dd', texture: 'sunray', indices: 'applied',
+      price: 33.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Ø28.5 · date at 3 · applied batons'
+    },
+    {
+      id: 'd_dot_black', name: 'Black dial, printed dots', family: 'nh35', dia: 28.5,
+      date: 'date3', color: '#0c0e11', accent: '#e6e9ec', texture: 'matte', indices: 'dots',
+      price: 26.00, supplier: 'AliExpress', checked: '2026-12-10',
+      spec: 'Ø28.5 · date at 3 · printed dots and track'
+    },
+    {
+      id: 'd_roman_cream', name: 'Cream Roman numeral dial', family: 'nh35', dia: 28.5,
+      date: 'date3', color: '#efe9dc', accent: '#2a2f36', texture: 'matte', indices: 'roman',
+      price: 28.00, supplier: 'Cousins UK', checked: '2026-12-10',
+      spec: 'Ø28.5 · date at 3 · Roman numerals'
+    },
+    {
+      id: 'd_dot_olive', name: 'Olive printed-dot dial', family: 'nh35', dia: 28.5,
+      date: 'date3', color: '#46503a', accent: '#e3e0cf', texture: 'matte', indices: 'dots',
+      price: 23.00, supplier: 'AliExpress', checked: '2026-12-10',
+      spec: 'Ø28.5 · date at 3 · printed dots and track'
+    },
+    {
+      id: 'd_tuxedo_white', name: 'Tuxedo white dial, black print', family: 'nh35', dia: 28.5,
+      date: 'date3', color: '#f0eee8', accent: '#1d2126', texture: 'matte', indices: 'applied',
+      price: 30.00, supplier: 'Cousins UK', checked: '2026-12-10',
+      spec: 'Ø28.5 · date at 3 · applied batons, black print'
+    },
+
+    /* ---- NH34 GMT, 28.5 mm: the 11 the vendor keeps, in the brands' own styles ---- */
+    {
+      id: 'd_gmt_alpine', name: 'Alpine GMT dial', family: 'nh34', dia: 28.5,
+      date: 'date3', gmtTrack: true, color: '#101317', accent: '#e6e9ec', texture: 'matte', indices: 'arabic',
+      lume: 'C3', price: 46.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Ø28.5 · 2.7–2.88 mm centre hole · date at 3 · 24 h track'
+    },
+    {
+      id: 'd_gmt_dive', name: 'Divemaster GMT dial', family: 'nh34', dia: 28.5,
+      date: 'date3', gmtTrack: true, color: '#0d1116', accent: '#cfd6dd', texture: 'sunray', indices: 'applied',
+      lume: 'BGW9', price: 44.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Ø28.5 · 2.7–2.88 mm centre hole · date at 3 · 24 h track'
+    },
+    {
+      id: 'd_gmt_bb', name: 'Fifty-eight GMT dial', family: 'nh34', dia: 28.5,
+      date: 'date3', gmtTrack: true, color: '#101418', accent: '#c8a45c', texture: 'sunray', indices: 'applied',
+      price: 48.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Ø28.5 · 2.7–2.88 mm centre hole · date at 3 · gilt 24 h track'
+    },
+    {
+      id: 'd_gmt_decomp', name: 'Decompression GMT dial', family: 'nh34', dia: 28.5,
+      date: 'date3', gmtTrack: true, color: '#1b2f45', accent: '#e3b04b', texture: 'matte', indices: 'none',
+      price: 47.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Ø28.5 · 2.7–2.88 mm centre hole · date at 3 · printed decompression table'
+    },
+    {
+      id: 'd_gmt_slate', name: 'Slate GMT dial, no date', family: 'nh34', dia: 28.5,
+      date: 'none', hideDate: true, gmtTrack: true, color: '#2b3036', accent: '#e2e7ec',
+      texture: 'matte', indices: 'printed', price: 40.00, supplier: 'AliExpress', checked: '2026-12-10',
+      spec: 'Ø28.5 · 2.7–2.88 mm centre hole · no window · printed 24 h track'
+    },
+    {
+      id: 'd_gmt_silver', name: 'Silver GMT dial', family: 'nh34', dia: 28.5,
+      date: 'date3', gmtTrack: true, color: '#d9d6cd', accent: '#1d2b33', texture: 'sunray', indices: 'applied',
+      price: 43.00, supplier: 'Esslinger', checked: '2026-12-10',
+      spec: 'Ø28.5 · 2.7–2.88 mm centre hole · date at 3 · printed 24 h track'
+    },
+
+    /* ---- Miyota 9015, 28.0 mm: dress dials, which is what that calibre goes into ---- */
+    {
+      id: 'd_miyota_white_roman', name: 'White Roman dress dial', family: 'miyota9015', dia: 28.0,
+      date: 'date3', color: '#f1eee6', accent: '#1d2126', texture: 'matte', indices: 'roman',
+      price: 33.00, supplier: 'Cousins UK', checked: '2026-12-10',
+      spec: 'Ø28.0 · date at 3 · Roman numerals'
+    },
+    {
+      id: 'd_miyota_salmon', name: 'Salmon dress dial', family: 'miyota9015', dia: 28.0,
+      date: 'date3', color: '#c88f74', accent: '#4a332a', texture: 'sunray', indices: 'applied',
+      price: 38.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Ø28.0 · date at 3 · applied batons'
+    },
+    {
+      id: 'd_miyota_gilt', name: 'Gilt brown dress dial', family: 'miyota9015', dia: 28.0,
+      date: 'date3', color: '#3a2418', accent: '#c9a45c', texture: 'sunray', indices: 'applied',
+      price: 39.00, supplier: 'Esslinger', checked: '2026-12-10',
+      spec: 'Ø28.0 · date at 3 · gilt indices'
+    },
+    {
+      id: 'd_miyota_guilloche', name: 'Silver guilloché dial', family: 'miyota9015', dia: 28.0,
+      date: 'date3', color: '#dcd9d1', accent: '#22262b', texture: 'sunray', indices: 'printed',
+      price: 36.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Ø28.0 · date at 3 · engine-turned field, printed track'
+    },
+    {
+      id: 'd_miyota_black_gold', name: 'Black dress dial, gilt batons', family: 'miyota9015', dia: 28.0,
+      date: 'date3', color: '#0e1116', accent: '#c9a45c', texture: 'matte', indices: 'applied',
+      price: 34.00, supplier: 'AliExpress', checked: '2026-12-10',
+      spec: 'Ø28.0 · date at 3 · gilt applied batons'
+    },
+    {
+      id: 'd_miyota_blue_print', name: 'Sunray blue printed dial', family: 'miyota9015', dia: 28.0,
+      date: 'date3', color: '#1b3a5c', accent: '#e6e9ec', texture: 'sunray', indices: 'printed',
+      price: 25.00, supplier: 'AliExpress', checked: '2026-12-10',
+      spec: 'Ø28.0 · date at 3 · printed batons and track'
+    },
+
+    /* ---- VK63, 29.0 mm: 3-6-9 registers and a date at 4:30, which the calibre needs ---- */
+    {
+      id: 'd_chrono_yellow', name: 'Yellow panda chrono dial', family: 'vk63', dia: 29.0,
+      date: 'date430', subdials: '369', color: '#e8c34a', accent: '#22262b', texture: 'matte', indices: 'applied',
+      price: 37.00, supplier: 'AliExpress', checked: '2026-12-10',
+      spec: 'Ø29.0 · 3-6-9 registers · date at 4:30'
+    },
+    {
+      id: 'd_chrono_blue_panda', name: 'Blue panda chrono dial', family: 'vk63', dia: 29.0,
+      date: 'date430', subdials: '369', color: '#1c3f6e', accent: '#ece9e1', texture: 'sunray', indices: 'applied',
+      price: 39.00, supplier: 'AliExpress', checked: '2026-12-10',
+      spec: 'Ø29.0 · 3-6-9 registers · date at 4:30'
+    },
+    {
+      id: 'd_chrono_white_gilt', name: 'White gilt chrono dial', family: 'vk63', dia: 29.0,
+      date: 'date430', subdials: '369', color: '#efece4', accent: '#b08d4f', texture: 'matte', indices: 'applied',
+      price: 44.00, supplier: 'Esslinger', checked: '2026-12-10',
+      spec: 'Ø29.0 · 3-6-9 registers · date at 4:30 · gilt indices'
+    },
+    {
+      id: 'd_chrono_black_nd', name: 'Black chrono dial, no date', family: 'vk63', dia: 29.0,
+      date: 'none', hideDate: true, subdials: '369', color: '#12151a', accent: '#e6e9ec',
+      texture: 'sunray', indices: 'applied', price: 38.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Ø29.0 · 3-6-9 registers · date hidden'
+    },
+    {
+      id: 'd_chrono_silver', name: 'Silver chrono dial', family: 'vk63', dia: 29.0,
+      date: 'date430', subdials: '369', color: '#dcd9d1', accent: '#22262b', texture: 'sunray', indices: 'printed',
+      price: 31.00, supplier: 'Cousins UK', checked: '2026-12-10',
+      spec: 'Ø29.0 · 3-6-9 registers · date at 4:30 · printed track'
+    },
+    {
+      id: 'd_chrono_green', name: 'Racing green chrono dial', family: 'vk63', dia: 29.0,
+      date: 'date430', subdials: '369', color: '#173a2a', accent: '#e6e9ec', texture: 'sunray', indices: 'applied',
+      price: 40.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Ø29.0 · 3-6-9 registers · date at 4:30'
+    },
+    {
+      id: 'd_chrono_cream', name: 'Cream chrono dial', family: 'vk63', dia: 29.0,
+      date: 'date430', subdials: '369', color: '#efe7d8', accent: '#4a332a', texture: 'matte', indices: 'dots',
+      price: 33.00, supplier: 'AliExpress', checked: '2026-12-10',
+      spec: 'Ø29.0 · 3-6-9 registers · date at 4:30 · printed dots'
+    },
+
+    /* ---- ST1901, 30.0 mm: two registers, small seconds at 9 and 30 minutes at 3 ---- */
+    {
+      id: 'd_st19_blue', name: 'Two-register blue dial', family: 'st1901', dia: 30.0,
+      date: 'none', subdials: '39', color: '#16324f', accent: '#e6e9ec', texture: 'sunray', indices: 'applied',
+      price: 47.00, supplier: 'Esslinger', checked: '2026-12-10',
+      spec: 'Ø30.0 · small sec at 9 · 30-min at 3'
+    },
+    {
+      id: 'd_st19_cream', name: 'Two-register cream dial', family: 'st1901', dia: 30.0,
+      date: 'none', subdials: '39', color: '#efe7d8', accent: '#4a332a', texture: 'matte', indices: 'applied',
+      price: 42.00, supplier: 'Cousins UK', checked: '2026-12-10',
+      spec: 'Ø30.0 · small sec at 9 · 30-min at 3'
+    },
+    {
+      id: 'd_st19_panda', name: 'Two-register panda dial', family: 'st1901', dia: 30.0,
+      date: 'none', subdials: '39', color: '#ece9e1', accent: '#22262b', texture: 'matte', indices: 'printed',
+      price: 44.00, supplier: 'AliExpress', checked: '2026-12-10',
+      spec: 'Ø30.0 · small sec at 9 · 30-min at 3'
+    },
+    {
+      id: 'd_st19_grey', name: 'Two-register grey dial', family: 'st1901', dia: 30.0,
+      date: 'none', subdials: '39', color: '#545b62', accent: '#e6e9ec', texture: 'sunray', indices: 'applied',
+      price: 45.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Ø30.0 · small sec at 9 · 30-min at 3'
+    },
+    {
+      id: 'd_st19_black_gilt', name: 'Two-register black gilt dial', family: 'st1901', dia: 30.0,
+      date: 'none', subdials: '39', color: '#14171b', accent: '#c9a45c', texture: 'matte', indices: 'applied',
+      price: 51.00, supplier: 'Esslinger', checked: '2026-12-10',
+      spec: 'Ø30.0 · small sec at 9 · 30-min at 3 · gilt indices'
+    },
+
+    /* ---- 7750, 30.0 mm: three registers at 12, 9 and 6, date at 3 ---- */
+    {
+      id: 'd_7750_anthracite', name: '7750 twelve-register dial, anthracite', family: 'v7750', dia: 30.0,
+      date: 'date3', subdials: '6912', color: '#3a3f45', accent: '#e6e9ec', texture: 'sunray', indices: 'applied',
+      price: 42.00, supplier: 'Esslinger', checked: '2026-12-10',
+      spec: 'Ø30.0 · 30-min at 12 · small sec at 9 · 12-hr at 6 · date at 3'
+    },
+    {
+      id: 'd_7750_blue', name: '7750 twelve-register dial, blue', family: 'v7750', dia: 30.0,
+      date: 'date3', subdials: '6912', color: '#14315a', accent: '#e6e9ec', texture: 'sunray', indices: 'applied',
+      price: 47.00, supplier: 'AliExpress', checked: '2026-12-10',
+      spec: 'Ø30.0 · 30-min at 12 · small sec at 9 · 12-hr at 6 · date at 3'
+    },
+    {
+      id: 'd_7750_green', name: '7750 twelve-register dial, green', family: 'v7750', dia: 30.0,
+      date: 'date3', subdials: '6912', color: '#17402f', accent: '#e6e9ec', texture: 'sunray', indices: 'applied',
+      price: 45.00, supplier: 'Esslinger', checked: '2026-12-10',
+      spec: 'Ø30.0 · 30-min at 12 · small sec at 9 · 12-hr at 6 · date at 3'
+    },
+    {
+      id: 'd_7750_white', name: '7750 twelve-register dial, white', family: 'v7750', dia: 30.0,
+      date: 'date3', subdials: '6912', color: '#f1efe9', accent: '#22262b', texture: 'matte', indices: 'printed',
+      price: 39.00, supplier: 'Esslinger', checked: '2026-12-10',
+      spec: 'Ø30.0 · 30-min at 12 · small sec at 9 · 12-hr at 6 · date at 3'
+    },
+    {
+      id: 'd_7750_panda', name: '7750 twelve-register panda, gilt', family: 'v7750', dia: 30.0,
+      date: 'date3', subdials: '6912', color: '#ece9e1', accent: '#b08d4f', texture: 'matte', indices: 'applied',
+      price: 52.00, supplier: 'Esslinger', checked: '2026-12-10',
+      spec: 'Ø30.0 · 30-min at 12 · small sec at 9 · 12-hr at 6 · date at 3 · gilt indices'
+    },
+    {
+      id: 'd_7750_black_nd', name: '7750 twelve-register dial, no date', family: 'v7750', dia: 30.0,
+      date: 'none', hideDate: true, subdials: '6912', color: '#12151a', accent: '#e6e9ec',
+      texture: 'matte', indices: 'printed', price: 43.00, supplier: 'AliExpress', checked: '2026-12-10',
+      spec: 'Ø30.0 · 30-min at 12 · small sec at 9 · 12-hr at 6 · date hidden'
+    },
+
+    /* ---- VH31, 27.5 mm: no date wheel at all, so every one here is undated ---- */
+    {
+      id: 'd_qt_cream', name: 'Quartz cream dial, no date', family: 'vh31', dia: 27.5,
+      date: 'none', color: '#efe7d8', accent: '#4a332a', texture: 'matte', indices: 'applied',
+      price: 25.00, supplier: 'Cousins UK', checked: '2026-12-10',
+      spec: 'Ø27.5 · no window · applied batons'
+    },
+    {
+      id: 'd_qt_silver', name: 'Quartz silver dial, no date', family: 'vh31', dia: 27.5,
+      date: 'none', color: '#d9d6cd', accent: '#22262b', texture: 'matte', indices: 'printed',
+      price: 19.00, supplier: 'Esslinger', checked: '2026-12-10',
+      spec: 'Ø27.5 · no window · printed track'
+    },
+    {
+      id: 'd_qt_black_gilt', name: 'Quartz black gilt dial, no date', family: 'vh31', dia: 27.5,
+      date: 'none', color: '#101317', accent: '#c9a45c', texture: 'matte', indices: 'applied',
+      price: 27.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Ø27.5 · no window · gilt applied batons'
+    },
+    {
+      id: 'd_qt_sand', name: 'Quartz sand dial, no date', family: 'vh31', dia: 27.5,
+      date: 'none', color: '#b9a382', accent: '#2a2118', texture: 'matte', indices: 'arabic',
+      price: 22.00, supplier: 'AliExpress', checked: '2026-12-10',
+      spec: 'Ø27.5 · no window · Arabic numerals'
+    },
+
+    /* ---- Ronda 515, 27.5 mm: a date at 3, and the 24 h track for the 515.24H ---- */
+    {
+      id: 'd_qt_blue_date', name: 'Quartz blue dial, date', family: 'ronda515', dia: 27.5,
+      date: 'date3', color: '#1b3a5c', accent: '#e6e9ec', texture: 'sunray', indices: 'applied',
+      price: 24.00, supplier: 'AliExpress', checked: '2026-12-10',
+      spec: 'Ø27.5 · date at 3 · applied batons'
+    },
+    {
+      id: 'd_qt_green_date', name: 'Quartz green fumé dial, date', family: 'ronda515', dia: 27.5,
+      date: 'date3', color: '#1f4636', accent: '#c9a45c', texture: 'fume', indices: 'applied',
+      price: 28.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Ø27.5 · date at 3 · green fumé, gilt indices'
+    },
+    {
+      id: 'd_qt_champagne', name: 'Quartz champagne dial, date', family: 'ronda515', dia: 27.5,
+      date: 'date3', color: '#d8c9a8', accent: '#2a2118', texture: 'matte', indices: 'roman',
+      price: 30.00, supplier: 'Cousins UK', checked: '2026-12-10',
+      spec: 'Ø27.5 · date at 3 · Roman numerals'
+    },
+    {
+      id: 'd_qt_grey_nd', name: 'Quartz grey dial, no date', family: 'ronda515', dia: 27.5,
+      date: 'none', hideDate: true, color: '#545b62', accent: '#e6e9ec', texture: 'sunray', indices: 'printed',
+      price: 21.00, supplier: 'Esslinger', checked: '2026-12-10',
+      spec: 'Ø27.5 · date hidden · printed track'
     }
   ],
 

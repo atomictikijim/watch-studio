@@ -817,11 +817,22 @@ async function run(cdp, profile) {
     (sheet7750.match(/Ø30\.0 · 30-min[^<]*/) || [''])[0]);
   /* The designer starts from any of those dial styles, not only the fitted one. */
   await click('#cards .card[data-action="design"]');
-  const seedLabels = await evaluate(`Array.from(document.querySelectorAll('#dseed option')).map((o) => o.textContent)`);
+  /* Read against the catalogue's own list rather than a number: every 7750 dial the catalogue
+   * holds has to be offered, and adding one to the catalogue must not break this check. Saved
+   * designs live in the same array at runtime (their ids start `cd_`), and the picker leaves
+   * them out, so they are left out here too. */
+  const seeds = await evaluate(`(() => {
+    const names = CATALOG.dials
+      .filter((d) => d.family === 'v7750' && String(d.id).indexOf('cd_') !== 0)
+      .map((d) => d.name);
+    const labels = Array.from(document.querySelectorAll('#dseed option')).map((o) => o.textContent);
+    return { names, labels, missing: names.filter((n) => !labels.some((l) => l.indexOf(n) !== -1)) };
+  })()`);
   check('the designer lists every dial the movement takes as a starting design',
-    seedLabels.length === 3 && seedLabels.some((s) => /7750 twelve-register dial, silver/.test(s)) &&
-      seedLabels.some((s) => /7750 twelve-register dial, black/.test(s)),
-    seedLabels.join(' | '));
+    seeds.names.length > 0 && seeds.missing.length === 0 &&
+      seeds.labels.some((s) => /7750 twelve-register dial, silver/.test(s)) &&
+      seeds.labels.some((s) => /7750 twelve-register dial, black/.test(s)),
+    seeds.missing.join(' | ') || seeds.labels.join(' | '));
   await evaluate(`(() => { const s = document.querySelector('#dseed'); s.value = 'd_7750_black';
     s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   const seeded = await evaluate(`({ color: document.querySelector('#dcontrols .dcolor').value,
