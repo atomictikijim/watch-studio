@@ -63,6 +63,13 @@ When a beta has proved good, do not mark that beta Latest: cut the stable from i
 
 ## Changelog
 
+### 0.25.0-beta.31 — the front ring is cut from the case's own metal
+
+- **The bare case wore a steel ring.** A case with no insert is drawn with a front frame around the dial, and that frame was painted with the steel tone while the body, the lugs and the pushers carried the case's finish. On a black PVD, titanium or rose gold case it left a bright silver band about 3 mm wide between the dial and the case edge, so the watch did not read as one metal at the front.
+- **The frame is painted like the body.** The no-insert branch of `bezelSvg` in `app.js` now paints the ring — and the rounded-square frame a square case uses — with `casePaint(cs)`, so a bare case is drawn in the finish it names, and the dark inner line that marks the glass seat stays. The hint on the bezel tray said leaving a case bare shows "a polished ring"; it now says the ring is in the case's own finish. The sloped insert's bevel, the crown, the bracelet and the buckle still draw in steel, because they belong to the bezel and the strap, not the case.
+- **The window suite holds it.** A black PVD case, a titanium one, a rose gold one and a plain steel one are each fitted with no insert, and the frame's fill is read back against the case body's in the drawing. The check compares the two fills it reads out of the page and does not name a gradient id, so a case added later is held by the same rule and a frame left in steel fails it.
+- Checks: 330 fit + 86 main + 342 window = 758, 151 s.
+
 ### 0.25.0-beta.30 — a finish cannot exist without the tone it is painted in
 
 - **The finish lived in three lists.** A case named its finish in `CASE_FINISHES` in `catalog.js`, the drawing painted it from a separate `CASE_PAINT` map and eight hand-written gradients in `app.js`, and the window check named those same eight gradients again by id. The three agreed because they were kept in step by hand, so a tenth finish added to the catalogue would have been drawn in steel — or in nothing — and no check would have said so.

@@ -2586,6 +2586,29 @@ async function run(cdp, profile) {
     unpainted.length === 0 && tonesUsed.length > 0 && new Set(tonesUsed).size === tonesUsed.length,
     unpainted.length ? unpainted.join(',') : tonesUsed.length + ' tones');
 
+  /* A bare case shows a front ring, and that ring is the case's own metal, not steel: a plain
+   * frame painted in steel put a bright silver band on a black PVD, titanium or rose gold watch.
+   * Each case is fitted with no insert and the frame's paint read back against the body's, so the
+   * check compares the two fills instead of naming a gradient. */
+  const bareFrame = async (id) => {
+    await click('.tab[data-tab="case"]');
+    await click('#cards .card[data-id="' + id + '"]');
+    await click('.tab[data-tab="bezel"]');
+    await click('#cards .card[data-id=""]');
+    return evaluate(`(() => { const paint = (g) => { const s = g.querySelector('path,rect,circle');
+      return s ? s.getAttribute('fill') : 'none'; };
+      const cs = document.querySelector('.watchsvg [data-case]');
+      const fr = document.querySelector('.watchsvg [data-frame="case"]');
+      if (!cs || !fr) return 'no frame';
+      return cs.getAttribute('data-finish') + ':' + paint(cs) + ':' + paint(fr); })()`);
+  };
+  for (const id of ['c42pilot', 'c40titanium', 'c38dress_slim', 'c40diver']) {
+    const bare = await bareFrame(id);
+    const bits = bare.split(':');
+    const same = bits.length === 3 && bits[1] === bits[2] && bits[1].indexOf('url(#') === 0;
+    check('a bare case draws its front ring in the finish of the case (' + id + ')', same, bare);
+  }
+
 }
 
 /* A `.watchbuild` opened from Explorer. When the app is not running the path arrives as an

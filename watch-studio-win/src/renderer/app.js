@@ -1035,14 +1035,18 @@
 
     if (!bz) {
       var rIn2 = Math.max(rIn, r - 3.4);
-      if (cs && cs.shape === 'square') {
-        return '<path fill-rule="evenodd" fill="url(#steelRing)" d="' +
+      /* A bare case still shows a front ring, and that ring is cut from the case's own metal: a
+       * plain frame left in steel put a bright silver band on a black PVD, titanium or rose gold
+       * watch. It is painted like the body and the lugs so the whole case reads as one finish. */
+      var frame = '<g data-frame="case" data-finish="' + (cs.finish || 'steel') + '">';
+      if (cs.shape === 'square') {
+        return frame + '<path fill-rule="evenodd" fill="' + casePaint(cs) + '" d="' +
           roundRectD(r - 0.45, (r - 0.45) * 0.26) + roundRectD(rIn2, rIn2 * 0.26) + '"/>' +
           '<path fill="none" stroke="#6b747d" stroke-opacity=".55" stroke-width="0.18" d="' +
-          roundRectD(rIn2, rIn2 * 0.26) + '"/>';
+          roundRectD(rIn2, rIn2 * 0.26) + '"/></g>';
       }
-      return ring(r - 0.45, rIn2, 'url(#steelRing)') +
-        '<circle r="' + rIn2 + '" fill="none" stroke="#6b747d" stroke-opacity=".55" stroke-width="0.18"/>';
+      return frame + ring(r - 0.45, rIn2, casePaint(cs)) +
+        '<circle r="' + rIn2 + '" fill="none" stroke="#6b747d" stroke-opacity=".55" stroke-width="0.18"/></g>';
     }
 
     var rOut = Math.min(bz.outer / 2, r - 0.4);
@@ -1495,7 +1499,7 @@
       if (cat === 'bezel') {
         var cs = partOf(state, 'case');
         if (cs && cs.bezelRecess) {
-          res = { level: 'warn', msg: 'This case has a ' + cs.bezelRecess + ' mm bezel recess — leaving it bare shows a polished ring.' };
+          res = { level: 'warn', msg: 'This case has a ' + cs.bezelRecess + ' mm bezel recess — leaving it bare shows a ring in the case\'s own finish.' };
         }
       }
       html += cardHtml({
