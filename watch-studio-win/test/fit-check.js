@@ -1289,6 +1289,71 @@ check('every starting style prices with a date on the total',
   BUILDS.every((b) => /^\d{4}-\d{2}-\d{2}$/.test(pricedList(stateFor(b.parts), true).checked)),
   BUILDS.map((b) => b.id + '=' + pricedList(stateFor(b.parts), true).checked).join(' '));
 
+/* ---------------- the catalogue is tidy ---------------- */
+
+/* Two slips in shipped data are silent in the app, so they are held here and by
+ * `npm run catalogue:check`, which CI runs: an id used twice makes one of the two parts
+ * unreachable by name, and a reference to something that is not there reads as a blank cell —
+ * a supplier with no shop to link to, a starting build naming a part that has gone, a family
+ * no movement declares. The rules live in `scripts/catalogue-hygiene.js`, once. */
+
+const { hygiene } = require('../scripts/catalogue-hygiene');
+
+const CATALOGUE = { CATALOG, BUILDS, CATEGORIES, KEY: context.KEY, SUPPLIER_SITES: context.SUPPLIER_SITES };
+const tidy = hygiene(CATALOGUE);
+const tidyOf = (kind, problems) => (problems || tidy.problems).filter((problem) => problem.kind === kind);
+const tidyText = (list) => list.map((problem) => problem.text).join(' | ');
+
+check('no id in the catalogue is used twice', tidyOf('id').length === 0, tidyText(tidyOf('id')));
+check('every supplier a part names is a shop with a link', tidyOf('supplier').length === 0, tidyText(tidyOf('supplier')));
+check('every family or mount a part names is one a movement declares',
+  tidyOf('family').length === 0, tidyText(tidyOf('family')));
+check('every starting build names parts that exist', tidyOf('build').length === 0, tidyText(tidyOf('build')));
+
+/* A walk that misses a layer or a build would pass every rule above without looking at it. */
+check('the tidy walk covers every part, tool and starting build',
+  tidy.parts === pricedParts.length + CATALOG.tools.length && tidy.ids === tidy.parts &&
+    tidy.builds === BUILDS.length,
+  tidy.parts + ' parts and tools, ' + tidy.ids + ' ids, ' + tidy.builds + ' builds');
+
+/* And the rules are shown failing, because a check that cannot fail vouches for nothing. */
+function tidyProblemsAfter(mutate) {
+  const copy = {
+    CATALOG: JSON.parse(JSON.stringify(CATALOG)),
+    BUILDS: JSON.parse(JSON.stringify(BUILDS)),
+    CATEGORIES,
+    KEY: context.KEY,
+    SUPPLIER_SITES: context.SUPPLIER_SITES
+  };
+  mutate(copy);
+  return hygiene(copy).problems;
+}
+
+const twinIds = tidyOf('id', tidyProblemsAfter((copy) => { copy.CATALOG.dials[1].id = copy.CATALOG.dials[0].id; }));
+check('the tidy check finds an id used twice and names both parts',
+  twinIds.length === 1 && twinIds[0].text.indexOf(CATALOG.dials[0].name) !== -1 &&
+    twinIds[0].text.indexOf(CATALOG.dials[1].name) !== -1,
+  tidyText(twinIds));
+
+const noShop = tidyOf('supplier', tidyProblemsAfter((copy) => { copy.CATALOG.cases[0].supplier = 'Nobody Tools'; }));
+check('the tidy check finds a supplier with no shop to link to',
+  noShop.length === 1 && noShop[0].text.indexOf('Nobody Tools') !== -1, tidyText(noShop));
+
+const gonePart = tidyOf('build', tidyProblemsAfter((copy) => { copy.BUILDS[0].parts.case = 'c_gone'; }));
+check('the tidy check finds a starting build naming a part that is gone',
+  gonePart.length === 1 && gonePart[0].text.indexOf('c_gone') !== -1, tidyText(gonePart));
+
+const oddFamily = tidyOf('family', tidyProblemsAfter((copy) => { copy.CATALOG.hands[0].family = 'nh99'; }));
+check('the tidy check finds a family no movement declares',
+  oddFamily.length === 1 && oddFamily[0].text.indexOf('nh99') !== -1, tidyText(oddFamily));
+
+/* A case names a footprint, not a family — the quartz cases are cut for `qt25`, which no
+ * movement has as a family — so the rule has to read the two lists apart. */
+const oddMount = tidyOf('family', tidyProblemsAfter((copy) => { copy.CATALOG.cases[0].family = 'qt99'; }));
+check('the tidy check finds a case cut for a mount no movement has',
+  oddMount.length === 1 && oddMount[0].text.indexOf('mount') !== -1 && oddMount[0].text.indexOf('qt99') !== -1,
+  tidyText(oddMount));
+
 /* Every field added after a part was first sold is missing from a save made before it: the
  * bracelets had no `weave`, no strap had `quickRelease`, no insert carried an `opening`, and
  * a case had no `shape`. This is the bench such a save held — the Milanese mesh bracelet, as

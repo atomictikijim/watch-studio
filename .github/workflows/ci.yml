@@ -39,5 +39,12 @@ jobs:
       - name: The version has a changelog entry
         run: node scripts/changelog-entry.js --check
 
+      # The catalogue is shipped data, and two slips in it are silent in the app: an id used
+      # twice makes one part unreachable by name, and a part naming a shop or a family that is
+      # not there reads as a blank cell. The fit suite holds the same rules; this runs the one
+      # command a person runs before a price refresh, so CI reports it the same way.
+      - name: The catalogue is tidy
+        run: npm run catalogue:check
+
       - name: Fit and window checks
         run: npm test

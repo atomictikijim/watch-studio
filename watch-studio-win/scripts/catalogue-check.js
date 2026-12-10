@@ -1,6 +1,7 @@
 'use strict';
 
-/* The price list's own check — every part has a price, a supplier, and a date it was read.
+/* The catalogue's own check — every part has a price, a supplier, and a date it was read, every
+ * id is its own, and every reference resolves.
  *
  *   npm run catalogue:check             the summary, the ages, anything that needs fixing
  *   npm run catalogue:check -- --list   every part, oldest first, as a refresh task list
@@ -8,12 +9,16 @@
  * The app only ever shows a total with "checked <date>" beside it, so a part with no date —
  * or a price that is not a number — would make that line a lie. A data problem exits 1; age
  * alone only warns, because an old price is not a broken build, it is a job for the next
- * refresh pass.
+ * refresh pass. The ids and the references are held by `catalogue-hygiene.js`, which the fit
+ * suite runs too: a duplicate id or a part naming a shop, a family or a build part that is not
+ * there fails this script and `npm test`, not one blank cell in the app.
  */
 
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+
+const { hygiene } = require('./catalogue-hygiene');
 
 const RENDERER = path.join(__dirname, '..', 'src', 'renderer');
 const context = vm.createContext({ console });
@@ -23,6 +28,10 @@ for (const file of ['catalog.js', 'engine.js']) {
 
 const { CATALOG, CATEGORIES, PRICES_CHECKED, PRICE_FRESH_DAYS } = context;
 const { priceCheckedOf, isoDateAge, listFor } = context;
+
+const tidy = hygiene({
+  CATALOG, CATEGORIES, KEY: context.KEY, BUILDS: context.BUILDS, SUPPLIER_SITES: context.SUPPLIER_SITES
+});
 
 const showAll = process.argv.indexOf('--list') !== -1;
 const now = Date.now();
@@ -82,10 +91,23 @@ if (showAll) {
   console.log('  (--list prints every part, oldest first)');
 }
 
-if (problems.length) {
-  console.error('\n' + problems.length + ' catalogue price problem(s):');
-  for (const problem of problems) console.error('  ' + problem);
+/* The ids and the references are the other half of the catalogue's hygiene, and they are
+ * reported whether or not anything is wrong: a refresh pass should see the shape of the data,
+ * not only its prices. */
+console.log('\nids and references');
+console.log('  ' + tidy.ids + ' ids across ' + CATEGORIES.length + ' layers, ' + CATALOG.tools.length +
+  ' tools and ' + tidy.builds + ' starting builds — every one its own');
+console.log('  ' + tidy.supplierRefs + ' suppliers (of the ' + tidy.shops + ' with a shop link), ' +
+  tidy.buildParts + ' part ids named by a starting build and ' + tidy.familyRefs +
+  ' part families — every one resolves');
+
+const issues = problems.concat(tidy.problems.map((problem) => problem.kind + ': ' + problem.text));
+
+if (issues.length) {
+  console.error('\n' + issues.length + ' catalogue problem(s):');
+  for (const issue of issues) console.error('  ' + issue);
   process.exitCode = 1;
 } else {
   console.log('\nevery part has a price, a supplier and a date it was checked');
+  console.log('every id is its own and every reference resolves');
 }
