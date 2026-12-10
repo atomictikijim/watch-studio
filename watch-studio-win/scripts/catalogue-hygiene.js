@@ -116,9 +116,51 @@ function hygiene(data) {
     }
   }
 
+  /* A case's finish is what the drawing paints its body with, so it has to be a value the
+   * drawing has a paint for. The name is what a maker reads, so a name that claims a finish and
+   * a field that says otherwise is the same silent slip as a duplicate id: the row looks right in
+   * the tray and is the wrong colour on the bench. */
+  const finishes = new Set(data.CASE_FINISHES || []);
+  const CLAIM = [
+    { test: /pvd/i, finish: 'black-pvd' },
+    { test: /bead-blasted/i, finish: 'bead-blasted' },
+    { test: /gold plate/i, finish: 'gold-plate' },
+    { test: /rose/i, finish: 'rose-gold' },
+    { test: /bronze/i, finish: 'bronze' },
+    { test: /titanium/i, finish: 'titanium' },
+    { test: /brushed/i, finish: 'brushed' },
+    { test: /polished/i, finish: 'polished' }
+  ];
+  let finishRefs = 0;
+  const caseLayer = layers.find((layer) => layer.key === 'case');
+  for (const part of caseLayer ? caseLayer.parts : []) {
+    const where = 'Case: ' + (part.name || part.id);
+    if (!part.finish) {
+      problems.push({ kind: 'finish', text: where + ' names no finish' });
+      continue;
+    }
+    finishRefs += 1;
+    if (!finishes.has(part.finish)) {
+      problems.push({
+        kind: 'finish',
+        text: where + ' is finished "' + part.finish + '", which is not one the drawing has'
+      });
+      continue;
+    }
+    const claim = CLAIM.find((row) => row.test.test(part.name || ''));
+    if (claim && claim.finish !== part.finish) {
+      problems.push({
+        kind: 'finish',
+        text: where + ' claims "' + claim.finish + '" in its name but carries "' + part.finish + '"'
+      });
+    }
+  }
+
   return {
     parts,
     ids: taken.size,
+    finishes: finishes.size,
+    finishRefs,
     builds: buildIds.size,
     buildParts,
     supplierRefs: supplierRefs.size,

@@ -1,7 +1,7 @@
 {
   "name": "watch-studio",
   "productName": "Watch Studio",
-  "version": "0.25.0-beta.28",
+  "version": "0.25.0-beta.29",
   "description": "Plan and price watch builds, and design a custom dial for a dial maker.",
   "private": true,
   "license": "UNLICENSED",

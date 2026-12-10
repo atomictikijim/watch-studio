@@ -397,6 +397,30 @@
       ' L' + (-h) + ' ' + (-h + k) + ' A' + k + ' ' + k + ' 0 0 1 ' + (-h + k) + ' ' + (-h) + ' Z';
   }
 
+  /* A brushed case is banded, not bright: fine alternating light and dark lines running across
+   * the case, which is what a lathe and a hand pad leave. At tray size the bands read as a
+   * texture the polished case does not have. */
+  function brushedBands() {
+    var out = '';
+    for (var i = 0; i < 9; i++) {
+      out += '<stop offset="' + (i / 9).toFixed(4) + '" stop-color="#d7dee5"/>' +
+        '<stop offset="' + (i / 9 + 0.055).toFixed(4) + '" stop-color="#aeb7c0"/>';
+    }
+    return out + '<stop offset="1" stop-color="#d3dae1"/>';
+  }
+
+  /* The finish names the tone, and the tone is the only thing that has to change when a case
+   * says PVD, bronze, gold, titanium, brushed, polished, bead-blasted or rose gold. */
+  var CASE_PAINT = {
+    'steel': 'steel', 'polished': 'finishPolished', 'brushed': 'finishBrushed',
+    'bead-blasted': 'finishBead', 'black-pvd': 'finishBlackPvd', 'titanium': 'finishTitanium',
+    'bronze': 'finishBronze', 'gold-plate': 'finishGold', 'rose-gold': 'finishRose'
+  };
+
+  function casePaint(cs) {
+    return 'url(#' + (CASE_PAINT[cs && cs.finish] || 'steel') + ')';
+  }
+
   function defs() {
     return '<defs>' +
       '<linearGradient id="steel" x1="0" y1="0" x2="0.25" y2="1">' +
@@ -409,6 +433,38 @@
       '<linearGradient id="gold" x1="0" y1="0" x2="0.3" y2="1">' +
         '<stop offset="0" stop-color="#f0dba8"/><stop offset=".5" stop-color="#c9a45c"/>' +
         '<stop offset="1" stop-color="#8d6f39"/></linearGradient>' +
+      /* One paint per case finish. A finish is one value on the case row, so the case body, its
+       * lugs and its pushers all take the tone from here and a new finish cannot end up as
+       * steel by accident: `catalogue:check` refuses a value that has no entry below. */
+      '<linearGradient id="finishPolished" x1="0" y1="0" x2="0.3" y2="1">' +
+        '<stop offset="0" stop-color="#ffffff"/><stop offset=".18" stop-color="#e4eaef"/>' +
+        '<stop offset=".42" stop-color="#9fa8b2"/><stop offset=".62" stop-color="#f5f9fc"/>' +
+        '<stop offset=".82" stop-color="#aab3bd"/><stop offset="1" stop-color="#eef3f8"/></linearGradient>' +
+      '<linearGradient id="finishBrushed" x1="0" y1="0" x2="0" y2="1">' + brushedBands() +
+        '</linearGradient>' +
+      '<linearGradient id="finishBead" x1="0" y1="0" x2="0.25" y2="1">' +
+        '<stop offset="0" stop-color="#bcc3ca"/><stop offset=".34" stop-color="#9aa2aa"/>' +
+        '<stop offset=".62" stop-color="#8d959d"/><stop offset="1" stop-color="#aeb5bd"/></linearGradient>' +
+      '<linearGradient id="finishBlackPvd" x1="0" y1="0" x2="0.3" y2="1">' +
+        '<stop offset="0" stop-color="#6f767e"/><stop offset=".22" stop-color="#3a4046"/>' +
+        '<stop offset=".5" stop-color="#191d21"/><stop offset=".78" stop-color="#2b3137"/>' +
+        '<stop offset="1" stop-color="#4d545b"/></linearGradient>' +
+      '<linearGradient id="finishTitanium" x1="0" y1="0" x2="0.3" y2="1">' +
+        '<stop offset="0" stop-color="#d1d7dd"/><stop offset=".3" stop-color="#9aa2ab"/>' +
+        '<stop offset=".56" stop-color="#79808a"/><stop offset=".8" stop-color="#a5adb6"/>' +
+        '<stop offset="1" stop-color="#c2cad1"/></linearGradient>' +
+      '<linearGradient id="finishBronze" x1="0" y1="0" x2="0.3" y2="1">' +
+        '<stop offset="0" stop-color="#e4bb90"/><stop offset=".3" stop-color="#bb8352"/>' +
+        '<stop offset=".56" stop-color="#7d5230"/><stop offset=".8" stop-color="#aa7742"/>' +
+        '<stop offset="1" stop-color="#d2a576"/></linearGradient>' +
+      '<linearGradient id="finishGold" x1="0" y1="0" x2="0.3" y2="1">' +
+        '<stop offset="0" stop-color="#fcf4c8"/><stop offset=".3" stop-color="#e0c067"/>' +
+        '<stop offset=".56" stop-color="#a5822e"/><stop offset=".8" stop-color="#d3b356"/>' +
+        '<stop offset="1" stop-color="#f2e2aa"/></linearGradient>' +
+      '<linearGradient id="finishRose" x1="0" y1="0" x2="0.3" y2="1">' +
+        '<stop offset="0" stop-color="#f8dbce"/><stop offset=".3" stop-color="#ddaa97"/>' +
+        '<stop offset=".56" stop-color="#a86e5c"/><stop offset=".8" stop-color="#d19c88"/>' +
+        '<stop offset="1" stop-color="#eec8b9"/></linearGradient>' +
       '<linearGradient id="rehaut" x1="0" y1="0" x2="0" y2="1">' +
         '<stop offset="0" stop-color="#2e353d"/><stop offset=".5" stop-color="#0d1115"/>' +
         '<stop offset="1" stop-color="#272e35"/></linearGradient>' +
@@ -803,7 +859,8 @@
     var s = '';
     [-32, 32].forEach(function (deg) {
       s += '<g transform="rotate(' + deg + ')">' +
-        '<rect x="' + (r - 0.8) + '" y="-1.15" width="2.4" height="2.3" rx="0.55" fill="url(#steel)"/>' +
+        '<rect x="' + (r - 0.8) + '" y="-1.15" width="2.4" height="2.3" rx="0.55" fill="' +
+          casePaint(cs) + '"/>' +
         '<circle cx="' + (r + 1.5) + '" cy="0" r="1.0" fill="url(#steelRing)" stroke="#6d757e" stroke-width="0.12"/>' +
         '</g>';
     });
@@ -817,8 +874,10 @@
     var w = 3.4, lugOut = r + 6.2, lugX = lugW / 2;
     var lh = lugOut - r + 6;
     var shape = cs.shape || 'round';
+    var paint = casePaint(cs);
     var bars = showBars === undefined ? true : Boolean(showBars);
-    var s = '<g filter="url(#caseShadow)" data-case="' + shape + '" data-bars="' + (bars ? '1' : '0') + '">';
+    var s = '<g filter="url(#caseShadow)" data-case="' + shape + '" data-finish="' +
+      (cs.finish || 'steel') + '" data-bars="' + (bars ? '1' : '0') + '">';
     /* A cushion is one machined silhouette: the body outline runs out into each lug through a
      * concave fillet (a real 2.8 mm radius, cubic-approximated), up the swelling lug side and
      * over a rounded tip, so there is no seam where the lug meets the case. */
@@ -879,13 +938,13 @@
     }
     if (shape === 'cushion') {
       var cd = cushionPath();
-      s += '<path d="' + cd + '" fill="url(#steel)"/>';
+      s += '<path d="' + cd + '" fill="' + paint + '"/>';
       s += '<path d="' + cd + '" fill="none" stroke="#f6f9fb" stroke-opacity=".5" stroke-width="0.3"/>';
     } else {
-      s += '<rect x="' + (-lugX - w / 2) + '" y="' + (-lugOut) + '" width="' + w + '" height="' + lh + '" rx="1.4" fill="url(#steel)"/>';
-      s += '<rect x="' + (lugX - w / 2) + '" y="' + (-lugOut) + '" width="' + w + '" height="' + lh + '" rx="1.4" fill="url(#steel)"/>';
-      s += '<rect x="' + (-lugX - w / 2) + '" y="' + (r - 6) + '" width="' + w + '" height="' + lh + '" rx="1.4" fill="url(#steel)"/>';
-      s += '<rect x="' + (lugX - w / 2) + '" y="' + (r - 6) + '" width="' + w + '" height="' + lh + '" rx="1.4" fill="url(#steel)"/>';
+      s += '<rect x="' + (-lugX - w / 2) + '" y="' + (-lugOut) + '" width="' + w + '" height="' + lh + '" rx="1.4" fill="' + paint + '"/>';
+      s += '<rect x="' + (lugX - w / 2) + '" y="' + (-lugOut) + '" width="' + w + '" height="' + lh + '" rx="1.4" fill="' + paint + '"/>';
+      s += '<rect x="' + (-lugX - w / 2) + '" y="' + (r - 6) + '" width="' + w + '" height="' + lh + '" rx="1.4" fill="' + paint + '"/>';
+      s += '<rect x="' + (lugX - w / 2) + '" y="' + (r - 6) + '" width="' + w + '" height="' + lh + '" rx="1.4" fill="' + paint + '"/>';
     }
     if (bars) {
       s += '<line x1="' + (-lugX) + '" y1="' + (-lugOut + 2.6) + '" x2="' + lugX + '" y2="' + (-lugOut + 2.6) + '" stroke="#6c757f" stroke-width="0.55"/>';
@@ -908,12 +967,12 @@
       return '<circle r="' + (r - inset) + '" ' + attrs + '/>';
     }
     if (shape === 'tonneau') {
-      s += '<path d="' + tonneauPath(r) + '" fill="url(#steel)"/>';
+      s += '<path d="' + tonneauPath(r) + '" fill="' + paint + '"/>';
       s += '<path d="' + tonneauPath(r) + '" fill="none" stroke="#f6f9fb" stroke-opacity=".5" stroke-width="0.3"/>';
       s += '<path d="' + tonneauPath(r - 3.2) + '" fill="none" stroke="#59626c" stroke-opacity=".45" stroke-width="0.22"/>';
     } else {
       if (shape !== 'cushion') {
-        s += body(0, 'fill="url(#steel)"');
+        s += body(0, 'fill="' + paint + '"');
         s += body(0.16, 'fill="none" stroke="#f6f9fb" stroke-opacity=".5" stroke-width="0.3"');
       }
       s += body(3.2, 'fill="none" stroke="#59626c" stroke-opacity=".45" stroke-width="0.22"');

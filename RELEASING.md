@@ -63,6 +63,14 @@ When a beta has proved good, do not mark that beta Latest: cut the stable from i
 
 ## Changelog
 
+### 0.25.0-beta.29 — a finish on every case, painted in the tone it names
+
+- **The finish was a name, not a look.** Seven finishes were sold — black PVD, bronze, gold plate, titanium, brushed, polished and bead-blasted — and every one of those cases was drawn with the same polished-steel tone, so a black PVD case and a steel one differed only in the words under them. Every case now carries a `finish` from `CASE_FINISHES` in `catalog.js`, and the drawing paints the case body, its lugs and its pushers with that tone.
+- **Nine tones, and 18 cases stop reading as plain steel.** Steel 45, black PVD 6, titanium 3, brushed 2, polished 2, bead-blasted 2, bronze 1, gold plate 1, rose gold 1. The crown, strap, bezel and dial keep their own materials: they are separate parts, so a black PVD case with a steel crown is what the build actually is.
+- **The wall is the case's own.** A brushed case gets banded metal rather than a highlight, bead-blasted a flat matte, polished a brighter and sharper set of stops, and the five coloured finishes their own metal, so the same lighting reads across the catalogue instead of only on steel.
+- **Two slips are refused at the row.** `npm run catalogue:check` now fails on a case with no finish, on a finish the drawing has no paint for, and on a name that claims a finish the row does not carry (`40 mm chrono case, black PVD` carrying steel); the fit suite holds all three rules with the cases that must fail, and the window suite holds a black PVD case, a brushed one, a rose gold one and a steel one drawn in their own tones, with all eight paints present in the drawing.
+- Checks: 326 fit + 86 main + 338 window = 750, 146 s.
+
 ### 0.25.0-beta.28 — thirty more cases, each one a whole watch
 
 - **Thirty more cases, so every footprint has a range.** The catalogue held 33 cases, and three of the six footprints had almost nothing: one 7750 case, two ST19, two Miyota 9015 and three quartz. It holds **63** now — NH35/36/38 (and the NH34, which mounts the same way) 31, Miyota 9015 6, VK63 8, ST1901 6, 7750 5, quartz 7 — taken from the four shops already in the catalogue: AliExpress, Namoki Mods, Esslinger and Cousins UK.

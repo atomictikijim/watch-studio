@@ -2550,6 +2550,35 @@ async function run(cdp, profile) {
     return window.desktop.saveState(window.__wsState); })()`);
   await evaluate(`window.desktop.flushState()`);
 
+  /* ---------------- a case is drawn in the finish it names ---------------- */
+
+  /* The finished cases exist so a maker can tell them apart at a glance; if the drawing painted
+   * every case with the steel gradient, the name would be the only difference. One card each for
+   * the tones an NH35 build can take, then the paints themselves, which are in the drawing for
+   * every finish the catalogue lists whatever case is on the bench. */
+  await click('.tab[data-tab="case"]');
+  const casePaint = async (id) => {
+    await click('#cards .card[data-id="' + id + '"]');
+    return evaluate(`(() => { const g = document.querySelector('.watchsvg [data-case]');
+      if (!g) return 'none';
+      const shapes = [...g.querySelectorAll('path,rect,circle')];
+      return g.getAttribute('data-finish') + ':' +
+        (shapes.length ? shapes[0].getAttribute('fill') : 'none'); })()`);
+  };
+  const pvdCase = await casePaint('c42pilot');
+  check('a black PVD case is drawn in its own tone', pvdCase === 'black-pvd:url(#finishBlackPvd)', pvdCase);
+  const brushedCase = await casePaint('c34field');
+  check('a brushed case is drawn in its own tone', brushedCase === 'brushed:url(#finishBrushed)', brushedCase);
+  const roseCase = await casePaint('c38dress_slim');
+  check('a rose gold case is drawn in its own tone', roseCase === 'rose-gold:url(#finishRose)', roseCase);
+  const steelCase = await casePaint('c40field_steel');
+  check('a plain steel case keeps the steel tone', steelCase === 'steel:url(#steel)', steelCase);
+  const paints = await evaluate(`(() => { const svg = document.querySelector('.watchsvg');
+    return ['finishPolished', 'finishBrushed', 'finishBead', 'finishBlackPvd', 'finishTitanium',
+      'finishBronze', 'finishGold', 'finishRose']
+      .filter((id) => svg.querySelector('linearGradient#' + id)); })()`);
+  check('the drawing carries a paint for every finish but steel', paints.length === 8, paints.join(','));
+
 }
 
 /* A `.watchbuild` opened from Explorer. When the app is not running the path arrives as an

@@ -30,7 +30,8 @@ const { CATALOG, CATEGORIES, PRICES_CHECKED, PRICE_FRESH_DAYS } = context;
 const { priceCheckedOf, isoDateAge, listFor } = context;
 
 const tidy = hygiene({
-  CATALOG, CATEGORIES, KEY: context.KEY, BUILDS: context.BUILDS, SUPPLIER_SITES: context.SUPPLIER_SITES
+  CATALOG, CATEGORIES, KEY: context.KEY, BUILDS: context.BUILDS, SUPPLIER_SITES: context.SUPPLIER_SITES,
+  CASE_FINISHES: context.CASE_FINISHES
 });
 
 const showAll = process.argv.indexOf('--list') !== -1;
@@ -100,6 +101,8 @@ console.log('  ' + tidy.ids + ' ids across ' + CATEGORIES.length + ' layers, ' +
 console.log('  ' + tidy.supplierRefs + ' suppliers (of the ' + tidy.shops + ' with a shop link), ' +
   tidy.buildParts + ' part ids named by a starting build and ' + tidy.familyRefs +
   ' part families — every one resolves');
+console.log('  ' + tidy.finishRefs + ' cases finished in one of the ' + tidy.finishes +
+  ' tones the drawing paints — every one a value it has');
 
 const issues = problems.concat(tidy.problems.map((problem) => problem.kind + ': ' + problem.text));
 
@@ -110,4 +113,5 @@ if (issues.length) {
 } else {
   console.log('\nevery part has a price, a supplier and a date it was checked');
   console.log('every id is its own and every reference resolves');
+  console.log('every case names a finish the drawing paints, and its name agrees');
 }

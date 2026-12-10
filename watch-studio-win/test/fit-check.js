@@ -1338,7 +1338,8 @@ check('every starting style prices with a date on the total',
 
 const { hygiene } = require('../scripts/catalogue-hygiene');
 
-const CATALOGUE = { CATALOG, BUILDS, CATEGORIES, KEY: context.KEY, SUPPLIER_SITES: context.SUPPLIER_SITES };
+const CATALOGUE = { CATALOG, BUILDS, CATEGORIES, KEY: context.KEY, SUPPLIER_SITES: context.SUPPLIER_SITES,
+  CASE_FINISHES: context.CASE_FINISHES };
 const tidy = hygiene(CATALOGUE);
 const tidyOf = (kind, problems) => (problems || tidy.problems).filter((problem) => problem.kind === kind);
 const tidyText = (list) => list.map((problem) => problem.text).join(' | ');
@@ -1362,7 +1363,8 @@ function tidyProblemsAfter(mutate) {
     BUILDS: JSON.parse(JSON.stringify(BUILDS)),
     CATEGORIES,
     KEY: context.KEY,
-    SUPPLIER_SITES: context.SUPPLIER_SITES
+    SUPPLIER_SITES: context.SUPPLIER_SITES,
+    CASE_FINISHES: context.CASE_FINISHES
   };
   mutate(copy);
   return hygiene(copy).problems;
@@ -1392,6 +1394,38 @@ const oddMount = tidyOf('family', tidyProblemsAfter((copy) => { copy.CATALOG.cas
 check('the tidy check finds a case cut for a mount no movement has',
   oddMount.length === 1 && oddMount[0].text.indexOf('mount') !== -1 && oddMount[0].text.indexOf('qt99') !== -1,
   tidyText(oddMount));
+
+/* ---------------- every case names a finish the drawing paints ---------------- */
+
+check('every case names a finish, and only a finish the drawing has',
+  tidyOf('finish').length === 0, tidyText(tidyOf('finish')));
+
+const finishOf = (cs) => cs.finish || 'steel';
+const finishCount = new Map();
+for (const cs of CATALOG.cases) finishCount.set(finishOf(cs), (finishCount.get(finishOf(cs)) || 0) + 1);
+check('every finish the catalogue lists is on at least one case',
+  context.CASE_FINISHES.every((finish) => finishCount.get(finish) > 0) &&
+    [...finishCount.keys()].every((finish) => context.CASE_FINISHES.indexOf(finish) !== -1),
+  [...finishCount.entries()].map(([finish, count]) => finish + ' ' + count).join(', '));
+/* The finishes exist to tell cases apart, so a finish that lands on one row of 63 is a name, not
+ * a range; steel is the plain one and is allowed to be the common case. */
+check('a finished case is not plain steel with a different name',
+  CATALOG.cases.filter((cs) => finishOf(cs) !== 'steel').length >= 15,
+  CATALOG.cases.filter((cs) => finishOf(cs) !== 'steel').length + ' finished cases');
+
+const noFinish = tidyOf('finish', tidyProblemsAfter((copy) => { delete copy.CATALOG.cases[0].finish; }));
+check('the tidy check finds a case with no finish',
+  noFinish.length === 1 && noFinish[0].text.indexOf('names no finish') !== -1, tidyText(noFinish));
+
+const wrongFinish = tidyOf('finish', tidyProblemsAfter((copy) => {
+  copy.CATALOG.cases.find((cs) => cs.id === 'c40chrono_pvd').finish = 'steel';
+}));
+check('the tidy check finds a case whose name claims a finish it does not carry',
+  wrongFinish.length === 1 && wrongFinish[0].text.indexOf('black-pvd') !== -1, tidyText(wrongFinish));
+
+const madeUpFinish = tidyOf('finish', tidyProblemsAfter((copy) => { copy.CATALOG.cases[1].finish = 'gunmetal'; }));
+check('the tidy check finds a finish the drawing has no paint for',
+  madeUpFinish.length === 1 && madeUpFinish[0].text.indexOf('gunmetal') !== -1, tidyText(madeUpFinish));
 
 /* Every field added after a part was first sold is missing from a save made before it: the
  * bracelets had no `weave`, no strap had `quickRelease`, no insert carried an `opening`, and
