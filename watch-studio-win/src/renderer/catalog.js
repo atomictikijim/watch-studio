@@ -1067,6 +1067,312 @@ var CATALOG = {
       len: { h: 8.0, m: 11.2, s: 11.0, gmt: 10.2 },
       price: 24.00, supplier: 'Namoki Mods',
       spec: 'Bores 1.20/0.70/0.20 + 0.20 GMT · Ronda 515.24H · lume'
+    },
+
+    /* ---- NH35 / 36 / 38, the 1.50/0.90/0.20 pinions every Seiko-set hand comes with ----
+     * The same four drawings in the finishes the shops stock: steel, gilt, blued, black, white
+     * and rose. Lengths stay inside the 28.5 mm dial, so a set never runs over the track. */
+    {
+      id: 'h_mercedes_gilt', name: 'Mercedes hands, gilt', family: 'nh35', bores: { h: 1.50, m: 0.90, s: 0.20 },
+      style: 'mercedes', color: '#d8b46a', len: { h: 8.6, m: 12.4, s: 12.2 },
+      price: 31.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Bores 1.50/0.90/0.20 · gilt finish · lume'
+    },
+    {
+      id: 'h_mercedes_white', name: 'Mercedes hands, white lume', family: 'nh35', bores: { h: 1.50, m: 0.90, s: 0.20 },
+      style: 'mercedes', color: '#f2f4f6', len: { h: 8.6, m: 12.4, s: 12.2 },
+      price: 24.00, supplier: 'AliExpress', checked: '2026-12-10',
+      spec: 'Bores 1.50/0.90/0.20 · white paint · lume'
+    },
+    {
+      id: 'h_baton_gilt', name: 'Lumed baton hands, gilt', family: 'nh35', bores: { h: 1.50, m: 0.90, s: 0.20 },
+      style: 'baton', color: '#d8b46a', len: { h: 8.8, m: 12.6, s: 12.4 },
+      price: 28.00, supplier: 'Esslinger', checked: '2026-12-10',
+      spec: 'Bores 1.50/0.90/0.20 · gilt finish · lume'
+    },
+    {
+      id: 'h_baton_black', name: 'Baton hands, black', family: 'nh35', bores: { h: 1.50, m: 0.90, s: 0.20 },
+      style: 'baton', color: '#1d2126', len: { h: 8.8, m: 12.6, s: 12.4 },
+      price: 23.00, supplier: 'AliExpress', checked: '2026-12-10',
+      spec: 'Bores 1.50/0.90/0.20 · black finish · lume'
+    },
+    {
+      id: 'h_snow_blue', name: 'Snowflake hands, blued', family: 'nh35', bores: { h: 1.50, m: 0.90, s: 0.20 },
+      style: 'snowflake', color: '#3b5b8c', len: { h: 8.2, m: 12.0, s: 11.8 },
+      price: 34.00, supplier: 'Cousins UK', checked: '2026-12-10',
+      spec: 'Bores 1.50/0.90/0.20 · heat-blued · lume'
+    },
+    {
+      id: 'h_dauphine_gilt', name: 'Dauphine hands, gilt', family: 'nh35', bores: { h: 1.50, m: 0.90, s: 0.20 },
+      style: 'dauphine', color: '#d8b46a', len: { h: 8.4, m: 12.2, s: 12.0 },
+      price: 26.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Bores 1.50/0.90/0.20 · gilt finish · no lume'
+    },
+    {
+      id: 'h_dauphine_black', name: 'Dauphine hands, black', family: 'nh35', bores: { h: 1.50, m: 0.90, s: 0.20 },
+      style: 'dauphine', color: '#1d2126', len: { h: 8.4, m: 12.2, s: 12.0 },
+      price: 19.00, supplier: 'AliExpress', checked: '2026-12-10',
+      spec: 'Bores 1.50/0.90/0.20 · black finish · no lume'
+    },
+    {
+      id: 'h_leaf_steel', name: 'Leaf hands, steel', family: 'nh35', bores: { h: 1.50, m: 0.90, s: 0.20 },
+      style: 'leaf', color: '#d7dce2', len: { h: 8.2, m: 11.8, s: 11.6 },
+      price: 27.00, supplier: 'Esslinger', checked: '2026-12-10',
+      spec: 'Bores 1.50/0.90/0.20 · polished leaf · no lume'
+    },
+    {
+      id: 'h_leaf_rose', name: 'Leaf hands, rose gold', family: 'nh35', bores: { h: 1.50, m: 0.90, s: 0.20 },
+      style: 'leaf', color: '#e0b49a', len: { h: 8.2, m: 11.8, s: 11.6 },
+      price: 35.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Bores 1.50/0.90/0.20 · rose-gold plate · no lume'
+    },
+    {
+      id: 'h_pencil_white', name: 'Pencil hands, white', family: 'nh35', bores: { h: 1.50, m: 0.90, s: 0.20 },
+      style: 'pencil', color: '#f2f4f6', len: { h: 8.9, m: 12.7, s: 12.5 },
+      price: 22.00, supplier: 'Cousins UK', checked: '2026-12-10',
+      spec: 'Bores 1.50/0.90/0.20 · white paint · no lume'
+    },
+
+    /* ---- NH34 GMT: the same three hands plus the 2.20 bore 24-hour hand ---- */
+    {
+      id: 'h_gmt_mercedes', name: 'GMT Mercedes set, steel/red', family: 'nh34',
+      bores: { h: 1.50, m: 0.88, s: 0.20, gmt: 2.20 },
+      style: 'mercedes', color: '#d9dee4', gmtColor: '#c0392b',
+      len: { h: 8.6, m: 12.4, s: 12.2, gmt: 11.4 },
+      price: 39.00, supplier: 'AliExpress', checked: '2026-12-10',
+      spec: 'Bores 1.50/0.88/0.20 + 2.20 GMT · lume'
+    },
+    {
+      id: 'h_gmt_baton_gilt', name: 'GMT baton set, gilt', family: 'nh34',
+      bores: { h: 1.50, m: 0.88, s: 0.20, gmt: 2.20 },
+      style: 'baton', color: '#d8b46a', gmtColor: '#d8b46a',
+      len: { h: 8.8, m: 12.6, s: 12.4, gmt: 11.6 },
+      price: 44.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Bores 1.50/0.88/0.20 + 2.20 GMT · gilt finish · lume'
+    },
+    {
+      id: 'h_gmt_pencil', name: 'GMT pencil set, blued', family: 'nh34',
+      bores: { h: 1.50, m: 0.88, s: 0.20, gmt: 2.20 },
+      style: 'pencil', color: '#3b5b8c', gmtColor: '#c0392b',
+      len: { h: 8.9, m: 12.7, s: 12.5, gmt: 11.6 },
+      price: 36.00, supplier: 'Cousins UK', checked: '2026-12-10',
+      spec: 'Bores 1.50/0.88/0.20 + 2.20 GMT · heat-blued · no lume'
+    },
+    {
+      id: 'h_gmt_dauphine', name: 'GMT dauphine set, steel', family: 'nh34',
+      bores: { h: 1.50, m: 0.88, s: 0.20, gmt: 2.20 },
+      style: 'dauphine', color: '#dfe4e9', gmtColor: '#c0392b',
+      len: { h: 8.4, m: 12.2, s: 12.0, gmt: 11.2 },
+      price: 38.00, supplier: 'Esslinger', checked: '2026-12-10',
+      spec: 'Bores 1.50/0.88/0.20 + 2.20 GMT · polished · no lume'
+    },
+
+    /* ---- Miyota 9015: 1.52/1.00/0.17, a taller hour and minute pinion than Seiko's ---- */
+    {
+      id: 'h_miyota_dauphine', name: 'Miyota dauphine hands', family: 'miyota9015',
+      bores: { h: 1.52, m: 1.00, s: 0.17 },
+      style: 'dauphine', color: '#e2e7ec', len: { h: 8.0, m: 11.6, s: 11.4 },
+      price: 22.00, supplier: 'Esslinger', checked: '2026-12-10',
+      spec: 'Bores 1.52/1.00/0.17 · polished · no lume'
+    },
+    {
+      id: 'h_miyota_leaf', name: 'Miyota leaf hands, blued', family: 'miyota9015',
+      bores: { h: 1.52, m: 1.00, s: 0.17 },
+      style: 'leaf', color: '#3b5b8c', len: { h: 8.0, m: 11.6, s: 11.4 },
+      price: 29.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Bores 1.52/1.00/0.17 · heat-blued leaf · no lume'
+    },
+    {
+      id: 'h_miyota_gilt', name: 'Miyota baton hands, gilt', family: 'miyota9015',
+      bores: { h: 1.52, m: 1.00, s: 0.17 },
+      style: 'baton', color: '#d8b46a', len: { h: 8.0, m: 11.6, s: 11.4 },
+      price: 26.00, supplier: 'Cousins UK', checked: '2026-12-10',
+      spec: 'Bores 1.52/1.00/0.17 · gilt finish · no lume'
+    },
+    {
+      id: 'h_miyota_pencil', name: 'Miyota pencil hands, white', family: 'miyota9015',
+      bores: { h: 1.52, m: 1.00, s: 0.17 },
+      style: 'pencil', color: '#f2f4f6', len: { h: 8.2, m: 11.8, s: 11.6 },
+      price: 23.00, supplier: 'AliExpress', checked: '2026-12-10',
+      spec: 'Bores 1.52/1.00/0.17 · white paint · no lume'
+    },
+    {
+      id: 'h_miyota_black', name: 'Miyota baton hands, black', family: 'miyota9015',
+      bores: { h: 1.52, m: 1.00, s: 0.17 },
+      style: 'baton', color: '#1d2126', len: { h: 8.0, m: 11.6, s: 11.4 },
+      price: 21.00, supplier: 'AliExpress', checked: '2026-12-10',
+      spec: 'Bores 1.52/1.00/0.17 · black finish · no lume'
+    },
+
+    /* ---- VK63: 0.32 subdial pinion, 0.20 centre seconds, so a set is five hands ---- */
+    {
+      id: 'h_chrono_dauphine', name: 'Chrono dauphine set, steel', family: 'vk63',
+      bores: { h: 1.50, m: 0.90, s: 0.32, chrono: 0.20, sub: 0.32 },
+      style: 'dauphine', color: '#dfe4e9', chronoColor: '#c0392b',
+      len: { h: 9.0, m: 12.8, s: 12.6 },
+      price: 34.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Bores 1.50/0.90 · subdial 0.32 · polished · red centre hand'
+    },
+    {
+      id: 'h_chrono_baton_white', name: 'Chrono baton set, white', family: 'vk63',
+      bores: { h: 1.50, m: 0.90, s: 0.32, chrono: 0.20, sub: 0.32 },
+      style: 'baton', color: '#f2f4f6', chronoColor: '#c0392b',
+      len: { h: 9.0, m: 12.8, s: 12.6 },
+      price: 30.00, supplier: 'AliExpress', checked: '2026-12-10',
+      spec: 'Bores 1.50/0.90 · subdial 0.32 · white paint · red centre hand'
+    },
+    {
+      id: 'h_chrono_baton_black', name: 'Chrono baton set, black', family: 'vk63',
+      bores: { h: 1.50, m: 0.90, s: 0.32, chrono: 0.20, sub: 0.32 },
+      style: 'baton', color: '#1d2126', chronoColor: '#e6e9ec',
+      len: { h: 9.0, m: 12.8, s: 12.6 },
+      price: 32.00, supplier: 'Esslinger', checked: '2026-12-10',
+      spec: 'Bores 1.50/0.90 · subdial 0.32 · black finish · silver centre hand'
+    },
+    {
+      id: 'h_chrono_leaf', name: 'Chrono leaf set, blued', family: 'vk63',
+      bores: { h: 1.50, m: 0.90, s: 0.32, chrono: 0.20, sub: 0.32 },
+      style: 'leaf', color: '#3b5b8c', chronoColor: '#c0392b',
+      len: { h: 8.6, m: 12.4, s: 12.2 },
+      price: 38.00, supplier: 'Cousins UK', checked: '2026-12-10',
+      spec: 'Bores 1.50/0.90 · subdial 0.32 · heat-blued leaf · red centre hand'
+    },
+    {
+      id: 'h_chrono_pencil', name: 'Chrono pencil set, gilt', family: 'vk63',
+      bores: { h: 1.50, m: 0.90, s: 0.32, chrono: 0.20, sub: 0.32 },
+      style: 'pencil', color: '#d8b46a', chronoColor: '#c0392b',
+      len: { h: 9.0, m: 12.8, s: 12.6 },
+      price: 36.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Bores 1.50/0.90 · subdial 0.32 · gilt finish · red centre hand'
+    },
+
+    /* ---- ST1901: 1.40/0.95/0.28, chrono 0.29 and subdial 0.25 ---- */
+    {
+      id: 'h_st19_gilt', name: 'ST19 hands, gilt', family: 'st1901',
+      bores: { h: 1.40, m: 0.95, s: 0.28, chrono: 0.29, sub: 0.25 },
+      style: 'baton', color: '#d8b46a', chronoColor: '#c0392b',
+      len: { h: 9.4, m: 13.2, s: 13.0 },
+      price: 44.00, supplier: 'Esslinger', checked: '2026-12-10',
+      spec: 'Bores 1.40/0.95/0.28 · chrono 0.29/0.25 · gilt finish'
+    },
+    {
+      id: 'h_st19_dauphine', name: 'ST19 hands, dauphine', family: 'st1901',
+      bores: { h: 1.40, m: 0.95, s: 0.28, chrono: 0.29, sub: 0.25 },
+      style: 'dauphine', color: '#e4e8ec', chronoColor: '#c0392b',
+      len: { h: 9.2, m: 13.0, s: 12.8 },
+      price: 40.00, supplier: 'Cousins UK', checked: '2026-12-10',
+      spec: 'Bores 1.40/0.95/0.28 · chrono 0.29/0.25 · polished'
+    },
+    {
+      id: 'h_st19_leaf', name: 'ST19 hands, blued leaf', family: 'st1901',
+      bores: { h: 1.40, m: 0.95, s: 0.28, chrono: 0.29, sub: 0.25 },
+      style: 'leaf', color: '#3b5b8c', chronoColor: '#c0392b',
+      len: { h: 9.0, m: 12.8, s: 12.6 },
+      price: 42.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Bores 1.40/0.95/0.28 · chrono 0.29/0.25 · heat-blued leaf'
+    },
+    {
+      id: 'h_st19_pencil', name: 'ST19 hands, pencil', family: 'st1901',
+      bores: { h: 1.40, m: 0.95, s: 0.28, chrono: 0.29, sub: 0.25 },
+      style: 'pencil', color: '#f2f4f6', chronoColor: '#c0392b',
+      len: { h: 9.4, m: 13.2, s: 13.0 },
+      price: 37.00, supplier: 'AliExpress', checked: '2026-12-10',
+      spec: 'Bores 1.40/0.95/0.28 · chrono 0.29/0.25 · white paint'
+    },
+
+    /* ---- 7750: the widest pinions of the lot, 2.00/1.20/0.25 ---- */
+    {
+      id: 'h_7750_gilt', name: '7750 hands, gilt', family: 'v7750',
+      bores: { h: 2.00, m: 1.20, s: 0.25, chrono: 0.25, sub: 0.20 },
+      style: 'baton', color: '#d8b46a', chronoColor: '#c0392b',
+      len: { h: 9.6, m: 13.4, s: 13.2 },
+      price: 52.00, supplier: 'Esslinger', checked: '2026-12-10',
+      spec: 'Bores 2.00/1.20/0.25 · chrono 0.25/0.20 · gilt finish'
+    },
+    {
+      id: 'h_7750_black', name: '7750 hands, black', family: 'v7750',
+      bores: { h: 2.00, m: 1.20, s: 0.25, chrono: 0.25, sub: 0.20 },
+      style: 'baton', color: '#1d2126', chronoColor: '#e6e9ec',
+      len: { h: 9.6, m: 13.4, s: 13.2 },
+      price: 44.00, supplier: 'AliExpress', checked: '2026-12-10',
+      spec: 'Bores 2.00/1.20/0.25 · chrono 0.25/0.20 · black finish'
+    },
+    {
+      id: 'h_7750_leaf', name: '7750 hands, blued leaf', family: 'v7750',
+      bores: { h: 2.00, m: 1.20, s: 0.25, chrono: 0.25, sub: 0.20 },
+      style: 'leaf', color: '#3b5b8c', chronoColor: '#c0392b',
+      len: { h: 9.2, m: 13.0, s: 12.8 },
+      price: 48.00, supplier: 'Esslinger', checked: '2026-12-10',
+      spec: 'Bores 2.00/1.20/0.25 · chrono 0.25/0.20 · heat-blued leaf'
+    },
+    {
+      id: 'h_7750_dauphine', name: '7750 hands, dauphine', family: 'v7750',
+      bores: { h: 2.00, m: 1.20, s: 0.25, chrono: 0.25, sub: 0.20 },
+      style: 'dauphine', color: '#e4e8ec', chronoColor: '#c0392b',
+      len: { h: 9.4, m: 13.2, s: 13.0 },
+      price: 46.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Bores 2.00/1.20/0.25 · chrono 0.25/0.20 · polished'
+    },
+
+    /* ---- VH31: 1.20/0.70/0.17, three hands, no date and no subdial ---- */
+    {
+      id: 'h_vh31_dauphine', name: 'VH31 dauphine hands', family: 'vh31',
+      bores: { h: 1.20, m: 0.70, s: 0.17 },
+      style: 'dauphine', color: '#e2e7ec', len: { h: 8.0, m: 11.2, s: 11.0 },
+      price: 18.00, supplier: 'Cousins UK', checked: '2026-12-10',
+      spec: 'Bores 1.20/0.70/0.17 · VH31 seconds pinion · polished'
+    },
+    {
+      id: 'h_vh31_leaf', name: 'VH31 leaf hands, blued', family: 'vh31',
+      bores: { h: 1.20, m: 0.70, s: 0.17 },
+      style: 'leaf', color: '#3b5b8c', len: { h: 8.0, m: 11.2, s: 11.0 },
+      price: 24.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Bores 1.20/0.70/0.17 · VH31 seconds pinion · heat-blued leaf'
+    },
+    {
+      id: 'h_vh31_pencil', name: 'VH31 pencil hands, white', family: 'vh31',
+      bores: { h: 1.20, m: 0.70, s: 0.17 },
+      style: 'pencil', color: '#f2f4f6', len: { h: 8.2, m: 11.4, s: 11.2 },
+      price: 16.00, supplier: 'AliExpress', checked: '2026-12-10',
+      spec: 'Bores 1.20/0.70/0.17 · VH31 seconds pinion · white paint'
+    },
+    {
+      id: 'h_vh31_black', name: 'VH31 baton hands, black', family: 'vh31',
+      bores: { h: 1.20, m: 0.70, s: 0.17 },
+      style: 'baton', color: '#1d2126', len: { h: 8.0, m: 11.2, s: 11.0 },
+      price: 15.00, supplier: 'AliExpress', checked: '2026-12-10',
+      spec: 'Bores 1.20/0.70/0.17 · VH31 seconds pinion · black finish'
+    },
+
+    /* ---- Ronda 515: 1.20/0.70/0.20, and the 0.20 GMT pinion on the 515.24H ---- */
+    {
+      id: 'h_ronda_dauphine', name: 'Ronda dauphine hands', family: 'ronda515',
+      bores: { h: 1.20, m: 0.70, s: 0.20 },
+      style: 'dauphine', color: '#e2e7ec', len: { h: 8.0, m: 11.2, s: 11.0 },
+      price: 21.00, supplier: 'Esslinger', checked: '2026-12-10',
+      spec: 'Bores 1.20/0.70/0.20 · Ronda seconds pinion · polished'
+    },
+    {
+      id: 'h_ronda_gilt', name: 'Ronda baton hands, gilt', family: 'ronda515',
+      bores: { h: 1.20, m: 0.70, s: 0.20 },
+      style: 'baton', color: '#d8b46a', len: { h: 8.0, m: 11.2, s: 11.0 },
+      price: 23.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Bores 1.20/0.70/0.20 · Ronda seconds pinion · gilt finish'
+    },
+    {
+      id: 'h_ronda_leaf', name: 'Ronda leaf hands, blued', family: 'ronda515',
+      bores: { h: 1.20, m: 0.70, s: 0.20 },
+      style: 'leaf', color: '#3b5b8c', len: { h: 8.0, m: 11.2, s: 11.0 },
+      price: 27.00, supplier: 'Cousins UK', checked: '2026-12-10',
+      spec: 'Bores 1.20/0.70/0.20 · Ronda seconds pinion · heat-blued leaf'
+    },
+    {
+      id: 'h_ronda_gmt_dauphine', name: 'Ronda GMT dauphine set', family: 'ronda515',
+      bores: { h: 1.20, m: 0.70, s: 0.20, gmt: 0.20 },
+      style: 'dauphine', color: '#dfe4e9', gmtColor: '#c0392b',
+      len: { h: 8.0, m: 11.2, s: 11.0, gmt: 10.2 },
+      price: 28.00, supplier: 'Esslinger', checked: '2026-12-10',
+      spec: 'Bores 1.20/0.70/0.20 + 0.20 GMT · Ronda 515.24H · red centre hand'
     }
   ],
 
