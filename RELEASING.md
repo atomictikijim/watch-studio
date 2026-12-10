@@ -63,7 +63,14 @@ When a beta has proved good, do not mark that beta Latest: cut the stable from i
 
 ## Changelog
 
-### 0.25.0-beta.27 — a hand set for every movement, in six shapes and five finishes
+### 0.25.0-beta.28 — thirty more cases, each one a whole watch
+
+- **Thirty more cases, so every footprint has a range.** The catalogue held 33 cases, and three of the six footprints had almost nothing: one 7750 case, two ST19, two Miyota 9015 and three quartz. It holds **63** now — NH35/36/38 (and the NH34, which mounts the same way) 31, Miyota 9015 6, VK63 8, ST1901 6, 7750 5, quartz 7 — taken from the four shops already in the catalogue: AliExpress, Namoki Mods, Esslinger and Cousins UK.
+- **A case is not added until the catalogue can finish it.** A case needs a crystal and a chapter ring that meet its seat, an insert where it has a bezel recess, a dial of the family's size through its opening, a strap for its lugs and a crown for its tube, so the new rows are built from parts that already exist rather than adding a case nobody can assemble: 30.0, 30.5, 30.6 and 31.5 mm seats, 18, 20 and 22 mm lugs, `sii-dt` and `miyota-std` threads, and a 38.0 bezel recess only where a 31.5 mm seat keeps the ring visible under the insert.
+- **A new check holds the case as a whole.** The fit suite held each layer on its own; it now also builds every case into a complete watch of its own family — a movement of its footprint, a dial through its opening, its crystal, a hand set for that movement, a strap for its lugs and a crown for its tube — and fails on any part that blocks. All 63 pass, so a new case that only nearly works is caught at the row, not in the tray.
+- **The shapes carry over.** The square case has a 36 mm sibling with its own 31.0 square crystal and a 27.0 square dial, and there is a second tonneau at 39 mm, so a square or barrel build no longer has one case to choose from.
+- **The 30 new cases carry the day their prices were read**, `2026-12-10`, so the earlier 259 parts keep 8 December and the parts list still reports the oldest date on the bench.
+- Checks: 320 fit + 86 main + 333 window = 739, 144 s.
 
 - **Forty more hand sets, so the hands tray is a choice and not a single card per calibre.** The catalogue held 16 sets: six for the NH35/36/38, two for the NH34, two for the VK63 and one each for the Miyota 9015, the ST1901, the 7750, the VH31 and the Ronda 515. It holds **56** now, and every movement has at least five: NH35/36/38 16, NH34 6, Miyota 9015 6, VK63 7, ST1901 5, 7750 5, VH31 5, Ronda 515 6.
 - **The six drawings the window already draws, in the finishes the shops stock.** A set is Mercedes, snowflake, baton, dauphine, leaf or pencil, and steel, gilt, blued, black, white or rose gold. Nothing new had to be drawn: `handShape` in `app.js` already has all six, so a set that named a seventh shape would have fallen back to a plain baton and said nothing.

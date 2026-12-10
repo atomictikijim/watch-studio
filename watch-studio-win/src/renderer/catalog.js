@@ -341,6 +341,231 @@ var CATALOG = {
       bezelRecess: null, crownThread: 'sii-dt', crownTube: 'push',
       price: 43.00, supplier: 'AliExpress',
       spec: 'Ø33 · lug 18 · 30.0 crystal · 8.2 mm'
+    },
+
+    /* ---- NH35 / NH36 / NH38 (and the NH34, which mounts in the same footprint) ----
+     * A case is only listed if the catalogue already sells every part it needs: a crystal and a
+     * chapter ring that meet its seat, an insert where it has a bezel recess, a dial of the
+     * family's size through its opening, a strap for its lugs and a crown for its tube. */
+    {
+      id: 'c40field_steel', name: '40 mm field case, steel', family: 'nh35',
+      dia: 40, height: 12.0, lugWidth: 20, crystalDia: 31.5, dialOpening: 30.0,
+      bezelRecess: null, crownThread: 'sii-dt', crownTube: 'push',
+      price: 62.00, supplier: 'AliExpress', checked: '2026-12-10',
+      spec: 'Ø40 · lug 20 · 31.5 crystal · plain bezel'
+    },
+    {
+      id: 'c38diver_pvd', name: '38 mm diver case, black PVD', family: 'nh35',
+      dia: 38, height: 11.8, lugWidth: 20, crystalDia: 31.5, dialOpening: 30.0,
+      bezelRecess: 38.0, crownThread: 'sii-dt', guards: true, crownTube: 'screw',
+      price: 72.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Ø38 · lug 20 · 31.5 crystal · 38.0 bezel · black PVD'
+    },
+    {
+      id: 'c41pilot_bb', name: '41 mm pilot case, bead-blasted', family: 'nh35',
+      dia: 41, height: 12.6, lugWidth: 22, crystalDia: 33.0, dialOpening: 31.0,
+      bezelRecess: null, crownThread: 'sii-dt',
+      price: 86.00, supplier: 'Esslinger', checked: '2026-12-10',
+      spec: 'Ø41 · lug 22 · 33.0 crystal · bead-blasted'
+    },
+    {
+      id: 'c37dress', name: '37 mm dress case, slim', family: 'nh35',
+      dia: 37, height: 10.6, lugWidth: 18, crystalDia: 30.0, dialOpening: 28.8,
+      bezelRecess: null, crownThread: 'sii-dt', crownTube: 'push',
+      price: 83.00, supplier: 'Cousins UK', checked: '2026-12-10',
+      spec: 'Ø37 · lug 18 · 30.0 crystal · 10.6 mm slim'
+    },
+    {
+      id: 'c40gmt_ti', name: '40 mm GMT case, titanium', family: 'nh35', gmtClear: true,
+      dia: 40, height: 12.6, lugWidth: 20, crystalDia: 31.5, dialOpening: 30.0,
+      bezelRecess: 38.0, crownThread: 'sii-dt', crownTube: 'screw',
+      price: 132.00, supplier: 'Esslinger', checked: '2026-12-10',
+      spec: 'Ø40 · lug 20 · 31.5 crystal · 38.0 bezel · titanium · GMT clearance'
+    },
+    {
+      id: 'c36exp_polished', name: '36 mm explorer case, polished', family: 'nh35',
+      dia: 36, height: 11.0, lugWidth: 20, crystalDia: 30.0, dialOpening: 29.0,
+      bezelRecess: null, crownThread: 'sii-dt',
+      price: 66.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Ø36 · lug 20 · 30.0 crystal · polished bezel'
+    },
+    {
+      id: 'c42diver_steel', name: '42 mm diver case, steel', family: 'nh35',
+      dia: 42, height: 13.2, lugWidth: 22, crystalDia: 31.5, dialOpening: 30.0,
+      bezelRecess: 38.0, crownThread: 'sii-dt', guards: true, crownTube: 'screw',
+      price: 92.00, supplier: 'AliExpress', checked: '2026-12-10',
+      spec: 'Ø42 · lug 22 · 31.5 crystal · 38.0 bezel'
+    },
+    {
+      id: 'c39tonneau_steel', name: '39 mm tonneau case, steel', family: 'nh35',
+      dia: 39, height: 11.4, lugWidth: 20, crystalDia: 30.5, dialOpening: 28.6,
+      bezelRecess: null, crownThread: 'sii-dt', crownTube: 'push', shape: 'tonneau',
+      price: 112.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: '39 mm tonneau · lug 20 · 30.5 crystal'
+    },
+    {
+      id: 'c36square_steel', name: '36 mm square case, steel', family: 'nh35',
+      dia: 36, height: 12.4, lugWidth: 20, crystalDia: 31.0, dialOpening: 27.4,
+      bezelRecess: null, crownThread: 'sii-dt', crownTube: 'screw', shape: 'square',
+      price: 82.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: '36 mm square · lug 20 · 27.0 mm square dial · 31.0 square crystal'
+    },
+    {
+      id: 'c34field', name: '34 mm field case, brushed', family: 'nh35',
+      dia: 34, height: 10.6, lugWidth: 18, crystalDia: 30.0, dialOpening: 28.4,
+      bezelRecess: null, crownThread: 'sii-dt', crownTube: 'push',
+      price: 47.00, supplier: 'Cousins UK', checked: '2026-12-10',
+      spec: 'Ø34 · lug 18 · 30.0 crystal · brushed finish'
+    },
+
+    /* ---- Miyota 9015: its own footprint and its own crown thread, 26 mm across ---- */
+    {
+      id: 'c38miyota_dress', name: '38 mm dress case, Miyota', family: 'miyota9015',
+      dia: 38, height: 9.4, lugWidth: 20, crystalDia: 30.6, dialOpening: 29.4,
+      bezelRecess: null, crownThread: 'miyota-std', crownTube: 'push',
+      price: 96.00, supplier: 'Esslinger', checked: '2026-12-10',
+      spec: 'Ø38 · lug 20 · 30.6 crystal · 9.4 mm slim'
+    },
+    {
+      id: 'c40miyota_field', name: '40 mm field case, Miyota', family: 'miyota9015',
+      dia: 40, height: 10.6, lugWidth: 20, crystalDia: 31.5, dialOpening: 30.0,
+      bezelRecess: null, crownThread: 'miyota-std', crownTube: 'screw',
+      price: 78.00, supplier: 'AliExpress', checked: '2026-12-10',
+      spec: 'Ø40 · lug 20 · 31.5 crystal · plain bezel'
+    },
+    {
+      id: 'c36miyota_dress', name: '36 mm slim dress case, Miyota', family: 'miyota9015',
+      dia: 36, height: 9.6, lugWidth: 18, crystalDia: 30.0, dialOpening: 28.8,
+      bezelRecess: null, crownThread: 'miyota-std', crownTube: 'push',
+      price: 74.00, supplier: 'Cousins UK', checked: '2026-12-10',
+      spec: 'Ø36 · lug 18 · 30.0 crystal · 9.6 mm slim'
+    },
+    {
+      id: 'c39miyota_sport', name: '39 mm sport case, Miyota', family: 'miyota9015',
+      dia: 39, height: 10.8, lugWidth: 20, crystalDia: 31.5, dialOpening: 30.0,
+      bezelRecess: null, crownThread: 'miyota-std', crownTube: 'screw',
+      price: 88.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Ø39 · lug 20 · 31.5 crystal · plain bezel'
+    },
+
+    /* ---- VK63: every one takes the two pushers the calibre is built with ---- */
+    {
+      id: 'c40chrono_pvd', name: '40 mm chrono case, black PVD', family: 'vk63', pushers: 2,
+      dia: 40, height: 12.0, lugWidth: 20, crystalDia: 31.5, dialOpening: 30.0,
+      bezelRecess: null, crownThread: 'sii-dt',
+      price: 69.00, supplier: 'AliExpress', checked: '2026-12-10',
+      spec: 'Ø40 · lug 20 · plain bezel · 2 pushers · black PVD'
+    },
+    {
+      id: 'c42chrono_racing', name: '42 mm racing chrono case', family: 'vk63', pushers: 2,
+      dia: 42, height: 13.0, lugWidth: 22, crystalDia: 31.5, dialOpening: 30.0,
+      bezelRecess: 38.0, crownThread: 'sii-dt',
+      price: 94.00, supplier: 'Esslinger', checked: '2026-12-10',
+      spec: 'Ø42 · lug 22 · 38.0 bezel · 2 pushers'
+    },
+    {
+      id: 'c39chrono_bronze', name: '39 mm bronze chrono case', family: 'vk63', pushers: 2,
+      dia: 39, height: 12.2, lugWidth: 20, crystalDia: 30.5, dialOpening: 29.2,
+      bezelRecess: null, crownThread: 'sii-dt',
+      price: 108.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Ø39 · lug 20 · plain bezel · 2 pushers · bronze'
+    },
+    {
+      id: 'c41chrono_slim', name: '41 mm slim chrono case', family: 'vk63', pushers: 2,
+      dia: 41, height: 11.6, lugWidth: 20, crystalDia: 31.5, dialOpening: 30.0,
+      bezelRecess: null, crownThread: 'sii-dt',
+      price: 72.00, supplier: 'Cousins UK', checked: '2026-12-10',
+      spec: 'Ø41 · lug 20 · plain bezel · 2 pushers · 11.6 mm slim'
+    },
+
+    /* ---- ST1901: 30 mm across, so the opening has to clear a 30 mm dial ---- */
+    {
+      id: 'c38st19', name: '38 mm ST19 chrono case', family: 'st1901', pushers: 2,
+      dia: 38, height: 12.8, lugWidth: 20, crystalDia: 30.5, dialOpening: 29.8,
+      bezelRecess: null, crownThread: 'sii-dt',
+      price: 78.00, supplier: 'AliExpress', checked: '2026-12-10',
+      spec: 'Ø38 · lug 20 · 30.5 crystal · 2 pushers'
+    },
+    {
+      id: 'c41st19', name: '41 mm ST19 chrono case', family: 'st1901', pushers: 2,
+      dia: 41, height: 13.0, lugWidth: 20, crystalDia: 31.5, dialOpening: 30.0,
+      bezelRecess: null, crownThread: 'sii-dt',
+      price: 84.00, supplier: 'Esslinger', checked: '2026-12-10',
+      spec: 'Ø41 · lug 20 · 31.5 crystal · 2 pushers'
+    },
+    {
+      id: 'c44st19', name: '44 mm ST19 chrono case', family: 'st1901', pushers: 2,
+      dia: 44, height: 13.8, lugWidth: 22, crystalDia: 33.0, dialOpening: 31.5,
+      bezelRecess: null, crownThread: 'sii-dt',
+      price: 96.00, supplier: 'Esslinger', checked: '2026-12-10',
+      spec: 'Ø44 · lug 22 · 33.0 crystal · 2 pushers'
+    },
+    {
+      id: 'c40st19_pvd', name: '40 mm ST19 case, black PVD', family: 'st1901', pushers: 2,
+      dia: 40, height: 13.2, lugWidth: 20, crystalDia: 31.5, dialOpening: 30.0,
+      bezelRecess: null, crownThread: 'sii-dt',
+      price: 78.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Ø40 · lug 20 · 31.5 crystal · 2 pushers · black PVD'
+    },
+
+    /* ---- 7750: 7.9 mm of movement and a 2.6 mm hand stack, so nothing here is thin ---- */
+    {
+      id: 'c40v7750', name: '40 mm 7750 chrono case', family: 'v7750', pushers: 2,
+      dia: 40, height: 13.8, lugWidth: 20, crystalDia: 31.5, dialOpening: 30.0,
+      bezelRecess: null, crownThread: 'sii-dt', crownTube: 'screw',
+      price: 112.00, supplier: 'Esslinger', checked: '2026-12-10',
+      spec: 'Ø40 · lug 20 · 31.5 crystal · 2 pushers · 13.8 mm for the 7750 stack'
+    },
+    {
+      id: 'c44v7750', name: '44 mm 7750 chrono case', family: 'v7750', pushers: 2,
+      dia: 44, height: 14.6, lugWidth: 22, crystalDia: 33.0, dialOpening: 31.5,
+      bezelRecess: null, crownThread: 'sii-dt', crownTube: 'screw',
+      price: 128.00, supplier: 'AliExpress', checked: '2026-12-10',
+      spec: 'Ø44 · lug 22 · 33.0 crystal · 2 pushers'
+    },
+    {
+      id: 'c42v7750_pvd', name: '42 mm 7750 case, black PVD', family: 'v7750', pushers: 2,
+      dia: 42, height: 14.2, lugWidth: 20, crystalDia: 31.5, dialOpening: 30.0,
+      bezelRecess: 38.0, crownThread: 'sii-dt',
+      price: 118.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Ø42 · lug 20 · 38.0 bezel · 2 pushers · black PVD'
+    },
+    {
+      id: 'c43v7750', name: '43 mm 7750 chrono case', family: 'v7750', pushers: 2,
+      dia: 43, height: 14.0, lugWidth: 22, crystalDia: 33.0, dialOpening: 31.0,
+      bezelRecess: null, crownThread: 'sii-dt', crownTube: 'screw',
+      price: 104.00, supplier: 'Esslinger', checked: '2026-12-10',
+      spec: 'Ø43 · lug 22 · 33.0 crystal · 2 pushers'
+    },
+
+    /* ---- Quartz (VH31 and Ronda 515): 3 mm of movement, so the cases are 8–10 mm ---- */
+    {
+      id: 'c34quartz_dress', name: '34 mm quartz dress case', family: 'qt25',
+      dia: 34, height: 8.0, lugWidth: 18, crystalDia: 30.0, dialOpening: 28.0,
+      bezelRecess: null, crownThread: 'sii-dt', crownTube: 'push',
+      price: 41.00, supplier: 'Cousins UK', checked: '2026-12-10',
+      spec: 'Ø34 · lug 18 · 30.0 crystal · 8.0 mm'
+    },
+    {
+      id: 'c40quartz_sport', name: '40 mm quartz sport case', family: 'qt25',
+      dia: 40, height: 9.2, lugWidth: 20, crystalDia: 30.5, dialOpening: 29.0,
+      bezelRecess: null, crownThread: 'sii-dt', crownTube: 'push',
+      price: 54.00, supplier: 'AliExpress', checked: '2026-12-10',
+      spec: 'Ø40 · lug 20 · 30.5 crystal · plain bezel'
+    },
+    {
+      id: 'c38quartz_gold', name: '38 mm quartz case, gold plate', family: 'qt25',
+      dia: 38, height: 8.8, lugWidth: 20, crystalDia: 30.5, dialOpening: 29.0,
+      bezelRecess: null, crownThread: 'sii-dt', crownTube: 'push',
+      price: 62.00, supplier: 'Esslinger', checked: '2026-12-10',
+      spec: 'Ø38 · lug 20 · 30.5 crystal · gold plate'
+    },
+    {
+      id: 'c42quartz', name: '42 mm quartz case', family: 'qt25',
+      dia: 42, height: 9.6, lugWidth: 22, crystalDia: 33.0, dialOpening: 31.0,
+      bezelRecess: null, crownThread: 'sii-dt', crownTube: 'push',
+      price: 58.00, supplier: 'Namoki Mods', checked: '2026-12-10',
+      spec: 'Ø42 · lug 22 · 33.0 crystal · plain bezel'
     }
   ],
 

@@ -259,6 +259,37 @@ const noStrap = CATALOG.cases.filter((item) =>
   !CATALOG.straps.some((s) => Math.abs(s.lugWidth - item.lugWidth) <= 1));
 check('every case has a strap for its lugs', noStrap.length === 0, noStrap.map((c) => c.id).join(','));
 
+/* The per-part checks above hold each layer; this holds a case as a whole, which is what a new
+ * case has to be on the day it is added: a movement of its footprint, a dial through its
+ * opening, the crystal it seats, a hand set for that movement, a strap for its lugs and a crown
+ * for its tube — and nothing in that set blocks. A case that only nearly works fails here. */
+const caseBuild = (cs) => {
+  const movement = CATALOG.movements.find((m) => (m.mount || m.family) === cs.family);
+  const square = cs.shape === 'square';
+  const dial = CATALOG.dials.find((d) => movement && d.family === movement.family &&
+    !!d.shape === square && d.dia <= cs.dialOpening + 0.3);
+  const crystal = CATALOG.crystals.find((c) => c.dia === cs.crystalDia && !!c.shape === square);
+  const hands = CATALOG.hands.find((h) => movement && h.family === movement.family);
+  const strap = CATALOG.straps.find((s) => Math.abs(s.lugWidth - cs.lugWidth) <= 1);
+  const crown = CATALOG.crowns.find((c) => c.thread === cs.crownThread);
+  return {
+    movement: movement && movement.id,
+    case: cs.id,
+    dial: dial && dial.id,
+    hands: hands && hands.id,
+    crystal: crystal && crystal.id,
+    crown: crown && crown.id,
+    strap: strap && strap.id
+  };
+};
+const unbuildable = CATALOG.cases
+  .map((cs) => ({ cs, parts: caseBuild(cs) }))
+  .map(({ cs, parts }) => ({ id: cs.id, blocked: blocking(parts), parts }))
+  .filter((row) => row.blocked.length);
+check('every case builds into a whole watch of its own family', unbuildable.length === 0,
+  unbuildable.map((row) => row.id + ' [' + row.blocked.join(' / ') + ']').join(' | ') ||
+    CATALOG.cases.length + ' cases');
+
 /* ---------------- a part from a link keeps its own URL ---------------- */
 
 const linkProbe = {
