@@ -2589,23 +2589,32 @@ async function run(cdp, profile) {
   /* A bare case shows a front ring, and that ring is the case's own metal, not steel: a plain
    * frame painted in steel put a bright silver band on a black PVD, titanium or rose gold watch.
    * Each case is fitted with no insert and the frame's paint read back against the body's, so the
-   * check compares the two fills instead of naming a gradient. */
+   * check compares the two fills instead of naming a gradient. A square case is in the list too:
+   * its bare frame is a rounded-square path, so the outline read back must be a square and not the
+   * ring a round case draws. */
   const bareFrame = async (id) => {
     await click('.tab[data-tab="case"]');
     await click('#cards .card[data-id="' + id + '"]');
     await click('.tab[data-tab="bezel"]');
     await click('#cards .card[data-id=""]');
-    return evaluate(`(() => { const paint = (g) => { const s = g.querySelector('path,rect,circle');
+    return evaluate(`(() => { const shape = (g) => { const s = g.querySelector('path,rect,circle');
+      if (!s) return 'none';
+      /* the ring is drawn with arcs only; a rounded square has straight edges */
+      const d = s.tagName.toLowerCase() === 'path' ? (s.getAttribute('d') || '') : '';
+      return d.indexOf('L') >= 0 ? 'square' : 'round'; };
+      const paint = (g) => { const s = g.querySelector('path,rect,circle');
       return s ? s.getAttribute('fill') : 'none'; };
       const cs = document.querySelector('.watchsvg [data-case]');
       const fr = document.querySelector('.watchsvg [data-frame="case"]');
       if (!cs || !fr) return 'no frame';
-      return cs.getAttribute('data-finish') + ':' + paint(cs) + ':' + paint(fr); })()`);
+      return cs.getAttribute('data-finish') + ':' + paint(cs) + ':' + paint(fr) + ':' + shape(fr); })()`);
   };
-  for (const id of ['c42pilot', 'c40titanium', 'c38dress_slim', 'c40diver']) {
+  for (const [id, outline] of [['c42pilot', 'round'], ['c40titanium', 'round'],
+    ['c38dress_slim', 'round'], ['c40diver', 'round'], ['c38square', 'square']]) {
     const bare = await bareFrame(id);
     const bits = bare.split(':');
-    const same = bits.length === 3 && bits[1] === bits[2] && bits[1].indexOf('url(#') === 0;
+    const same = bits.length === 4 && bits[1] === bits[2] && bits[1].indexOf('url(#') === 0 &&
+      bits[3] === outline;
     check('a bare case draws its front ring in the finish of the case (' + id + ')', same, bare);
   }
 
