@@ -272,6 +272,13 @@ var CATALOG = {
       spec: '38 mm square · lug 21 · 27.0 mm square dial · 31.0 square crystal'
     },
     {
+      id: 'c38square_pvd', name: '38 mm square case, black PVD', family: 'nh35', finish: 'black-pvd',
+      dia: 38, height: 13.0, lugWidth: 21, crystalDia: 31.0, dialOpening: 27.4,
+      bezelRecess: null, crownThread: 'sii-dt', crownTube: 'screw', shape: 'square',
+      price: 96.00, supplier: 'AliExpress', checked: '2026-12-12',
+      spec: '38 mm square · lug 21 · 27.0 mm square dial · 31.0 square crystal'
+    },
+    {
       id: 'c40asym', name: '40 mm asymmetric case, crown at 4', family: 'nh35', finish: 'steel',
       dia: 40, height: 11.2, lugWidth: 20, crystalDia: 31.5, dialOpening: 30.0,
       bezelRecess: null, crownThread: 'sii-dt', crownTube: 'screw', crownAngle: 120,

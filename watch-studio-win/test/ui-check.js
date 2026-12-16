@@ -2586,12 +2586,15 @@ async function run(cdp, profile) {
     unpainted.length === 0 && tonesUsed.length > 0 && new Set(tonesUsed).size === tonesUsed.length,
     unpainted.length ? unpainted.join(',') : tonesUsed.length + ' tones');
 
-  /* A bare case shows a front ring, and that ring is the case's own metal, not steel: a plain
+  /* A bare case shows a front frame, and that frame is the case's own metal, not steel: a plain
    * frame painted in steel put a bright silver band on a black PVD, titanium or rose gold watch.
-   * Each case is fitted with no insert and the frame's paint read back against the body's, so the
-   * check compares the two fills instead of naming a gradient. A square case is in the list too:
-   * its bare frame is a rounded-square path, so the outline read back must be a square and not the
-   * ring a round case draws. */
+   * Each case is fitted with no insert and the frame's paint read back three ways: it is the
+   * case's own finish, it is the paint the body is drawn with, and it is the tone that finish's
+   * row names, so a frame painted in the finish's place and a case painted in another tone both
+   * fail. Two square cases are in the list — a steel one and a black PVD one: their bare frame is
+   * a rounded-square path, so the outline read back must be a square and not the ring a round case
+   * draws, and the PVD one is what holds the square frame's colour, since a square case painted
+   * by habit in steel reads exactly like the steel one. */
   const bareFrame = async (id) => {
     await click('.tab[data-tab="case"]');
     await click('#cards .card[data-id="' + id + '"]');
@@ -2607,15 +2610,19 @@ async function run(cdp, profile) {
       const cs = document.querySelector('.watchsvg [data-case]');
       const fr = document.querySelector('.watchsvg [data-frame="case"]');
       if (!cs || !fr) return 'no frame';
-      return cs.getAttribute('data-finish') + ':' + paint(cs) + ':' + paint(fr) + ':' + shape(fr); })()`);
+      const finish = cs.getAttribute('data-finish');
+      const row = CASE_FINISHES.find((f) => f.id === finish);
+      const tone = row ? 'url(#' + row.tone + ')' : 'no tone';
+      return finish + ':' + paint(cs) + ':' + paint(fr) + ':' + shape(fr) + ':' + tone; })()`);
   };
   for (const [id, outline] of [['c42pilot', 'round'], ['c40titanium', 'round'],
-    ['c38dress_slim', 'round'], ['c40diver', 'round'], ['c38square', 'square']]) {
+    ['c38dress_slim', 'round'], ['c40diver', 'round'], ['c38square', 'square'],
+    ['c38square_pvd', 'square']]) {
     const bare = await bareFrame(id);
     const bits = bare.split(':');
-    const same = bits.length === 4 && bits[1] === bits[2] && bits[1].indexOf('url(#') === 0 &&
-      bits[3] === outline;
-    check('a bare case draws its front ring in the finish of the case (' + id + ')', same, bare);
+    const same = bits.length === 5 && bits[1] === bits[2] && bits[2] === bits[4] &&
+      bits[1].indexOf('url(#') === 0 && bits[3] === outline;
+    check('a bare case draws its front frame in the finish of the case (' + id + ')', same, bare);
   }
 
 }
