@@ -511,6 +511,9 @@ h1, h2, p { margin: 0; }
 }
 .dhead h2 { font-size: 14px; letter-spacing: .02em; }
 .dhead .hint { margin-top: 2px; }
+.dheadacts { display: flex; gap: 7px; flex-wrap: wrap; justify-content: flex-end; }
+.ghost:disabled, .primary:disabled { opacity: .4; cursor: default; }
+.ghost:disabled:hover { border-color: var(--line2); background: transparent; }
 
 .dbody {
   display: grid;

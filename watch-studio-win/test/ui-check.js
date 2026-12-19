@@ -763,6 +763,101 @@ async function run(cdp, profile) {
     !/applied indices need the made-to-order preset/.test(await evaluate(`window.__spec()`)));
   await click('#dclose');
 
+  /* ---------------- undo and redo ---------------- */
+
+  await click('#cards .card[data-action="design"]');
+  const histButtons = () => evaluate(`({ undo: document.getElementById('dundo').disabled,
+    redo: document.getElementById('dredo').disabled })`);
+  const freshHist = await histButtons();
+  check('the designer opens with Undo and Redo disabled',
+    freshHist.undo === true && freshHist.redo === true, JSON.stringify(freshHist));
+
+  const colorBeforeUndo = await evaluate(`document.querySelector('#dcontrols .dcolor').value`);
+  await click('.dswatch[data-color="#c88f74"]');
+  check('a change enables Undo', (await evaluate(`document.getElementById('dundo').disabled`)) === false);
+  await click('#dundo');
+  check('Undo returns the base colour that was there before',
+    (await evaluate(`document.querySelector('#dcontrols .dcolor').value`)) === colorBeforeUndo &&
+      (await evaluate(`document.getElementById('dundo').disabled`)) === true,
+    colorBeforeUndo + ' -> ' + await evaluate(`document.querySelector('#dcontrols .dcolor').value`));
+  check('Undo leaves Redo ready', (await evaluate(`document.getElementById('dredo').disabled`)) === false);
+  await click('#dredo');
+  check('Redo puts the swatch back',
+    (await evaluate(`document.querySelector('#dcontrols .dcolor').value`)) === '#c88f74',
+    await evaluate(`document.querySelector('#dcontrols .dcolor').value`));
+
+  const nameBeforeType = await evaluate(`document.querySelector('#dcontrols [data-field="name"]').value`);
+  await typeName('Undo Test');
+  check('the typed name lands before Undo',
+    (await evaluate(`document.querySelector('#dcontrols [data-field="name"]').value`)) === 'Undo Test');
+  await press('z', 'KeyZ', 90, { modifiers: 2, text: 'z' });
+  check('Ctrl+Z undoes the typed name and says so',
+    (await evaluate(`document.querySelector('#dcontrols [data-field="name"]').value`)) === nameBeforeType &&
+      (await evaluate(`document.getElementById('toast').textContent`)) === 'Undone.',
+    await evaluate(`document.querySelector('#dcontrols [data-field="name"]').value`));
+  await press('y', 'KeyY', 89, { modifiers: 2, text: 'y' });
+  check('Ctrl+Y redoes the typed name',
+    (await evaluate(`document.querySelector('#dcontrols [data-field="name"]').value`)) === 'Undo Test',
+    await evaluate(`document.querySelector('#dcontrols [data-field="name"]').value`));
+
+  const seedChoices = await evaluate(`(() => { const s = document.getElementById('dseed');
+    return s ? [...s.options].map((o) => o.value) : []; })()`);
+  const seedPick = seedChoices.find((v) => v && v !== '__saved') || null;
+  check('a starting dial is offered for the Undo check', !!seedPick, seedChoices.join(','));
+  const nameBeforeSeed = await evaluate(`document.querySelector('#dcontrols [data-field="name"]').value`);
+  await evaluate(`(() => { const s = document.getElementById('dseed');
+    s.value = ${JSON.stringify(seedPick)}; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await sleep(220);
+  const seededName = await evaluate(`document.querySelector('#dcontrols [data-field="name"]').value`);
+  check('picking a starting dial changes the draft', seededName !== nameBeforeSeed, seededName);
+  await click('#dundo');
+  check('Undo reverses a Start from pick',
+    (await evaluate(`document.getElementById('dseed').value`)) === '' &&
+      (await evaluate(`document.querySelector('#dcontrols [data-field="name"]').value`)) === nameBeforeSeed,
+    await evaluate(`document.querySelector('#dcontrols [data-field="name"]').value`));
+  await click('#dredo');
+  check('Redo restores the picked starting dial',
+    (await evaluate(`document.getElementById('dseed').value`)) === seedPick &&
+      (await evaluate(`document.querySelector('#dcontrols [data-field="name"]').value`)) === seededName,
+    await evaluate(`document.querySelector('#dcontrols [data-field="name"]').value`));
+
+  const undoLogoArt = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><circle cx="10" cy="10" r="9" fill="#c94"/></svg>';
+  await evaluate(`(() => { const input = document.getElementById('dlogoinput');
+    const dt = new DataTransfer();
+    dt.items.add(new File([${JSON.stringify(undoLogoArt)}], 'undo-mark.svg', { type: 'image/svg+xml' }));
+    input.files = dt.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    return true; })()`);
+  let undoLogoName = '';
+  for (let attempt = 0; attempt < 40; attempt++) {
+    undoLogoName = await evaluate(`(() => { const n = document.querySelector('#dcontrols .dlogo .dlogoname');
+      return n ? n.textContent : ''; })()`);
+    if (undoLogoName === 'undo-mark.svg') break;
+    await sleep(120);
+  }
+  check('the logo upload lands on the dial', undoLogoName === 'undo-mark.svg', undoLogoName);
+  await click('#dlogoremove');
+  check('the Remove button clears the logo',
+    await evaluate(`!document.querySelector('#dcontrols .dlogo .dlogoname')`));
+  await click('#dundo');
+  check('Undo brings a removed logo back',
+    (await evaluate(`(() => { const n = document.querySelector('#dcontrols .dlogo .dlogoname');
+      return n ? n.textContent : ''; })()`)) === 'undo-mark.svg');
+
+  const colorNowUndo = await evaluate(`document.querySelector('#dcontrols .dcolor').value`);
+  const differentColor = ['#132a45', '#16342a', '#7a1f1c', '#c88f74']
+    .find((c) => c.toLowerCase() !== colorNowUndo.toLowerCase());
+  await click(`.dswatch[data-color="${differentColor}"]`);
+  check('a new change after Undo clears Redo',
+    (await evaluate(`document.getElementById('dredo').disabled`)) === true);
+
+  await click('#dclose');
+  await click('#cards .card[data-action="design"]');
+  const reopenedHist = await histButtons();
+  check('reopening the designer starts a fresh history',
+    reopenedHist.undo === true && reopenedHist.redo === true, JSON.stringify(reopenedHist));
+  await click('#dclose');
+
   /* ---------------- use this dial ---------------- */
 
   await click('#cards .card[data-action="design"]');

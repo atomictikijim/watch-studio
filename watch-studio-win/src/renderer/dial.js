@@ -16,6 +16,51 @@
  * 12:08 / 12:38 for a crown at 3, or 12:12 / 12:42 for a crown at 4
  * (Lucius Atelier's NH dial guide; the spacer itself takes two feet).
  */
+/* Undo and redo for the dial designers.
+ *
+ * `before(snapshot, key)` is called just before a change and keeps the state to come back
+ * to. A change with the same `key` inside `coalesceMs` folds into the step before it, so
+ * typing a name or dragging a slider is one undo. `undo(current)` and `redo(current)`
+ * take a fresh snapshot and return the one to restore, or null at the end of the stack.
+ * The caller passes fresh copies and must not change a snapshot after handing it over. */
+function dialHistory(limit, coalesceMs) {
+  var max = Math.max(1, Number(limit) || 30);
+  var span = coalesceMs == null ? 800 : Math.max(0, Number(coalesceMs) || 0);
+  var past = [], future = [], lastKey = null, lastAt = 0;
+  return {
+    before: function (snapshot, key, now) {
+      var at = now == null ? Date.now() : now;
+      if (key && key === lastKey && at - lastAt <= span) {
+        lastAt = at;
+        return false;
+      }
+      past.push(snapshot);
+      if (past.length > max) past.shift();
+      future.length = 0;
+      lastKey = key || null;
+      lastAt = at;
+      return true;
+    },
+    undo: function (snapshot) {
+      if (!past.length) return null;
+      future.push(snapshot);
+      lastKey = null;
+      lastAt = 0;
+      return past.pop();
+    },
+    redo: function (snapshot) {
+      if (!future.length) return null;
+      past.push(snapshot);
+      lastKey = null;
+      lastAt = 0;
+      return future.pop();
+    },
+    canUndo: function () { return past.length > 0; },
+    canRedo: function () { return future.length > 0; },
+    clear: function () { past = []; future = []; lastKey = null; lastAt = 0; }
+  };
+}
+
 function nhFeet(extra) {
   return {
     count: 4, used: 2, size: 'about Ø0.6 × 2.4 mm (confirm with the holder)',

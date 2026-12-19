@@ -36,6 +36,7 @@
   };
   var toastTimer = null;
   var saveTimer = null;
+  var draftHistory = dialHistory(30, 800);
 
   /* ---------------- small helpers ---------------- */
 
@@ -165,6 +166,67 @@
   function scheduleSave() {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(saveNow, 250);
+  }
+
+  /* ---------------- undo and redo ---------------- */
+
+  function historySnapshot() {
+    return {
+      movementId: t.movementId,
+      opening: openingValue(),
+      seedId: t.seedId,
+      draft: JSON.parse(JSON.stringify(t.draft))
+    };
+  }
+
+  function syncHistoryButtons() {
+    var undo = document.getElementById('tundo');
+    var redo = document.getElementById('tredo');
+    if (undo) undo.disabled = !draftHistory.canUndo();
+    if (redo) redo.disabled = !draftHistory.canRedo();
+  }
+
+  function remember(key) {
+    if (!t.draft) return;
+    draftHistory.before(historySnapshot(), key);
+    syncHistoryButtons();
+  }
+
+  function restoreHistory(snap) {
+    var active = document.activeElement;
+    var inside = !!(active && el.controls && el.controls.contains(active));
+    var aid = inside ? active.id : '';
+    var afield = inside && active.getAttribute ? active.getAttribute('data-field') : '';
+    t.movementId = snap.movementId;
+    t.opening = snap.opening;
+    t.seedId = snap.seedId;
+    t.draft = snap.draft;
+    renderControls();
+    updatePreview();
+    syncHistoryButtons();
+    if (inside) {
+      var next = aid ? document.getElementById(aid) : null;
+      if (!next && afield) next = el.controls.querySelector('[data-field="' + afield + '"]');
+      if (next && typeof next.focus === 'function') next.focus();
+    }
+  }
+
+  function undoDesigner() {
+    if (!t.draft) return false;
+    var snap = draftHistory.undo(historySnapshot());
+    if (!snap) { syncHistoryButtons(); return false; }
+    restoreHistory(snap);
+    toast('Undone.');
+    return true;
+  }
+
+  function redoDesigner() {
+    if (!t.draft) return false;
+    var snap = draftHistory.redo(historySnapshot());
+    if (!snap) { syncHistoryButtons(); return false; }
+    restoreHistory(snap);
+    toast('Redone.');
+    return true;
   }
 
   /* ---------------- preview and export ---------------- */
@@ -407,6 +469,7 @@
       var data = String(reader.result || '');
       if (isSvg) {
         var dims = svgRatio(data);
+        remember();
         t.draft.face = { data: data, name: file.name, w: dims.w, h: dims.h, zoom: 1, x: 0, y: 0 };
         finishFace();
         return;
@@ -422,6 +485,7 @@
         canvas.width = w;
         canvas.height = h;
         canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        remember();
         t.draft.face = { data: canvas.toDataURL('image/jpeg', 0.92), name: file.name, w: w, h: h, zoom: 1, x: 0, y: 0 };
         finishFace();
       };
@@ -452,6 +516,7 @@
       var data = String(reader.result || '');
       if (isSvg) {
         var dims = svgRatio(data);
+        remember();
         t.draft.logo = { data: data, name: file.name, w: dims.w, h: dims.h, size: 6, pos: 'top', x: 0, y: 0 };
         finishLogo();
         return;
@@ -467,6 +532,7 @@
         canvas.width = w;
         canvas.height = h;
         canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        remember();
         t.draft.logo = { data: canvas.toDataURL('image/png'), name: file.name, w: w, h: h, size: 6, pos: 'top', x: 0, y: 0 };
         finishLogo();
       };
@@ -731,6 +797,7 @@
     if (e.target.id === 'dlogoinput') handleLogoFile(e.target.files && e.target.files[0]);
     if (e.target.id === 'dfaceinput') handleFaceFile(e.target.files && e.target.files[0]);
     if (e.target.id === 'tmovement') {
+      remember();
       t.movementId = e.target.value;
       var mv = movement();
       /* A new movement gets its own blank starter dial: day-date window for NH36, 4:30 window
@@ -744,13 +811,15 @@
     }
     if (e.target.id === 'topening') {
       var n = parseFloat(e.target.value);
-      if (isFinite(n) && n >= 10 && n <= 60) t.opening = n;
-      else e.target.value = openingValue().toFixed(1);
+      if (isFinite(n) && n >= 10 && n <= 60) {
+        if (n !== openingValue()) { remember(); t.opening = n; }
+      } else e.target.value = openingValue().toFixed(1);
       updatePreview();
       return;
     }
     if (e.target.id === 'dsubmatch') {
       if (!t.draft) return;
+      remember();
       t.draft.subColor = e.target.checked ? null : dialShade(t.draft.color, -0.07);
       syncSubColorUI();
       updatePreview();
@@ -758,12 +827,14 @@
     }
     if (e.target.id === 'dinkmatch') {
       if (!t.draft) return;
+      remember();
       t.draft.ink = e.target.checked ? null : (t.draft.metal || '#dfe6ee');
       syncInkUI();
       updatePreview();
       return;
     }
     if (e.target.id === 'dseed') {
+      remember();
       var pick = CATALOG.dials.filter(function (p) { return p.id === e.target.value; })[0] || null;
       t.seedId = pick ? pick.id : '';
       t.draft = seedDesign(movement(), pick);
@@ -776,6 +847,7 @@
   el.controls.addEventListener('input', function (e) {
     if (!t.draft) return;
     if (e.target.id === 'dlgosize' && t.draft.logo) {
+      remember('logo:size');
       t.draft.logo.size = parseFloat(e.target.value) || 6;
       var lv = document.getElementById('dlgosizeval');
       if (lv) lv.textContent = t.draft.logo.size.toFixed(1) + ' mm';
@@ -783,28 +855,33 @@
       return;
     }
     if (e.target.id === 'dlgox' && t.draft.logo) {
+      remember('logo:x');
       t.draft.logo.x = parseFloat(e.target.value) || 0;
       updatePreview();
       return;
     }
     if (e.target.id === 'dlgoy' && t.draft.logo) {
+      remember('logo:y');
       t.draft.logo.y = parseFloat(e.target.value) || 0;
       updatePreview();
       return;
     }
     if (e.target.id === 'dlgopos' && t.draft.logo) {
+      remember();
       t.draft.logo.pos = e.target.value;
       renderControls();
       updatePreview();
       return;
     }
     if (e.target.id === 'dfacezoom' && t.draft.face) {
+      remember('face:zoom');
       t.draft.face.zoom = (parseFloat(e.target.value) || 100) / 100;
       syncFaceFrame();
       updatePreview();
       return;
     }
     if (e.target.id === 'dfacex' && t.draft.face) {
+      remember('face:x');
       t.draft.face.x = faceClamp(e.target.value, faceSlack(t.draft.face.zoom));
       var fxv = document.getElementById('dfacexval');
       if (fxv) fxv.textContent = facePct(t.draft.face.x);
@@ -812,6 +889,7 @@
       return;
     }
     if (e.target.id === 'dfacey' && t.draft.face) {
+      remember('face:y');
       t.draft.face.y = faceClamp(e.target.value, faceSlack(t.draft.face.zoom));
       var fyv = document.getElementById('dfaceyval');
       if (fyv) fyv.textContent = facePct(t.draft.face.y);
@@ -819,18 +897,21 @@
       return;
     }
     if (e.target.id === 'dsubcolor') {
+      remember('sub:color');
       t.draft.subColor = e.target.value;
       syncSubColorUI();
       updatePreview();
       return;
     }
     if (e.target.id === 'dinkcolor') {
+      remember('ink:color');
       t.draft.ink = e.target.value;
       syncInkUI();
       updatePreview();
       return;
     }
     if (e.target.id === 'dpatspace') {
+      remember('pattern:space');
       t.draft.patternSpacing = parseFloat(e.target.value) || 4;
       var sv = document.getElementById('dpatspaceval');
       if (sv) sv.textContent = t.draft.patternSpacing.toFixed(1) + ' mm';
@@ -838,6 +919,7 @@
       return;
     }
     if (e.target.id === 'dpatdepth') {
+      remember('pattern:depth');
       t.draft.patternDepth = (parseFloat(e.target.value) || 50) / 100;
       var dv = document.getElementById('dpatdepthval');
       if (dv) dv.textContent = Math.round(t.draft.patternDepth * 100) + '%';
@@ -846,6 +928,8 @@
     }
     var f = e.target.getAttribute && e.target.getAttribute('data-field');
     if (!f) return;
+    var fieldKey = e.target.tagName === 'SELECT' || e.target.type === 'checkbox' ? null : 'field:' + f;
+    remember(fieldKey);
     t.draft[f] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
     if (f === 'pattern') {
       renderControls();
@@ -870,6 +954,8 @@
   el.controls.addEventListener('click', function (e) {
     if (e.target.closest('#dfacereset')) {
       if (t.draft && t.draft.face) {
+        var wasFramed = faceZoom(t.draft.face.zoom) !== 1 || Number(t.draft.face.x) !== 0 || Number(t.draft.face.y) !== 0;
+        if (wasFramed) remember();
         t.draft.face.zoom = 1;
         t.draft.face.x = 0;
         t.draft.face.y = 0;
@@ -879,14 +965,14 @@
       return;
     }
     if (e.target.closest('#dfaceremove')) {
-      if (t.draft) t.draft.face = null;
+      if (t.draft && t.draft.face) { remember(); t.draft.face = null; }
       renderControls();
       updatePreview();
       toast('Dial image removed.');
       return;
     }
     if (e.target.closest('#dlogoremove')) {
-      if (t.draft) t.draft.logo = null;
+      if (t.draft && t.draft.logo) { remember(); t.draft.logo = null; }
       renderControls();
       updatePreview();
       toast('Logo removed.');
@@ -894,38 +980,64 @@
     }
     var inkSw = e.target.closest('.dinkswatch');
     if (inkSw && t.draft) {
-      t.draft.ink = inkSw.getAttribute('data-ink');
-      syncInkUI();
-      updatePreview();
+      var nextInk = inkSw.getAttribute('data-ink');
+      if (dialInkHex(t.draft.ink) !== dialInkHex(nextInk)) {
+        remember();
+        t.draft.ink = nextInk;
+        syncInkUI();
+        updatePreview();
+      }
       return;
     }
     var subSw = e.target.closest('.dsubswatch');
     if (subSw && t.draft) {
-      t.draft.subColor = subSw.getAttribute('data-subcolor');
-      syncSubColorUI();
-      updatePreview();
+      var nextSub = subSw.getAttribute('data-subcolor');
+      if (String(t.draft.subColor || '').toLowerCase() !== nextSub.toLowerCase()) {
+        remember();
+        t.draft.subColor = nextSub;
+        syncSubColorUI();
+        updatePreview();
+      }
       return;
     }
     var refSw = e.target.closest('.dswatchref');
     if (refSw && t.draft) {
-      t.draft.color = refSw.getAttribute('data-ref');
-      t.draft.colorRef = t.draft.color;
-      syncColorUI();
-      updatePreview();
+      var refColor = refSw.getAttribute('data-ref');
+      var refChosen = isChosenSwatch(t.draft.color, t.draft.colorRef) &&
+        String(t.draft.color).toLowerCase() === refColor.toLowerCase();
+      if (!refChosen) {
+        remember();
+        t.draft.color = refColor;
+        t.draft.colorRef = refColor;
+        syncColorUI();
+        updatePreview();
+      }
       return;
     }
     var sw = e.target.closest('.dswatch');
     if (!sw || !t.draft) return;
-    t.draft.color = sw.getAttribute('data-color');
-    t.draft.colorRef = null;
-    syncColorUI();
-    updatePreview();
+    var nextColor = sw.getAttribute('data-color');
+    if (String(t.draft.color).toLowerCase() !== nextColor.toLowerCase() || t.draft.colorRef) {
+      remember();
+      t.draft.color = nextColor;
+      t.draft.colorRef = null;
+      syncColorUI();
+      updatePreview();
+    }
   });
 
   document.getElementById('twatchlib').addEventListener('click', saveDialFile);
   document.getElementById('tsvg').addEventListener('click', saveSvg);
   document.getElementById('tspec').addEventListener('click', saveSpec);
   document.getElementById('tcopy').addEventListener('click', copySpec);
+  document.getElementById('tundo').addEventListener('click', function () { undoDesigner(); });
+  document.getElementById('tredo').addEventListener('click', function () { redoDesigner(); });
+  document.addEventListener('keydown', function (e) {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    var key = String(e.key || '').toLowerCase();
+    if (key === 'z' && !e.shiftKey) { e.preventDefault(); undoDesigner(); }
+    else if (key === 'y' || (key === 'z' && e.shiftKey)) { e.preventDefault(); redoDesigner(); }
+  });
 
   /* Small read-only handles for checking the page from the browser console. */
   window.__tablet = {
@@ -935,7 +1047,11 @@
     spec: currentSpec,
     watchlib: watchlibText,
     features: function () { return movementFeatures(movement()); },
-    starter: function () { return starterDialLabel(movement()); }
+    starter: function () { return starterDialLabel(movement()); },
+    undo: undoDesigner,
+    redo: redoDesigner,
+    canUndo: function () { return draftHistory.canUndo(); },
+    canRedo: function () { return draftHistory.canRedo(); }
   };
 
   /* ---------------- start ---------------- */
@@ -945,6 +1061,8 @@
     t.draft = seedDesign(mv0, null);
     t.seedId = '';
   }
+  draftHistory.clear();
   renderControls();
   updatePreview();
+  syncHistoryButtons();
 })();

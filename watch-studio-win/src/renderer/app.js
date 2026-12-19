@@ -3320,6 +3320,7 @@
   var draft = null;
   /* Which catalogue dial the open draft was started from, so the picker can show it. */
   var draftSeed = null;
+  var draftHistory = dialHistory(30, 800);
   var SAVED_SEED = '__saved';
   var restoreFocus = null; // what had focus before the designer opened
   var armedDelete = null;  // dial awaiting a second click on Delete
@@ -4224,6 +4225,58 @@
     return { ok: missing.length === 0, missing: missing };
   }
 
+  function designerSnapshot() {
+    return { draft: draft ? JSON.parse(JSON.stringify(draft)) : null, seed: draftSeed };
+  }
+
+  function syncDesignerHistory() {
+    var undo = document.getElementById('dundo');
+    var redo = document.getElementById('dredo');
+    if (undo) undo.disabled = !draftHistory.canUndo();
+    if (redo) redo.disabled = !draftHistory.canRedo();
+  }
+
+  function rememberDraft(key) {
+    if (!draft) return;
+    draftHistory.before(designerSnapshot(), key);
+    syncDesignerHistory();
+  }
+
+  function restoreDraft(snap) {
+    var active = document.activeElement;
+    var inside = !!(active && el.dcontrols && el.dcontrols.contains(active));
+    var aid = inside ? active.id : '';
+    var afield = inside && active.getAttribute ? active.getAttribute('data-field') : '';
+    draft = snap.draft;
+    draftSeed = snap.seed;
+    renderDesignerControls();
+    updatePreview();
+    syncDesignerHistory();
+    if (inside) {
+      var next = aid ? document.getElementById(aid) : null;
+      if (!next && afield) next = el.dcontrols.querySelector('[data-field="' + afield + '"]');
+      if (next && typeof next.focus === 'function') next.focus();
+    }
+  }
+
+  function undoDesigner() {
+    if (!draft) return false;
+    var snap = draftHistory.undo(designerSnapshot());
+    if (!snap) { syncDesignerHistory(); return false; }
+    restoreDraft(snap);
+    toast('Undone.');
+    return true;
+  }
+
+  function redoDesigner() {
+    if (!draft) return false;
+    var snap = draftHistory.redo(designerSnapshot());
+    if (!snap) { syncDesignerHistory(); return false; }
+    restoreDraft(snap);
+    toast('Redone.');
+    return true;
+  }
+
   function openDesigner() {
     var gate = designGate();
     if (!gate.ok) {
@@ -4236,6 +4289,8 @@
     var seedDial = fitted ? null : partOf(state, 'dial');
     draftSeed = fitted ? SAVED_SEED : seedDial ? seedDial.id : null;
     draft = fitted ? JSON.parse(JSON.stringify(fitted.design)) : seedDesign(mv, seedDial);
+    draftHistory.clear();
+    syncDesignerHistory();
     restoreFocus = document.activeElement;
     el.designer.hidden = false;
     document.body.classList.add('designing');
@@ -4255,6 +4310,8 @@
   }
 
   function closeDesigner() {
+    draftHistory.clear();
+    syncDesignerHistory();
     el.designer.hidden = true;
     document.body.classList.remove('designing');
     setPageInert(false);
@@ -4441,6 +4498,7 @@
       var data = String(reader.result || '');
       if (isSvg) {
         var dims = svgRatio(data);
+        rememberDraft();
         draft.face = { data: data, name: file.name, w: dims.w, h: dims.h, zoom: 1, x: 0, y: 0 };
         finishFace();
         return;
@@ -4456,6 +4514,7 @@
         canvas.width = w;
         canvas.height = h;
         canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        rememberDraft();
         draft.face = { data: canvas.toDataURL('image/jpeg', 0.92), name: file.name, w: w, h: h, zoom: 1, x: 0, y: 0 };
         finishFace();
       };
@@ -4486,6 +4545,7 @@
       var data = String(reader.result || '');
       if (isSvg) {
         var dims = svgRatio(data);
+        rememberDraft();
         draft.logo = { data: data, name: file.name, w: dims.w, h: dims.h, size: 6, pos: 'top', x: 0, y: 0 };
         finishLogo();
         return;
@@ -4501,6 +4561,7 @@
         canvas.width = w;
         canvas.height = h;
         canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        rememberDraft();
         draft.logo = { data: canvas.toDataURL('image/png'), name: file.name, w: w, h: h, size: 6, pos: 'top', x: 0, y: 0 };
         finishLogo();
       };
@@ -4515,6 +4576,7 @@
       if (e.target.id === 'dfaceinput') handleFaceFile(e.target.files && e.target.files[0]);
       if (e.target.id === 'dsubmatch') {
         if (!draft) return;
+        rememberDraft();
         draft.subColor = e.target.checked ? null : dialShade(draft.color, -0.07);
         syncSubColorUI();
         updatePreview();
@@ -4522,12 +4584,14 @@
       }
       if (e.target.id === 'dinkmatch') {
         if (!draft) return;
+        rememberDraft();
         draft.ink = e.target.checked ? null : (draft.metal || '#dfe6ee');
         syncInkUI();
         updatePreview();
         return;
       }
       if (e.target.id === 'dseed') {
+        rememberDraft();
         var mv = partOf(state, 'movement');
         var saved = e.target.value === SAVED_SEED && libraryEntry(state.dial);
         if (saved) {
@@ -4551,6 +4615,7 @@
     el.dcontrols.addEventListener('input', function (e) {
       if (!draft) return;
       if (e.target.id === 'dlgosize' && draft.logo) {
+        rememberDraft('logo:size');
         draft.logo.size = parseFloat(e.target.value) || 6;
         var lv = document.getElementById('dlgosizeval');
         if (lv) lv.textContent = draft.logo.size.toFixed(1) + ' mm';
@@ -4558,28 +4623,33 @@
         return;
       }
       if (e.target.id === 'dlgox' && draft.logo) {
+        rememberDraft('logo:x');
         draft.logo.x = parseFloat(e.target.value) || 0;
         updatePreview();
         return;
       }
       if (e.target.id === 'dlgoy' && draft.logo) {
+        rememberDraft('logo:y');
         draft.logo.y = parseFloat(e.target.value) || 0;
         updatePreview();
         return;
       }
       if (e.target.id === 'dlgopos' && draft.logo) {
+        rememberDraft();
         draft.logo.pos = e.target.value;
         renderDesignerControls();
         updatePreview();
         return;
       }
       if (e.target.id === 'dfacezoom' && draft.face) {
+        rememberDraft('face:zoom');
         draft.face.zoom = (parseFloat(e.target.value) || 100) / 100;
         syncFaceFrame();
         updatePreview();
         return;
       }
       if (e.target.id === 'dfacex' && draft.face) {
+        rememberDraft('face:x');
         draft.face.x = faceClamp(e.target.value, faceSlack(draft.face.zoom));
         var fxv = document.getElementById('dfacexval');
         if (fxv) fxv.textContent = facePct(draft.face.x);
@@ -4587,6 +4657,7 @@
         return;
       }
       if (e.target.id === 'dfacey' && draft.face) {
+        rememberDraft('face:y');
         draft.face.y = faceClamp(e.target.value, faceSlack(draft.face.zoom));
         var fyv = document.getElementById('dfaceyval');
         if (fyv) fyv.textContent = facePct(draft.face.y);
@@ -4594,18 +4665,21 @@
         return;
       }
       if (e.target.id === 'dsubcolor') {
+        rememberDraft('sub:color');
         draft.subColor = e.target.value;
         syncSubColorUI();
         updatePreview();
         return;
       }
       if (e.target.id === 'dinkcolor') {
+        rememberDraft('ink:color');
         draft.ink = e.target.value;
         syncInkUI();
         updatePreview();
         return;
       }
       if (e.target.id === 'dpatspace') {
+        rememberDraft('pattern:space');
         draft.patternSpacing = parseFloat(e.target.value) || 4;
         var sv = document.getElementById('dpatspaceval');
         if (sv) sv.textContent = draft.patternSpacing.toFixed(1) + ' mm';
@@ -4613,6 +4687,7 @@
         return;
       }
       if (e.target.id === 'dpatdepth') {
+        rememberDraft('pattern:depth');
         draft.patternDepth = (parseFloat(e.target.value) || 50) / 100;
         var dv = document.getElementById('dpatdepthval');
         if (dv) dv.textContent = Math.round(draft.patternDepth * 100) + '%';
@@ -4621,6 +4696,8 @@
       }
       var f = e.target.getAttribute('data-field');
       if (!f) return;
+      var fieldKey = e.target.tagName === 'SELECT' || e.target.type === 'checkbox' ? null : 'field:' + f;
+      rememberDraft(fieldKey);
       draft[f] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
       if (f === 'pattern') {
         renderDesignerControls();
@@ -4658,6 +4735,8 @@
     el.dcontrols.addEventListener('click', function (e) {
       if (e.target.closest('#dfacereset')) {
         if (draft && draft.face) {
+          var wasFramed = faceZoom(draft.face.zoom) !== 1 || Number(draft.face.x) !== 0 || Number(draft.face.y) !== 0;
+          if (wasFramed) rememberDraft();
           draft.face.zoom = 1;
           draft.face.x = 0;
           draft.face.y = 0;
@@ -4667,14 +4746,14 @@
         return;
       }
       if (e.target.closest('#dfaceremove')) {
-        if (draft) draft.face = null;
+        if (draft && draft.face) { rememberDraft(); draft.face = null; }
         renderDesignerControls();
         updatePreview();
         toast('Dial image removed.');
         return;
       }
       if (e.target.closest('#dlogoremove')) {
-        if (draft) draft.logo = null;
+        if (draft && draft.logo) { rememberDraft(); draft.logo = null; }
         renderDesignerControls();
         updatePreview();
         toast('Logo removed.');
@@ -4682,35 +4761,55 @@
       }
       var inkSw = e.target.closest('.dinkswatch');
       if (inkSw && draft) {
-        draft.ink = inkSw.getAttribute('data-ink');
-        syncInkUI();
-        updatePreview();
+        var nextInk = inkSw.getAttribute('data-ink');
+        if (dialInkHex(draft.ink) !== dialInkHex(nextInk)) {
+          rememberDraft();
+          draft.ink = nextInk;
+          syncInkUI();
+          updatePreview();
+        }
         return;
       }
       var subSw = e.target.closest('.dsubswatch');
       if (subSw && draft) {
-        draft.subColor = subSw.getAttribute('data-subcolor');
-        syncSubColorUI();
-        updatePreview();
+        var nextSub = subSw.getAttribute('data-subcolor');
+        if (String(draft.subColor || '').toLowerCase() !== nextSub.toLowerCase()) {
+          rememberDraft();
+          draft.subColor = nextSub;
+          syncSubColorUI();
+          updatePreview();
+        }
         return;
       }
       var refSw = e.target.closest('.dswatchref');
       if (refSw && draft) {
-        draft.color = refSw.getAttribute('data-ref');
-        draft.colorRef = draft.color;
-        syncColorUI();
-        updatePreview();
+        var refColor = refSw.getAttribute('data-ref');
+        var refChosen = isChosenSwatch(draft.color, draft.colorRef) &&
+          String(draft.color).toLowerCase() === refColor.toLowerCase();
+        if (!refChosen) {
+          rememberDraft();
+          draft.color = refColor;
+          draft.colorRef = refColor;
+          syncColorUI();
+          updatePreview();
+        }
         return;
       }
       var sw = e.target.closest('.dswatch');
       if (!sw || !draft) return;
-      draft.color = sw.getAttribute('data-color');
-      draft.colorRef = null;
-      syncColorUI();
-      updatePreview();
+      var nextColor = sw.getAttribute('data-color');
+      if (String(draft.color).toLowerCase() !== nextColor.toLowerCase() || draft.colorRef) {
+        rememberDraft();
+        draft.color = nextColor;
+        draft.colorRef = null;
+        syncColorUI();
+        updatePreview();
+      }
     });
 
     document.getElementById('dclose').addEventListener('click', closeDesigner);
+    document.getElementById('dundo').addEventListener('click', undoDesigner);
+    document.getElementById('dredo').addEventListener('click', redoDesigner);
     document.getElementById('dapply').addEventListener('click', function () { applyDesign(false); });
     document.getElementById('dsaveas').addEventListener('click', function () { applyDesign(true); });
 
@@ -4736,7 +4835,12 @@
      * turned a stray click beside the dialog into a lost design. The dialog closes from
      * its own Close button, Escape or Use this dial now; the backdrop does nothing. */
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && !el.designer.hidden) closeDesigner();
+      if (el.designer.hidden) return;
+      if (e.key === 'Escape') { closeDesigner(); return; }
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      var key = String(e.key || '').toLowerCase();
+      if (key === 'z' && !e.shiftKey) { e.preventDefault(); undoDesigner(); }
+      else if (key === 'y' || (key === 'z' && e.shiftKey)) { e.preventDefault(); redoDesigner(); }
     });
   }
 

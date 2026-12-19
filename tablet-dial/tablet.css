@@ -73,6 +73,10 @@ button, input, select { font: inherit; }
 .ghost:hover, .ghost:active { border-color: #3a444f; background: #1a2027; }
 .primary { font-weight: 600; color: #1a1408; background: var(--gold); border: 1px solid #d8b46a; }
 .primary:hover, .primary:active { background: #d8b46a; }
+.ghost:disabled, .primary:disabled { opacity: .4; cursor: default; }
+.ghost:disabled:hover, .ghost:disabled:active { border-color: var(--line2); background: transparent; }
+
+.tundorow { display: flex; gap: 8px; justify-content: center; }
 
 .tiny { min-height: 40px; padding: 0 13px; font-size: 13px; }
 

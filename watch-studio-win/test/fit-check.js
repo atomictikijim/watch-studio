@@ -573,6 +573,49 @@ const fourThirtyArt = context.dialFaceSvg(context.customDialPart(
   CATALOG.movements.find((m) => m.id === 'vk63'), null));
 check('the 4:30 window takes no hour position, so 4 and 5 stay on an every-position VK63 dial',
   />4<\/text>/.test(fourThirtyArt) && />5<\/text>/.test(fourThirtyArt) && />3<\/text>/.test(fourThirtyArt), '4 and 5 stay');
+
+/* ---------------- undo and redo for the dial designers ---------------- */
+
+/* `dialHistory` keeps the snapshots the desktop and tablet designers hand it before a change.
+ * A keyed run inside the coalesce window is one step, so typing or dragging a slider does not
+ * leave a step per key, and any new change drops the redo path. */
+const history = context.dialHistory(3, 800);
+history.before({ v: 1 }, null, 1000);
+history.before({ v: 2 }, null, 2000);
+check('the designer history walks back and forward through changes',
+  history.canUndo() && !history.canRedo() &&
+    history.undo({ v: 3 }).v === 2 && history.canRedo() &&
+    history.redo({ v: 2 }).v === 3 && !history.canRedo(),
+  JSON.stringify({ undo: history.canUndo(), redo: history.canRedo() }));
+
+const typedHistory = context.dialHistory(10, 800);
+typedHistory.before({ name: '' }, 'field:name', 1000);
+typedHistory.before({ name: 'A' }, 'field:name', 1300);
+typedHistory.before({ name: 'Au' }, 'field:name', 2200);
+const typedBack = typedHistory.undo({ name: 'Aur' });
+const typedFurther = typedHistory.undo(typedBack);
+check('a run of typing with one key is one undo step',
+  typedBack.name === 'Au' && typedFurther.name === '' && !typedHistory.canUndo(),
+  JSON.stringify([typedBack, typedFurther]));
+
+const branchHistory = context.dialHistory(5, 0);
+branchHistory.before({ v: 1 }, null, 1000);
+branchHistory.before({ v: 2 }, null, 2000);
+const branchBack = branchHistory.undo({ v: 3 });
+branchHistory.before({ v: 9 }, null, 3000);
+check('a new change after Undo clears the redo path',
+  branchBack.v === 2 && !branchHistory.canRedo() && branchHistory.redo({ v: 9 }) === null);
+
+const smallHistory = context.dialHistory(2, 0);
+smallHistory.before({ v: 1 }, null, 1000);
+smallHistory.before({ v: 2 }, null, 2000);
+smallHistory.before({ v: 3 }, null, 3000);
+const keptBack = smallHistory.undo({ v: 4 });
+const keptOlder = smallHistory.undo(keptBack);
+smallHistory.clear();
+check('the history keeps only the newest steps, and clear resets it',
+  keptBack.v === 3 && keptOlder.v === 2 && !smallHistory.canUndo() && !smallHistory.canRedo(),
+  JSON.stringify([keptBack, keptOlder]));
 const threeFit = compat('dial', context.customDialPart(Object.assign({}, FONT_DIAL,
   { datePos: '3' }), NH35), stateFor({ movement: 'nh35' }));
 check('a 3 o\'clock dial is not burdened with the same warning',

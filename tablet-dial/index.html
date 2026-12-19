@@ -27,6 +27,10 @@
 <main class="tshell">
   <section class="tpreview" aria-label="Dial preview">
     <div class="tstage" id="tpreview"></div>
+    <div class="tundorow" role="group" aria-label="History">
+      <button class="ghost" id="tundo" type="button" title="Undo the last change (Ctrl+Z)" disabled>Undo</button>
+      <button class="ghost" id="tredo" type="button" title="Redo the last change (Ctrl+Y)" disabled>Redo</button>
+    </div>
     <p class="tmeta" id="tmeta"></p>
     <p class="tmeta" id="tcontext"></p>
     <p class="tnote"><strong>Save dial (.watchlib)</strong> makes a file the desktop app imports (File → Import a library…, or open the file), so the dial joins its Dial tab for a build. The SVG is 1 unit = 1 mm, true scale. The spec lists the hole, feet, apertures and the nearest Pantone/RAL references. Saved files go to the tablet's Downloads folder.</p>
