@@ -2,7 +2,9 @@
  *
  * A standalone page for a tablet browser. It loads the same catalogue, engine and dial code
  * the desktop app uses (watch-studio-win/src/renderer), and gives the dial designer the whole
- * screen with touch-sized controls. The draft is kept in localStorage on this device, so a
+ * screen with touch-sized controls. A shelf of saved designs lives in localStorage on this
+ * device: each design keeps its movement, opening, seed and draft, with a small preview, and
+ * can be switched, created, removed or added from a `.watchlib` saved on the PC or tablet.
  * A movement change starts a fresh blank starter dial cut for that movement (day-date window for
  * NH36, GMT track for NH34, registers for a chronograph, no window for a no-date movement), and
  * the movement control lists the features that blank dial carries. The draft survives a
@@ -17,7 +19,9 @@
 (function () {
   'use strict';
 
-  var STORE_KEY = 'watch-studio-tablet-dial-v1';
+  var STORE_KEY = 'watch-studio-tablet-dial-v2';
+  var LEGACY_KEY = 'watch-studio-tablet-dial-v1';
+  var SHELF_MAX = 12;
   var SWATCHES = ['#132a45', '#10141a', '#efe7d8', '#c88f74', '#16342a', '#3a2418', '#9dc3d4', '#7a1f1c'];
 
   var el = {
@@ -25,6 +29,7 @@
     meta: document.getElementById('tmeta'),
     context: document.getElementById('tcontext'),
     controls: document.getElementById('tcontrols'),
+    shelf: document.getElementById('tshelf'),
     toast: document.getElementById('ttoast')
   };
 
@@ -32,10 +37,15 @@
     movementId: 'nh35',
     opening: 30,        // case opening in mm: sizes a square dial and checks a round one
     seedId: '',         // the catalogue dial the design was started from, or ''
-    draft: null
+    draft: null,
+    activeId: '',       // the shelf entry being edited
+    shelf: []           // saved designs on this device
   };
   var toastTimer = null;
   var saveTimer = null;
+  var shelfCardTimer = null;
+  var armedShelfDelete = null;
+  var storageWarned = false;
   var draftHistory = dialHistory(30, 800);
 
   /* ---------------- small helpers ---------------- */
@@ -67,17 +77,21 @@
 
   function isHex(v) { return /^#[0-9a-fA-F]{6}$/.test(String(v || '')); }
 
-  function movement() {
+  function movementById(id) {
     for (var i = 0; i < CATALOG.movements.length; i++) {
-      if (CATALOG.movements[i].id === t.movementId) return CATALOG.movements[i];
+      if (CATALOG.movements[i].id === id) return CATALOG.movements[i];
     }
     return CATALOG.movements[0];
   }
 
-  function openingValue() {
-    var n = Number(t.opening);
+  function movement() { return movementById(t.movementId); }
+
+  function openingFor(v) {
+    var n = Number(v);
     return isFinite(n) && n >= 10 && n <= 60 ? n : 30;
   }
+
+  function openingValue() { return openingFor(t.opening); }
 
   /* A design started from a catalogue dial, or blank, cut to the chosen movement. */
   function seedDesign(mv, dl) {
@@ -130,36 +144,347 @@
     return d;
   }
 
+  /* ---------------- the shelf of saved designs ---------------- */
+
+  function shelfEntry(id) {
+    for (var i = 0; i < t.shelf.length; i++) {
+      if (t.shelf[i].id === id) return t.shelf[i];
+    }
+    return null;
+  }
+
+  function newShelfId() {
+    var id = 'td_' + Date.now().toString(36) + '_' + Math.floor(Math.random() * 1e9).toString(36);
+    while (shelfEntry(id)) id += 'x';
+    return id;
+  }
+
+  function makeShelfEntry(src) {
+    var s = src || {};
+    var mv = movementById(s.movementId);
+    return {
+      id: typeof s.id === 'string' && s.id ? s.id : newShelfId(),
+      movementId: mv.id,
+      opening: openingFor(s.opening),
+      seedId: typeof s.seedId === 'string' ? s.seedId : '',
+      draft: cleanDraft(s.draft)
+    };
+  }
+
+  function activateEntry(entry) {
+    if (!entry) return;
+    t.activeId = entry.id;
+    t.movementId = entry.movementId;
+    t.opening = openingFor(entry.opening);
+    t.seedId = entry.seedId || '';
+    t.draft = entry.draft;
+  }
+
+  /* The active draft and its shelf record are one design: keep the record in step before
+   * drawing the shelf or writing the tablet storage. */
+  function syncActiveEntry() {
+    var entry = shelfEntry(t.activeId);
+    if (!entry || !t.draft) return;
+    entry.movementId = movement().id;
+    entry.opening = openingValue();
+    entry.seedId = t.seedId || '';
+    entry.draft = t.draft;
+  }
+
+  function uniqueShelfName(base) {
+    var name = String(base || 'Custom dial').slice(0, 24);
+    var taken = {};
+    t.shelf.forEach(function (e) { taken[String(e.draft.name || '').toLowerCase()] = true; });
+    if (!taken[name.toLowerCase()]) return name;
+    for (var n = 2; n < 1000; n += 1) {
+      var suffix = ' ' + n;
+      var next = name.slice(0, 24 - suffix.length) + suffix;
+      if (!taken[next.toLowerCase()]) return next;
+    }
+    return name;
+  }
+
+  /* Small true-to-design thumbnails for the shelf. Each inline SVG gets its own clip and
+   * sheen ids so several dials can share the page without one clip cutting another. */
+  function shelfPart(entry) {
+    return customDialPart(entry.draft, movementById(entry.movementId), null, openingFor(entry.opening));
+  }
+
+  function shelfThumbSvg(entry, index) {
+    var part = shelfPart(entry);
+    var span = part.dia + 5;
+    var uid = String(entry.id || 'dial').replace(/[^a-z0-9]/gi, '') + (index == null ? '' : '-' + index);
+    var art = dialDefsSvg() +
+      dialOutlineSvg({ dia: part.dia + 4.2, shape: part.shape },
+        'fill="#0d1115" stroke="#242b33" stroke-width="0.25"') +
+      dialFaceSvg(part);
+    ['dialSheen', 'dialPatternClip', 'dialFaceClip'].forEach(function (id) {
+      var next = id + '-' + uid;
+      art = art.split('id="' + id + '"').join('id="' + next + '"')
+        .split('url(#' + id + ')').join('url(#' + next + ')');
+    });
+    return '<svg viewBox="' + (-span / 2) + ' ' + (-span / 2) + ' ' + span + ' ' + span +
+      '" aria-hidden="true" focusable="false">' + art + '</svg>';
+  }
+
+  function syncShelfRemoveButton() {
+    var btn = document.getElementById('tshelfremove');
+    if (!btn) return;
+    var armed = armedShelfDelete === t.activeId;
+    btn.textContent = armed ? 'Sure?' : 'Remove';
+    btn.classList.toggle('armed', armed);
+  }
+
+  function renderShelf() {
+    if (!el.shelf) return;
+    syncActiveEntry();
+    var count = t.shelf.length;
+    var armed = armedShelfDelete === t.activeId;
+    var html = '<div class="tshelfhead"><span class="tshelftitle">Saved designs · ' + count + '</span>' +
+      '<div class="tshelfacts">' +
+      '<button class="ghost tiny" id="tnew" type="button">New dial</button>' +
+      '<label class="dfile tiny" title="Open a .watchlib saved on the PC or this tablet">Open .watchlib' +
+      '<input type="file" id="topenlib" accept=".watchlib,.json,application/json"></label>' +
+      '<button class="ghost tiny' + (armed ? ' armed' : '') + '" id="tshelfremove" type="button"' +
+      (count <= 1 ? ' disabled title="Keep at least one design on the shelf"' : '') + '>' +
+      (armed ? 'Sure?' : 'Remove') + '</button></div></div>' +
+      '<div class="tshelflist">' +
+      t.shelf.map(function (e, i) {
+        var mv = movementById(e.movementId);
+        var on = e.id === t.activeId;
+        return '<button type="button" class="tshelfitem' + (on ? ' on' : '') +
+          '" data-shelf-id="' + esc(e.id) + '" aria-pressed="' + (on ? 'true' : 'false') +
+          '" title="' + esc(e.draft.name) + ' · ' + esc(mv.name) + '">' +
+          '<span class="tshelfthumb">' + shelfThumbSvg(e, i) + '</span>' +
+          '<span class="tshelfname">' + esc(e.draft.name || 'Custom dial') + '</span></button>';
+      }).join('') + '</div>';
+    el.shelf.innerHTML = html;
+  }
+
+  function updateActiveShelfName() {
+    if (!el.shelf) return;
+    var item = el.shelf.querySelector('.tshelfitem.on');
+    var entry = shelfEntry(t.activeId);
+    if (!item || !entry) return;
+    var nameNode = item.querySelector('.tshelfname');
+    if (nameNode) nameNode.textContent = entry.draft.name || 'Custom dial';
+    item.setAttribute('title', entry.draft.name + ' · ' + movementById(entry.movementId).name);
+  }
+
+  function scheduleShelfCard() {
+    clearTimeout(shelfCardTimer);
+    shelfCardTimer = setTimeout(function () {
+      var item = el.shelf && el.shelf.querySelector('.tshelfitem.on');
+      var entry = shelfEntry(t.activeId);
+      if (!item || !entry) return;
+      var thumb = item.querySelector('.tshelfthumb');
+      if (thumb) {
+        var index = 0;
+        for (var i = 0; i < t.shelf.length; i += 1) {
+          if (t.shelf[i].id === t.activeId) { index = i; break; }
+        }
+        thumb.innerHTML = shelfThumbSvg(entry, index);
+      }
+      updateActiveShelfName();
+    }, 140);
+  }
+
+  function openShelf(id) {
+    if (!id || id === t.activeId) return;
+    var entry = shelfEntry(id);
+    if (!entry) return;
+    saveNow();
+    armedShelfDelete = null;
+    activateEntry(entry);
+    draftHistory.clear();
+    renderShelf();
+    renderControls();
+    updatePreview();
+    syncHistoryButtons();
+    saveNow();
+    toast('Opened "' + entry.draft.name + '".');
+    refocus('.tshelfitem.on');
+  }
+
+  function newShelfDesign() {
+    if (t.shelf.length >= SHELF_MAX) {
+      toast('The shelf holds ' + SHELF_MAX + ' designs — remove one before adding another.');
+      return;
+    }
+    saveNow();
+    var mv = movement();
+    var blank = seedDesign(mv, null);
+    blank.name = uniqueShelfName(blank.name);
+    var entry = makeShelfEntry({ movementId: mv.id, opening: openingValue(), seedId: '', draft: blank });
+    t.shelf.push(entry);
+    armedShelfDelete = null;
+    activateEntry(entry);
+    draftHistory.clear();
+    renderShelf();
+    renderControls();
+    updatePreview();
+    syncHistoryButtons();
+    saveNow();
+    toast('New ' + starterDialLabel(mv) + ' saved on the shelf.');
+    refocus('.tshelfitem.on');
+  }
+
+  function removeShelfDesign() {
+    if (!t.activeId) return;
+    if (t.shelf.length <= 1) {
+      toast('Keep at least one design on the shelf.');
+      return;
+    }
+    if (armedShelfDelete !== t.activeId) {
+      armedShelfDelete = t.activeId;
+      syncShelfRemoveButton();
+      refocus('#tshelfremove');
+      return;
+    }
+    saveNow();
+    var idx = 0;
+    for (var i = 0; i < t.shelf.length; i += 1) {
+      if (t.shelf[i].id === t.activeId) { idx = i; break; }
+    }
+    var removed = t.shelf.splice(idx, 1)[0];
+    armedShelfDelete = null;
+    activateEntry(t.shelf[Math.min(idx, t.shelf.length - 1)]);
+    draftHistory.clear();
+    renderShelf();
+    renderControls();
+    updatePreview();
+    syncHistoryButtons();
+    saveNow();
+    toast('Removed "' + removed.draft.name + '" from the shelf.');
+    refocus('.tshelfitem.on');
+  }
+
+  /* Open a .watchlib saved on the PC or this tablet. Every saved dial in the file joins the
+   * shelf through the desktop's own readLibraryFile / mergeLibrary rules: a dial already here
+   * is reused, a taken id gets a suffix, and a full shelf says what did not fit. Builds and
+   * parts stay on the PC. */
+  function importShelfText(text) {
+    var read = readLibraryFile(text);
+    if (!read.ok) { toast(read.error); return false; }
+    syncActiveEntry();
+    var incoming = (Array.isArray(read.data.library) ? read.data.library : []).map(function (e) {
+      if (e && typeof e.id === 'string' && e.design && typeof e.design === 'object') {
+        return { id: e.id, design: cleanDraft(e.design) };
+      }
+      return e;
+    });
+    if (!incoming.length) {
+      toast('That library file has no saved dials.');
+      return false;
+    }
+    var current = { designs: [], library: t.shelf.map(function (e) {
+      return { id: e.id, design: e.draft };
+    }), customParts: [], priceChecks: {} };
+    var merged = mergeLibrary(current, { designs: [], library: incoming,
+      customParts: [], priceChecks: {} }, SHELF_MAX);
+    var added = merged.library.slice(t.shelf.length).map(function (e) {
+      return makeShelfEntry({ movementId: t.movementId, opening: openingValue(), seedId: '',
+        draft: e.design });
+    });
+    var reused = merged.counts.dialsReused || 0;
+    var dropped = merged.counts.dialsDropped || 0;
+    var shelfFull = merged.library.length >= SHELF_MAX;
+    if (!added.length) {
+      if (reused && dropped) {
+        toast(shelfFull
+          ? 'The shelf holds ' + SHELF_MAX + ' designs — ' + reused + ' already here and ' + dropped + ' did not fit.'
+          : reused + ' already on the shelf, and ' + dropped + ' could not be read.');
+      } else if (reused) {
+        toast(reused === 1 ? 'That dial is already on the shelf.' : reused + ' dials are already on the shelf.');
+      } else if (dropped && shelfFull) {
+        toast('The shelf holds ' + SHELF_MAX + ' designs — remove one before opening another.');
+      } else if (dropped) {
+        toast('No dials could be read from that library file.');
+      } else {
+        toast('That library file has no saved dials.');
+      }
+      return false;
+    }
+    added.forEach(function (entry) { t.shelf.push(entry); });
+    armedShelfDelete = null;
+    activateEntry(added[0]);
+    draftHistory.clear();
+    renderShelf();
+    renderControls();
+    updatePreview();
+    syncHistoryButtons();
+    saveNow();
+    var bits = ['Added ' + added.length + (added.length === 1 ? ' dial' : ' dials') + ' to the shelf'];
+    if (reused) bits.push(reused + ' already on the shelf');
+    if (dropped) bits.push(shelfFull
+      ? dropped + ' did not fit because the shelf holds ' + SHELF_MAX
+      : dropped + ' could not be read');
+    toast(bits.join('; ') + '.');
+    refocus('.tshelfitem.on');
+    return true;
+  }
+
+  function openLibraryFile(file) {
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onerror = function () { toast('That file could not be read.'); };
+    reader.onload = function () { importShelfText(String(reader.result || '')); };
+    reader.readAsText(file);
+  }
+
+  /* ---------------- keeping the shelf on this device ---------------- */
+
   function load() {
     var raw = null;
     try { raw = localStorage.getItem(STORE_KEY); } catch (err) { raw = null; }
-    if (!raw) return false;
     var saved = null;
-    try { saved = JSON.parse(raw); } catch (err) { saved = null; }
-    if (!saved || typeof saved !== 'object' || !saved.draft || typeof saved.draft !== 'object') return false;
-    t.draft = cleanDraft(saved.draft);
-    if (typeof saved.movementId === 'string' &&
-        CATALOG.movements.some(function (m) { return m.id === saved.movementId; })) {
-      t.movementId = saved.movementId;
+    if (raw) { try { saved = JSON.parse(raw); } catch (err) { saved = null; } }
+    if (saved && Array.isArray(saved.designs) && saved.designs.length) {
+      var entries = [];
+      var seen = {};
+      saved.designs.forEach(function (e) {
+        if (!e || !e.draft || typeof e.draft !== 'object') return;
+        var entry = makeShelfEntry(e);
+        while (seen[entry.id]) entry.id = newShelfId();
+        seen[entry.id] = true;
+        entries.push(entry);
+      });
+      if (entries.length) {
+        t.shelf = entries.slice(0, SHELF_MAX);
+        activateEntry(shelfEntry(saved.activeId) ? shelfEntry(saved.activeId) : t.shelf[0]);
+        return true;
+      }
     }
-    var open = Number(saved.opening);
-    if (isFinite(open) && open >= 10 && open <= 60) t.opening = open;
-    t.seedId = typeof saved.seedId === 'string' ? saved.seedId : '';
+    /* The page kept one draft under the v1 key before the shelf: carry it onto the shelf as
+     * the first saved design rather than losing it. */
+    raw = null;
+    try { raw = localStorage.getItem(LEGACY_KEY); } catch (err) { raw = null; }
+    saved = null;
+    if (raw) { try { saved = JSON.parse(raw); } catch (err) { saved = null; } }
+    if (!saved || typeof saved !== 'object' || !saved.draft || typeof saved.draft !== 'object') return false;
+    t.shelf = [makeShelfEntry({ movementId: saved.movementId, opening: saved.opening,
+      seedId: saved.seedId, draft: saved.draft })];
+    activateEntry(t.shelf[0]);
     return true;
   }
 
   function saveNow() {
+    syncActiveEntry();
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify({
-        v: 1,
-        movementId: t.movementId,
-        opening: openingValue(),
-        seedId: t.seedId,
-        draft: t.draft
+        v: 2,
+        activeId: t.activeId,
+        designs: t.shelf
       }));
+      storageWarned = false;
     } catch (err) {
-      /* Storage full or blocked (for example a large image on a private tab): the design
-       * still lives on screen, and the SVG and spec can be saved before leaving. */
+      /* Storage full or blocked (for example several large face images on a private tab):
+       * the designs still live on screen, and the .watchlib and SVG can be saved before
+       * leaving. Say so once instead of leaving them unsaved without a word. */
+      if (!storageWarned) {
+        storageWarned = true;
+        toast('This tablet is out of storage — save a .watchlib file before closing.');
+      }
     }
   }
 
@@ -265,6 +590,10 @@
       fitLine = 'Dial Ø' + part.dia.toFixed(1) + ' mm will not pass the ' + opening.toFixed(1) + ' mm case opening';
     }
     el.context.textContent = mv.name + ' · ' + fitLine;
+    if (armedShelfDelete) { armedShelfDelete = null; syncShelfRemoveButton(); }
+    syncActiveEntry();
+    updateActiveShelfName();
+    scheduleShelfCard();
     scheduleSave();
   }
 
@@ -1026,6 +1355,28 @@
     }
   });
 
+  if (el.shelf) {
+    el.shelf.addEventListener('click', function (e) {
+      if (e.target.closest('#tshelfremove')) { removeShelfDesign(); return; }
+      if (e.target.closest('#tnew')) { newShelfDesign(); return; }
+      var item = e.target.closest('.tshelfitem');
+      if (item) openShelf(item.getAttribute('data-shelf-id'));
+    });
+    el.shelf.addEventListener('change', function (e) {
+      if (e.target.id === 'topenlib') {
+        var file = e.target.files && e.target.files[0];
+        e.target.value = '';
+        openLibraryFile(file);
+      }
+    });
+    document.addEventListener('click', function (e) {
+      if (armedShelfDelete && !e.target.closest('#tshelfremove')) {
+        armedShelfDelete = null;
+        syncShelfRemoveButton();
+      }
+    });
+  }
+
   document.getElementById('twatchlib').addEventListener('click', saveDialFile);
   document.getElementById('tsvg').addEventListener('click', saveSvg);
   document.getElementById('tspec').addEventListener('click', saveSpec);
@@ -1039,7 +1390,7 @@
     else if (key === 'y' || (key === 'z' && e.shiftKey)) { e.preventDefault(); redoDesigner(); }
   });
 
-  /* Small read-only handles for checking the page from the browser console. */
+  /* Small handles for checking the page from the browser console. */
   window.__tablet = {
     draft: function () { return t.draft; },
     part: currentPart,
@@ -1051,7 +1402,13 @@
     undo: undoDesigner,
     redo: redoDesigner,
     canUndo: function () { return draftHistory.canUndo(); },
-    canRedo: function () { return draftHistory.canRedo(); }
+    canRedo: function () { return draftHistory.canRedo(); },
+    shelf: function () { return t.shelf; },
+    activeId: function () { return t.activeId; },
+    openShelf: openShelf,
+    newShelf: newShelfDesign,
+    removeShelf: removeShelfDesign,
+    importText: importShelfText
   };
 
   /* ---------------- start ---------------- */
@@ -1060,9 +1417,17 @@
   if (!load()) {
     t.draft = seedDesign(mv0, null);
     t.seedId = '';
+    t.movementId = mv0.id;
+    t.opening = 30;
+    var firstEntry = makeShelfEntry({ movementId: t.movementId, opening: t.opening,
+      seedId: '', draft: t.draft });
+    t.shelf = [firstEntry];
+    activateEntry(firstEntry);
   }
   draftHistory.clear();
+  renderShelf();
   renderControls();
   updatePreview();
   syncHistoryButtons();
+  saveNow();
 })();
