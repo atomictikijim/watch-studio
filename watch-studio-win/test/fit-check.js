@@ -1304,6 +1304,44 @@ check('register scales warn when the print ink is close to their own plate', (()
 })(), JSON.stringify([
   notesOf(readabilityPart({ color: '#132a45', ink: '#f2f4f6', subColor: '#f2f4f6' }, inkVk63)),
   notesOf(readabilityPart({ color: '#132a45', ink: '#1d2126', subColor: null, brand: '', sub: '' }, inkVk63))]));
+/* The on-the-watch preview puts sample hands and a case ring over the true-scale dial so hand
+ * overlap and weak markers show before a quote. */
+const onWatchOf = (design, mv) => context.dialOnWatchSvg(context.customDialPart(design || {}, mv, null), mv);
+const watchNh35 = onWatchOf({}, inkNh35);
+check('the on-watch preview frames the dial with a case ring, date window and sample hands', (() => {
+  return /data-watch="case"/.test(watchNh35) && /data-watch="dial"/.test(watchNh35) &&
+    /data-watch="hands"/.test(watchNh35) &&
+    /transform="rotate\(305\.00\)" data-watch-hand="hour"/.test(watchNh35) &&
+    /transform="rotate\(60\.00\)" data-watch-hand="minute"/.test(watchNh35) &&
+    /transform="rotate\(180\.00\)" data-watch-hand="second"/.test(watchNh35) &&
+    watchNh35.indexOf('data-watch="dial"') < watchNh35.indexOf('data-watch="hands"') &&
+    watchNh35.indexOf('data-watch="hands"') < watchNh35.lastIndexOf('fill="url(#dialWatchGlass)"') &&
+    /fill="#f1efe8"/.test(watchNh35) && />5<\/text>/.test(watchNh35) &&
+    /data-watch-hand="gmt"/.test(watchNh35) === false;
+})(), watchNh35.slice(watchNh35.indexOf('data-watch="hands"'), watchNh35.indexOf('data-watch="hands"') + 190));
+check('the on-watch date window follows the movement', (() => {
+  const dayDate = onWatchOf({}, CATALOG.movements.find((m) => m.id === 'nh36'));
+  const noDate = onWatchOf({}, CATALOG.movements.find((m) => m.id === 'nh38'));
+  return /TUE/.test(dayDate) && />5<\/text>/.test(dayDate) &&
+    !/fill="#f1efe8"/.test(noDate) && !/>5<\/text>/.test(noDate);
+})(), 'NH36 day-date window; NH38 has none');
+check('a chronograph preview rests its centre hand at 12 and adds register hands', (() => {
+  const chrono = onWatchOf({}, inkVk63);
+  const regs = chrono.slice(chrono.indexOf('data-watch-registers="1">'));
+  return /data-watch-hand="chrono"/.test(chrono) && !/data-watch-hand="second"/.test(chrono) &&
+    /transform="rotate\(305\.00\)" data-watch-hand="hour"/.test(chrono) &&
+    /transform="rotate\(60\.00\)" data-watch-hand="minute"/.test(chrono) &&
+    (regs.match(/<line/g) || []).length === 3;
+})(), (onWatchOf({}, inkVk63).split('data-watch-registers="1">')[1].match(/<line/g) || []).length + ' register needles');
+check('a GMT preview adds the GMT arrow and a square dial gets a square case ring', (() => {
+  const gmt = onWatchOf({}, inkNh34);
+  const square = onWatchOf({ shape: 'square' }, inkNh35);
+  const roundCase = watchNh35.split('data-watch="dial"')[0];
+  const squareCase = square.split('data-watch="dial"')[0];
+  return /transform="rotate\(182\.50\)" data-watch-hand="gmt"/.test(gmt) &&
+    /data-watch="case"><g filter="url\(#dialWatchCaseShadow\)"><circle /.test(roundCase) &&
+    /data-watch="case"><g filter="url\(#dialWatchCaseShadow\)"><rect /.test(squareCase);
+})(), 'GMT arrow and square case ring');
 check('a print ink is stored as a lower-case hex, and a non-hex value is ignored',
   context.dialInkHex('#D97B29') === '#d97b29' && context.dialInkHex('orange') === null &&
     context.customDialPart(Object.assign({}, inkDesign, { ink: 'orange' }), inkNh35, null).ink === null &&

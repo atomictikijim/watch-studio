@@ -3320,6 +3320,7 @@
   var draft = null;
   /* Which catalogue dial the open draft was started from, so the picker can show it. */
   var draftSeed = null;
+  var onWatchView = false;
   var draftHistory = dialHistory(30, 800);
   var SAVED_SEED = '__saved';
   var restoreFocus = null; // what had focus before the designer opened
@@ -4192,6 +4193,19 @@
     });
   }
 
+  function syncWatchToggle() {
+    var btn = document.getElementById('dwatchview');
+    if (!btn) return;
+    btn.setAttribute('aria-pressed', onWatchView ? 'true' : 'false');
+    btn.title = onWatchView ? 'Show the flat dial alone' : 'Show sample hands and a case ring over the dial';
+  }
+
+  function toggleWatchView() {
+    onWatchView = !onWatchView;
+    syncWatchToggle();
+    updatePreview();
+  }
+
   function renderReadability(part) {
     var box = document.getElementById('dreadability');
     if (!box) return;
@@ -4210,14 +4224,18 @@
     var part = customDialPart(draft, mv, null, cs && cs.dialOpening);
     renderReadability(part);
     var span = part.dia + 12;
-    el.dpreview.innerHTML = '<svg class="designsvg" viewBox="' + (-span / 2) + ' ' + (-span / 2) + ' ' + span + ' ' + span + '">' +
-      dialDefsSvg() +
-      dialOutlineSvg({ dia: part.dia + 6.4, shape: part.shape },
-        'fill="#0d1115" stroke="#242b33" stroke-width="0.2"') +
-      dialFaceSvg(part) +
-      dialOutlineSvg(part,
-        'fill="none" stroke="#8c97a2" stroke-width="0.09" stroke-dasharray="0.6 0.5" stroke-opacity=".8"') +
-      '</svg>';
+    var viewBox = (-span / 2) + ' ' + (-span / 2) + ' ' + span + ' ' + span;
+    el.dpreview.innerHTML = onWatchView
+      ? '<svg class="designsvg" viewBox="' + viewBox + '" role="img" aria-label="Dial preview on a watch with sample hands">' +
+        dialOnWatchSvg(part, mv) + '</svg>'
+      : '<svg class="designsvg" viewBox="' + viewBox + '">' +
+        dialDefsSvg() +
+        dialOutlineSvg({ dia: part.dia + 6.4, shape: part.shape },
+          'fill="#0d1115" stroke="#242b33" stroke-width="0.2"') +
+        dialFaceSvg(part) +
+        dialOutlineSvg(part,
+          'fill="none" stroke="#8c97a2" stroke-width="0.09" stroke-dasharray="0.6 0.5" stroke-opacity=".8"') +
+        '</svg>';
     var passes = !cs || (part.dia <= cs.dialOpening + 0.3 &&
       ((cs.shape === 'square') === (part.shape === 'square')));
     el.dcontext.textContent = (style ? style.name + ' style' : 'No style chosen') + ' · ' + mv.name +
@@ -4225,7 +4243,8 @@
       (cs ? (passes ? ' — the dial passes' : ' — this dial will not pass') : '');
     el.dmeta.textContent = dialFitNote(mv) +
       (part.shape === 'square' ? ' · cut as a ' + part.dia.toFixed(1) + ' mm square' : '') +
-      (part.subdials ? ' · ' + dialLayoutLabel(part.subdials) + ' registers' : ' · no registers');
+      (part.subdials ? ' · ' + dialLayoutLabel(part.subdials) + ' registers' : ' · no registers') +
+      (onWatchView ? ' · sample hands at 10:10:30' : '');
   }
 
   /* The dial is cut to the movement, sized to the case opening and seeded from the style
@@ -4304,6 +4323,8 @@
     draft = fitted ? JSON.parse(JSON.stringify(fitted.design)) : seedDesign(mv, seedDial);
     draftHistory.clear();
     syncDesignerHistory();
+    onWatchView = false;
+    syncWatchToggle();
     restoreFocus = document.activeElement;
     el.designer.hidden = false;
     document.body.classList.add('designing');
@@ -4823,6 +4844,7 @@
     document.getElementById('dclose').addEventListener('click', closeDesigner);
     document.getElementById('dundo').addEventListener('click', undoDesigner);
     document.getElementById('dredo').addEventListener('click', redoDesigner);
+    document.getElementById('dwatchview').addEventListener('click', toggleWatchView);
     document.getElementById('dapply').addEventListener('click', function () { applyDesign(false); });
     document.getElementById('dsaveas').addEventListener('click', function () { applyDesign(true); });
 

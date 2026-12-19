@@ -46,6 +46,7 @@
   var shelfCardTimer = null;
   var armedShelfDelete = null;
   var storageWarned = false;
+  var onWatchView = false;
   var draftHistory = dialHistory(30, 800);
 
   /* ---------------- small helpers ---------------- */
@@ -564,6 +565,19 @@
     return dialSpecText(currentPart(), movement(), {});
   }
 
+  function syncWatchToggle() {
+    var btn = document.getElementById('twatchview');
+    if (!btn) return;
+    btn.setAttribute('aria-pressed', onWatchView ? 'true' : 'false');
+    btn.title = onWatchView ? 'Show the flat dial alone' : 'Show sample hands and a case ring over the dial';
+  }
+
+  function toggleWatchView() {
+    onWatchView = !onWatchView;
+    syncWatchToggle();
+    updatePreview();
+  }
+
   function updateReadability(part) {
     var box = document.getElementById('treadability');
     if (!box) return;
@@ -581,18 +595,22 @@
     var part = currentPart();
     updateReadability(part);
     var span = part.dia + 12;
-    el.preview.innerHTML = '<svg class="designsvg" viewBox="' + (-span / 2) + ' ' + (-span / 2) + ' ' + span + ' ' + span +
-      '" role="img" aria-label="Dial preview">' +
-      dialDefsSvg() +
-      dialOutlineSvg({ dia: part.dia + 6.4, shape: part.shape },
-        'fill="#0d1115" stroke="#242b33" stroke-width="0.2"') +
-      dialFaceSvg(part) +
-      dialOutlineSvg(part,
-        'fill="none" stroke="#8c97a2" stroke-width="0.09" stroke-dasharray="0.6 0.5" stroke-opacity=".8"') +
-      '</svg>';
+    var viewBox = (-span / 2) + ' ' + (-span / 2) + ' ' + span + ' ' + span;
+    el.preview.innerHTML = onWatchView
+      ? '<svg class="designsvg" viewBox="' + viewBox + '" role="img" aria-label="Dial preview on a watch with sample hands">' +
+        dialOnWatchSvg(part, mv) + '</svg>'
+      : '<svg class="designsvg" viewBox="' + viewBox + '" role="img" aria-label="Dial preview">' +
+        dialDefsSvg() +
+        dialOutlineSvg({ dia: part.dia + 6.4, shape: part.shape },
+          'fill="#0d1115" stroke="#242b33" stroke-width="0.2"') +
+        dialFaceSvg(part) +
+        dialOutlineSvg(part,
+          'fill="none" stroke="#8c97a2" stroke-width="0.09" stroke-dasharray="0.6 0.5" stroke-opacity=".8"') +
+        '</svg>';
     el.meta.textContent = dialFitNote(mv) +
       (part.shape === 'square' ? ' · cut as a ' + part.dia.toFixed(1) + ' mm square' : '') +
-      (part.subdials ? ' · ' + dialLayoutLabel(part.subdials) + ' registers' : ' · no registers');
+      (part.subdials ? ' · ' + dialLayoutLabel(part.subdials) + ' registers' : ' · no registers') +
+      (onWatchView ? ' · sample hands at 10:10:30' : '');
     var fitLine;
     if (part.shape === 'square') {
       fitLine = 'Square dial ' + part.dia.toFixed(1) + ' mm for a ' + opening.toFixed(1) + ' mm case opening';
@@ -1396,6 +1414,7 @@
   document.getElementById('tcopy').addEventListener('click', copySpec);
   document.getElementById('tundo').addEventListener('click', function () { undoDesigner(); });
   document.getElementById('tredo').addEventListener('click', function () { redoDesigner(); });
+  document.getElementById('twatchview').addEventListener('click', toggleWatchView);
   document.addEventListener('keydown', function (e) {
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     var key = String(e.key || '').toLowerCase();

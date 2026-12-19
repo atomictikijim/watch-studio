@@ -115,6 +115,7 @@ h1, h2, p { margin: 0; }
   cursor: pointer;
 }
 .ghost:hover, .chipbtn:hover { border-color: #3a444f; background: #1a2027; }
+.ghost[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); background: rgba(201,164,92,.10); }
 .chipbtn { color: var(--gold); border-color: #3a3427; }
 
 /* ---------- layout ---------- */

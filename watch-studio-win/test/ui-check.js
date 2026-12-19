@@ -783,6 +783,36 @@ async function run(cdp, profile) {
     s.value = ${JSON.stringify(inkStart.metal)}; s.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   await sleep(120);
 
+  /* The on-the-watch preview swaps the flat dial for a case ring and sample hands. */
+  const watchView = () => evaluate(`(() => { const svg = document.querySelector('#dpreview svg');
+    return { pressed: document.getElementById('dwatchview').getAttribute('aria-pressed'),
+      caseRing: svg.querySelectorAll('[data-watch="case"]').length,
+      dial: svg.querySelectorAll('[data-watch="dial"]').length,
+      hour: svg.querySelectorAll('[data-watch-hand="hour"]').length,
+      minute: svg.querySelectorAll('[data-watch-hand="minute"]').length,
+      running: svg.querySelectorAll('[data-watch-hand="second"], [data-watch-hand="chrono"]').length,
+      guide: svg.innerHTML.indexOf('stroke-dasharray="0.6 0.5"') >= 0,
+      meta: document.getElementById('dmeta').textContent }; })()`);
+  const watchOff = await watchView();
+  check('the flat preview starts with the watch toggle off',
+    watchOff.pressed === 'false' && watchOff.caseRing === 0 && watchOff.hour === 0 && watchOff.guide,
+    JSON.stringify(watchOff));
+  await click('#dwatchview');
+  await sleep(160);
+  const watchOn = await watchView();
+  check('the watch toggle shows a case ring, the true dial and sample hands',
+    watchOn.pressed === 'true' && watchOn.caseRing === 1 && watchOn.dial === 1 &&
+      watchOn.hour === 1 && watchOn.minute === 1 && watchOn.running === 1 && !watchOn.guide &&
+      /sample hands at 10:10:30/.test(watchOn.meta),
+    JSON.stringify(watchOn));
+  await click('#dwatchview');
+  await sleep(160);
+  const watchBack = await watchView();
+  check('toggling the watch view off brings the flat dial back',
+    watchBack.pressed === 'false' && watchBack.caseRing === 0 && watchBack.hour === 0 &&
+      watchBack.guide && !/sample hands/.test(watchBack.meta),
+    JSON.stringify(watchBack));
+
   /* The maker preset is a choice of job, and it changes the spec the designer writes. */
   const presetBefore = await evaluate(`document.querySelector('[data-field="maker"]').value`);
   await evaluate(`(() => { const s = document.querySelector('[data-field="maker"]');

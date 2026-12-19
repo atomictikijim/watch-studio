@@ -71,6 +71,7 @@ button, input, select { font: inherit; }
 }
 .ghost { color: var(--ink); background: transparent; border: 1px solid var(--line2); }
 .ghost:hover, .ghost:active { border-color: #3a444f; background: #1a2027; }
+.ghost[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); background: rgba(201,164,92,.10); }
 .primary { font-weight: 600; color: #1a1408; background: var(--gold); border: 1px solid #d8b46a; }
 .primary:hover, .primary:active { background: #d8b46a; }
 .ghost:disabled, .primary:disabled { opacity: .4; cursor: default; }

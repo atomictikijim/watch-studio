@@ -1229,6 +1229,118 @@ function dialFaceSvg(dl) {
   return s;
 }
 
+/* ---------------- on-the-watch preview ---------------- */
+
+/* The designer's on-the-watch view puts sample hands and a case ring over the true-scale
+ * dial. The dial is not scaled: the hand tips, date window, register hands and GMT arrow sit
+ * where the watch puts them, so hand overlap and faint markers show before a quote. The sample
+ * reads 10:10:30; the chronograph centre hand rests at 12 and the registers follow the
+ * movement's own layout. Both designers draw this one function. */
+var DIAL_WATCH_TIME = { h: 10, m: 10, s: 30 };
+
+function dialWatchBaton(len, color, lume, k) {
+  var w = 1.9 * k;
+  var s = '<rect x="' + (-w * 0.3).toFixed(2) + '" y="' + (-len).toFixed(2) + '" width="' + (w * 0.6).toFixed(2) +
+    '" height="' + (len + 1.6).toFixed(2) + '" rx="0.12" fill="' + color +
+    '" stroke="#161b20" stroke-opacity=".6" stroke-width=".16"/>';
+  if (lume) {
+    s += '<rect x="' + (-w * 0.15).toFixed(2) + '" y="' + (-len + 1.1).toFixed(2) + '" width="' + (w * 0.3).toFixed(2) +
+      '" height="' + (len - 3.2).toFixed(2) + '" fill="' + lume + '" opacity=".92"/>';
+  }
+  return s;
+}
+
+function dialWatchGmtHand(len, color, lume) {
+  return '<rect x="-0.34" y="-1.2" width="0.68" height="' + (len + 1.2).toFixed(2) + '" rx="0.16" fill="' + color +
+    '" stroke="#161b20" stroke-opacity=".55" stroke-width=".14"/>' +
+    '<polygon points="0,' + (-len).toFixed(2) + ' -1.75,' + (-len + 3).toFixed(2) + ' 0,' + (-len + 2).toFixed(2) + ' 1.75,' + (-len + 3).toFixed(2) +
+    '" fill="' + color + '" stroke="#161b20" stroke-opacity=".55" stroke-width=".14"/>' +
+    '<circle cy="' + (-len + 3.2).toFixed(2) + '" r="0.5" fill="' + (lume || '#cddcae') + '" opacity=".9"/>';
+}
+
+function dialWatchHandsSvg(part, mv) {
+  var rr = part.dia / 2;
+  var t = DIAL_WATCH_TIME;
+  var color = '#d7dce2', red = '#c0392b', edge = '#161b20';
+  var lume = dialLumeColor(part.lume || 'none');
+  var ha = (t.h % 12) * 30 + t.m * 0.5;
+  var ma = t.m * 6;
+  var sa = (t.s || 0) * 6;
+  var chrono = !!part.subdials;
+  var hands = { color: color, chronoColor: red,
+    len: { h: rr * 0.62, m: rr * 0.88, s: rr * 0.87, gmt: rr * 0.80 } };
+  var s = '<g filter="url(#dialWatchHandShadow)">';
+  s += '<g transform="rotate(' + ha.toFixed(2) + ')" data-watch-hand="hour">' +
+    dialWatchBaton(hands.len.h, color, lume, 1.05) + '</g>';
+  s += '<g transform="rotate(' + ma.toFixed(2) + ')" data-watch-hand="minute">' +
+    dialWatchBaton(hands.len.m, color, lume, 0.8) + '</g>';
+  if (chrono) {
+    s += '<g data-watch-hand="chrono">' +
+      '<line x1="0" y1="2.6" x2="0" y2="' + (-hands.len.s).toFixed(2) + '" stroke="' + edge + '" stroke-opacity=".55" stroke-width=".5" stroke-linecap="round"/>' +
+      '<line x1="0" y1="2.6" x2="0" y2="' + (-hands.len.s).toFixed(2) + '" stroke="' + red + '" stroke-width=".3" stroke-linecap="round"/>' +
+      '<circle cy="' + (-hands.len.s * 0.78).toFixed(2) + '" r="0.55" fill="' + red + '"/>' +
+      '<circle cy="1.9" r="0.8" fill="' + red + '"/></g>';
+    s += '<g data-watch-registers="1">' + dialSubHandsSvg(hands, part, t, 2) + '</g>';
+  } else {
+    s += '<g transform="rotate(' + sa.toFixed(2) + ')" data-watch-hand="second">' +
+      '<line x1="0" y1="2.8" x2="0" y2="' + (-hands.len.s).toFixed(2) + '" stroke="' + edge + '" stroke-opacity=".55" stroke-width=".56" stroke-linecap="round"/>' +
+      '<line x1="0" y1="2.8" x2="0" y2="' + (-hands.len.s).toFixed(2) + '" stroke="' + color + '" stroke-width=".34" stroke-linecap="round"/>' +
+      '<circle cy="' + (-hands.len.s * 0.74).toFixed(2) + '" r="0.6" fill="' + color + '" stroke="' + edge + '" stroke-opacity=".55" stroke-width=".12"/>' +
+      '<circle cy="2.1" r="0.85" fill="' + color + '" stroke="' + edge + '" stroke-opacity=".55" stroke-width=".12"/></g>';
+  }
+  if ((mv && mv.gmt) || part.gmtTrack) {
+    var gmtAng = (((t.h + 2) % 24) + t.m / 60) * 15;
+    s += '<g transform="rotate(' + gmtAng.toFixed(2) + ')" data-watch-hand="gmt">' +
+      dialWatchGmtHand(hands.len.gmt, red, lume) + '</g>';
+  }
+  s += '<circle r="1.15" fill="' + color + '" stroke="' + edge + '" stroke-opacity=".6" stroke-width=".14"/>' +
+    '<circle r="0.42" fill="#20252b"/>';
+  s += '</g>';
+  return s;
+}
+
+function dialOnWatchSvg(part, mv) {
+  var rr = part.dia / 2;
+  var shape = dialShapeOf(part);
+  var caseHalf = rr + 3.2;
+  var openHalf = rr + 0.55;
+  var body = { dia: caseHalf * 2, shape: shape };
+  var open = { dia: openHalf * 2, shape: shape };
+  var s = dialDefsSvg() +
+    '<defs>' +
+      '<linearGradient id="dialWatchMetal" x1="0" y1="0" x2="0.25" y2="1">' +
+        '<stop offset="0" stop-color="#f4f7fa"/><stop offset=".28" stop-color="#a8b2bc"/>' +
+        '<stop offset=".58" stop-color="#dfe5eb"/><stop offset="1" stop-color="#7b8791"/>' +
+      '</linearGradient>' +
+      '<linearGradient id="dialWatchRehaut" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="#3a424b"/><stop offset=".5" stop-color="#12171c"/><stop offset="1" stop-color="#2e353d"/>' +
+      '</linearGradient>' +
+      '<radialGradient id="dialWatchGlass" cx=".38" cy=".3" r=".8">' +
+        '<stop offset="0" stop-color="#fff" stop-opacity=".07"/><stop offset=".7" stop-color="#fff" stop-opacity=".01"/>' +
+        '<stop offset="1" stop-color="#fff" stop-opacity=".12"/>' +
+      '</radialGradient>' +
+      '<filter id="dialWatchCaseShadow" x="-25%" y="-25%" width="150%" height="150%">' +
+        '<feDropShadow dx="0" dy="0.8" stdDeviation="1" flood-color="#000" flood-opacity=".55"/>' +
+      '</filter>' +
+      '<filter id="dialWatchHandShadow" x="-40%" y="-40%" width="180%" height="180%">' +
+        '<feDropShadow dx="0.22" dy="0.5" stdDeviation="0.4" flood-color="#000" flood-opacity=".55"/>' +
+      '</filter>' +
+    '</defs>';
+  s += '<g data-watch="case">' +
+    '<g filter="url(#dialWatchCaseShadow)">' +
+      dialOutlineSvg(body, 'fill="url(#dialWatchMetal)" stroke="#0b0e12" stroke-width="0.22"') +
+    '</g>' +
+    '<rect x="' + (caseHalf - 0.2).toFixed(2) + '" y="-1.35" width="2.1" height="2.7" rx="0.5" fill="url(#dialWatchMetal)" stroke="#0b0e12" stroke-width="0.18"/>' +
+    '<line x1="' + (caseHalf + 0.45).toFixed(2) + '" y1="-1.05" x2="' + (caseHalf + 0.45).toFixed(2) + '" y2="1.05" stroke="#3d4751" stroke-opacity=".55" stroke-width="0.16"/>' +
+    '<line x1="' + (caseHalf + 0.95).toFixed(2) + '" y1="-1.05" x2="' + (caseHalf + 0.95).toFixed(2) + '" y2="1.05" stroke="#3d4751" stroke-opacity=".55" stroke-width="0.16"/>' +
+    dialOutlineSvg(open, 'fill="url(#dialWatchRehaut)" stroke="#11161b" stroke-width="0.18"') +
+    '</g>';
+  s += '<g data-watch="dial">' + dialFaceSvg(part) + '</g>';
+  s += '<g data-watch="hands">' + dialWatchHandsSvg(part, mv) + '</g>';
+  s += dialOutlineSvg(open, 'fill="url(#dialWatchGlass)" stroke="#6b747d" stroke-opacity=".65" stroke-width="0.16"');
+  return s;
+}
+
 /* Written specification a dial maker can work from. */
 function dialSpecText(part, mv, state) {
   var fit = DIAL_FIT[mv.family] || { dia: part.dia, hole: null, feet: 'confirm with maker' };
