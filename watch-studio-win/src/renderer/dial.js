@@ -701,6 +701,14 @@ function dialMarkersLabel(dl) {
   return kind + ' at ' + where + (baseName ? ' · ' + baseName + ' between' : ' · nothing between');
 }
 
+/* The hour position a date window takes, so no marker or numeral is drawn under it. The date
+ * and day-date windows sit at 3 and the overlay window at 6; the 4:30 window sits between 4
+ * and 5 and takes no hour position. */
+function dialDateSlot(dl) {
+  var d = dl && dl.date;
+  return d === 'date3' || d === 'daydate3' ? 3 : d === 'date6' ? 6 : -1;
+}
+
 function dialIndexSvg(dl, rr) {
   var st = dialMarkerStyle(dl);
   var accent = dl.accent;
@@ -708,7 +716,7 @@ function dialIndexSvg(dl, rr) {
   var lume = dialLumeColor(dl.lume);
   var roman = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
   var arabic = ['12', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'];
-  var dateSlot = dl.date === 'date3' ? 3 : dl.date === 'date6' ? 6 : -1;
+  var dateSlot = dialDateSlot(dl);
   /* A square dial's markers sit on a ring inside its flats, so they clear the corners. */
   var rim = dialShapeOf(dl) === 'square' ? rr * 0.9 : rr;
   var s = '';

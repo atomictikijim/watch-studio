@@ -554,6 +554,25 @@ check('the spec lists the 6 aperture and the overlay it needs',
 const sixFit = compat('dial', sixPart, stateFor({ movement: 'nh35' }));
 check("a 6 o'clock dial warns about the date-wheel overlay rather than blocking",
   sixFit.level === 'warn' && /overlay/.test(sixFit.msg || ''), sixFit.msg);
+
+/* A window takes its hour position away from the markers, whatever the number layout: the
+ * NH36 day-date window is at 3 like a date window, and the 4:30 window sits between 4 and 5. */
+check('a date window clears its own hour position for markers',
+  context.dialDateSlot({ date: 'date3' }) === 3 && context.dialDateSlot({ date: 'daydate3' }) === 3 &&
+    context.dialDateSlot({ date: 'date6' }) === 6 && context.dialDateSlot({ date: 'date430' }) === -1 &&
+    context.dialDateSlot({ date: 'none' }) === -1);
+const dayDateArt = context.dialFaceSvg(context.customDialPart(
+  Object.assign({}, context.defaultDialDesign(), { numerals: 'arabic', layout: 'full' }),
+  CATALOG.movements.find((m) => m.id === 'nh36'), null));
+check('the 3 steps aside for the NH36 day-date window even when every position is numbered',
+  />12<\/text>/.test(dayDateArt) && />2<\/text>/.test(dayDateArt) && />4<\/text>/.test(dayDateArt) &&
+    !/>3<\/text>/.test(dayDateArt) && />TUE<\/text>/.test(dayDateArt),
+  [...dayDateArt.matchAll(/<text[^>]*>([^<]+)<\/text>/g)].map((m) => m[1]).join(' '));
+const fourThirtyArt = context.dialFaceSvg(context.customDialPart(
+  Object.assign({}, context.defaultDialDesign(), { numerals: 'arabic', layout: 'full' }),
+  CATALOG.movements.find((m) => m.id === 'vk63'), null));
+check('the 4:30 window takes no hour position, so 4 and 5 stay on an every-position VK63 dial',
+  />4<\/text>/.test(fourThirtyArt) && />5<\/text>/.test(fourThirtyArt) && />3<\/text>/.test(fourThirtyArt), '4 and 5 stay');
 const threeFit = compat('dial', context.customDialPart(Object.assign({}, FONT_DIAL,
   { datePos: '3' }), NH35), stateFor({ movement: 'nh35' }));
 check('a 3 o\'clock dial is not burdened with the same warning',
