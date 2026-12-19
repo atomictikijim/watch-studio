@@ -1247,6 +1247,63 @@ check('the maker spec names the print ink and any text ink that had to change',
     /Index colour \.+ Steel \(#DFE6EE\)/.test(inkSpec) &&
     /COLOUR REFERENCES[\s\S]*Index colour \.+ Steel · Pantone 877 C/.test(inkSpec),
   (inkSpec.match(/Print ink .*/) || [''])[0]);
+/* Readability warnings share one rule set: print ink on the base, applied markers on the base,
+ * and register scales on their own plate, all against the same 3:1 floor as the text fallback. */
+const readabilityPart = (changes, mv) => context.customDialPart(Object.assign({}, inkDefault, {
+  color: '#132a45', metal: '#dfe6ee', ink: '#d97b29', indices: 'applied', numerals: 'none',
+  layout: 'full', brand: 'AURORA', sub: 'AUTOMATIC', track: true
+}, changes), mv || inkNh35, null);
+const notesOf = (part) => context.dialReadabilityNotes(part);
+check('a dial with readable print ink, markers and track has no readability warnings', (() => {
+  const clean = readabilityPart({ ink: '#d97b29', color: '#132a45', metal: '#dfe6ee' });
+  const light = readabilityPart({ ink: '#1d2126', color: '#efe7d8', metal: '#1d2126' });
+  return notesOf(clean).length === 0 && notesOf(light).length === 0 &&
+    notesOf(readabilityPart({ ink: '#f2f4f6', subColor: '#132a45' }, inkVk63)).length === 0;
+})(), JSON.stringify([
+  notesOf(readabilityPart({ ink: '#d97b29' })),
+  notesOf(readabilityPart({ ink: '#1d2126', color: '#efe7d8', metal: '#1d2126' }))]));
+check('low print ink warns about the base, the print work and the text switch', (() => {
+  const low = readabilityPart({ ink: '#1d2126', color: '#132a45', indices: 'printed', numerals: 'roman', layout: 'quarter' });
+  const notes = notesOf(low);
+  return notes.length === 1 &&
+    /^Print ink #1D2126 is only 1\.1:1 against the base #132A45 \(below 3:1\)\./.test(notes[0]) &&
+    /It will look faint on printed markers, printed numerals and the minute track\./.test(notes[0]) &&
+    /Text switches to #EEF1F4 so it stays readable\./.test(notes[0]);
+})(), JSON.stringify(notesOf(readabilityPart({ ink: '#1d2126', indices: 'printed', numerals: 'roman', layout: 'quarter' }))));
+check('print ink matched to the index colour says so when it is too close to a light base', (() => {
+  const low = readabilityPart({ color: '#efe7d8', metal: '#dfe6ee', ink: null, track: true });
+  const notes = notesOf(low);
+  return notes.length === 2 &&
+    /^Print ink \(matched to the index colour\) #DFE6EE is only 1\.0:1 against the base #EFE7D8 \(below 3:1\)\./.test(notes[0]) &&
+    /It will look faint on the minute track\./.test(notes[0]) &&
+    /Text switches to #20242A so it stays readable\./.test(notes[0]) &&
+    /^Applied markers #DFE6EE are only 1\.0:1 against the base #EFE7D8 \(below 3:1\)\.$/.test(notes[1]);
+})(), JSON.stringify(notesOf(readabilityPart({ color: '#efe7d8', metal: '#dfe6ee', ink: null }))));
+check('a low print ink names only the tracks and numerals the face actually draws', (() => {
+  const tracksOff = readabilityPart({ ink: '#1d2126', color: '#132a45', indices: 'printed', numerals: 'roman', layout: 'full', track: false, brand: '', sub: '' });
+  const gmtOnly = readabilityPart({ ink: '#1d2126', color: '#132a45', track: false, brand: '', sub: '' }, inkNh34);
+  const minuteOnly = readabilityPart({ ink: '#1d2126', color: '#132a45', indices: 'applied', numerals: 'none', brand: '', sub: '' });
+  return /It will look faint on printed numerals\./.test(notesOf(tracksOff)[0]) &&
+    notesOf(tracksOff)[0].indexOf('minute track') < 0 &&
+    /It will look faint on the 24-hour track\./.test(notesOf(gmtOnly)[0]) &&
+    notesOf(gmtOnly)[0].indexOf('minute track') < 0 &&
+    /It will look faint on the minute track\./.test(notesOf(minuteOnly)[0]);
+})(), JSON.stringify([
+  notesOf(readabilityPart({ ink: '#1d2126', indices: 'printed', numerals: 'roman', layout: 'full', track: false, brand: '', sub: '' })),
+  notesOf(readabilityPart({ ink: '#1d2126', track: false, brand: '', sub: '' }, inkNh34))]));
+check('register scales warn when the print ink is close to their own plate', (() => {
+  const panda = readabilityPart({ color: '#132a45', metal: '#dfe6ee', ink: '#f2f4f6', subColor: '#f2f4f6' }, inkVk63);
+  const fallback = readabilityPart({ color: '#132a45', ink: '#1d2126', subColor: null, brand: '', sub: '' }, inkVk63);
+  const pandaNotes = notesOf(panda);
+  const fallbackNotes = notesOf(fallback);
+  return pandaNotes.length === 1 &&
+    pandaNotes[0] === 'Register scales #F2F4F6 are only 1.0:1 against the register colour #F2F4F6 (below 3:1).' &&
+    fallbackNotes.length === 2 &&
+    /^Print ink #1D2126 is only 1\.1:1 against the base #132A45/.test(fallbackNotes[0]) &&
+    /^Register scales #1D2126 are only 1\.1:1 against the register colour #011833 \(below 3:1\)\.$/.test(fallbackNotes[1]);
+})(), JSON.stringify([
+  notesOf(readabilityPart({ color: '#132a45', ink: '#f2f4f6', subColor: '#f2f4f6' }, inkVk63)),
+  notesOf(readabilityPart({ color: '#132a45', ink: '#1d2126', subColor: null, brand: '', sub: '' }, inkVk63))]));
 check('a print ink is stored as a lower-case hex, and a non-hex value is ignored',
   context.dialInkHex('#D97B29') === '#d97b29' && context.dialInkHex('orange') === null &&
     context.customDialPart(Object.assign({}, inkDesign, { ink: 'orange' }), inkNh35, null).ink === null &&

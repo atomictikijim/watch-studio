@@ -891,6 +891,82 @@ function dialTextInk(dl) {
   return base !== null && base > 0.45 ? DIAL_INK_ON_LIGHT : DIAL_INK_ON_DARK;
 }
 
+/* What a maker would print too faint to read, said before a quote is asked for: the print ink
+ * on the base, applied markers on the base, and the register scales on their own plate. Text at
+ * 12 and 6 already drops to a readable light or dark ink, so a low print ink says which printed
+ * parts keep it and what the text switches to. Every check uses the same 3:1 floor as the text
+ * fallback and returns plain sentences in a stable order; both designers show the same list. */
+function dialReadabilityNotes(part) {
+  if (!part) return [];
+  var notes = [];
+  var base = part.color;
+  var ink = dialPrintInk(part);
+  var st = dialMarkerStyle(part);
+  var dateSlot = dialDateSlot(part);
+  var printedMarks = false;
+  var numerals = false;
+  var applied = false;
+  for (var i = 0; i < 12; i++) {
+    if (i === dateSlot) continue;
+    var kind = st.slots[i] || st.base;
+    if (!kind || kind === 'none') continue;
+    if (kind === 'applied' || (kind === 'baton' && st.base === 'applied')) applied = true;
+    else if (kind === 'roman' || kind === 'arabic') numerals = true;
+    else printedMarks = true;
+  }
+  function hex(v) { return String(v || '').toUpperCase(); }
+  function ratio(c) { return c.toFixed(1) + ':1'; }
+  function joinList(list) {
+    if (list.length <= 1) return list[0] || '';
+    if (list.length === 2) return list[0] + ' and ' + list[1];
+    return list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1];
+  }
+
+  var inkC = dialContrast(ink, base);
+  if (inkC !== null && inkC < DIAL_INK_CONTRAST) {
+    var msg = (part.ink ? 'Print ink ' : 'Print ink (matched to the index colour) ') + hex(ink) +
+      ' is only ' + ratio(inkC) + ' against the base ' + hex(base) +
+      ' (below ' + DIAL_INK_CONTRAST + ':1).';
+    var uses = [];
+    if (printedMarks) uses.push('printed markers');
+    if (numerals) uses.push('printed numerals');
+    if (part.track !== false) uses.push('the minute track');
+    if (part.gmtTrack) uses.push('the 24-hour track');
+    if (uses.length) msg += ' It will look faint on ' + joinList(uses) + '.';
+    var textInk = dialTextInk(part);
+    if ((part.brand || part.sub) && textInk && String(textInk).toLowerCase() !== String(ink || '').toLowerCase()) {
+      msg += ' Text switches to ' + hex(textInk) + ' so it stays readable.';
+    }
+    notes.push(msg);
+  }
+
+  if (applied) {
+    var markerC = dialContrast(part.accent, base);
+    if (markerC !== null && markerC < DIAL_INK_CONTRAST) {
+      notes.push('Applied markers ' + hex(part.accent) + ' are only ' + ratio(markerC) +
+        ' against the base ' + hex(base) + ' (below ' + DIAL_INK_CONTRAST + ':1).');
+    }
+  }
+
+  if (part.subdials) {
+    var plate = part.subColor || (dialLuminance(base) !== null ? dialShade(base, -0.07) : base);
+    var regC = dialContrast(ink, plate);
+    if (regC !== null && regC < DIAL_INK_CONTRAST) {
+      notes.push('Register scales ' + hex(ink) + ' are only ' + ratio(regC) +
+        ' against the register colour ' + hex(plate) + ' (below ' + DIAL_INK_CONTRAST + ':1).');
+    }
+  }
+  return notes;
+}
+
+/* The warning box both designers draw, kept here so its wording and escaping stay one copy. */
+function dialReadabilityHtml(notes) {
+  if (!notes.length) return '';
+  return '<strong>Readability check</strong><ul>' + notes.map(function (n) {
+    return '<li>' + dialEsc(n) + '</li>';
+  }).join('') + '</ul>';
+}
+
 function dialTextSvg(dl, rr) {
   var family = dialFontFamily(dl.font);
   var ink = dialTextInk(dl);

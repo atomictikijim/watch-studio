@@ -564,10 +564,22 @@
     return dialSpecText(currentPart(), movement(), {});
   }
 
+  function updateReadability(part) {
+    var box = document.getElementById('treadability');
+    if (!box) return;
+    var notes = dialReadabilityNotes(part);
+    var key = notes.join('\n');
+    if (box.getAttribute('data-notes') === key) return;
+    box.setAttribute('data-notes', key);
+    box.innerHTML = dialReadabilityHtml(notes);
+    box.hidden = !notes.length;
+  }
+
   function updatePreview() {
     var mv = movement();
     var opening = openingValue();
     var part = currentPart();
+    updateReadability(part);
     var span = part.dia + 12;
     el.preview.innerHTML = '<svg class="designsvg" viewBox="' + (-span / 2) + ' ' + (-span / 2) + ' ' + span + ' ' + span +
       '" role="img" aria-label="Dial preview">' +
@@ -917,6 +929,7 @@
     if (presetNotes.length) {
       html += '<p class="dnote full presetwarn">' + esc(presetNotes.join(' ')) + '</p>';
     }
+    html += '<div id="treadability" class="dnote dgroup full readabilitywarn" role="status" aria-live="polite" hidden></div>';
 
     html += '<div class="dgroup"><label class="dlabel" for="tfont">Font</label>' +
       '<select class="dinput" id="tfont" data-field="font">' + optionList(DIAL_FONTS, d.font) + '</select>' +

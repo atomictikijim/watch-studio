@@ -3904,6 +3904,7 @@
     if (presetNotes.length) {
       html += '<p class="dnote full presetwarn">' + esc(presetNotes.join(' ')) + '</p>';
     }
+    html += '<div id="dreadability" class="dnote dgroup full readabilitywarn" role="status" aria-live="polite" hidden></div>';
 
     html += '<div class="dgroup"><label class="dlabel">Font</label>' +
       '<select class="dinput" data-field="font">' + fontOptions(d.font) + '</select></div>';
@@ -4191,11 +4192,23 @@
     });
   }
 
+  function renderReadability(part) {
+    var box = document.getElementById('dreadability');
+    if (!box) return;
+    var notes = dialReadabilityNotes(part);
+    var key = notes.join('\n');
+    if (box.getAttribute('data-notes') === key) return;
+    box.setAttribute('data-notes', key);
+    box.innerHTML = dialReadabilityHtml(notes);
+    box.hidden = !notes.length;
+  }
+
   function updatePreview() {
     var mv = partOf(state, 'movement');
     var cs = partOf(state, 'case');
     var style = styleBuild(state);
     var part = customDialPart(draft, mv, null, cs && cs.dialOpening);
+    renderReadability(part);
     var span = part.dia + 12;
     el.dpreview.innerHTML = '<svg class="designsvg" viewBox="' + (-span / 2) + ' ' + (-span / 2) + ' ' + span + ' ' + span + '">' +
       dialDefsSvg() +

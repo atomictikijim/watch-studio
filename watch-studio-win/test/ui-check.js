@@ -742,6 +742,47 @@ async function run(cdp, profile) {
     s.value = ${JSON.stringify(inkStart.metal)}; s.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   await sleep(120);
 
+  /* Readability warnings sit beside the controls and follow every colour change. */
+  const readBox = () => evaluate(`(() => { const b = document.getElementById('dreadability');
+    return { hidden: b.hidden, text: b.textContent, items: b.querySelectorAll('li').length,
+      live: b.getAttribute('aria-live') }; })()`);
+  await evaluate(`(() => { const s = document.querySelector('#dcontrols [data-field="metal"]');
+    s.value = '#dfe6ee'; s.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await sleep(140);
+  const readClean = await readBox();
+  check('a readable design keeps the readability warning box hidden',
+    readClean.hidden && readClean.text === '' && readClean.live === 'polite', JSON.stringify(readClean));
+  await click('.dswatch[data-color="#efe7d8"]');
+  await sleep(160);
+  const readLow = await readBox();
+  check('a light base flags low print ink, the minute track, applied markers and register scales',
+    !readLow.hidden && readLow.items === 3 &&
+      readLow.text.indexOf('Print ink (matched to the index colour) #DFE6EE is only') >= 0 &&
+      readLow.text.indexOf('against the base #EFE7D8 (below 3:1).') >= 0 &&
+      readLow.text.indexOf('It will look faint on the minute track.') >= 0 &&
+      readLow.text.indexOf('Text switches to #20242A so it stays readable.') >= 0 &&
+      readLow.text.indexOf('Applied markers #DFE6EE are only') >= 0 &&
+      readLow.text.indexOf('Register scales #DFE6EE are only') >= 0 &&
+      readLow.text.indexOf('against the register colour #DDD5C6 (below 3:1).') >= 0,
+    JSON.stringify(readLow));
+  await click('.dinkswatch[data-ink="#1d2126"]');
+  await sleep(160);
+  const readMarker = await readBox();
+  check('a readable print ink drops the ink warning but keeps the applied marker warning',
+    !readMarker.hidden && readMarker.items === 1 &&
+      readMarker.text.indexOf('Applied markers #DFE6EE are only') >= 0 &&
+      readMarker.text.indexOf('Print ink') < 0 && readMarker.text.indexOf('minute track') < 0,
+    JSON.stringify(readMarker));
+  await click('.dswatch[data-color="#132a45"]');
+  await click('#dinkmatch');
+  await sleep(180);
+  const readBack = await readBox();
+  check('restoring readable colours hides the readability warnings again',
+    readBack.hidden && readBack.text === '', JSON.stringify(readBack));
+  await evaluate(`(() => { const s = document.querySelector('#dcontrols [data-field="metal"]');
+    s.value = ${JSON.stringify(inkStart.metal)}; s.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await sleep(120);
+
   /* The maker preset is a choice of job, and it changes the spec the designer writes. */
   const presetBefore = await evaluate(`document.querySelector('[data-field="maker"]').value`);
   await evaluate(`(() => { const s = document.querySelector('[data-field="maker"]');

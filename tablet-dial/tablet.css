@@ -207,6 +207,16 @@ button, input, select { font: inherit; }
 
 .dnote { margin: 6px 0 0; font-size: 12px; color: var(--muted); line-height: 1.4; }
 .presetwarn { color: var(--warn); }
+.readabilitywarn {
+  color: var(--warn);
+  border: 1px solid rgba(217, 166, 72, .35);
+  border-radius: 6px;
+  padding: 8px 10px;
+  background: rgba(217, 166, 72, .06);
+}
+.readabilitywarn strong { font-weight: 600; }
+.readabilitywarn ul { margin: 4px 0 0; padding-left: 17px; }
+.readabilitywarn li { margin: 2px 0; }
 
 .tfeatures { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
 .tchip {
