@@ -5,6 +5,8 @@
  * screen with touch-sized controls. A shelf of saved designs lives in localStorage on this
  * device: each design keeps its movement, opening, seed and draft, with a small preview, and
  * can be switched, created, removed or added from a `.watchlib` saved on the PC or tablet.
+ * The whole shelf can be backed up to and restored from one `.watchshelf` file, keeping each
+ * design's movement, case opening and starting dial.
  * A movement change starts a fresh blank starter dial cut for that movement (day-date window for
  * NH36, GMT track for NH34, registers for a chronograph, no window for a no-date movement), and
  * the movement control lists the features that blank dial carries. The draft survives a
@@ -45,6 +47,7 @@
   var saveTimer = null;
   var shelfCardTimer = null;
   var armedShelfDelete = null;
+  var pendingShelfRestore = null;
   var storageWarned = false;
   var onWatchView = false;
   var draftHistory = dialHistory(30, 800);
@@ -228,6 +231,96 @@
       '" aria-hidden="true" focusable="false">' + art + '</svg>';
   }
 
+  /* A whole-shelf backup keeps every design with its movement, opening and starting dial, so a
+   * cleared browser store or another tablet can bring the shelf back. Restoring replaces the
+   * shelf only after the confirm bar under the shelf is answered. */
+  function shelfBackupNow() {
+    syncActiveEntry();
+    return shelfBackupText(t.shelf, t.activeId);
+  }
+
+  function shelfBackupName() {
+    var d = new Date();
+    var mm = String(d.getMonth() + 1).padStart(2, '0');
+    var dd = String(d.getDate()).padStart(2, '0');
+    return 'dial-shelf-' + d.getFullYear() + '-' + mm + '-' + dd + '.watchshelf';
+  }
+
+  function saveShelfBackup() {
+    var name = shelfBackupName();
+    downloadText(name, shelfBackupNow(), 'application/json;charset=utf-8');
+    var count = t.shelf.length;
+    toast('Saved ' + count + (count === 1 ? ' design' : ' designs') + ' to ' + name + '.');
+  }
+
+  function cancelShelfRestore() {
+    if (!pendingShelfRestore) return;
+    pendingShelfRestore = null;
+    renderShelf();
+    refocus('#tshelfrestore');
+  }
+
+  function stageShelfBackup(text) {
+    var read = readShelfBackup(text);
+    if (!read.ok) { toast(read.error); return false; }
+    syncActiveEntry();
+    var seen = {};
+    var entries = read.designs.map(function (src) {
+      var entry = makeShelfEntry(src);
+      var id = entry.id;
+      for (var n = 2; seen[id]; n += 1) id = entry.id + '-' + n;
+      entry.id = id;
+      seen[id] = true;
+      return entry;
+    });
+    pendingShelfRestore = { entries: entries, activeId: read.activeId, dropped: read.dropped };
+    armedShelfDelete = null;
+    renderShelf();
+    refocus('#tshelfrestoreyes');
+    return true;
+  }
+
+  function openShelfBackupFile(file) {
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onerror = function () { toast('That backup file could not be read.'); };
+    reader.onload = function () { stageShelfBackup(String(reader.result || '')); };
+    reader.readAsText(file);
+  }
+
+  function applyShelfRestore() {
+    if (!pendingShelfRestore) return false;
+    var backup = pendingShelfRestore;
+    pendingShelfRestore = null;
+    var entries = backup.entries.slice(0, SHELF_MAX);
+    var dropped = (backup.dropped || 0) + (backup.entries.length - entries.length);
+    var active = null;
+    for (var i = 0; i < entries.length; i += 1) {
+      if (entries[i].id === backup.activeId) { active = entries[i]; break; }
+    }
+    if (!active) active = entries[0];
+    t.shelf = entries;
+    activateEntry(active);
+    armedShelfDelete = null;
+    draftHistory.clear();
+    renderShelf();
+    renderControls();
+    updatePreview();
+    syncHistoryButtons();
+    var stored = saveNow();
+    var count = entries.length;
+    var msg = 'Restored ' + count + (count === 1 ? ' design' : ' designs') + ' to the shelf';
+    if (dropped) msg += '; ' + dropped + ' could not be restored';
+    msg += '.';
+    if (!stored) {
+      msg = 'Restored ' + count + (count === 1 ? ' design' : ' designs') +
+        ' in this tab, but the tablet is out of storage — save a backup before you close.';
+    }
+    toast(msg);
+    refocus('.tshelfitem.on');
+    return true;
+  }
+
   function syncShelfRemoveButton() {
     var btn = document.getElementById('tshelfremove');
     if (!btn) return;
@@ -241,14 +334,30 @@
     syncActiveEntry();
     var count = t.shelf.length;
     var armed = armedShelfDelete === t.activeId;
+    var restoreBar = '';
+    if (pendingShelfRestore) {
+      var n = Math.min(pendingShelfRestore.entries.length, SHELF_MAX);
+      var what = n === pendingShelfRestore.entries.length
+        ? n + (n === 1 ? ' design' : ' designs')
+        : n + ' of ' + pendingShelfRestore.entries.length + ' designs';
+      restoreBar = '<div class="tshelfconfirm" role="alert"><span>Restore ' + what +
+        ' and replace the ' + count + (count === 1 ? ' design' : ' designs') + ' on this shelf?</span>' +
+        '<span class="tshelfconfirma">' +
+        '<button class="ghost tiny armed" id="tshelfrestoreyes" type="button">Replace shelf</button>' +
+        '<button class="ghost tiny" id="tshelfrestoreno" type="button">Cancel</button></span></div>';
+    }
     var html = '<div class="tshelfhead"><span class="tshelftitle">Saved designs · ' + count + '</span>' +
       '<div class="tshelfacts">' +
       '<button class="ghost tiny" id="tnew" type="button">New dial</button>' +
       '<label class="dfile tiny" title="Open a .watchlib saved on the PC or this tablet">Open .watchlib' +
       '<input type="file" id="topenlib" accept=".watchlib,.json,application/json"></label>' +
+      '<button class="ghost tiny" id="tshelfbackup" type="button" title="Save every design on this shelf in one backup file">Back up shelf</button>' +
+      '<label class="dfile tiny" title="Restore a shelf backup with its movements, case openings and starting dials">Restore shelf' +
+      '<input type="file" id="tshelfrestore" accept=".watchshelf,.json,application/json"></label>' +
       '<button class="ghost tiny' + (armed ? ' armed' : '') + '" id="tshelfremove" type="button"' +
       (count <= 1 ? ' disabled title="Keep at least one design on the shelf"' : '') + '>' +
       (armed ? 'Sure?' : 'Remove') + '</button></div></div>' +
+      restoreBar +
       '<div class="tshelflist">' +
       t.shelf.map(function (e, i) {
         var mv = movementById(e.movementId);
@@ -296,6 +405,7 @@
     if (!entry) return;
     saveNow();
     armedShelfDelete = null;
+    pendingShelfRestore = null;
     activateEntry(entry);
     draftHistory.clear();
     renderShelf();
@@ -313,6 +423,7 @@
       return;
     }
     saveNow();
+    pendingShelfRestore = null;
     var mv = movement();
     var blank = seedDesign(mv, null);
     blank.name = uniqueShelfName(blank.name);
@@ -332,6 +443,7 @@
 
   function removeShelfDesign() {
     if (!t.activeId) return;
+    if (pendingShelfRestore) { pendingShelfRestore = null; renderShelf(); }
     if (t.shelf.length <= 1) {
       toast('Keep at least one design on the shelf.');
       return;
@@ -408,6 +520,7 @@
     }
     added.forEach(function (entry) { t.shelf.push(entry); });
     armedShelfDelete = null;
+    pendingShelfRestore = null;
     activateEntry(added[0]);
     draftHistory.clear();
     renderShelf();
@@ -478,14 +591,16 @@
         designs: t.shelf
       }));
       storageWarned = false;
+      return true;
     } catch (err) {
       /* Storage full or blocked (for example several large face images on a private tab):
-       * the designs still live on screen, and the .watchlib and SVG can be saved before
-       * leaving. Say so once instead of leaving them unsaved without a word. */
+       * the designs still live on screen, and a shelf backup can be saved before leaving.
+       * Say so once instead of leaving them unsaved without a word. */
       if (!storageWarned) {
         storageWarned = true;
-        toast('This tablet is out of storage — save a .watchlib file before closing.');
+        toast('This tablet is out of storage — save a shelf backup before closing.');
       }
+      return false;
     }
   }
 
@@ -1388,6 +1503,9 @@
 
   if (el.shelf) {
     el.shelf.addEventListener('click', function (e) {
+      if (e.target.closest('#tshelfbackup')) { saveShelfBackup(); return; }
+      if (e.target.closest('#tshelfrestoreyes')) { applyShelfRestore(); return; }
+      if (e.target.closest('#tshelfrestoreno')) { cancelShelfRestore(); return; }
       if (e.target.closest('#tshelfremove')) { removeShelfDesign(); return; }
       if (e.target.closest('#tnew')) { newShelfDesign(); return; }
       var item = e.target.closest('.tshelfitem');
@@ -1398,6 +1516,10 @@
         var file = e.target.files && e.target.files[0];
         e.target.value = '';
         openLibraryFile(file);
+      } else if (e.target.id === 'tshelfrestore') {
+        var backupFile = e.target.files && e.target.files[0];
+        e.target.value = '';
+        openShelfBackupFile(backupFile);
       }
     });
     document.addEventListener('click', function (e) {
@@ -1429,6 +1551,8 @@
     svg: function () { return dialExportSvg(currentPart(), movement()); },
     spec: currentSpec,
     watchlib: watchlibText,
+    shelfBackup: shelfBackupNow,
+    restoreText: stageShelfBackup,
     features: function () { return movementFeatures(movement()); },
     starter: function () { return starterDialLabel(movement()); },
     undo: undoDesigner,

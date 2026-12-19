@@ -78,6 +78,61 @@ function dialLibraryFileText(design, id, at) {
   }, at);
 }
 
+/* The tablet shelf's own backup. A `.watchlib` holds dials only and forgets which movement or
+ * case opening each one was cut for, so the tablet writes this separate file to keep every
+ * shelf design with its movement, opening and starting dial. It is for the tablet page only
+ * and never for the desktop library. */
+var SHELF_BACKUP_FORMAT = 'watch-studio-tablet-shelf';
+var SHELF_BACKUP_VERSION = 1;
+
+function shelfBackupText(entries, activeId, at) {
+  var when = at && typeof at.getTime === 'function' ? at : new Date();
+  var list = Array.isArray(entries) ? entries : [];
+  return JSON.stringify({
+    format: SHELF_BACKUP_FORMAT,
+    version: SHELF_BACKUP_VERSION,
+    app: 'Watch Studio',
+    savedAt: when.toISOString(),
+    activeId: typeof activeId === 'string' ? activeId : '',
+    designs: list.map(function (e) {
+      var src = e && typeof e === 'object' ? e : {};
+      return {
+        id: typeof src.id === 'string' ? src.id : '',
+        movementId: typeof src.movementId === 'string' ? src.movementId : '',
+        opening: typeof src.opening === 'number' && isFinite(src.opening) ? src.opening : 30,
+        seedId: typeof src.seedId === 'string' ? src.seedId : '',
+        draft: src.draft && typeof src.draft === 'object' ? src.draft : null
+      };
+    })
+  }, null, 2) + '\n';
+}
+
+/* A shelf backup from a newer page, a different kind of file, or a file with no usable design
+ * is refused with words the tablet can show. A row with no draft object is counted as dropped
+ * so the restore can say so instead of failing the whole file. */
+function readShelfBackup(text) {
+  var data = null;
+  try { data = JSON.parse(String(text || '')); } catch (e) { data = null; }
+  if (!data || typeof data !== 'object' || data.format !== SHELF_BACKUP_FORMAT) {
+    return { ok: false, error: 'That file is not a tablet shelf backup.' };
+  }
+  if (Number(data.version) > SHELF_BACKUP_VERSION) {
+    return { ok: false, error: 'That shelf backup was saved by a newer Watch Studio — update this page first.' };
+  }
+  var rows = Array.isArray(data.designs) ? data.designs.filter(function (e) {
+    return !!e && typeof e === 'object' && !!e.draft && typeof e.draft === 'object';
+  }) : [];
+  if (!rows.length) {
+    return { ok: false, error: 'That shelf backup has no saved designs.' };
+  }
+  return {
+    ok: true,
+    designs: rows,
+    activeId: typeof data.activeId === 'string' ? data.activeId : '',
+    dropped: data.designs.length - rows.length
+  };
+}
+
 /* Anything that is not one of these files, was written by a newer version, or has nothing in
  * it, is refused before a single row of the library changes. */
 function readLibraryFile(text) {

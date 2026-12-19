@@ -83,7 +83,7 @@ button, input, select { font: inherit; }
 
 /* ---------- shelf of saved designs ---------- */
 
-.tshelf { width: 100%; max-width: 640px; display: flex; flex-direction: column; gap: 6px; }
+.tshelf { width: 100%; max-width: 700px; display: flex; flex-direction: column; gap: 6px; }
 .tshelfhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .tshelftitle { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
 .tshelfacts { display: flex; gap: 6px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
@@ -95,6 +95,22 @@ button, input, select { font: inherit; }
   white-space: nowrap;
 }
 .ghost.armed { border-color: var(--bad); color: #f3b0aa; }
+.tshelfconfirm {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 6px 8px;
+  border: 1px solid rgba(217, 166, 72, .35);
+  border-radius: 10px;
+  background: rgba(217, 166, 72, .06);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.tshelfconfirma { display: flex; gap: 6px; flex-wrap: wrap; }
+.tshelfconfirm .tiny { min-height: 40px; padding: 0 12px; }
 .tshelflist { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; }
 .tshelfitem {
   flex: none;

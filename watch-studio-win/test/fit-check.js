@@ -2053,6 +2053,46 @@ check('a full dial library says the tablet dial did not fit instead of dropping 
     /did not fit, because the dial library is full/.test(libraryImportNote(tabletCapped.counts)),
   libraryImportNote(tabletCapped.counts));
 
+/* ---------------- a whole-tablet-shelf backup and restore ---------------- */
+
+/* The tablet shelf keeps each design with its movement, case opening and starting dial. The
+ * backup file keeps all three, unlike a `.watchlib`, so clearing browser storage does not lose
+ * the cut context. */
+const shelfBackupText = context.shelfBackupText;
+const readShelfBackup = context.readShelfBackup;
+const shelfA = { id: 'td_a', movementId: 'nh35', opening: 30, seedId: 'd_black_sun',
+  draft: Object.assign({}, context.defaultDialDesign(), { name: 'Black Sun Copy', color: '#10141a' }) };
+const shelfB = { id: 'td_b', movementId: 'nh34', opening: 30.5, seedId: 'd_gmt_blue',
+  draft: Object.assign({}, context.defaultDialDesign(), { name: 'GMT Blue Copy', color: '#16324f', gmtTrack: true }) };
+const shelfText = shelfBackupText([shelfA, shelfB], 'td_b', new Date(Date.UTC(2026, 11, 19, 12, 0, 0)));
+const shelfDoc = JSON.parse(shelfText);
+check('a shelf backup is its own file and keeps every design with its movement, opening and seed',
+  shelfDoc.format === 'watch-studio-tablet-shelf' && shelfDoc.version === 1 &&
+    shelfDoc.app === 'Watch Studio' && shelfDoc.savedAt === '2026-12-19T12:00:00.000Z' &&
+    shelfDoc.activeId === 'td_b' && shelfDoc.designs.length === 2 &&
+    shelfDoc.designs[0].id === 'td_a' && shelfDoc.designs[0].movementId === 'nh35' &&
+    shelfDoc.designs[0].opening === 30 && shelfDoc.designs[0].seedId === 'd_black_sun' &&
+    shelfDoc.designs[0].draft.name === 'Black Sun Copy' &&
+    shelfDoc.designs[1].id === 'td_b' && shelfDoc.designs[1].movementId === 'nh34' &&
+    shelfDoc.designs[1].opening === 30.5 && shelfDoc.designs[1].seedId === 'd_gmt_blue' &&
+    shelfDoc.designs[1].draft.gmtTrack === true,
+  JSON.stringify([shelfDoc.designs[1].movementId, shelfDoc.designs[1].opening, shelfDoc.designs[1].seedId]));
+check('a shelf backup reads back and refuses another file, a newer one or an empty one',
+  readShelfBackup(shelfText).ok === true && readShelfBackup(shelfText).designs.length === 2 &&
+    readShelfBackup(shelfText).activeId === 'td_b' &&
+    readShelfBackup(shelfText).designs[1].opening === 30.5 &&
+    readShelfBackup(JSON.stringify({ format: 'watch-studio-library', version: 1, designs: [], library: [] })).ok === false &&
+    /not a tablet shelf backup/.test(readShelfBackup('{"format":"nope"}').error) &&
+    /newer Watch Studio/.test(readShelfBackup(JSON.stringify({ format: 'watch-studio-tablet-shelf', version: 2, designs: [shelfA] })).error) &&
+    /no saved designs/.test(readShelfBackup(JSON.stringify({ format: 'watch-studio-tablet-shelf', version: 1, designs: [] })).error) &&
+    /no saved designs/.test(readShelfBackup(JSON.stringify({ format: 'watch-studio-tablet-shelf', version: 1, designs: [{ id: 'td_bad', draft: null }] })).error));
+check('a shelf backup with a row that has no design skips it and counts it as dropped', (() => {
+  const doc = JSON.parse(shelfText);
+  doc.designs.push({ id: 'td_bad', movementId: 'nh35', opening: 30, seedId: '', draft: null });
+  const read = readShelfBackup(JSON.stringify(doc));
+  return read.ok === true && read.designs.length === 2 && read.dropped === 1;
+})(), 'one row without a draft');
+
 /* ---------------- the maker presets ---------------- */
 
 const PRESETS = context.DIAL_MAKER_PRESETS;
