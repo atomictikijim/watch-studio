@@ -275,7 +275,7 @@ var CATALOG = {
       id: 'c38square_pvd', name: '38 mm square case, black PVD', family: 'nh35', finish: 'black-pvd',
       dia: 38, height: 13.0, lugWidth: 21, crystalDia: 31.0, dialOpening: 27.4,
       bezelRecess: null, crownThread: 'sii-dt', crownTube: 'screw', shape: 'square',
-      price: 96.00, supplier: 'AliExpress', checked: '2026-12-12',
+      price: 58.10, supplier: 'AliExpress', checked: '2026-12-17',
       spec: '38 mm square · lug 21 · 27.0 mm square dial · 31.0 square crystal'
     },
     {
