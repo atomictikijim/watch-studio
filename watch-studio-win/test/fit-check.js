@@ -427,6 +427,30 @@ check('a zoom past 300% is held to it',
   near(printAttr(context.dialFaceSvg(Object.assign({}, PATTERN_DIAL,
     { face: Object.assign({}, IMAGE_FACE, { zoom: 9 }) })), 'width'), DIAL_RADIUS * 6));
 
+/* Zooming out below 100% insets the print at the dial centre, with the base colour around it.
+ * Shift has no room there, so a stored shift is pulled back to the centre. */
+const SHRUNK_FACE = Object.assign({}, IMAGE_FACE, { zoom: 0.5, x: 40, y: -40 });
+const shrunkPrint = context.dialFaceSvg(Object.assign({}, PATTERN_DIAL, { face: SHRUNK_FACE }));
+check('zooming out below 100% shrinks the print to an inset square about the centre',
+  near(printAttr(shrunkPrint, 'width'), DIAL_RADIUS) &&
+    near(printAttr(shrunkPrint, 'height'), DIAL_RADIUS) &&
+    near(printAttr(shrunkPrint, 'x'), -DIAL_RADIUS * 0.5) &&
+    near(printAttr(shrunkPrint, 'y'), -DIAL_RADIUS * 0.5),
+  printTag(shrunkPrint));
+check('a shrunk print has no shift room and is pulled back to the centre',
+  context.dialFaceCropText({ dia: DIAL_RADIUS * 2, face: SHRUNK_FACE }) === 'Zoom 50% · centred');
+check('a zoom below 25% is held to 25%',
+  near(printAttr(context.dialFaceSvg(Object.assign({}, PATTERN_DIAL,
+    { face: Object.assign({}, IMAGE_FACE, { zoom: 0.05 }) })), 'width'), DIAL_RADIUS * 0.5));
+const shrunkSpec = context.dialSpecText(Object.assign({}, PATTERN_DIAL, { id: '', face: SHRUNK_FACE }), NH35, null);
+check('the maker spec says the print is inset, not full-dial, when zoomed out',
+  /Surface \.+ Inset UV print at 50% · face\.svg \(embedded\)/.test(shrunkSpec) &&
+    /Print crop \.+ Zoom 50% · centred/.test(shrunkSpec),
+  (shrunkSpec.match(/Surface .*/) || [''])[0]);
+const shrunkPart = context.customDialPart(Object.assign({}, PATTERN_DIAL, { face: SHRUNK_FACE }), NH35);
+check('the part carries a shrunk zoom into the sheet and the save',
+  !!shrunkPart.face && shrunkPart.face.zoom === 0.5);
+
 const patternSpec = context.dialSpecText(Object.assign({}, PATTERN_DIAL, { id: '' }), NH35, null);
 check('the maker spec names the field and its spacing',
   /Surface \.+ Clous de Paris \(hobnail\) · 4\.0 mm spacing/.test(patternSpec),
@@ -1101,8 +1125,91 @@ check('a dark dial keeps the accent its text was set in', (() => {
 check('the maker spec names a text ink that is not the index ink', (() => {
   const spec = context.dialSpecText(ivoryFace, mv7750, null);
   const plain = context.dialSpecText(blackFace, mv7750, null);
-  return /Text ink[^\n]*#20242A/.test(spec) && !/Text ink/.test(plain);
+  return /Text ink[^\n]*#20242A/.test(spec) && /not the index ink/.test(spec) && !/Text ink/.test(plain);
 })(), (context.dialSpecText(ivoryFace, mv7750, null).match(/Text ink[^\n]*/) || [''])[0]);
+
+/* Print ink is its own swatch choice: text, numerals, tracks, printed markers and register
+ * scales. With no ink the design follows the accent as before; a chosen ink leaves applied
+ * metal markers on the accent and prints everything else in the chosen ink. */
+const countInk = (str, re) => (str.match(re) || []).length;
+const inkNh35 = CATALOG.movements.find((m) => m.id === 'nh35');
+const inkNh34 = CATALOG.movements.find((m) => m.id === 'nh34');
+const inkVk63 = CATALOG.movements.find((m) => m.id === 'vk63');
+const inkDefault = context.defaultDialDesign();
+check('the default design has no print ink and follows the index colour',
+  inkDefault.ink === null &&
+    context.dialPrintInk(context.customDialPart(Object.assign({}, inkDefault, { metal: '#d8b46a' }), inkNh35, null)) === '#d8b46a');
+check('the swatch list covers metal and print inks',
+  Array.isArray(context.DIAL_PRINT_INKS) && context.DIAL_PRINT_INKS.length >= 8 &&
+    context.DIAL_PRINT_INKS.every((c) => /^#[0-9a-f]{6}$/i.test(c.v) && c.label),
+  (context.DIAL_PRINT_INKS || []).map((c) => c.label).join(', '));
+const inkDesign = Object.assign({}, inkDefault, {
+  color: '#132a45', metal: '#dfe6ee', ink: '#d97b29', indices: 'printed',
+  numerals: 'roman', layout: 'quarter', brand: 'AURORA', sub: 'AUTOMATIC'
+});
+const inkPart = context.customDialPart(inkDesign, inkNh35, null);
+check('the part carries the chosen print ink into drawing, spec and save',
+  inkPart.ink === '#d97b29' && inkPart.accent === '#dfe6ee');
+const inkSvg = context.dialFaceSvg(inkPart);
+check('a print ink swatch colours the text, numerals, track and printed markers',
+  countInk(inkSvg, /fill="#d97b29"/g) >= 10 && countInk(inkSvg, /stroke="#d97b29"/g) >= 60,
+  countInk(inkSvg, /fill="#d97b29"/g) + ' fills, ' + countInk(inkSvg, /stroke="#d97b29"/g) + ' strokes');
+check('applied markers keep the index colour while the print takes the ink', (() => {
+  const p = context.customDialPart(Object.assign({}, inkDesign, { indices: 'applied', numerals: 'none', layout: 'full' }), inkNh35, null);
+  const svg = context.dialFaceSvg(p);
+  return countInk(svg, /fill="#dfe6ee"/g) >= 10 && countInk(svg, /fill="#d97b29"/g) === 2 &&
+    countInk(svg, /stroke="#d97b29"/g) >= 60;
+})(), 'applied markers, printed text and minute track');
+check('chronograph register scales print in the chosen ink', (() => {
+  const p = context.customDialPart(Object.assign({}, inkDesign, { indices: 'applied', numerals: 'none', layout: 'full', brand: '', sub: '' }), inkVk63, null);
+  const svg = context.dialFaceSvg(p);
+  return countInk(svg, /stroke="#d97b29"/g) >= 60 + 3 * 12 && countInk(svg, /fill="#d97b29"/g) >= 3;
+})(), 'minute track and three register scales');
+check('the 24-hour track prints in the chosen ink', (() => {
+  const p = context.customDialPart(Object.assign({}, inkDesign, { indices: 'applied', numerals: 'none', layout: 'full', brand: '', sub: '' }), inkNh34, null);
+  return countInk(context.dialFaceSvg(p), /stroke="#d97b29"/g) >= 60 + 24;
+})());
+const lowInkPart = context.customDialPart(Object.assign({}, inkDesign, { ink: '#132a45' }), inkNh35, null);
+check('text drops to a readable ink when the chosen print ink is too close to the base', (() => {
+  const inks = [...context.dialTextSvg(lowInkPart, lowInkPart.dia / 2).matchAll(/fill="([^"]+)"/g)].map((m) => m[1]);
+  return inks.length === 2 && inks.every((c) => c === '#eef1f4') &&
+    countInk(context.dialFaceSvg(lowInkPart), /stroke="#132a45"/g) >= 60;
+})(), JSON.stringify([...context.dialTextSvg(lowInkPart, lowInkPart.dia / 2).matchAll(/fill="([^"]+)"/g)].map((m) => m[1])));
+const inkSpec = context.dialSpecText(inkPart, inkNh35, null);
+const lowInkSpec = context.dialSpecText(lowInkPart, inkNh35, null);
+check('the maker spec names the print ink and any text ink that had to change',
+  /Print ink \.+ #D97B29 — text, numerals, tracks, printed markers and register scales/.test(inkSpec) &&
+    /COLOUR REFERENCES[\s\S]*Print ink \.+ #D97B29 · Pantone/.test(inkSpec) &&
+    /Print ink reference is the nearest match from the screen colour — not a picked swatch\./.test(inkSpec) &&
+    /Text ink[^\n]*#EEF1F4[^\n]*not the print ink/.test(lowInkSpec) &&
+    /Index colour \.+ Steel \(#DFE6EE\)/.test(inkSpec) &&
+    /COLOUR REFERENCES[\s\S]*Index colour \.+ Steel · Pantone 877 C/.test(inkSpec),
+  (inkSpec.match(/Print ink .*/) || [''])[0]);
+check('a print ink is stored as a lower-case hex, and a non-hex value is ignored',
+  context.dialInkHex('#D97B29') === '#d97b29' && context.dialInkHex('orange') === null &&
+    context.customDialPart(Object.assign({}, inkDesign, { ink: 'orange' }), inkNh35, null).ink === null &&
+    context.dialPrintInk({ accent: '#d8b46a', ink: 'orange' }) === '#d8b46a');
+check('a print ink reference names a metallic family or the nearest swatch, never a chosen swatch', (() => {
+  const gold = context.dialInkRefLine('#d8b46a');
+  const orange = context.dialInkRefLine('#d97b29');
+  return gold === '#D8B46A · Pantone 871 C (metallic gold)' &&
+    /^#D97B29 · Pantone .+ · RAL .+$/.test(orange) && !/chosen swatch/.test(orange) &&
+    context.dialInkRefLine('orange') === '';
+})());
+check('a metallic print ink names its own ink family instead of the coated swatch', (() => {
+  const p = context.customDialPart(Object.assign({}, inkDesign, { ink: '#d8b46a', metal: '#dfe6ee' }), inkNh35, null);
+  const refs = context.dialSpecText(p, inkNh35, null).split('COLOUR REFERENCES')[1] || '';
+  const inkLine = (refs.match(/Print ink .*/) || [''])[0];
+  const indexLine = (refs.match(/Index colour .*/) || [''])[0];
+  return /#D8B46A · Pantone 871 C \(metallic gold\)/.test(inkLine) &&
+    !/Pantone 465 C/.test(inkLine) && /Pantone 877 C \(metallic silver\)/.test(indexLine);
+})(), 'gold print ink and steel index');
+const chosenInkSpec = context.dialSpecText(context.customDialPart(
+  Object.assign({}, inkDesign, { color: '#d8b46a', colorRef: '#d8b46a', ink: '#d97b29' }), inkNh35, null), inkNh35, null);
+check('the colour references keep the chosen base swatch apart from the print ink nearest match',
+  /Chosen swatch: the maker matches this standard reference for the base colour\./.test(chosenInkSpec) &&
+    /Print ink reference is the nearest match from the screen colour — not a picked swatch\./.test(chosenInkSpec) &&
+    /Metallic inks are a separate family\./.test(chosenInkSpec) && !/\(see Print\)/.test(chosenInkSpec));
 check('the registers are drawn where dialRegisters puts them',
   SIX_NINE_TWELVE_DIAS.every((dia) => {
     const regs = context.dialRegisters({ dia, subdials: '6912' });

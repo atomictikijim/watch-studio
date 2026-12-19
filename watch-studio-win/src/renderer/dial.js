@@ -121,6 +121,20 @@ var DIAL_PRINT_METALS = {
   '#f2f4f6': 'Pantone White'
 };
 
+/* Print inks offered as swatches for the lettering, numerals and printed marks. The first four
+ * match the metal list so a printed dial can take the same ink as its markers; the rest are
+ * common dial print colours. `ink: null` on a design means the print follows the accent. */
+var DIAL_PRINT_INKS = [
+  { v: '#f2f4f6', label: 'White' },
+  { v: '#1d2126', label: 'Black' },
+  { v: '#d8b46a', label: 'Gold' },
+  { v: '#dfe6ee', label: 'Silver' },
+  { v: '#c0392b', label: 'Red' },
+  { v: '#d97b29', label: 'Orange' },
+  { v: '#efe7d8', label: 'Ivory' },
+  { v: '#9dc3d4', label: 'Ice blue' }
+];
+
 function dialRgb(hex) {
   var m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
   if (!m) return null;
@@ -280,6 +294,9 @@ function defaultDialDesign() {
     finish: 'sunray',
     indices: 'applied',
     metal: '#dfe6ee',
+    /* The ink for printed work — text, numerals, tracks, printed markers and register scales.
+     * null follows the index / print accent, so an older design draws as it always did. */
+    ink: null,
     lume: 'C3',
     track: true,
     showDate: true,
@@ -427,6 +444,7 @@ function customDialPart(design, mv, id, opening) {
     colorRef: d.colorRef || null,
     subColor: d.subColor || null,
     accent: d.metal,
+    ink: dialInkHex(d.ink),
     texture: d.finish,
     indices: d.indices,
     lume: d.lume,
@@ -572,19 +590,20 @@ function dialSubdialsSvg(dl) {
   /* The registers are cut and finished apart from the field, so they may carry a colour of
    * their own — that is how a panda or two-tone chrono reads. Unset follows the field. */
   var discFill = dl.subColor || dialShade(dl.color, -0.07);
+  var ink = dialPrintInk(dl);
   var s = '';
   spots.forEach(function (spot) {
     var cx = spot.x, cy = spot.y;
     s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + rSub + '" fill="' + discFill +
-      '" stroke="' + dl.accent + '" stroke-opacity=".38" stroke-width="0.16"/>';
+      '" stroke="' + ink + '" stroke-opacity=".38" stroke-width="0.16"/>';
     for (var i = 0; i < 12; i++) {
       var long = i % 3 === 0;
       s += '<line x1="' + cx + '" y1="' + (cy - rSub + 0.22) + '" x2="' + cx + '" y2="' +
         (cy - rSub + (long ? 1.0 : 0.6)) + '" transform="rotate(' + (i * 30) + ' ' + cx + ' ' + cy +
-        ')" stroke="' + dl.accent + '" stroke-opacity="' + (long ? '.7' : '.4') + '" stroke-width="' +
+        ')" stroke="' + ink + '" stroke-opacity="' + (long ? '.7' : '.4') + '" stroke-width="' +
         (long ? '.13' : '.08') + '"/>';
     }
-    s += '<circle cx="' + cx + '" cy="' + cy + '" r=".22" fill="' + dl.accent + '" fill-opacity=".55"/>';
+    s += '<circle cx="' + cx + '" cy="' + cy + '" r=".22" fill="' + ink + '" fill-opacity=".55"/>';
   });
   return s;
 }
@@ -685,6 +704,7 @@ function dialMarkersLabel(dl) {
 function dialIndexSvg(dl, rr) {
   var st = dialMarkerStyle(dl);
   var accent = dl.accent;
+  var ink = dialPrintInk(dl);
   var lume = dialLumeColor(dl.lume);
   var roman = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
   var arabic = ['12', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'];
@@ -701,7 +721,7 @@ function dialIndexSvg(dl, rr) {
 
     if (kind === 'dots') {
       s += '<g transform="rotate(' + (i * 30) + ')">' +
-        '<circle cy="' + (-(rim - 2.4)) + '" r="0.62" fill="' + accent + '"/>';
+        '<circle cy="' + (-(rim - 2.4)) + '" r="0.62" fill="' + ink + '"/>';
       if (lume) s += '<circle cy="' + (-(rim - 2.4)) + '" r="0.32" fill="' + lume + '"/>';
       s += '</g>';
       continue;
@@ -710,7 +730,7 @@ function dialIndexSvg(dl, rr) {
     if (kind === 'triangle') {
       s += '<g transform="rotate(' + (i * 30) + ')">' +
         '<polygon points="0,' + (-(rim - 1.4)) + ' -1.5,' + (-(rim - 3.2)) + ' 1.5,' + (-(rim - 3.2)) +
-        '" fill="' + accent + '"/>';
+        '" fill="' + ink + '"/>';
       if (lume) {
         s += '<polygon points="0,' + (-(rim - 1.9)) + ' -0.85,' + (-(rim - 2.9)) + ' 0.85,' + (-(rim - 2.9)) +
           '" fill="' + lume + '"/>';
@@ -725,7 +745,7 @@ function dialIndexSvg(dl, rr) {
       var cy = -Math.cos(ang) * (rim - 3.1);
       s += '<text x="' + cx.toFixed(2) + '" y="' + cy.toFixed(2) + '" text-anchor="middle" dominant-baseline="middle" font-size="' +
         (i % 3 === 0 ? 3.3 : 2.9) + '" font-family="' +
-        (kind === 'roman' ? 'Georgia, Times, serif' : dialFontFamily(dl.font)) + '" fill="' + accent + '">' +
+        (kind === 'roman' ? 'Georgia, Times, serif' : dialFontFamily(dl.font)) + '" fill="' + ink + '">' +
         (kind === 'roman' ? roman[i] : arabic[i]) + '</text>';
       continue;
     }
@@ -734,7 +754,7 @@ function dialIndexSvg(dl, rr) {
     var w = applied ? 1.05 : 0.7;
     var len = applied ? 2.6 : 2.0;
     s += '<g transform="rotate(' + (i * 30) + ')">';
-    s += '<rect x="' + (-w / 2) + '" y="' + (-(rim - 1.5) - len) + '" width="' + w + '" height="' + len + '" rx="0.14" fill="' + accent + '"/>';
+    s += '<rect x="' + (-w / 2) + '" y="' + (-(rim - 1.5) - len) + '" width="' + w + '" height="' + len + '" rx="0.14" fill="' + (applied ? accent : ink) + '"/>';
     if (applied && lume) {
       s += '<rect x="' + (-w / 2 + 0.22) + '" y="' + (-(rim - 1.5) - len + 0.45) + '" width="' + (w - 0.44) + '" height="' + (len - 0.9) + '" fill="' + lume + '" opacity=".9"/>';
     }
@@ -745,13 +765,14 @@ function dialIndexSvg(dl, rr) {
 
 function dialGmtTrackSvg(dl, rr) {
   if (!dl.gmtTrack) return '';
+  var ink = dialPrintInk(dl);
   var s = '';
   for (var i = 0; i < 24; i++) {
     var major = i % 6 === 0;
-    s += '<line x1="0" y1="' + (-(rr - 4.5)) + '" x2="0" y2="' + (-(rr - 4.5 - (major ? 1.0 : 0.55))) + '" transform="rotate(' + (i * 15) + ')" stroke="' + dl.accent + '" stroke-opacity="' + (major ? '.85' : '.36') + '" stroke-width="' + (major ? '.2' : '.1') + '"/>';
+    s += '<line x1="0" y1="' + (-(rr - 4.5)) + '" x2="0" y2="' + (-(rr - 4.5 - (major ? 1.0 : 0.55))) + '" transform="rotate(' + (i * 15) + ')" stroke="' + ink + '" stroke-opacity="' + (major ? '.85' : '.36') + '" stroke-width="' + (major ? '.2' : '.1') + '"/>';
   }
   [0, 6, 12, 18].forEach(function (n) {
-    s += '<g transform="rotate(' + (n * 15) + ')"><text y="' + (-(rr - 6.2)) + '" text-anchor="middle" dominant-baseline="middle" font-size="1.5" font-family="ui-sans-serif,system-ui" fill="' + dl.accent + '" fill-opacity=".82">' + (n === 0 ? '24' : n) + '</text></g>';
+    s += '<g transform="rotate(' + (n * 15) + ')"><text y="' + (-(rr - 6.2)) + '" text-anchor="middle" dominant-baseline="middle" font-size="1.5" font-family="ui-sans-serif,system-ui" fill="' + ink + '" fill-opacity=".82">' + (n === 0 ? '24' : n) + '</text></g>';
   });
   return s;
 }
@@ -777,15 +798,42 @@ function dialContrast(a, b) {
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 }
 
-/* Printed ink follows the base. The accent is picked for the markers and can be as light as an
- * ivory field, which left the brand and sub lines invisible; so a light dial takes a dark line
- * and a dark dial a light one, and the accent itself is kept whenever it already reads. */
+/* Printed ink follows the base when it has to. The print ink (or accent) is picked for the
+ * markers and can be as light as an ivory field, which left the brand and sub lines invisible;
+ * so a light dial takes a dark line and a dark dial a light one, and the chosen ink is kept
+ * whenever it already reads. */
+/* A print-ink value from a design: a six-digit hex colour in lower case, or null. */
+function dialInkHex(v) {
+  return /^#[0-9a-fA-F]{6}$/.test(String(v || '')) ? String(v).toLowerCase() : null;
+}
+
+/* Printed work uses the chosen print ink, or the accent when the design names none. Applied
+ * markers stay on the accent metal; text, numerals, tracks, printed markers and register scales
+ * take this ink. */
+function dialPrintInk(dl) {
+  return dialInkHex(dl && dl.ink) || (dl && dl.accent);
+}
+
+/* The reference line for a print ink: a metal ink names its own Pantone ink family, any other
+ * ink prints the nearest Pantone Solid Coated / RAL match. Print ink has no picked swatch, so
+ * this line never says "chosen swatch". */
+function dialInkRefLine(ink) {
+  var hex = dialInkHex(ink);
+  if (!hex) return '';
+  var metal = DIAL_PRINT_METALS[hex];
+  if (metal) return hex.toUpperCase() + ' · ' + metal;
+  var ref = colourRefFor(hex, null);
+  if (!ref) return hex.toUpperCase();
+  return hex.toUpperCase() + ' · Pantone ' + ref.pantone + ' · ' + ref.ral;
+}
+
 var DIAL_INK_ON_LIGHT = '#20242a';
 var DIAL_INK_ON_DARK = '#eef1f4';
 var DIAL_INK_CONTRAST = 3;
 function dialTextInk(dl) {
-  var c = dialContrast(dl.accent, dl.color);
-  if (c !== null && c >= DIAL_INK_CONTRAST) return dl.accent;
+  var ink = dialPrintInk(dl);
+  var c = dialContrast(ink, dl.color);
+  if (c !== null && c >= DIAL_INK_CONTRAST) return ink;
   var base = dialLuminance(dl.color);
   return base !== null && base > 0.45 ? DIAL_INK_ON_LIGHT : DIAL_INK_ON_DARK;
 }
@@ -958,14 +1006,16 @@ function dialPatternSvg(dl, rr) {
     '</g>';
 }
 
-/* How the printed image sits on the dial: zoomed about the centre, then shifted, but never
- * far enough to uncover the dial — the print always fills the circle. Zoom runs 100–300%,
- * the shift is a percentage of the dial's radius, and its room grows with the zoom. */
+/* How the printed image sits on the dial: zoomed about the centre, then shifted. Zoom runs
+ * 25–300%. At 100% the print square is the dial's diameter; above that the shift may slide it
+ * inside the headroom the zoom leaves, so it always covers the circle. Below 100% the square
+ * shrinks about the centre and sits inset on the base colour; it has no shift room, so any
+ * stored shift is pulled back to the centre there. */
 function dialFaceFrame(dl) {
   var rr = Number(dl.dia) / 2 || 0;
   var f = dl.face || {};
-  var zoom = Math.max(1, Math.min(Number(f.zoom) || 1, 3));
-  var slack = rr * (zoom - 1);
+  var zoom = Math.max(0.25, Math.min(Number(f.zoom) || 1, 3));
+  var slack = Math.max(0, rr * (zoom - 1));
   function clamp(v) { return Math.max(-slack, Math.min(Number(v) / 100 * rr || 0, slack)); }
   return {
     rr: rr,
@@ -987,9 +1037,19 @@ function dialFaceCropText(part) {
     (fr.x || fr.y ? 'shifted ' + pct(fr.x) + ' / ' + pct(fr.y) + ' of the radius' : 'centred');
 }
 
-/* A UV-printed image covering the whole dial. "slice" fills the square the way a photograph
- * fills a frame: the shorter side is cropped, never letterboxed. Zooming grows that square,
- * so more of the image fills the circle; the shift slides it inside the zoom's headroom. */
+/* What the Surface row says for a printed face: a full-dial print from 100% up, an inset print
+ * below 100% where the base colour shows around it. */
+function dialFaceSurfaceText(part) {
+  var fr = dialFaceFrame(part);
+  var name = (part.face && part.face.name) || 'image';
+  return (fr.zoom < 1 ? 'Inset UV print at ' + Math.round(fr.zoom * 100) + '%' : 'Full-dial UV print') +
+    ' · ' + name + ' (embedded)';
+}
+
+/* A UV-printed image at the centre of the dial. "slice" fills the square the way a photograph
+ * fills a frame: the shorter side is cropped, never letterboxed. Zooming up grows that square
+ * past the dial so more of the image fills the circle and the shift slides it inside the
+ * headroom; zooming below 100% shrinks the square, so the base colour shows around the print. */
 function dialFaceImageSvg(dl, rr) {
   var f = dl.face;
   if (!f || !f.data) return '';
@@ -1009,6 +1069,7 @@ function dialFaceSvg(dl) {
   var s = dialOutlineSvg(dl, 'fill="' + dl.color + '"');
   var i;
   var printed = !!(dl.face && dl.face.data);
+  var ink = dialPrintInk(dl);
 
   if (!printed && (dl.texture === 'sunray' || dl.texture === 'fume')) {
     for (i = 0; i < 72; i++) {
@@ -1026,7 +1087,7 @@ function dialFaceSvg(dl) {
   if (dl.track !== false) {
     for (i = 0; i < 60; i++) {
       var major = i % 5 === 0;
-      s += '<line x1="0" y1="' + (-(rr - 0.55)) + '" x2="0" y2="' + (-(rr - (major ? 1.35 : 0.95))) + '" transform="rotate(' + (i * 6) + ')" stroke="' + dl.accent + '" stroke-opacity="' + (major ? '.7' : '.42') + '" stroke-width="' + (major ? '.18' : '.1') + '"/>';
+      s += '<line x1="0" y1="' + (-(rr - 0.55)) + '" x2="0" y2="' + (-(rr - (major ? 1.35 : 0.95))) + '" transform="rotate(' + (i * 6) + ')" stroke="' + ink + '" stroke-opacity="' + (major ? '.7' : '.42') + '" stroke-width="' + (major ? '.18' : '.1') + '"/>';
     }
   }
 
@@ -1061,17 +1122,22 @@ function dialSpecText(part, mv, state) {
   row('Base colour', String(part.color).toUpperCase());
   row('Finish', labelOf(DIAL_FINISHES, part.texture));
   row('Surface', part.face && part.face.data
-    ? 'Full-dial UV print · ' + (part.face.name || 'image') + ' (embedded)'
+    ? dialFaceSurfaceText(part)
     : part.pattern && part.pattern !== 'none'
       ? labelOf(DIAL_PATTERNS, part.pattern) + ' · ' + Number(part.patternSpacing || 4).toFixed(1) + ' mm spacing'
       : 'Plain colour');
   if (part.face && part.face.data) row('Print crop', dialFaceCropText(part));
   row('Indices', labelOf(DIAL_INDICES, part.indices));
   row('Markers', dialMarkersLabel(part));
-  row('Index / print', labelOf(DIAL_METALS, part.accent) + ' (' + String(part.accent).toUpperCase() + ')');
+  row('Index colour', labelOf(DIAL_METALS, part.accent) + ' (' + String(part.accent).toUpperCase() + ')');
+  if (part.ink) {
+    row('Print ink', String(part.ink).toUpperCase() + ' — text, numerals, tracks, printed markers and register scales');
+  }
+  var printInk = dialPrintInk(part);
   var textInk = dialTextInk(part);
-  if (String(textInk).toUpperCase() !== String(part.accent).toUpperCase()) {
-    row('Text ink', String(textInk).toUpperCase() + ' — set against the base, not the index ink');
+  if (String(textInk).toUpperCase() !== String(printInk).toUpperCase()) {
+    row('Text ink', String(textInk).toUpperCase() + ' — set against the base, not the ' +
+      (part.ink ? 'print ink' : 'index ink'));
   }
   row('Lume', labelOf(DIAL_LUME, part.lume || 'none'));
   row('Minute track', part.track === false ? 'No' : 'Yes');
@@ -1105,9 +1171,10 @@ function dialSpecText(part, mv, state) {
   lines.push('COLOUR REFERENCES');
   row('Base colour', colourRefLine(part.color, part.colorRef));
   var printRef = nearestColourRef(part.accent);
-  row('Print / indices', labelOf(DIAL_METALS, part.accent) + ' · ' +
+  row('Index colour', labelOf(DIAL_METALS, part.accent) + ' · ' +
     (DIAL_PRINT_METALS[String(part.accent).toLowerCase()] || 'match to the swatch') +
     (printRef ? ' · ' + printRef.ral : ''));
+  if (part.ink) row('Print ink', dialInkRefLine(part.ink));
   if (part.subdials && part.subColor) row('Register', colourRefLine(part.subColor));
   var lumeHex = dialLumeColor(part.lume || 'none');
   row('Lume', !lumeHex ? 'None' : labelOf(DIAL_LUME, part.lume) + ' · ' +
@@ -1115,10 +1182,15 @@ function dialSpecText(part, mv, state) {
   var discRef = nearestColourRef('#f1efe8');
   row('Date disc', part.date === 'none' ? 'None' : 'Pantone ' + discRef.pantone + ' · ' + discRef.ral);
   lines.push(isChosenSwatch(part.color, part.colorRef)
-    ? '  Chosen swatch: the maker matches this standard reference.'
-    : '  Nearest match from the screen colour — pick a swatch in the designer to fix it.');
+    ? '  Chosen swatch: the maker matches this standard reference for the base colour.'
+    : '  Nearest match from the screen colour — pick a swatch in the designer to fix the base colour.');
+  if (part.ink) {
+    lines.push(DIAL_PRINT_METALS[String(part.ink).toLowerCase()]
+      ? '  Print ink uses the named metallic ink family.'
+      : '  Print ink reference is the nearest match from the screen colour — not a picked swatch.');
+  }
   lines.push('  Pantone Solid Coated for print, RAL Classic for painted parts: the maker matches');
-  lines.push('  the swatch, not the hex value. Metallic print is a separate ink family (see Print).');
+  lines.push('  the swatch, not the hex value. Metallic inks are a separate family.');
   lines.push('');
   lines.push('LOGO');
   if (part.logo && part.logo.data) {
@@ -1191,7 +1263,10 @@ function dialSpecText(part, mv, state) {
     lines.push('The logo is embedded as an image; send the original logo file too.');
   }
   if (part.face && part.face.data) {
-    lines.push('The dial face is a UV-printed image, embedded here and under every marker:');
+    lines.push(dialFaceFrame(part).zoom < 1
+      ? 'The dial face is a UV-printed image inset at ' + Math.round(dialFaceFrame(part).zoom * 100) +
+        '%, embedded here:'
+      : 'The dial face is a UV-printed image, embedded here and under every marker:');
     lines.push('send the original file too, at the size it should print.');
   }
   lines.push('');

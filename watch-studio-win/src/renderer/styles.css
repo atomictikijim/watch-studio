@@ -569,7 +569,7 @@ h1, h2, p { margin: 0; }
 }
 .dinput:focus { outline: none; border-color: var(--gold); }
 .dcolors { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
-.dswatch, .dsubswatch {
+.dswatch, .dsubswatch, .dinkswatch {
   width: 24px;
   height: 24px;
   border-radius: 6px;
@@ -577,7 +577,7 @@ h1, h2, p { margin: 0; }
   padding: 0;
   cursor: pointer;
 }
-.dswatch.on, .dsubswatch.on { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(201,164,92,.25); }
+.dswatch.on, .dsubswatch.on, .dinkswatch.on { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(201,164,92,.25); }
 /* Fifteen to a row: thirty references make two even rows instead of a ragged third one. */
 .drefs { display: grid; grid-template-columns: repeat(15, 1fr); gap: 4px; }
 .dswatchref {

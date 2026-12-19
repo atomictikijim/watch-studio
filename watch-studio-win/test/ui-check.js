@@ -529,6 +529,28 @@ async function run(cdp, profile) {
     await evaluate(`document.getElementById('dfacex').disabled &&
       document.getElementById('dfacey').disabled &&
       document.getElementById('dfacezoomval').textContent === '100%'`));
+
+  /* Zooming out below 100% shrinks the print inside the dial. */
+  const sides = (s) => s.split(' ').map(Number);
+  await evaluate(`(() => { const r = document.getElementById('dfacezoom');
+    r.value = '50';
+    r.dispatchEvent(new Event('input', { bubbles: true }));
+    return r.value; })()`);
+  await sleep(250);
+  const shrunkFrame = await printFrame();
+  check('the zoom slider can shrink the printed image below full size',
+    sides(shrunkFrame)[2] > 0 && Math.abs(sides(shrunkFrame)[2] * 2 - sides(restFrame)[2]) < 0.01 &&
+      (await evaluate(`document.getElementById('dfacezoomval').textContent`)) === '50%',
+    restFrame + ' -> ' + shrunkFrame);
+  check('a shrunk print sits centred with the shift sliders locked',
+    await evaluate(`(() => { const svg = document.querySelector('#dpreview svg');
+      const im = svg.querySelector('image');
+      const rr = parseFloat(svg.querySelector('clipPath circle').getAttribute('r'));
+      const x = parseFloat(im.getAttribute('x')), y = parseFloat(im.getAttribute('y'));
+      const w = parseFloat(im.getAttribute('width'));
+      return Math.abs(x + w / 2) < 0.01 && Math.abs(y + w / 2) < 0.01 && w < rr * 2 - 0.01 &&
+        document.getElementById('dfacex').disabled && document.getElementById('dfacey').disabled; })()`));
+
   await evaluate(`(() => { const r = document.getElementById('dfacezoom');
     r.value = '180';
     r.dispatchEvent(new Event('input', { bubbles: true }));
@@ -665,6 +687,60 @@ async function run(cdp, profile) {
   const plainSpec = await evaluate(`window.__spec()`);
   check('a plain swatch drops the choice and the nearest match answers',
     !/chosen swatch/.test(plainSpec) && /Nearest match from the screen colour/.test(plainSpec));
+
+  /* ---------------- print ink swatches ---------------- */
+
+  const inkStart = await evaluate(`(() => {
+    const sw = document.querySelectorAll('.dinkswatch');
+    const match = document.getElementById('dinkmatch');
+    const picker = document.getElementById('dinkcolor');
+    return { count: sw.length, label: document.getElementById('dinkval').textContent,
+      checked: match ? match.checked : false, disabled: picker ? picker.disabled : null,
+      metal: document.querySelector('#dcontrols [data-field="metal"]').value,
+      indices: document.querySelector('#dcontrols [data-field="indices"]').value };
+  })()`);
+  check('the designer offers print ink swatches that start matched to the index colour',
+    inkStart.count >= 8 && inkStart.label === 'Match the index colour' &&
+      inkStart.checked === true && inkStart.disabled === true && inkStart.indices === 'applied',
+    JSON.stringify(inkStart));
+  await click('.dinkswatch[data-ink="#d97b29"]');
+  const inkSvg = await evaluate(`document.querySelector('.designsvg').innerHTML`);
+  const inkState = await evaluate(`({ label: document.getElementById('dinkval').textContent,
+    match: document.getElementById('dinkmatch').checked, picker: document.getElementById('dinkcolor').disabled,
+    on: document.querySelectorAll('.dinkswatch.on').length })`);
+  check('picking a print ink swatch colours the text and track, not the applied markers',
+    inkState.label === '#D97B29' && inkState.match === false && inkState.picker === false && inkState.on === 1 &&
+      inkSvg.indexOf('fill="#d97b29"') >= 0 && inkSvg.indexOf('stroke="#d97b29"') >= 0 &&
+      inkSvg.indexOf('fill="' + inkStart.metal.toLowerCase() + '"') >= 0,
+    JSON.stringify(inkState));
+  const inkSpecUi = await evaluate(`window.__spec()`);
+  check('the spec names the chosen print ink',
+    /Print ink \.+ #D97B29 — text, numerals, tracks, printed markers and register scales/.test(inkSpecUi),
+    (inkSpecUi.match(/Print ink .*/) || [''])[0]);
+  await evaluate(`(() => { const i = document.getElementById('dinkcolor');
+    i.value = '#4f8a5b'; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await sleep(150);
+  check('the print ink can also be a custom colour',
+    (await evaluate(`document.getElementById('dinkval').textContent`)) === '#4F8A5B',
+    await evaluate(`document.getElementById('dinkval').textContent`));
+  await click('#dinkmatch');
+  await sleep(150);
+  const inkBack = await evaluate(`({ label: document.getElementById('dinkval').textContent,
+    match: document.getElementById('dinkmatch').checked, disabled: document.getElementById('dinkcolor').disabled,
+    on: document.querySelectorAll('.dinkswatch.on').length,
+    custom: document.querySelector('.designsvg').innerHTML.indexOf('#4f8a5b') >= 0 })`);
+  check('matching the index colour again drops the print ink swatch',
+    inkBack.label === 'Match the index colour' && inkBack.match === true && inkBack.disabled === true &&
+      inkBack.on === 0 && inkBack.custom === false, JSON.stringify(inkBack));
+  await evaluate(`(() => { const s = document.querySelector('#dcontrols [data-field="metal"]');
+    s.value = '#d8b46a'; s.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await sleep(120);
+  check('the matched print ink picker follows a change of index colour',
+    (await evaluate(`document.getElementById('dinkcolor').value`)) === '#d8b46a',
+    await evaluate(`document.getElementById('dinkcolor').value`));
+  await evaluate(`(() => { const s = document.querySelector('#dcontrols [data-field="metal"]');
+    s.value = ${JSON.stringify(inkStart.metal)}; s.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await sleep(120);
 
   /* The maker preset is a choice of job, and it changes the spec the designer writes. */
   const presetBefore = await evaluate(`document.querySelector('[data-field="maker"]').value`);

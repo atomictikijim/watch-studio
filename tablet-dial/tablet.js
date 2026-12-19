@@ -3,7 +3,10 @@
  * A standalone page for a tablet browser. It loads the same catalogue, engine and dial code
  * the desktop app uses (watch-studio-win/src/renderer), and gives the dial designer the whole
  * screen with touch-sized controls. The draft is kept in localStorage on this device, so a
- * refresh or a closed tab does not lose it. Exports are plain browser downloads: a `.watchlib`
+ * A movement change starts a fresh blank starter dial cut for that movement (day-date window for
+ * NH36, GMT track for NH34, registers for a chronograph, no window for a no-date movement), and
+ * the movement control lists the features that blank dial carries. The draft survives a
+ * refresh or a closed tab. Exports are plain browser downloads: a `.watchlib`
  * the desktop app imports as a saved dial, the true-scale SVG artwork and the maker's spec text.
  * The page makes no network calls.
  *
@@ -83,6 +86,31 @@
     return d;
   }
 
+  /* The movement's complications, in words, so the maker can see what the cut must clear. */
+  function movementFeatures(mv) {
+    var out = [];
+    if (mv.date === 'daydate3') out.push('Day-date window at 3');
+    else if (mv.date === 'date3') out.push('Date window at 3');
+    else if (mv.date === 'date430') out.push('Date window at 4:30');
+    else out.push('No date window');
+    if (mv.gmt) { out.push('GMT hand'); out.push('24-hour track'); }
+    if (mv.chrono) out.push('Chronograph');
+    if (mv.subdials) out.push(dialLayoutLabel(mv.subdials) + ' registers');
+    if (!mv.gmt && !mv.chrono) out.push('Three hands');
+    return out;
+  }
+
+  /* The blank starter dial a movement gets: a day-date blank for NH36, a 24-hour blank for GMT,
+   * a register blank for a chronograph, a no-date blank when the movement has no date. */
+  function starterDialLabel(mv) {
+    if (mv.date === 'daydate3') return 'day-date dial';
+    if (mv.chrono) return dialLayoutLabel(mv.subdials) + ' chronograph dial';
+    if (mv.gmt) return 'GMT dial with 24-hour track and date';
+    if (mv.date === 'date430') return 'date dial with the window at 4:30';
+    if (mv.date === 'none') return 'no-date dial';
+    return 'date dial with the window at 3';
+  }
+
   /* ---------------- keeping the draft on this device ---------------- */
 
   function cleanDraft(src) {
@@ -90,6 +118,7 @@
     if (!isHex(d.color)) d.color = '#132a45';
     if (!isHex(d.colorRef)) d.colorRef = null;
     if (d.subColor && !isHex(d.subColor)) d.subColor = null;
+    d.ink = dialInkHex(d.ink);
     if (!isHex(d.metal)) d.metal = '#dfe6ee';
     if (d.font !== 'sans' && d.font !== 'serif') d.font = 'sans';
     if (!(d.logo && typeof d.logo === 'object' && typeof d.logo.data === 'string' && /^data:image\//.test(d.logo.data))) d.logo = null;
@@ -234,6 +263,22 @@
     return d.subColor ? String(d.subColor) : dialShade(d.color, -0.07);
   }
 
+  /* The print ink: null follows the index colour (accent); a chosen hex prints text, numerals,
+   * tracks, printed markers and register scales. */
+  function syncInkUI() {
+    if (!el.controls || !t.draft) return;
+    var ink = dialInkHex(t.draft.ink);
+    var val = document.getElementById('dinkval');
+    if (val) val.textContent = ink ? ink.toUpperCase() : 'Match the index colour';
+    var inp = document.getElementById('dinkcolor');
+    if (inp) { inp.value = ink || t.draft.metal || '#dfe6ee'; inp.disabled = !ink; }
+    var match = document.getElementById('dinkmatch');
+    if (match) match.checked = !ink;
+    Array.prototype.forEach.call(el.controls.querySelectorAll('.dinkswatch'), function (b) {
+      b.classList.toggle('on', ink === b.getAttribute('data-ink'));
+    });
+  }
+
   function syncSubColorUI() {
     if (!el.controls || !t.draft) return;
     var on = !t.draft.subColor;
@@ -306,9 +351,11 @@
     return { w: w, h: h };
   }
 
-  /* The print's framing: zoom 100–300%, shift a percentage of the dial's radius. */
-  function faceZoom(v) { return Math.max(1, Math.min(Number(v) || 1, 3)); }
-  function faceSlack(v) { return Math.round((faceZoom(v) - 1) * 100); }
+  /* The print's framing: zoom 25–300%, shift a percentage of the dial's radius. Above 100% the
+   * shift has the room the zoom gives it; below 100% the print shrinks inside the dial and stays
+   * centred, so the shift has no room. */
+  function faceZoom(v) { return Math.max(0.25, Math.min(Number(v) || 1, 3)); }
+  function faceSlack(v) { return Math.max(0, Math.round((faceZoom(v) - 1) * 100)); }
   function faceClamp(v, slack) { return Math.max(-slack, Math.min(Math.round(Number(v) || 0), slack)); }
   function facePct(v) {
     var n = Math.round(Number(v) || 0);
@@ -436,11 +483,17 @@
     var swatches = SWATCHES;
     var html = '';
 
-    /* What the dial is cut to: the movement and the case opening it must sit in. */
-    html += '<div class="dgroup"><label class="dlabel" for="tmovement">Movement</label>' +
+    /* What the dial is cut to: the movement and the case opening it must sit in. The chips
+     * under the movement list show which complications the dial has to clear. */
+    html += '<div class="dgroup full"><label class="dlabel" for="tmovement">Movement</label>' +
       '<select class="dinput" id="tmovement">' +
       optionList(CATALOG.movements.map(function (m) { return { v: m.id, label: m.name }; }), mv.id) +
-      '</select></div>';
+      '</select>' +
+      '<div class="tfeatures" id="tfeatures" aria-label="Movement features">' +
+      movementFeatures(mv).map(function (f) { return '<span class="tchip">' + esc(f) + '</span>'; }).join('') +
+      '</div>' +
+      '<p class="dnote">Blank starter: ' + esc(starterDialLabel(mv)) +
+      '. A movement change starts a fresh blank dial for that movement.</p></div>';
     html += '<div class="dgroup"><label class="dlabel" for="topening">Case opening (mm)</label>' +
       '<input class="dinput" id="topening" type="number" inputmode="decimal" min="20" max="45" step="0.1" value="' +
       openingValue().toFixed(1) + '">' +
@@ -449,11 +502,12 @@
     /* Every catalogue dial the movement takes is a starting look. */
     var seeds = dialStartChoices(mv);
     if (t.seedId && !seeds.some(function (s) { return s.id === t.seedId; })) t.seedId = '';
-    var seedOpts = [{ v: '', label: 'Blank design' }];
+    var seedOpts = [{ v: '', label: 'Blank starter — ' + starterDialLabel(mv) }];
     seeds.forEach(function (s) { seedOpts.push({ v: s.id, label: s.name }); });
     html += '<div class="dgroup full"><label class="dlabel" for="dseed">Start from</label>' +
       '<select class="dinput" id="dseed">' + optionList(seedOpts, t.seedId || '') + '</select>' +
-      '<p class="dnote">A catalogue dial brings its colour, finish, markers, print ink, lume and ' +
+      '<p class="dnote">The blank starter is a ' + esc(starterDialLabel(mv)) + ' cut for the ' + esc(mv.name) +
+      '. A catalogue dial brings its colour, finish, markers, print ink, lume and ' +
       'date across. The cut, feet and registers come from the movement.</p></div>';
 
     html += '<div class="dgroup"><label class="dlabel" for="tname">Design name</label>' +
@@ -492,6 +546,26 @@
       }).join('') + '</div>' +
       '<p class="dnote">Pick the standard the maker works to, and the spec prints that reference ' +
       'instead of the nearest match. Changing the colour with a plain swatch or the picker drops it again.</p></div>';
+
+    /* Print ink: text, numerals, tracks, printed markers and register scales. It follows the
+     * index colour until a swatch is picked. */
+    var inkVal = dialInkHex(d.ink);
+    html += '<div class="dgroup full"><label class="dlabel">Print ink <span class="dval" id="dinkval">' +
+      (inkVal ? inkVal.toUpperCase() : 'Match the index colour') + '</span></label>' +
+      '<div class="dcolors">' +
+      DIAL_PRINT_INKS.map(function (c) {
+        return '<button type="button" class="dinkswatch' + (inkVal === c.v ? ' on' : '') +
+          '" data-ink="' + c.v + '" style="background:' + c.v + '" title="' + esc(c.label) +
+          '" aria-label="Print ink ' + esc(c.label) + '"></button>';
+      }).join('') +
+      '<input type="color" class="dcolor" id="dinkcolor" value="' +
+        (inkVal || d.metal || '#dfe6ee') + '"' + (inkVal ? '' : ' disabled') +
+        ' aria-label="Custom print ink"></div>' +
+      '<label class="dcheck"><input type="checkbox" id="dinkmatch"' + (inkVal ? '' : ' checked') +
+      '> Match the index colour</label>' +
+      '<p class="dnote">Sets the brand and sub text, numerals, minute and 24-hour tracks, printed markers ' +
+      'and register scales. Applied markers keep the index colour. Text still drops to a readable light ' +
+      'or dark ink when the print ink is too close to the base.</p></div>';
 
     if (mv.subdials) {
       html += '<div class="dgroup full"><label class="dlabel">Register colour ' +
@@ -541,7 +615,7 @@
     html += '<div class="dgroup"><label class="dlabel" for="tlayout">Number layout</label>' +
       '<select class="dinput" id="tlayout" data-field="layout">' + optionList(DIAL_LAYOUTS, d.layout || 'full') + '</select></div>';
 
-    html += '<div class="dgroup"><label class="dlabel" for="tmetal">Index / print</label>' +
+    html += '<div class="dgroup"><label class="dlabel" for="tmetal">Index colour</label>' +
       '<select class="dinput" id="tmetal" data-field="metal">' + optionList(DIAL_METALS, d.metal) + '</select></div>';
 
     html += '<div class="dgroup"><label class="dlabel" for="tlume">Lume</label>' +
@@ -608,7 +682,7 @@
 
     var fc = d.face;
     html += '<div class="dgroup full dlogo"><label class="dlabel">Dial face image ' +
-      '<span class="dval">UV printed, fills the dial</span></label>' +
+      '<span class="dval">UV printed on the dial</span></label>' +
       '<div class="dlogorow"><label class="dfile">' + (fc ? 'Replace image' : 'Upload image') +
       '<input type="file" id="dfaceinput" accept="image/svg+xml,image/png,image/jpeg,image/webp"></label>' +
       (fc ? '<span class="dlogoname" title="' + esc(fc.name) + '">' + esc(fc.name) + '</span>' +
@@ -622,7 +696,7 @@
       html += '<div class="dlogoedit"><div class="dlogopreview"><img src="' + esc(fc.data) + '" alt="Dial face"></div>' +
         '<div class="dlogofields">' +
         '<label class="dlabel" for="dfacezoom">Zoom <span class="dval" id="dfacezoomval">' + Math.round(faceZoom(fc.zoom) * 100) + '%</span></label>' +
-        '<input class="dinput" id="dfacezoom" type="range" min="100" max="300" step="5" value="' +
+        '<input class="dinput" id="dfacezoom" type="range" min="25" max="300" step="5" value="' +
           Math.round(faceZoom(fc.zoom) * 100) + '">' +
         '<label class="dlabel" for="dfacex">Shift X <span class="dval" id="dfacexval">' + facePct(fx) + '</span></label>' +
         '<input class="dinput" id="dfacex" type="range" min="' + (-fslack) + '" max="' + fslack +
@@ -631,9 +705,10 @@
         '<input class="dinput" id="dfacey" type="range" min="' + (-fslack) + '" max="' + fslack +
           '" step="1" value="' + fy + '"' + (fslack ? '' : ' disabled') + '>' +
         '<button class="ghost tiny" id="dfacereset" type="button">Reset framing</button>' +
-        '<p class="dnote">Scaled to cover the dial and cropped to the circle, then printed under the ' +
-        'indices, track and text. Zoom in for headroom, then shift to choose the crop: the print always ' +
-        'covers the circle, and the pattern is switched off while an image is set.</p></div></div>';
+        '<p class="dnote">Scaled to the dial and cropped to the circle, then printed under the ' +
+        'indices, track and text. Zoom above 100% for headroom, then shift to choose the crop: the ' +
+        'print always covers the circle. Zoom below 100% to print it smaller, centred, with the base ' +
+        'colour around it; the pattern is switched off while an image is set.</p></div></div>';
     }
     html += '</div>';
 
@@ -658,12 +733,13 @@
     if (e.target.id === 'tmovement') {
       t.movementId = e.target.value;
       var mv = movement();
-      if (!mv.gmt) t.draft.gmtTrack = false;
-      if (mv.date === 'none') t.draft.showDate = false;
+      /* A new movement gets its own blank starter dial: day-date window for NH36, 4:30 window
+       * for VK63, registers for a chronograph, no window for NH38, and a GMT track where fitted. */
+      t.draft = seedDesign(mv, null);
       t.seedId = '';
       renderControls();
       updatePreview();
-      toast('Cut to ' + mv.name + '.');
+      toast('Started a blank ' + starterDialLabel(mv) + ' for ' + mv.name + '.');
       return;
     }
     if (e.target.id === 'topening') {
@@ -677,6 +753,13 @@
       if (!t.draft) return;
       t.draft.subColor = e.target.checked ? null : dialShade(t.draft.color, -0.07);
       syncSubColorUI();
+      updatePreview();
+      return;
+    }
+    if (e.target.id === 'dinkmatch') {
+      if (!t.draft) return;
+      t.draft.ink = e.target.checked ? null : (t.draft.metal || '#dfe6ee');
+      syncInkUI();
       updatePreview();
       return;
     }
@@ -741,6 +824,12 @@
       updatePreview();
       return;
     }
+    if (e.target.id === 'dinkcolor') {
+      t.draft.ink = e.target.value;
+      syncInkUI();
+      updatePreview();
+      return;
+    }
     if (e.target.id === 'dpatspace') {
       t.draft.patternSpacing = parseFloat(e.target.value) || 4;
       var sv = document.getElementById('dpatspaceval');
@@ -774,6 +863,7 @@
       t.draft.colorRef = null;
       syncColorUI();
     }
+    if (f === 'metal') syncInkUI();
     updatePreview();
   });
 
@@ -800,6 +890,13 @@
       renderControls();
       updatePreview();
       toast('Logo removed.');
+      return;
+    }
+    var inkSw = e.target.closest('.dinkswatch');
+    if (inkSw && t.draft) {
+      t.draft.ink = inkSw.getAttribute('data-ink');
+      syncInkUI();
+      updatePreview();
       return;
     }
     var subSw = e.target.closest('.dsubswatch');
@@ -836,7 +933,9 @@
     part: currentPart,
     svg: function () { return dialExportSvg(currentPart(), movement()); },
     spec: currentSpec,
-    watchlib: watchlibText
+    watchlib: watchlibText,
+    features: function () { return movementFeatures(movement()); },
+    starter: function () { return starterDialLabel(movement()); }
   };
 
   /* ---------------- start ---------------- */

@@ -3023,7 +3023,7 @@
         row('Base colour', colourRefLine(part.color, part.colorRef)) +
         row('Finish', labelOf(DIAL_FINISHES, part.texture)) +
         row('Surface', part.face && part.face.data
-          ? 'Full-dial UV print · ' + part.face.name + ' (embedded)'
+          ? dialFaceSurfaceText(part)
           : part.pattern && part.pattern !== 'none'
             ? labelOf(DIAL_PATTERNS, part.pattern) + ' · ' + Number(part.patternSpacing || 4).toFixed(1) + ' mm spacing'
             : 'Plain colour') +
@@ -3031,8 +3031,9 @@
         row('Indices', labelOf(DIAL_INDICES, part.indices)) +
         row('Maker preset', makerPreset(part.maker).label) +
         row('Markers', dialMarkersLabel(part)) +
-        row('Index / print', (labelOf(DIAL_METALS, part.accent) === part.accent ? 'Match to swatch' : labelOf(DIAL_METALS, part.accent)) +
+        row('Index colour', (labelOf(DIAL_METALS, part.accent) === part.accent ? 'Match to swatch' : labelOf(DIAL_METALS, part.accent)) +
           ' (' + String(part.accent).toUpperCase() + ')') +
+        (part.ink ? row('Print ink', dialInkRefLine(part.ink)) : '') +
         row('Lume', labelOf(DIAL_LUME, part.lume || 'none')) +
         row('Minute track', part.track === false ? 'No' : 'Yes') +
         row('Date window', dateText) +
@@ -3938,6 +3939,27 @@
       '<p class="dnote">Pick the standard the maker works to, and the spec prints that reference ' +
       'instead of the nearest match. Changing the colour with a plain swatch or the picker drops it again.</p></div>';
 
+    /* The print ink: text, numerals, tracks, printed markers and register scales. It follows
+     * the index colour until a swatch is picked, so a dark base can take a light print without
+     * changing the metal markers. */
+    var inkVal = dialInkHex(d.ink);
+    html += '<div class="dgroup full"><label class="dlabel">Print ink <span class="dval" id="dinkval">' +
+      (inkVal ? inkVal.toUpperCase() : 'Match the index colour') + '</span></label>' +
+      '<div class="dcolors">' +
+      DIAL_PRINT_INKS.map(function (c) {
+        return '<button class="dinkswatch' + (inkVal === c.v ? ' on' : '') +
+          '" data-ink="' + c.v + '" style="background:' + c.v + '" title="' + esc(c.label) +
+          '" aria-label="Print ink ' + esc(c.label) + '"></button>';
+      }).join('') +
+      '<input type="color" class="dcolor" id="dinkcolor" value="' +
+        (inkVal || d.metal || '#dfe6ee') + '"' + (inkVal ? '' : ' disabled') +
+        ' aria-label="Custom print ink"></div>' +
+      '<label class="dcheck"><input type="checkbox" id="dinkmatch"' + (inkVal ? '' : ' checked') +
+      '> Match the index colour</label>' +
+      '<p class="dnote">Sets the brand and sub text, numerals, minute and 24-hour tracks, printed markers ' +
+      'and register scales. Applied markers keep the index colour. Text still drops to a readable light ' +
+      'or dark ink when the print ink is too close to the base.</p></div>';
+
     /* A second colour for the registers, offered only where the face has subdials: they are
      * cut, printed and finished apart from the field, which is how a panda chrono reads. */
     if (mv.subdials) {
@@ -3990,7 +4012,7 @@
     html += '<div class="dgroup"><label class="dlabel">Number layout</label>' +
       '<select class="dinput" data-field="layout">' + optionList(DIAL_LAYOUTS, d.layout || 'full') + '</select></div>';
 
-    html += '<div class="dgroup"><label class="dlabel">Index / print</label>' +
+    html += '<div class="dgroup"><label class="dlabel">Index colour</label>' +
       '<select class="dinput" data-field="metal">' + optionList(DIAL_METALS, d.metal) + '</select></div>';
 
     html += '<div class="dgroup"><label class="dlabel">Lume</label>' +
@@ -4066,7 +4088,7 @@
      * markers, so the dial still reads as a watch, and it replaces the colour field. */
     var fc = d.face;
     html += '<div class="dgroup full dlogo dface"><label class="dlabel">Dial face image ' +
-      '<span class="dval">UV printed, fills the dial</span></label>' +
+      '<span class="dval">UV printed on the dial</span></label>' +
       '<div class="dlogorow"><label class="dfile">' + (fc ? 'Replace image' : 'Upload image') +
       '<input type="file" id="dfaceinput" accept="image/svg+xml,image/png,image/jpeg,image/webp"></label>' +
       (fc ? '<span class="dlogoname" title="' + esc(fc.name) + '">' + esc(fc.name) + '</span>' +
@@ -4080,7 +4102,7 @@
       html += '<div class="dlogoedit"><div class="dlogopreview"><img src="' + esc(fc.data) + '" alt="Dial face"></div>' +
         '<div class="dlogofields">' +
         '<label class="dlabel">Zoom <span class="dval" id="dfacezoomval">' + Math.round(faceZoom(fc.zoom) * 100) + '%</span></label>' +
-        '<input class="dinput drange" id="dfacezoom" type="range" min="100" max="300" step="5" value="' +
+        '<input class="dinput drange" id="dfacezoom" type="range" min="25" max="300" step="5" value="' +
           Math.round(faceZoom(fc.zoom) * 100) + '">' +
         '<label class="dlabel">Shift X <span class="dval" id="dfacexval">' + facePct(fx) + '</span></label>' +
         '<input class="dinput drange" id="dfacex" type="range" min="' + (-fslack) + '" max="' + fslack +
@@ -4089,9 +4111,10 @@
         '<input class="dinput drange" id="dfacey" type="range" min="' + (-fslack) + '" max="' + fslack +
           '" step="1" value="' + fy + '"' + (fslack ? '' : ' disabled') + '>' +
         '<button class="ghost tiny" id="dfacereset" type="button">Reset framing</button>' +
-        '<p class="dnote">Scaled to cover the dial and cropped to the circle, then printed under the ' +
-        'indices, track and text. Zoom in for headroom, then shift to choose the crop: the print always ' +
-        'covers the circle, and the pattern is switched off while an image is set.</p></div></div>';
+        '<p class="dnote">Scaled to the dial and cropped to the circle, then printed under the ' +
+        'indices, track and text. Zoom above 100% for headroom, then shift to choose the crop: the ' +
+        'print always covers the circle. Zoom below 100% to print it smaller, centred, with the base ' +
+        'colour around it; the pattern is switched off while an image is set.</p></div></div>';
     }
     html += '</div>';
 
@@ -4112,6 +4135,22 @@
   function subColorOf(d) {
     if (!d) return '#132a45';
     return d.subColor ? String(d.subColor) : dialShade(d.color, -0.07);
+  }
+
+  /* The print ink: null follows the index colour (accent); a chosen hex prints text, numerals,
+   * tracks, printed markers and register scales. */
+  function syncInkUI() {
+    if (!el.dcontrols || !draft) return;
+    var ink = dialInkHex(draft.ink);
+    var val = document.getElementById('dinkval');
+    if (val) val.textContent = ink ? ink.toUpperCase() : 'Match the index colour';
+    var inp = document.getElementById('dinkcolor');
+    if (inp) { inp.value = ink || draft.metal || '#dfe6ee'; inp.disabled = !ink; }
+    var match = document.getElementById('dinkmatch');
+    if (match) match.checked = !ink;
+    Array.prototype.forEach.call(el.dcontrols.querySelectorAll('.dinkswatch'), function (b) {
+      b.classList.toggle('on', ink === b.getAttribute('data-ink'));
+    });
   }
 
   function syncSubColorUI() {
@@ -4337,13 +4376,14 @@
     return { w: w, h: h };
   }
 
-  /* The print's framing: zoom 100–300%, shift a percentage of the dial's radius. The shift
-   * only has the room the zoom gives it, which is what keeps the image over the whole dial. */
+  /* The print's framing: zoom 25–300%, shift a percentage of the dial's radius. Above 100%
+   * the shift has the room the zoom gives it, which keeps the image over the whole dial;
+   * below 100% the print shrinks inside the dial and stays centred, so the shift has no room. */
   function faceZoom(v) {
-    return Math.max(1, Math.min(Number(v) || 1, 3));
+    return Math.max(0.25, Math.min(Number(v) || 1, 3));
   }
   function faceSlack(v) {
-    return Math.round((faceZoom(v) - 1) * 100);
+    return Math.max(0, Math.round((faceZoom(v) - 1) * 100));
   }
   function faceClamp(v, slack) {
     return Math.max(-slack, Math.min(Math.round(Number(v) || 0), slack));
@@ -4480,6 +4520,13 @@
         updatePreview();
         return;
       }
+      if (e.target.id === 'dinkmatch') {
+        if (!draft) return;
+        draft.ink = e.target.checked ? null : (draft.metal || '#dfe6ee');
+        syncInkUI();
+        updatePreview();
+        return;
+      }
       if (e.target.id === 'dseed') {
         var mv = partOf(state, 'movement');
         var saved = e.target.value === SAVED_SEED && libraryEntry(state.dial);
@@ -4552,6 +4599,12 @@
         updatePreview();
         return;
       }
+      if (e.target.id === 'dinkcolor') {
+        draft.ink = e.target.value;
+        syncInkUI();
+        updatePreview();
+        return;
+      }
       if (e.target.id === 'dpatspace') {
         draft.patternSpacing = parseFloat(e.target.value) || 4;
         var sv = document.getElementById('dpatspaceval');
@@ -4598,6 +4651,7 @@
         draft.colorRef = null;
         syncColorUI();
       }
+      if (f === 'metal') syncInkUI();
       updatePreview();
     });
 
@@ -4624,6 +4678,13 @@
         renderDesignerControls();
         updatePreview();
         toast('Logo removed.');
+        return;
+      }
+      var inkSw = e.target.closest('.dinkswatch');
+      if (inkSw && draft) {
+        draft.ink = inkSw.getAttribute('data-ink');
+        syncInkUI();
+        updatePreview();
         return;
       }
       var subSw = e.target.closest('.dsubswatch');

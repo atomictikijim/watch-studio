@@ -6,7 +6,7 @@ Name .............. Aurora
 Base colour ....... #16342A
 Finish ............ Sunray brushed
 Indices ........... Applied batons
-Index / print ..... Gold (#D8B46A)
+Index colour ...... Gold (#D8B46A)
 Lume .............. BGW9 (blue-white)
 Minute track ...... Yes
 Text at 12 ........ MERIDIAN (Sans-serif)
@@ -17,12 +17,12 @@ Registers ......... None
 
 COLOUR REFERENCES
 Base colour ....... #16342A · Pantone 5535 C · RAL 6009 Fir green
-Print / indices ... Gold · Pantone 871 C (metallic gold) · RAL 1002 Sand yellow
+Index colour ...... Gold · Pantone 871 C (metallic gold) · RAL 1002 Sand yellow
 Lume .............. BGW9 (blue-white) · Pantone 545 C · RAL 5024 Pastel blue
 Date disc ......... Pantone 7527 C · RAL 9001 Cream
   Nearest match from the screen colour. Post a physical Pantone Solid Coated
   swatch (RAL Classic for painted parts): the maker matches the swatch, not
-  the hex value. Metallic print is a separate ink family (see Print).
+  the   hex value. Metallic inks are a separate family.
 
 LOGO
 File .............. meridian-mark.svg
