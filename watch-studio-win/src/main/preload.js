@@ -137,6 +137,13 @@ contextBridge.exposeInMainWorld('desktop', {
    *  and a check run never opens anything. */
   openLink: (url) => ipcRenderer.invoke('link:open', { url: String(url || '') }),
 
+  /** Search AliExpress for a part and answer the dollar listings it found:
+   *  { ok, listings: [{ id, title, price, max, currency, url }] } or { ok: false, error }.
+   *  The main process does the fetch; a check run answers a fixture list. */
+  lookupPrice: (payload) => ipcRenderer.invoke('price:lookup', {
+    query: String((payload && payload.query) || '')
+  }),
+
   /** Write one error from the page into `crash.log` beside the saved build. Sent, not asked:
    *  nothing waits for a log line, and a page that has just thrown gets no promise. */
   logError: (payload) => ipcRenderer.send('log:error', {

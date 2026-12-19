@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#0b0d10">
+<title>Watch Studio — Dial designer (tablet)</title>
+<link rel="stylesheet" href="tablet.css">
+</head>
+<body>
+<header class="tbar">
+  <div class="brand">
+    <span class="mark" aria-hidden="true"></span>
+    <div>
+      <h1>Watch Studio — Dial designer</h1>
+      <p>True scale · design on the tablet, send the dial to the desktop app, or export the SVG and spec for a dial maker.</p>
+    </div>
+  </div>
+  <div class="tacts">
+    <button class="primary" id="twatchlib" type="button" title="A dial library file the Watch Studio desktop app imports">Save dial (.watchlib)</button>
+    <button class="ghost" id="tsvg" type="button">Save SVG</button>
+    <button class="ghost" id="tspec" type="button">Save spec</button>
+    <button class="ghost" id="tcopy" type="button">Copy spec</button>
+  </div>
+</header>
+<main class="tshell">
+  <section class="tpreview" aria-label="Dial preview">
+    <div class="tstage" id="tpreview"></div>
+    <p class="tmeta" id="tmeta"></p>
+    <p class="tmeta" id="tcontext"></p>
+    <p class="tnote"><strong>Save dial (.watchlib)</strong> makes a file the desktop app imports (File → Import a library…, or open the file), so the dial joins its Dial tab for a build. The SVG is 1 unit = 1 mm, true scale. The spec lists the hole, feet, apertures and the nearest Pantone/RAL references. Saved files go to the tablet's Downloads folder.</p>
+  </section>
+  <section class="tcontrols" id="tcontrols" aria-label="Dial design controls"></section>
+</main>
+<div class="ttoast" id="ttoast" role="status" aria-live="polite"></div>
+<script src="../watch-studio-win/src/renderer/catalog.js"></script>
+<script src="../watch-studio-win/src/renderer/engine.js"></script>
+<script src="../watch-studio-win/src/renderer/dial.js"></script>
+<script src="../watch-studio-win/src/renderer/library-file.js"></script>
+<script src="tablet.js"></script>
+</body>
+</html>

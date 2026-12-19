@@ -1,0 +1,851 @@
+/* Watch Studio — tablet dial designer.
+ *
+ * A standalone page for a tablet browser. It loads the same catalogue, engine and dial code
+ * the desktop app uses (watch-studio-win/src/renderer), and gives the dial designer the whole
+ * screen with touch-sized controls. The draft is kept in localStorage on this device, so a
+ * refresh or a closed tab does not lose it. Exports are plain browser downloads: a `.watchlib`
+ * the desktop app imports as a saved dial, the true-scale SVG artwork and the maker's spec text.
+ * The page makes no network calls.
+ *
+ * Left out on purpose: the build bench, the dial library, the watch preview, system fonts
+ * (only the two built-in stacks) and the desktop app's saved data — none of those exist off
+ * the PC.
+ */
+(function () {
+  'use strict';
+
+  var STORE_KEY = 'watch-studio-tablet-dial-v1';
+  var SWATCHES = ['#132a45', '#10141a', '#efe7d8', '#c88f74', '#16342a', '#3a2418', '#9dc3d4', '#7a1f1c'];
+
+  var el = {
+    preview: document.getElementById('tpreview'),
+    meta: document.getElementById('tmeta'),
+    context: document.getElementById('tcontext'),
+    controls: document.getElementById('tcontrols'),
+    toast: document.getElementById('ttoast')
+  };
+
+  var t = {
+    movementId: 'nh35',
+    opening: 30,        // case opening in mm: sizes a square dial and checks a round one
+    seedId: '',         // the catalogue dial the design was started from, or ''
+    draft: null
+  };
+  var toastTimer = null;
+  var saveTimer = null;
+
+  /* ---------------- small helpers ---------------- */
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return c === '&' ? '&amp;' : c === '<' ? '&lt;' : c === '>' ? '&gt;' : '&quot;';
+    });
+  }
+
+  function optionList(list, value) {
+    return list.map(function (o) {
+      return '<option value="' + o.v + '"' + (o.v === value ? ' selected' : '') + '>' + o.label + '</option>';
+    }).join('');
+  }
+
+  function toast(msg) {
+    if (!msg) return;
+    el.toast.textContent = msg;
+    el.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.toast.classList.remove('show'); }, 2600);
+  }
+
+  function refocus(selector) {
+    var node = document.querySelector(selector);
+    if (node && typeof node.focus === 'function') node.focus();
+  }
+
+  function isHex(v) { return /^#[0-9a-fA-F]{6}$/.test(String(v || '')); }
+
+  function movement() {
+    for (var i = 0; i < CATALOG.movements.length; i++) {
+      if (CATALOG.movements[i].id === t.movementId) return CATALOG.movements[i];
+    }
+    return CATALOG.movements[0];
+  }
+
+  function openingValue() {
+    var n = Number(t.opening);
+    return isFinite(n) && n >= 10 && n <= 60 ? n : 30;
+  }
+
+  /* A design started from a catalogue dial, or blank, cut to the chosen movement. */
+  function seedDesign(mv, dl) {
+    var d = dialDesignFromCatalogue(dl, null);
+    if (!mv.gmt) d.gmtTrack = false;
+    if (mv.date === 'none') d.showDate = false;
+    return d;
+  }
+
+  /* ---------------- keeping the draft on this device ---------------- */
+
+  function cleanDraft(src) {
+    var d = Object.assign(defaultDialDesign(), src && typeof src === 'object' ? src : {});
+    if (!isHex(d.color)) d.color = '#132a45';
+    if (!isHex(d.colorRef)) d.colorRef = null;
+    if (d.subColor && !isHex(d.subColor)) d.subColor = null;
+    if (!isHex(d.metal)) d.metal = '#dfe6ee';
+    if (d.font !== 'sans' && d.font !== 'serif') d.font = 'sans';
+    if (!(d.logo && typeof d.logo === 'object' && typeof d.logo.data === 'string' && /^data:image\//.test(d.logo.data))) d.logo = null;
+    if (!(d.face && typeof d.face === 'object' && typeof d.face.data === 'string' && /^data:image\//.test(d.face.data))) d.face = null;
+    d.name = String(d.name || 'Custom dial').slice(0, 40);
+    d.brand = String(d.brand || '').slice(0, 30);
+    d.sub = String(d.sub || '').slice(0, 30);
+    return d;
+  }
+
+  function load() {
+    var raw = null;
+    try { raw = localStorage.getItem(STORE_KEY); } catch (err) { raw = null; }
+    if (!raw) return false;
+    var saved = null;
+    try { saved = JSON.parse(raw); } catch (err) { saved = null; }
+    if (!saved || typeof saved !== 'object' || !saved.draft || typeof saved.draft !== 'object') return false;
+    t.draft = cleanDraft(saved.draft);
+    if (typeof saved.movementId === 'string' &&
+        CATALOG.movements.some(function (m) { return m.id === saved.movementId; })) {
+      t.movementId = saved.movementId;
+    }
+    var open = Number(saved.opening);
+    if (isFinite(open) && open >= 10 && open <= 60) t.opening = open;
+    t.seedId = typeof saved.seedId === 'string' ? saved.seedId : '';
+    return true;
+  }
+
+  function saveNow() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({
+        v: 1,
+        movementId: t.movementId,
+        opening: openingValue(),
+        seedId: t.seedId,
+        draft: t.draft
+      }));
+    } catch (err) {
+      /* Storage full or blocked (for example a large image on a private tab): the design
+       * still lives on screen, and the SVG and spec can be saved before leaving. */
+    }
+  }
+
+  function scheduleSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveNow, 250);
+  }
+
+  /* ---------------- preview and export ---------------- */
+
+  function currentPart() {
+    return customDialPart(t.draft, movement(), null, openingValue());
+  }
+
+  function currentSpec() {
+    return dialSpecText(currentPart(), movement(), {});
+  }
+
+  function updatePreview() {
+    var mv = movement();
+    var opening = openingValue();
+    var part = currentPart();
+    var span = part.dia + 12;
+    el.preview.innerHTML = '<svg class="designsvg" viewBox="' + (-span / 2) + ' ' + (-span / 2) + ' ' + span + ' ' + span +
+      '" role="img" aria-label="Dial preview">' +
+      dialDefsSvg() +
+      dialOutlineSvg({ dia: part.dia + 6.4, shape: part.shape },
+        'fill="#0d1115" stroke="#242b33" stroke-width="0.2"') +
+      dialFaceSvg(part) +
+      dialOutlineSvg(part,
+        'fill="none" stroke="#8c97a2" stroke-width="0.09" stroke-dasharray="0.6 0.5" stroke-opacity=".8"') +
+      '</svg>';
+    el.meta.textContent = dialFitNote(mv) +
+      (part.shape === 'square' ? ' · cut as a ' + part.dia.toFixed(1) + ' mm square' : '') +
+      (part.subdials ? ' · ' + dialLayoutLabel(part.subdials) + ' registers' : ' · no registers');
+    var fitLine;
+    if (part.shape === 'square') {
+      fitLine = 'Square dial ' + part.dia.toFixed(1) + ' mm for a ' + opening.toFixed(1) + ' mm case opening';
+    } else if (part.dia <= opening + 0.3) {
+      fitLine = 'Dial Ø' + part.dia.toFixed(1) + ' mm passes the ' + opening.toFixed(1) + ' mm case opening';
+    } else {
+      fitLine = 'Dial Ø' + part.dia.toFixed(1) + ' mm will not pass the ' + opening.toFixed(1) + ' mm case opening';
+    }
+    el.context.textContent = mv.name + ' · ' + fitLine;
+    scheduleSave();
+  }
+
+  function downloadText(filename, text, mime) {
+    var blob = new Blob([text], { type: mime || 'text/plain;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1200);
+  }
+
+  function saveSvg() {
+    var name = 'dial-' + dialSlug(t.draft.name) + '.svg';
+    downloadText(name, dialExportSvg(currentPart(), movement()), 'image/svg+xml;charset=utf-8');
+    toast('Saved ' + name + ' to Downloads.');
+  }
+
+  function saveSpec() {
+    var name = 'dial-spec-' + dialSlug(t.draft.name) + '.txt';
+    downloadText(name, currentSpec(), 'text/plain;charset=utf-8');
+    toast('Saved ' + name + ' to Downloads.');
+  }
+
+  /* A saved dial the desktop app can import: the same `.watchlib` every desktop library export
+   * writes, with one entry in its dial library. Import library… or opening the file merges it,
+   * and the dial then sits in the desktop app's Dial tab, cut for the movement on the bench. */
+  function watchlibText() {
+    return dialLibraryFileText(JSON.parse(JSON.stringify(t.draft)), 'cd_tablet_' + dialSlug(t.draft.name));
+  }
+
+  function saveDialFile() {
+    var name = 'dial-' + dialSlug(t.draft.name) + '.watchlib';
+    downloadText(name, watchlibText(), 'application/json;charset=utf-8');
+    toast('Saved ' + name + ' — import it into Watch Studio on the PC to use the dial in a build.');
+  }
+
+  function copySpec() {
+    var text = currentSpec();
+    function fallback() {
+      var name = 'dial-spec-' + dialSlug(t.draft.name) + '.txt';
+      downloadText(name, text, 'text/plain;charset=utf-8');
+      toast('Copy is not available on this page — saved ' + name + ' instead.');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast('Dial spec copied.'); }, fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  /* ---------------- picking a listing or a colour ---------------- */
+
+  function subColorOf(d) {
+    if (!d) return '#132a45';
+    return d.subColor ? String(d.subColor) : dialShade(d.color, -0.07);
+  }
+
+  function syncSubColorUI() {
+    if (!el.controls || !t.draft) return;
+    var on = !t.draft.subColor;
+    var val = document.getElementById('dsubval');
+    if (val) val.textContent = on ? 'Match base' : String(t.draft.subColor).toUpperCase();
+    var inp = document.getElementById('dsubcolor');
+    if (inp) { inp.value = subColorOf(t.draft); inp.disabled = on; }
+    var match = document.getElementById('dsubmatch');
+    if (match) match.checked = on;
+    Array.prototype.forEach.call(el.controls.querySelectorAll('.dsubswatch'), function (b) {
+      b.classList.toggle('on', !on &&
+        b.getAttribute('data-subcolor').toLowerCase() === String(t.draft.subColor).toLowerCase());
+    });
+  }
+
+  function syncColorUI() {
+    if (!el.controls || !t.draft) return;
+    var val = document.getElementById('dcolval');
+    if (val) val.textContent = String(t.draft.color).toUpperCase();
+    var inp = document.getElementById('dcolinput');
+    if (inp) inp.value = t.draft.color;
+    Array.prototype.forEach.call(el.controls.querySelectorAll('.dswatch'), function (b) {
+      b.classList.toggle('on', b.getAttribute('data-color').toLowerCase() === String(t.draft.color).toLowerCase());
+    });
+    var refVal = document.getElementById('drefval');
+    if (refVal) {
+      refVal.textContent = isChosenSwatch(t.draft.color, t.draft.colorRef)
+        ? swatchLabel(colourRefFor(t.draft.color, t.draft.colorRef)) : 'nearest match';
+    }
+    var chosen = isChosenSwatch(t.draft.color, t.draft.colorRef);
+    Array.prototype.forEach.call(el.controls.querySelectorAll('.dswatchref'), function (b) {
+      var on = chosen && b.getAttribute('data-ref').toLowerCase() === String(t.draft.color).toLowerCase();
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  /* ---------------- logo and dial-face images ---------------- */
+
+  function dataUrlText(url) {
+    var i = url.indexOf(',');
+    if (i < 0) return '';
+    var meta = url.slice(0, i), body = url.slice(i + 1);
+    try {
+      if (/;base64/i.test(meta)) {
+        var bin = atob(body);
+        var bytes = new Uint8Array(bin.length);
+        for (var k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+        return new TextDecoder('utf-8').decode(bytes);
+      }
+      return decodeURIComponent(body);
+    } catch (e) { return ''; }
+  }
+
+  function svgRatio(url) {
+    var w = 1, h = 1;
+    try {
+      var doc = new DOMParser().parseFromString(dataUrlText(url), 'image/svg+xml');
+      var root = doc.documentElement;
+      if (root && root.nodeName.toLowerCase() === 'svg') {
+        var wa = parseFloat(String(root.getAttribute('width') || '').replace(/[^0-9.]/g, ''));
+        var ha = parseFloat(String(root.getAttribute('height') || '').replace(/[^0-9.]/g, ''));
+        if (wa > 0 && ha > 0) { w = wa; h = ha; }
+        else {
+          var vb = String(root.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+          if (vb.length === 4 && vb[2] > 0 && vb[3] > 0) { w = vb[2]; h = vb[3]; }
+        }
+      }
+    } catch (e) {}
+    return { w: w, h: h };
+  }
+
+  /* The print's framing: zoom 100–300%, shift a percentage of the dial's radius. */
+  function faceZoom(v) { return Math.max(1, Math.min(Number(v) || 1, 3)); }
+  function faceSlack(v) { return Math.round((faceZoom(v) - 1) * 100); }
+  function faceClamp(v, slack) { return Math.max(-slack, Math.min(Math.round(Number(v) || 0), slack)); }
+  function facePct(v) {
+    var n = Math.round(Number(v) || 0);
+    return (n > 0 ? '+' : '') + n + '%';
+  }
+
+  function syncFaceFrame() {
+    if (!t.draft || !t.draft.face) return;
+    var sl = t.draft.face;
+    var zoom = faceZoom(sl.zoom);
+    var slack = faceSlack(zoom);
+    sl.zoom = zoom;
+    sl.x = faceClamp(sl.x, slack);
+    sl.y = faceClamp(sl.y, slack);
+    var zv = document.getElementById('dfacezoomval');
+    if (zv) zv.textContent = Math.round(zoom * 100) + '%';
+    var xv = document.getElementById('dfacexval');
+    if (xv) xv.textContent = facePct(sl.x);
+    var yv = document.getElementById('dfaceyval');
+    if (yv) yv.textContent = facePct(sl.y);
+    [['dfacex', sl.x], ['dfacey', sl.y]].forEach(function (pair) {
+      var s = document.getElementById(pair[0]);
+      if (!s) return;
+      s.min = String(-slack);
+      s.max = String(slack);
+      s.disabled = slack === 0;
+      s.value = String(pair[1]);
+    });
+  }
+
+  function finishFace() {
+    if (!t.draft || !t.draft.face) return;
+    renderControls();
+    updatePreview();
+    toast('Dial image added — ' + t.draft.face.name + '.');
+  }
+
+  function handleFaceFile(file) {
+    if (!file || !t.draft) return;
+    var isSvg = /svg/i.test(file.type || '') || /\.svg$/i.test(file.name || '');
+    var limit = isSvg ? 800 * 1024 : 1200 * 1024;
+    if (file.size > limit) {
+      toast('That file is too big — keep it under ' + (isSvg ? '800 KB' : '1.2 MB') + '.');
+      return;
+    }
+    var reader = new FileReader();
+    reader.onerror = function () { toast('That file could not be read.'); };
+    reader.onload = function () {
+      var data = String(reader.result || '');
+      if (isSvg) {
+        var dims = svgRatio(data);
+        t.draft.face = { data: data, name: file.name, w: dims.w, h: dims.h, zoom: 1, x: 0, y: 0 };
+        finishFace();
+        return;
+      }
+      var img = new Image();
+      img.onerror = function () { toast('That image could not be read.'); };
+      img.onload = function () {
+        var max = 1200;
+        var scale = Math.min(1, max / Math.max(img.width, img.height));
+        var w = Math.max(1, Math.round(img.width * scale));
+        var h = Math.max(1, Math.round(img.height * scale));
+        var canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        t.draft.face = { data: canvas.toDataURL('image/jpeg', 0.92), name: file.name, w: w, h: h, zoom: 1, x: 0, y: 0 };
+        finishFace();
+      };
+      img.src = data;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function finishLogo() {
+    if (!t.draft || !t.draft.logo) return;
+    t.draft.logo.size = t.draft.logo.size || 6;
+    renderControls();
+    updatePreview();
+    toast('Logo added — ' + t.draft.logo.name + '.');
+  }
+
+  function handleLogoFile(file) {
+    if (!file || !t.draft) return;
+    var isSvg = /svg/i.test(file.type || '') || /\.svg$/i.test(file.name || '');
+    var limit = isSvg ? 800 * 1024 : 1200 * 1024;
+    if (file.size > limit) {
+      toast('That file is too big — keep it under ' + (isSvg ? '800 KB' : '1.2 MB') + '.');
+      return;
+    }
+    var reader = new FileReader();
+    reader.onerror = function () { toast('That file could not be read.'); };
+    reader.onload = function () {
+      var data = String(reader.result || '');
+      if (isSvg) {
+        var dims = svgRatio(data);
+        t.draft.logo = { data: data, name: file.name, w: dims.w, h: dims.h, size: 6, pos: 'top', x: 0, y: 0 };
+        finishLogo();
+        return;
+      }
+      var img = new Image();
+      img.onerror = function () { toast('That image could not be read.'); };
+      img.onload = function () {
+        var max = 720;
+        var scale = Math.min(1, max / Math.max(img.width, img.height));
+        var w = Math.max(1, Math.round(img.width * scale));
+        var h = Math.max(1, Math.round(img.height * scale));
+        var canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        t.draft.logo = { data: canvas.toDataURL('image/png'), name: file.name, w: w, h: h, size: 6, pos: 'top', x: 0, y: 0 };
+        finishLogo();
+      };
+      img.src = data;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  /* ---------------- the controls ---------------- */
+
+  function renderControls() {
+    var mv = movement();
+    var d = t.draft;
+    var swatches = SWATCHES;
+    var html = '';
+
+    /* What the dial is cut to: the movement and the case opening it must sit in. */
+    html += '<div class="dgroup"><label class="dlabel" for="tmovement">Movement</label>' +
+      '<select class="dinput" id="tmovement">' +
+      optionList(CATALOG.movements.map(function (m) { return { v: m.id, label: m.name }; }), mv.id) +
+      '</select></div>';
+    html += '<div class="dgroup"><label class="dlabel" for="topening">Case opening (mm)</label>' +
+      '<input class="dinput" id="topening" type="number" inputmode="decimal" min="20" max="45" step="0.1" value="' +
+      openingValue().toFixed(1) + '">' +
+      '<p class="dnote">Sizes a square dial and checks a round one against the case.</p></div>';
+
+    /* Every catalogue dial the movement takes is a starting look. */
+    var seeds = dialStartChoices(mv);
+    if (t.seedId && !seeds.some(function (s) { return s.id === t.seedId; })) t.seedId = '';
+    var seedOpts = [{ v: '', label: 'Blank design' }];
+    seeds.forEach(function (s) { seedOpts.push({ v: s.id, label: s.name }); });
+    html += '<div class="dgroup full"><label class="dlabel" for="dseed">Start from</label>' +
+      '<select class="dinput" id="dseed">' + optionList(seedOpts, t.seedId || '') + '</select>' +
+      '<p class="dnote">A catalogue dial brings its colour, finish, markers, print ink, lume and ' +
+      'date across. The cut, feet and registers come from the movement.</p></div>';
+
+    html += '<div class="dgroup"><label class="dlabel" for="tname">Design name</label>' +
+      '<input class="dinput" id="tname" data-field="name" maxlength="24" value="' + esc(d.name) + '"></div>';
+
+    var preset = makerPreset(d.maker);
+    html += '<div class="dgroup full"><label class="dlabel" for="tmaker">Maker preset</label>' +
+      '<select class="dinput" id="tmaker" data-field="maker">' +
+      optionList(DIAL_MAKER_PRESETS.map(function (p) { return { v: p.id, label: p.label }; }), preset.id) +
+      '</select><p class="dnote">' + esc(preset.brief) + '</p></div>';
+    var presetNotes = makerPresetNotes({ maker: preset.id, indices: d.indices });
+    if (presetNotes.length) {
+      html += '<p class="dnote full presetwarn">' + esc(presetNotes.join(' ')) + '</p>';
+    }
+
+    html += '<div class="dgroup"><label class="dlabel" for="tfont">Font</label>' +
+      '<select class="dinput" id="tfont" data-field="font">' + optionList(DIAL_FONTS, d.font) + '</select>' +
+      '<p class="dnote">Two built-in faces. Installed PC fonts live in the desktop app only.</p></div>';
+
+    html += '<div class="dgroup"><label class="dlabel">Base colour <span class="dval" id="dcolval">' +
+      String(d.color).toUpperCase() + '</span></label><div class="dcolors">' +
+      swatches.map(function (c) {
+        return '<button type="button" class="dswatch' + (c.toLowerCase() === String(d.color).toLowerCase() ? ' on' : '') +
+          '" data-color="' + c + '" style="background:' + c + '" title="' + c + '" aria-label="Base colour ' + c + '"></button>';
+      }).join('') +
+      '<input type="color" class="dcolor" id="dcolinput" data-field="color" value="' + d.color + '" aria-label="Custom base colour"></div></div>';
+
+    html += '<div class="dgroup full"><label class="dlabel">Pantone / RAL swatch <span class="dval" id="drefval">' +
+      (isChosenSwatch(d.color, d.colorRef) ? esc(swatchLabel(colourRefFor(d.color, d.colorRef))) : 'nearest match') +
+      '</span></label><div class="drefs">' +
+      DIAL_COLOUR_REFS.map(function (r) {
+        var on = isChosenSwatch(d.color, d.colorRef) && String(r.hex).toLowerCase() === String(d.color).toLowerCase();
+        return '<button type="button" class="dswatchref' + (on ? ' on' : '') + '" data-ref="' + r.hex + '" style="background:' + r.hex +
+          '" title="' + esc(swatchLabel(r)) + '" aria-label="' + esc(swatchLabel(r)) + '"' +
+          ' aria-pressed="' + (on ? 'true' : 'false') + '"></button>';
+      }).join('') + '</div>' +
+      '<p class="dnote">Pick the standard the maker works to, and the spec prints that reference ' +
+      'instead of the nearest match. Changing the colour with a plain swatch or the picker drops it again.</p></div>';
+
+    if (mv.subdials) {
+      html += '<div class="dgroup full"><label class="dlabel">Register colour ' +
+        '<span class="dval" id="dsubval">' +
+        (d.subColor ? String(d.subColor).toUpperCase() : 'Match base') + '</span></label>' +
+        '<div class="dcolors">' + swatches.map(function (c) {
+          return '<button type="button" class="dsubswatch' + (d.subColor && c.toLowerCase() === String(d.subColor).toLowerCase() ? ' on' : '') +
+            '" data-subcolor="' + c + '" style="background:' + c + '" title="' + c + '" aria-label="Register colour ' + c + '"></button>';
+        }).join('') +
+        '<input type="color" class="dcolor" id="dsubcolor" value="' + subColorOf(d) + '"' +
+          (d.subColor ? '' : ' disabled') + ' aria-label="Custom register colour"></div>' +
+        '<label class="dcheck"><input type="checkbox" id="dsubmatch"' +
+          (d.subColor ? '' : ' checked') + '> Match the base colour</label>' +
+        '<p class="dnote">Registers sit on their own plate, under their own hands: a contrasting one is ' +
+        'what makes a panda or two-tone chrono. Ticked, they follow the base colour.</p></div>';
+    }
+
+    html += '<div class="dgroup"><label class="dlabel" for="tfinish">Finish</label>' +
+      '<select class="dinput" id="tfinish" data-field="finish">' + optionList(DIAL_FINISHES, d.finish) + '</select></div>';
+
+    html += '<div class="dgroup"><label class="dlabel" for="tpattern">Pattern</label>' +
+      '<select class="dinput" id="tpattern" data-field="pattern">' + optionList(DIAL_PATTERNS, d.pattern || 'none') + '</select></div>';
+
+    if ((d.pattern || 'none') !== 'none') {
+      var spacing = Number(d.patternSpacing) || 4;
+      var contrast = Math.round((Number(d.patternDepth) || 0.5) * 100);
+      html += '<div class="dgroup full">' +
+        '<label class="dlabel" for="dpatspace">Pattern spacing <span class="dval" id="dpatspaceval">' + spacing.toFixed(1) + ' mm</span></label>' +
+        '<input class="dinput" id="dpatspace" type="range" min="2" max="9" step="0.5" value="' + spacing + '">' +
+        '<label class="dlabel" for="dpatdepth">Engraving contrast <span class="dval" id="dpatdepthval">' + contrast + '%</span></label>' +
+        '<input class="dinput" id="dpatdepth" type="range" min="20" max="90" step="5" value="' + contrast + '">' +
+        '<p class="dnote">The field is cut to the dial circle and sits under the track, markers and text.</p>' +
+        '</div>';
+    }
+
+    html += '<div class="dgroup"><label class="dlabel" for="tshape">Dial shape</label>' +
+      '<select class="dinput" id="tshape" data-field="shape">' +
+      optionList([{ v: 'round', label: 'Round' }, { v: 'square', label: 'Square (square cases)' }],
+        d.shape || 'round') + '</select></div>';
+
+    html += '<div class="dgroup"><label class="dlabel" for="tindices">Indices</label>' +
+      '<select class="dinput" id="tindices" data-field="indices">' + optionList(DIAL_INDICES, d.indices) + '</select></div>';
+
+    html += '<div class="dgroup"><label class="dlabel" for="tnumerals">Numerals</label>' +
+      '<select class="dinput" id="tnumerals" data-field="numerals">' + optionList(DIAL_NUMERALS, d.numerals || 'none') + '</select></div>';
+
+    html += '<div class="dgroup"><label class="dlabel" for="tlayout">Number layout</label>' +
+      '<select class="dinput" id="tlayout" data-field="layout">' + optionList(DIAL_LAYOUTS, d.layout || 'full') + '</select></div>';
+
+    html += '<div class="dgroup"><label class="dlabel" for="tmetal">Index / print</label>' +
+      '<select class="dinput" id="tmetal" data-field="metal">' + optionList(DIAL_METALS, d.metal) + '</select></div>';
+
+    html += '<div class="dgroup"><label class="dlabel" for="tlume">Lume</label>' +
+      '<select class="dinput" id="tlume" data-field="lume">' + optionList(DIAL_LUME, d.lume) + '</select></div>';
+
+    html += '<div class="dgroup"><label class="dlabel" for="tbrand">Text at 12</label>' +
+      '<input class="dinput" id="tbrand" data-field="brand" maxlength="14" value="' + esc(d.brand) + '"></div>';
+
+    html += '<div class="dgroup"><label class="dlabel" for="tsub">Text at 6</label>' +
+      '<input class="dinput" id="tsub" data-field="sub" maxlength="18" value="' + esc(d.sub) + '"></div>';
+
+    if (mv.date === 'date3' && d.showDate !== false) {
+      var windowAt6 = !dialHasRegisterAt(mv.subdials, 180);
+      var dateChoices = [{ v: '3', label: "3 o'clock" }];
+      if (windowAt6) dateChoices.push({ v: '6', label: "6 o'clock · overlay" });
+      html += '<div class="dgroup"><label class="dlabel" for="tdatepos">Date window at</label>' +
+        '<select class="dinput" id="tdatepos" data-field="datePos">' +
+        optionList(dateChoices, windowAt6 ? (d.datePos || '3') : '3') +
+        '</select>' +
+        (windowAt6 ? '' : '<p class="dnote">A register sits at 6, so the window stays at 3.</p>') +
+        '</div>';
+    }
+
+    var lg = d.logo;
+    html += '<div class="dgroup full dlogo"><label class="dlabel">Logo</label>' +
+      '<div class="dlogorow"><label class="dfile">' + (lg ? 'Replace logo' : 'Upload logo') +
+      '<input type="file" id="dlogoinput" accept="image/svg+xml,image/png,image/jpeg,image/webp"></label>' +
+      (lg ? '<span class="dlogoname" title="' + esc(lg.name) + '">' + esc(lg.name) + '</span>' +
+        '<button class="ghost tiny" id="dlogoremove" type="button">Remove</button>'
+        : '<span class="dlogohint">SVG, PNG or JPG · max 800 KB</span>') +
+      '</div>';
+    if (lg) {
+      var logoTight = mv.subdials === '6912';
+      var capPart = customDialPart(d, mv, null, openingValue());
+      var logoAtCentre = dialLogoPlacement(lg.pos, mv.subdials) === 'center';
+      var logoCap = Math.min(14, Math.round(dialLogoWidth(
+        { size: 99, pos: lg.pos, w: lg.w, h: lg.h }, capPart) * 10) / 10);
+      var logoW = Math.min(Number(lg.size || 6), logoCap);
+      var posOptions = logoTight
+        ? [{ v: 'center', label: 'Dial centre' }, { v: 'custom', label: 'Custom position' }]
+        : [{ v: 'top', label: 'Above the 12 text' }, { v: 'bottom', label: 'Below the 6 text' },
+          { v: 'center', label: 'Dial centre' }, { v: 'custom', label: 'Custom position' }];
+      html += '<div class="dlogoedit">' +
+        '<div class="dlogopreview"><img src="' + esc(lg.data) + '" alt="Logo"></div>' +
+        '<div class="dlogofields">' +
+        '<label class="dlabel" for="dlgopos">Placement</label><select class="dinput" id="dlgopos">' +
+        optionList(posOptions, dialLogoPlacement(lg.pos, mv.subdials)) + '</select>' +
+        (logoTight ? '<p class="dnote">A 6-9-12 face keeps its top and bottom for the printed text, ' +
+          'so the logo sits at the centre, held to ' + logoCap.toFixed(1) + ' mm so it stays clear of ' +
+          'the registers.</p>'
+          : logoAtCentre && logoCap < 14 ? '<p class="dnote">At the centre the registers leave ' +
+            logoCap.toFixed(1) + ' mm, so the width stops there.</p>' : '') +
+        '<label class="dlabel" for="dlgosize">Width <span class="dval" id="dlgosizeval">' + logoW.toFixed(1) + ' mm</span></label>' +
+        '<input class="dinput" id="dlgosize" type="range" min="3" max="' + logoCap.toFixed(1) +
+        '" step="0.5" value="' + logoW.toFixed(1) + '">' +
+        (lg.pos === 'custom' ?
+          '<label class="dlabel">Offset X / Y (mm)</label><div class="dpair">' +
+          '<input class="dinput" id="dlgox" type="range" min="-13" max="13" step="0.5" value="' + Number(lg.x || 0) + '">' +
+          '<input class="dinput" id="dlgoy" type="range" min="-13" max="13" step="0.5" value="' + Number(lg.y || 0) + '"></div>'
+          : '') +
+        '</div></div>';
+    }
+    html += '</div>';
+
+    var fc = d.face;
+    html += '<div class="dgroup full dlogo"><label class="dlabel">Dial face image ' +
+      '<span class="dval">UV printed, fills the dial</span></label>' +
+      '<div class="dlogorow"><label class="dfile">' + (fc ? 'Replace image' : 'Upload image') +
+      '<input type="file" id="dfaceinput" accept="image/svg+xml,image/png,image/jpeg,image/webp"></label>' +
+      (fc ? '<span class="dlogoname" title="' + esc(fc.name) + '">' + esc(fc.name) + '</span>' +
+        '<button class="ghost tiny" id="dfaceremove" type="button">Remove</button>'
+        : '<span class="dlogohint">PNG, JPG or SVG · max 1.2 MB</span>') +
+      '</div>';
+    if (fc) {
+      var fslack = faceSlack(fc.zoom);
+      var fx = faceClamp(fc.x, fslack);
+      var fy = faceClamp(fc.y, fslack);
+      html += '<div class="dlogoedit"><div class="dlogopreview"><img src="' + esc(fc.data) + '" alt="Dial face"></div>' +
+        '<div class="dlogofields">' +
+        '<label class="dlabel" for="dfacezoom">Zoom <span class="dval" id="dfacezoomval">' + Math.round(faceZoom(fc.zoom) * 100) + '%</span></label>' +
+        '<input class="dinput" id="dfacezoom" type="range" min="100" max="300" step="5" value="' +
+          Math.round(faceZoom(fc.zoom) * 100) + '">' +
+        '<label class="dlabel" for="dfacex">Shift X <span class="dval" id="dfacexval">' + facePct(fx) + '</span></label>' +
+        '<input class="dinput" id="dfacex" type="range" min="' + (-fslack) + '" max="' + fslack +
+          '" step="1" value="' + fx + '"' + (fslack ? '' : ' disabled') + '>' +
+        '<label class="dlabel" for="dfacey">Shift Y <span class="dval" id="dfaceyval">' + facePct(fy) + '</span></label>' +
+        '<input class="dinput" id="dfacey" type="range" min="' + (-fslack) + '" max="' + fslack +
+          '" step="1" value="' + fy + '"' + (fslack ? '' : ' disabled') + '>' +
+        '<button class="ghost tiny" id="dfacereset" type="button">Reset framing</button>' +
+        '<p class="dnote">Scaled to cover the dial and cropped to the circle, then printed under the ' +
+        'indices, track and text. Zoom in for headroom, then shift to choose the crop: the print always ' +
+        'covers the circle, and the pattern is switched off while an image is set.</p></div></div>';
+    }
+    html += '</div>';
+
+    html += '<div class="dgroup full dchecks">' +
+      '<label class="dcheck"><input type="checkbox" data-field="track"' + (d.track ? ' checked' : '') + '> Minute track</label>';
+    if (mv.gmt) {
+      html += '<label class="dcheck"><input type="checkbox" data-field="gmtTrack"' + (d.gmtTrack ? ' checked' : '') + '> 24-hour track</label>';
+    }
+    if (mv.date !== 'none') {
+      html += '<label class="dcheck"><input type="checkbox" data-field="showDate"' + (d.showDate ? ' checked' : '') + '> Date window</label>';
+    }
+    html += '</div>';
+
+    el.controls.innerHTML = html;
+  }
+
+  /* ---------------- events ---------------- */
+
+  el.controls.addEventListener('change', function (e) {
+    if (e.target.id === 'dlogoinput') handleLogoFile(e.target.files && e.target.files[0]);
+    if (e.target.id === 'dfaceinput') handleFaceFile(e.target.files && e.target.files[0]);
+    if (e.target.id === 'tmovement') {
+      t.movementId = e.target.value;
+      var mv = movement();
+      if (!mv.gmt) t.draft.gmtTrack = false;
+      if (mv.date === 'none') t.draft.showDate = false;
+      t.seedId = '';
+      renderControls();
+      updatePreview();
+      toast('Cut to ' + mv.name + '.');
+      return;
+    }
+    if (e.target.id === 'topening') {
+      var n = parseFloat(e.target.value);
+      if (isFinite(n) && n >= 10 && n <= 60) t.opening = n;
+      else e.target.value = openingValue().toFixed(1);
+      updatePreview();
+      return;
+    }
+    if (e.target.id === 'dsubmatch') {
+      if (!t.draft) return;
+      t.draft.subColor = e.target.checked ? null : dialShade(t.draft.color, -0.07);
+      syncSubColorUI();
+      updatePreview();
+      return;
+    }
+    if (e.target.id === 'dseed') {
+      var pick = CATALOG.dials.filter(function (p) { return p.id === e.target.value; })[0] || null;
+      t.seedId = pick ? pick.id : '';
+      t.draft = seedDesign(movement(), pick);
+      renderControls();
+      updatePreview();
+      return;
+    }
+  });
+
+  el.controls.addEventListener('input', function (e) {
+    if (!t.draft) return;
+    if (e.target.id === 'dlgosize' && t.draft.logo) {
+      t.draft.logo.size = parseFloat(e.target.value) || 6;
+      var lv = document.getElementById('dlgosizeval');
+      if (lv) lv.textContent = t.draft.logo.size.toFixed(1) + ' mm';
+      updatePreview();
+      return;
+    }
+    if (e.target.id === 'dlgox' && t.draft.logo) {
+      t.draft.logo.x = parseFloat(e.target.value) || 0;
+      updatePreview();
+      return;
+    }
+    if (e.target.id === 'dlgoy' && t.draft.logo) {
+      t.draft.logo.y = parseFloat(e.target.value) || 0;
+      updatePreview();
+      return;
+    }
+    if (e.target.id === 'dlgopos' && t.draft.logo) {
+      t.draft.logo.pos = e.target.value;
+      renderControls();
+      updatePreview();
+      return;
+    }
+    if (e.target.id === 'dfacezoom' && t.draft.face) {
+      t.draft.face.zoom = (parseFloat(e.target.value) || 100) / 100;
+      syncFaceFrame();
+      updatePreview();
+      return;
+    }
+    if (e.target.id === 'dfacex' && t.draft.face) {
+      t.draft.face.x = faceClamp(e.target.value, faceSlack(t.draft.face.zoom));
+      var fxv = document.getElementById('dfacexval');
+      if (fxv) fxv.textContent = facePct(t.draft.face.x);
+      updatePreview();
+      return;
+    }
+    if (e.target.id === 'dfacey' && t.draft.face) {
+      t.draft.face.y = faceClamp(e.target.value, faceSlack(t.draft.face.zoom));
+      var fyv = document.getElementById('dfaceyval');
+      if (fyv) fyv.textContent = facePct(t.draft.face.y);
+      updatePreview();
+      return;
+    }
+    if (e.target.id === 'dsubcolor') {
+      t.draft.subColor = e.target.value;
+      syncSubColorUI();
+      updatePreview();
+      return;
+    }
+    if (e.target.id === 'dpatspace') {
+      t.draft.patternSpacing = parseFloat(e.target.value) || 4;
+      var sv = document.getElementById('dpatspaceval');
+      if (sv) sv.textContent = t.draft.patternSpacing.toFixed(1) + ' mm';
+      updatePreview();
+      return;
+    }
+    if (e.target.id === 'dpatdepth') {
+      t.draft.patternDepth = (parseFloat(e.target.value) || 50) / 100;
+      var dv = document.getElementById('dpatdepthval');
+      if (dv) dv.textContent = Math.round(t.draft.patternDepth * 100) + '%';
+      updatePreview();
+      return;
+    }
+    var f = e.target.getAttribute && e.target.getAttribute('data-field');
+    if (!f) return;
+    t.draft[f] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+    if (f === 'pattern') {
+      renderControls();
+      updatePreview();
+      refocus('#tpattern');
+      return;
+    }
+    if (f === 'maker' || f === 'indices') {
+      renderControls();
+      updatePreview();
+      refocus('#t' + f);
+      return;
+    }
+    if (f === 'color') {
+      t.draft.colorRef = null;
+      syncColorUI();
+    }
+    updatePreview();
+  });
+
+  el.controls.addEventListener('click', function (e) {
+    if (e.target.closest('#dfacereset')) {
+      if (t.draft && t.draft.face) {
+        t.draft.face.zoom = 1;
+        t.draft.face.x = 0;
+        t.draft.face.y = 0;
+      }
+      renderControls();
+      updatePreview();
+      return;
+    }
+    if (e.target.closest('#dfaceremove')) {
+      if (t.draft) t.draft.face = null;
+      renderControls();
+      updatePreview();
+      toast('Dial image removed.');
+      return;
+    }
+    if (e.target.closest('#dlogoremove')) {
+      if (t.draft) t.draft.logo = null;
+      renderControls();
+      updatePreview();
+      toast('Logo removed.');
+      return;
+    }
+    var subSw = e.target.closest('.dsubswatch');
+    if (subSw && t.draft) {
+      t.draft.subColor = subSw.getAttribute('data-subcolor');
+      syncSubColorUI();
+      updatePreview();
+      return;
+    }
+    var refSw = e.target.closest('.dswatchref');
+    if (refSw && t.draft) {
+      t.draft.color = refSw.getAttribute('data-ref');
+      t.draft.colorRef = t.draft.color;
+      syncColorUI();
+      updatePreview();
+      return;
+    }
+    var sw = e.target.closest('.dswatch');
+    if (!sw || !t.draft) return;
+    t.draft.color = sw.getAttribute('data-color');
+    t.draft.colorRef = null;
+    syncColorUI();
+    updatePreview();
+  });
+
+  document.getElementById('twatchlib').addEventListener('click', saveDialFile);
+  document.getElementById('tsvg').addEventListener('click', saveSvg);
+  document.getElementById('tspec').addEventListener('click', saveSpec);
+  document.getElementById('tcopy').addEventListener('click', copySpec);
+
+  /* Small read-only handles for checking the page from the browser console. */
+  window.__tablet = {
+    draft: function () { return t.draft; },
+    part: currentPart,
+    svg: function () { return dialExportSvg(currentPart(), movement()); },
+    spec: currentSpec,
+    watchlib: watchlibText
+  };
+
+  /* ---------------- start ---------------- */
+
+  var mv0 = movement();
+  if (!load()) {
+    t.draft = seedDesign(mv0, null);
+    t.seedId = '';
+  }
+  renderControls();
+  updatePreview();
+})();

@@ -1733,6 +1733,62 @@ check('a price rechecked here is not overwritten by the file',
     priceChecks: { c40diver: { price: 50, supplier: 'Mine', checked: '2026-12-08' } }
   }, readLibrary(libText).data).priceChecks.c40diver.price === 50);
 
+/* ---------------- a dial saved on the tablet, imported on the PC ---------------- */
+
+/* The tablet dial page saves one saved dial through `dialLibraryFileText`: the same document
+ * every library export writes, with one dial in `library`. What matters here is that the
+ * desktop importer, with no special case, reads it and puts the dial in the dial library. */
+const dialLibraryFileText = context.dialLibraryFileText;
+const tabletDesign = Object.assign({}, context.defaultDialDesign(), {
+  name: 'Tablet Aurora', color: '#16342a', finish: 'matte', indices: 'printed',
+  brand: 'AURORA', sub: 'TABLET', numerals: 'arabic', layout: 'quarter', maker: 'print'
+});
+const tabletLibText = dialLibraryFileText(tabletDesign, 'cd_tablet_tablet-aurora',
+  new Date(Date.UTC(2026, 11, 19, 12, 0, 0)));
+const tabletLibDoc = JSON.parse(tabletLibText);
+check('a dial saved on the tablet is a one-dial library document the desktop reads',
+  tabletLibDoc.format === 'watch-studio-library' && tabletLibDoc.version === 1 &&
+    tabletLibDoc.library.length === 1 && tabletLibDoc.library[0].id === 'cd_tablet_tablet-aurora' &&
+    tabletLibDoc.library[0].design.name === 'Tablet Aurora' &&
+    tabletLibDoc.designs.length === 0 && tabletLibDoc.customParts.length === 0 &&
+    readLibrary(tabletLibText).ok === true,
+  tabletLibDoc.library[0] ? tabletLibDoc.library[0].id : 'no dial');
+
+const tabletImport = mergeLibrary({ designs: [], library: [], customParts: [], priceChecks: {} },
+  readLibrary(tabletLibText).data, 8);
+check('importing that file puts the dial in the library with its design intact',
+  tabletImport.counts.dials === 1 && tabletImport.library.length === 1 &&
+    tabletImport.library[0].id === 'cd_tablet_tablet-aurora' &&
+    tabletImport.library[0].design.color === '#16342a' &&
+    tabletImport.library[0].design.layout === 'quarter' &&
+    tabletImport.library[0].design.maker === 'print' &&
+    libraryImportNote(tabletImport.counts) === 'Imported 1 dial.',
+  libraryImportNote(tabletImport.counts));
+
+const tabletAgain = mergeLibrary(tabletImport, readLibrary(tabletLibText).data, 8);
+check('importing the same tablet file twice does not double the dial',
+  tabletAgain.library.length === 1 && tabletAgain.counts.dials === 0 &&
+    tabletAgain.counts.dialsReused === 1,
+  libraryImportNote(tabletAgain.counts));
+
+const tabletRenamedDoc = Object.assign({}, tabletLibDoc, {
+  library: [{ id: 'cd_tablet_tablet-aurora',
+    design: Object.assign({}, tabletDesign, { name: 'Tablet Aurora 2' }) }]
+});
+const tabletTaken = mergeLibrary(tabletImport, tabletRenamedDoc, 8);
+check('a second tablet dial with the same id gets its own id on import',
+  tabletTaken.library.length === 2 && tabletTaken.library[1].id === 'cd_tablet_tablet-aurora-2' &&
+    tabletTaken.library[1].design.name === 'Tablet Aurora 2',
+  tabletTaken.library.map((e) => e.id).join(', '));
+
+const tabletFull = { designs: [], library: [] };
+for (let n = 1; n <= 8; n += 1) tabletFull.library.push({ id: 'cd_' + n, design: { name: 'Local ' + n } });
+const tabletCapped = mergeLibrary(tabletFull, readLibrary(tabletLibText).data, 8);
+check('a full dial library says the tablet dial did not fit instead of dropping it silently',
+  tabletCapped.library.length === 8 && tabletCapped.counts.dialsDropped === 1 &&
+    /did not fit, because the dial library is full/.test(libraryImportNote(tabletCapped.counts)),
+  libraryImportNote(tabletCapped.counts));
+
 /* ---------------- the maker presets ---------------- */
 
 const PRESETS = context.DIAL_MAKER_PRESETS;

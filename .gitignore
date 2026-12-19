@@ -13,3 +13,7 @@ shots/
 
 # the app's own profile file, if one is ever copied in here
 build-state.json
+
+# generated copy of the tablet dial page for hosting
+tablet-dial/site/
+tablet-dial/.site-id.txt

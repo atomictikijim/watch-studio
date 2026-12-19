@@ -2166,6 +2166,63 @@ async function run(cdp, profile) {
       catalogueAgain.total === totalBefore,
     catalogueAgain.total + ' · ' + catalogueAgain.note.slice(0, 60));
 
+  /* Look up a price on AliExpress: the dialog searches for the part by name (the main process
+   * answers a fixture list in a check run), shows the prices it found, and a click fills the
+   * price, the supplier and today's date ready for Save. */
+  const todayIso = (() => { const d = new Date(); const two = (n) => (n < 10 ? '0' : '') + n;
+    return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()); })();
+  await click(`#bombody [data-recheck="${checkId}"]`);
+  const lookupStart = await evaluate(`(() => {
+    const q = document.querySelector('#pricecheck [data-field="xquery"]');
+    const btn = document.querySelector('#pricecheck [data-field="xlookup"]');
+    const row = [...document.querySelectorAll('#bombody .bomrow')]
+      .find((r) => r.querySelector('[data-recheck]') && r.querySelector('[data-recheck]').getAttribute('data-recheck') === ${JSON.stringify(checkId)});
+    const part = row ? row.querySelectorAll('span')[1].firstChild.textContent.trim() : '';
+    return { open: !document.getElementById('pricecheck').hidden, query: q ? q.value : '',
+      part: part, button: btn ? btn.textContent.trim() : '' }; })()`);
+  await click('#pricecheck [data-field="xlookup"]');
+  let lookupListed = null;
+  for (let attempt = 0; attempt < 60; attempt++) {
+    lookupListed = await evaluate(`(() => { const rows = [...document.querySelectorAll('#xresults [data-pick]')];
+      if (!rows.length) return null;
+      return { count: rows.length,
+        prices: rows.map((r) => r.querySelector('.xrprice').textContent.trim()),
+        titles: rows.map((r) => r.querySelector('.xrtitle').textContent.trim()),
+        note: document.querySelector('#pricecheck [data-field="xlookupnote"]').textContent.trim() }; })()`);
+    if (lookupListed) break;
+    await sleep(150);
+  }
+  check('Look up on AliExpress searches for the part and lists the prices it found',
+    lookupStart.open && lookupStart.query === lookupStart.part && /AliExpress/.test(lookupStart.button) &&
+      !!lookupListed && lookupListed.count === 2 && lookupListed.prices.join(' ') === '$42.50 $39.00' &&
+      /2 listings from AliExpress/.test(lookupListed.note),
+    lookupStart.query + ' → ' + (lookupListed ? lookupListed.prices.join(' ') : 'no results'));
+
+  await click('#xresults [data-pick="1"]');
+  const lookupPicked = await evaluate(`(() => ({ price: document.querySelector('#pricecheck [data-field="xprice"]').value,
+    supplier: document.querySelector('#pricecheck [data-field="xsupplier"]').value,
+    checked: document.querySelector('#pricecheck [data-field="xchecked"]').value,
+    on: [...document.querySelectorAll('#xresults [data-pick]')].filter((b) => b.classList.contains('on')).map((b) => b.getAttribute('data-pick')).join(','),
+    note: document.querySelector('#pricecheck [data-field="xlookupnote"]').textContent.trim() }))()`);
+  check('a picked listing fills the price, the supplier and today\'s date',
+    lookupPicked.price === '39.00' && lookupPicked.supplier === 'AliExpress' &&
+      lookupPicked.checked === todayIso && lookupPicked.on === '1' && /39\.00/.test(lookupPicked.note),
+    lookupPicked.price + ' · ' + lookupPicked.supplier + ' · ' + lookupPicked.checked + ' · on ' + lookupPicked.on);
+
+  await click('#xsave');
+  const lookupSaved = await evaluate(`(() => { const saved = window.__wsState.priceChecks[${JSON.stringify(checkId)}] || null;
+    const row = [...document.querySelectorAll('#bombody .bomrow')]
+      .find((r) => r.querySelector('[data-recheck]') && r.querySelector('[data-recheck]').getAttribute('data-recheck') === ${JSON.stringify(checkId)});
+    return { saved: saved, price: row ? row.querySelectorAll('.r')[0].textContent.trim() : '',
+      open: !document.getElementById('pricecheck').hidden }; })()`);
+  check('saving a picked price updates the recheck and the parts list row',
+    !lookupSaved.open && !!lookupSaved.saved && lookupSaved.saved.price === 39 &&
+      lookupSaved.saved.supplier === 'AliExpress' && lookupSaved.saved.checked === todayIso &&
+      lookupSaved.price === '$39.00',
+    lookupSaved.price + ' · ' + JSON.stringify(lookupSaved.saved));
+  await click(`#bombody [data-recheck="${checkId}"]`);
+  await click('#xreset');
+
   /* A note that is not a price, a supplier and a day cannot make the total lie: the validation
    * a save read at startup goes through drops it. */
   await evaluate(`(() => { window.__badSave = JSON.parse(JSON.stringify(window.__wsState));

@@ -15,6 +15,7 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { subsetFace } = require('./font-subset');
 const { channelNote } = require('./channel');
+const { lookupPrices, searchUrl, itemUrl } = require('./aliexpress');
 const {
   BUILD_EXT, BUILD_MAX_BYTES, MAX_BUILD_BYTES, LIBRARY_EXT, LIBRARY_MAX_BYTES,
   backupLabel, buildFileName, buildPathFromArgs, crashBox, createBuildStore, createCrashLog,
@@ -1108,6 +1109,26 @@ ipcMain.handle('link:open', async (event, payload) => {
   } catch (err) {
     return { opened: false };
   }
+});
+
+/* A price looked up on AliExpress. The search page is fetched here, not in the page: the
+ * renderer's CSP forbids its own network calls, and AliExpress is another origin. A check run
+ * answers a fixture listing so the window suite drives the dialog with no network. */
+ipcMain.handle('price:lookup', async (_event, payload) => {
+  const query = String((payload && payload.query) || '').trim().slice(0, 200);
+  if (!query) return { ok: false, error: 'Name the part to look up.' };
+  if (TEST_MODE) {
+    return {
+      ok: true, query: query, url: searchUrl(query),
+      listings: [
+        { id: '3256800000000001', title: 'Fixture listing — ' + query, price: 42.5, max: 42.5,
+          currency: 'USD', url: itemUrl('3256800000000001') },
+        { id: '3256800000000002', title: 'Fixture listing, second — ' + query, price: 39, max: 39,
+          currency: 'USD', url: itemUrl('3256800000000002') }
+      ]
+    };
+  }
+  return lookupPrices(query);
 });
 
 /* ---------------- the crash log and the report ---------------- */

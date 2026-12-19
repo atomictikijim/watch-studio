@@ -2436,6 +2436,9 @@
 
   var priceCheckId = null;
   var restorePriceFocus = null;
+  var lookupSeq = 0;       // bumps on each dialog open, so a slow answer lands only in the dialog that asked
+  var lookupBusy = false;
+  var lookupResults = [];  // the AliExpress listings the last search returned
 
   function pricedTarget(id) {
     if (!id) return null;
@@ -2451,6 +2454,9 @@
     var p = pricedTarget(id);
     if (!p) { toast('That part is no longer in the parts list.'); return; }
     priceCheckId = id;
+    lookupSeq += 1;
+    lookupBusy = false;
+    lookupResults = [];
     restorePriceFocus = document.activeElement;
     var mine = state.priceChecks[id] || null;
     var checked = mine ? mine.checked : priceCheckedOf(p);
@@ -2462,7 +2468,16 @@
         '<input class="dinput" maxlength="40" data-field="xsupplier" value="' +
         esc(mine ? mine.supplier : (p.supplier || '')) + '"></div>' +
       '<div class="dgroup"><label class="dlabel">Checked on (YYYY-MM-DD)</label>' +
-        '<input class="dinput" data-field="xchecked" value="' + esc(checked) + '"></div>';
+        '<input class="dinput" data-field="xchecked" value="' + esc(checked) + '"></div>' +
+      '<div class="dgroup full xlookup">' +
+        '<label class="dlabel" for="xquery">Look up on AliExpress</label>' +
+        '<div class="xlookuprow">' +
+          '<input class="dinput" id="xquery" data-field="xquery" maxlength="120" value="' + esc(p.name) + '">' +
+          '<button class="ghost" type="button" data-field="xlookup">Search AliExpress</button>' +
+        '</div>' +
+        '<p class="dnote" data-field="xlookupnote">Edit the words if you like, search AliExpress, then pick a listing to fill the price and today\'s date.</p>' +
+        '<div class="xresults" id="xresults"></div>' +
+      '</div>';
     el.xnote.textContent = 'Catalogue: ' + (p.quote ? 'a quote, no price' : money(p.price)) +
       ' · ' + (p.supplier || 'no supplier') + ' · checked ' + isoDateWords(priceCheckedOf(p)) +
       (p.custom ? ' · this part is yours, from a link' : '') +
@@ -2488,6 +2503,99 @@
   function priceFieldValue(name) {
     var node = el.xcontrols.querySelector('[data-field="' + name + '"]');
     return node ? String(node.value || '').trim() : '';
+  }
+
+  /* ---------------- looking a price up on AliExpress ---------------- */
+
+  /* The search runs in the main process (the page may not reach another origin), and it finds
+   * listings for the words in the query — the part's name to start with. A listing picked from
+   * the list fills the price, the supplier and today's date; Save still decides, so the note
+   * only changes when the user presses it. */
+
+  function setLookupNote(text) {
+    var node = el.xcontrols.querySelector('[data-field="xlookupnote"]');
+    if (node) node.textContent = text || '';
+  }
+
+  function renderLookupResults() {
+    var box = el.xcontrols.querySelector('#xresults');
+    if (!box) return;
+    if (!lookupResults.length) { box.innerHTML = ''; return; }
+    box.innerHTML = lookupResults.map(function (l, i) {
+      var low = Number(l.price).toFixed(2);
+      var high = Number(l.max) > Number(l.price) ? ' – $' + Number(l.max).toFixed(2) : '';
+      return '<div class="xresultrow">' +
+        '<button class="xresult" type="button" data-pick="' + i + '" title="Use this listing\'s price">' +
+          '<span class="xrtitle">' + esc(l.title) + '</span>' +
+          '<span class="xrprice">$' + esc(low + high) + '</span></button>' +
+        '<button class="ghost tiny" type="button" data-open="' + i + '" title="Open this listing in your browser">Open</button>' +
+      '</div>';
+    }).join('');
+  }
+
+  function useLookupResult(index) {
+    var l = lookupResults[index];
+    if (!l) return;
+    var priceField = el.xcontrols.querySelector('[data-field="xprice"]');
+    var supField = el.xcontrols.querySelector('[data-field="xsupplier"]');
+    var dayField = el.xcontrols.querySelector('[data-field="xchecked"]');
+    if (priceField) priceField.value = Number(l.price).toFixed(2);
+    if (supField) supField.value = 'AliExpress';
+    if (dayField) dayField.value = todayIso();
+    var box = el.xcontrols.querySelector('#xresults');
+    if (box) {
+      var btns = box.querySelectorAll('[data-pick]');
+      for (var i = 0; i < btns.length; i++) {
+        btns[i].classList.toggle('on', btns[i].getAttribute('data-pick') === String(index));
+      }
+    }
+    setLookupNote('Picked: ' + l.title + ' — $' + Number(l.price).toFixed(2) + '. Press Save to keep it.');
+  }
+
+  function lookUpOnAliExpress() {
+    if (lookupBusy) return;
+    if (!window.desktop || typeof window.desktop.lookupPrice !== 'function') {
+      setLookupNote('Looking up prices needs the desktop app.');
+      return;
+    }
+    var qField = el.xcontrols.querySelector('[data-field="xquery"]');
+    var query = qField ? String(qField.value || '').trim() : '';
+    if (!query) {
+      setLookupNote('Type what to search AliExpress for.');
+      if (qField) qField.focus();
+      return;
+    }
+    var seq = ++lookupSeq;
+    lookupBusy = true;
+    lookupResults = [];
+    renderLookupResults();
+    var btn = el.xcontrols.querySelector('[data-field="xlookup"]');
+    if (btn) { btn.disabled = true; btn.textContent = 'Searching…'; }
+    setLookupNote('Asking AliExpress for “' + query + '”…');
+    window.desktop.lookupPrice({ query: query }).then(function (res) {
+      if (seq !== lookupSeq || !el.pricecheck || el.pricecheck.hidden) return;
+      lookupBusy = false;
+      var button = el.xcontrols.querySelector('[data-field="xlookup"]');
+      if (button) { button.disabled = false; button.textContent = 'Search AliExpress'; }
+      if (!res || !res.ok) {
+        lookupResults = [];
+        renderLookupResults();
+        setLookupNote((res && res.error) || 'AliExpress did not answer — open the search in a browser and type the price.');
+        return;
+      }
+      lookupResults = Array.isArray(res.listings) ? res.listings : [];
+      renderLookupResults();
+      setLookupNote(lookupResults.length
+        ? lookupResults.length + ' listing' + (lookupResults.length === 1 ? '' : 's') +
+          ' from AliExpress — click one to use its price and the day it was read.'
+        : 'No priced listings came back — try other words, or type the price from your browser.');
+    }, function () {
+      if (seq !== lookupSeq || !el.pricecheck || el.pricecheck.hidden) return;
+      lookupBusy = false;
+      var button = el.xcontrols.querySelector('[data-field="xlookup"]');
+      if (button) { button.disabled = false; button.textContent = 'Search AliExpress'; }
+      setLookupNote('AliExpress could not be reached — open the search in a browser and type the price.');
+    });
   }
 
   function savePriceCheck() {
@@ -2539,6 +2647,24 @@
     document.getElementById('xcancel').addEventListener('click', closePriceCheck);
     document.getElementById('xsave').addEventListener('click', savePriceCheck);
     document.getElementById('xreset').addEventListener('click', resetPriceCheck);
+    el.xcontrols.addEventListener('click', function (e) {
+      var search = e.target.closest('[data-field="xlookup"]');
+      if (search) { lookUpOnAliExpress(); return; }
+      var pick = e.target.closest('[data-pick]');
+      if (pick) { useLookupResult(Number(pick.getAttribute('data-pick'))); return; }
+      var open = e.target.closest('[data-open]');
+      if (open) {
+        var l = lookupResults[Number(open.getAttribute('data-open'))];
+        if (l && l.url) openSupplierLink(l.url);
+      }
+    });
+    el.xcontrols.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && e.target && e.target.getAttribute &&
+          e.target.getAttribute('data-field') === 'xquery') {
+        e.preventDefault();
+        lookUpOnAliExpress();
+      }
+    });
     /* Same rule as the other dialogs: Escape closes, a click beside it does not. */
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && !el.pricecheck.hidden) closePriceCheck();

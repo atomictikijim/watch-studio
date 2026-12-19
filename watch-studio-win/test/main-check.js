@@ -29,6 +29,7 @@ const {
 } = require('../src/main/build-store');
 
 const { measure: measureSave, verdict: saveVerdict, BUDGET: SAVE_BUDGET } = require('../scripts/save-measure');
+const { searchUrl, itemUrl, parseListings, lookupPrices } = require('../src/main/aliexpress');
 
 let failed = 0;
 function check(name, ok, detail) {
@@ -598,6 +599,64 @@ async function main() {
   check('a save written that often leaves no temp file and one file',
     heavy.temps.length === 0 && namesIn(measureDir).join(',') === 'backups,build-state.json',
     namesIn(measureDir).join(',') || 'nothing');
+
+  /* ---------------- a price looked up on AliExpress ---------------- */
+
+  /* The search page is another origin and the renderer's CSP forbids its own network calls,
+   * so the fetch happens in main. The parser and the lookup run against a fixture page shaped
+   * like the real one, with a fake fetch, so no check run touches the network. */
+  const ALI_HTML = '<html><script>window.__INIT_DATA_CALLBACK__=function(){};</script>' +
+    '<script>var d={"itemList":{"content":[' +
+      '{"productId":"3256807670927379","title":{"displayTitle":"38mm Case Sapphire \\"Steel\\" Fit NH35"},' +
+        '"prices":{"salePrice":{"discount":66,"currencyCode":"USD","minPrice":18.74,"formattedPrice":"US $18.74"}}},' +
+      '{"productId":"3256807670927380","title":{"displayTitle":"No price here"},"prices":{}},' +
+      '{"productId":"3256807670927381","title":{"displayTitle":"Euro listing"},' +
+        '"prices":{"salePrice":{"currencyCode":"EUR","minPrice":20.00}}},' +
+      '{"productId":"3256807670927379","title":{"displayTitle":"Duplicate at another price"},' +
+        '"prices":{"salePrice":{"currencyCode":"USD","minPrice":99.00}}},' +
+      '{"productId":"3256807670927382","title":{"displayTitle":"Black PVD 38 mm square case"},' +
+        '"prices":{"salePrice":{"currencyCode":"USD","minPrice":58.1,"maxPrice":61.2}}}' +
+    ']}};</script></html>';
+
+  check('an AliExpress search asks for the part by name and an item link names the listing',
+    searchUrl('  nh35 case 38mm  ') === 'https://www.aliexpress.com/wholesale?SearchText=nh35%20case%2038mm' &&
+      itemUrl('3256807670927379') === 'https://www.aliexpress.com/item/3256807670927379.html',
+    searchUrl('nh35 case 38mm'));
+
+  const aliListed = parseListings(ALI_HTML);
+  check('the search page is read into listings with a title and a dollar price',
+    aliListed.length === 2 && aliListed[0].id === '3256807670927379' &&
+      aliListed[0].price === 18.74 && aliListed[0].currency === 'USD' &&
+      aliListed[0].title === '38mm Case Sapphire "Steel" Fit NH35' &&
+      aliListed[0].url === 'https://www.aliexpress.com/item/3256807670927379.html' &&
+      aliListed[1].price === 58.1 && aliListed[1].max === 61.2,
+    aliListed.map((l) => l.id + ' $' + l.price).join(', ') || 'none');
+  check('a listing with no price, a non-dollar price or a repeated id is dropped',
+    aliListed.every((l) => l.currency === 'USD') &&
+      aliListed.filter((l) => l.id === '3256807670927379').length === 1 &&
+      parseListings('').length === 0 && parseListings(ALI_HTML, 1).length === 1,
+    aliListed.length + ' kept');
+
+  const asked = [];
+  const aliOk = await lookupPrices('nh35 case', {
+    fetchImpl: async (url) => { asked.push(url); return { ok: true, status: 200, text: async () => ALI_HTML }; }
+  });
+  check('the lookup fetches the search page and returns the listings it read',
+    aliOk.ok === true && asked[0] === searchUrl('nh35 case') && aliOk.listings.length === 2 &&
+      aliOk.listings[1].price === 58.1,
+    aliOk.ok ? aliOk.listings.length + ' listing(s)' : aliOk.error);
+
+  let aliCalls = 0;
+  const aliDown = await lookupPrices('nh35 case', { fetchImpl: async () => { aliCalls++; throw new Error('offline'); } });
+  const aliStatus = await lookupPrices('nh35 case', { fetchImpl: async () => ({ ok: false, status: 503, text: async () => '' }) });
+  const aliEmpty = await lookupPrices('nh35 case', { fetchImpl: async () => ({ ok: true, status: 200, text: async () => '<html>no listings</html>' }) });
+  const aliBlank = await lookupPrices('   ', { fetchImpl: async () => { aliCalls++; return { ok: true, status: 200, text: async () => ALI_HTML }; } });
+  check('a lookup that fails says so in words and never throws',
+    aliDown.ok === false && /could not be reached/.test(aliDown.error) &&
+      aliStatus.ok === false && /503/.test(aliStatus.error) &&
+      aliEmpty.ok === false && /No dollar-priced listings/.test(aliEmpty.error) &&
+      aliBlank.ok === false && /Name the part/.test(aliBlank.error) && aliCalls === 1,
+    [aliDown.error, aliStatus.error, aliEmpty.error].join(' | '));
 
   for (const dir of roots) {
     try { fs.rmSync(dir, { recursive: true, force: true }); } catch (err) { /* Windows may hold a file */ }

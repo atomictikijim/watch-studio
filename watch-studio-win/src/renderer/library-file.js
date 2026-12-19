@@ -62,6 +62,22 @@ function libraryFileText(source, at) {
   }, null, 2) + '\n';
 }
 
+/* One saved dial on its own, as a `.watchlib` the desktop app can import. The tablet dial page
+ * saves this: the same document every library export writes, with one entry in `library` and
+ * nothing else. `id` should start with `cd_` so the desktop treats it as a saved dial; an
+ * import that finds the id taken gives it a suffix, and an identical design is reused rather
+ * than doubled. */
+function dialLibraryFileText(design, id, at) {
+  var entry = { id: String(id || 'cd_tablet_dial'),
+    design: design && typeof design === 'object' ? design : null };
+  return libraryFileText({
+    designs: [],
+    library: entry.design ? [entry] : [],
+    customParts: [],
+    priceChecks: {}
+  }, at);
+}
+
 /* Anything that is not one of these files, was written by a newer version, or has nothing in
  * it, is refused before a single row of the library changes. */
 function readLibraryFile(text) {
