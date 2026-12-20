@@ -48,6 +48,20 @@ button, input, select { font: inherit; }
 .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .brand h1 { margin: 0; font-size: 15px; font-weight: 650; letter-spacing: .2px; }
 .brand p { margin: 2px 0 0; font-size: 11.5px; color: var(--muted); }
+.toffline {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line2);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+.toffline[data-state="wait"] { color: var(--warn); border-color: #5c4a2a; background: rgba(217,166,72,.08); }
+.toffline[data-state="ready"] { color: #a8d5a2; border-color: #3b5c3e; background: rgba(95,160,100,.10); }
+.toffline[data-state="bad"] { color: #e6a39d; border-color: #5c3835; background: rgba(212,103,95,.08); }
 
 .mark {
   width: 28px;

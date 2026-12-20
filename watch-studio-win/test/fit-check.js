@@ -2251,6 +2251,9 @@ check('the hosted build stamps a new offline cache from its version and files',
 check('the hosted build and page wire up the manifest and offline worker',
   /serviceWorker\.register\('\.\/sw\.js', \{ scope: '\.\/', updateViaCache: 'none' \}\)/.test(tabletJs) &&
     /controllerchange/.test(tabletJs) && /controlled/.test(tabletJs) && /location\.reload\(\)/.test(tabletJs) &&
+    /id="toffline"/.test(tabletHtml) && /Preparing offline copy/.test(tabletJs) &&
+    /Offline copy ready/.test(tabletJs) && /Offline copy not saved/.test(tabletJs) &&
+    /navigator\.serviceWorker\.ready/.test(tabletJs) && /isSecureContext/.test(tabletJs) &&
     buildScript.indexOf("path.join(HERE, 'manifest.webmanifest')") !== -1 &&
     buildScript.indexOf("path.join(HERE, 'sw.js')") !== -1 &&
     buildScript.indexOf("'renderer/'") !== -1 &&

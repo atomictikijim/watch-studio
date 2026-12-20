@@ -32,6 +32,7 @@
     context: document.getElementById('tcontext'),
     controls: document.getElementById('tcontrols'),
     shelf: document.getElementById('tshelf'),
+    offline: document.getElementById('toffline'),
     toast: document.getElementById('ttoast')
   };
 
@@ -1601,18 +1602,38 @@
   saveNow();
 
   /* The page works online without this; when the browser allows it (HTTPS or localhost), the
-   * service worker caches the page shell so the installed page opens without a server. The
-   * first worker to take control does not reload the page; when a later deploy's worker takes
-   * over, reload once so the page shows the new build. The shelf is already saved in
+   * service worker caches the page shell so the installed page opens without internet. On an
+   * iPad or iPhone the home-screen app keeps its own cache separate from Safari, so open the
+   * new icon once while online and wait for "Offline copy ready" before you go offline.
+   * The first worker to take control does not reload the page; when a later deploy's worker
+   * takes over, reload once so the page shows the new build. The shelf is already saved in
    * localStorage. */
-  if ('serviceWorker' in navigator) {
+  function setOffline(state, text) {
+    if (!el.offline) return;
+    el.offline.dataset.state = state;
+    el.offline.textContent = text;
+  }
+  if ('serviceWorker' in navigator && window.isSecureContext !== false) {
     var controlled = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', function () {
       if (controlled) window.location.reload();
       controlled = true;
     });
-    window.addEventListener('load', function () {
-      navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).catch(function () { /* online only */ });
+    setOffline('wait', 'Preparing offline copy — stay online');
+    navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).then(function (reg) {
+      var worker = reg.installing || reg.waiting;
+      if (worker) {
+        worker.addEventListener('statechange', function () {
+          if (worker.state === 'redundant') setOffline('bad', 'Offline copy not saved — open online once');
+        });
+      }
+      return navigator.serviceWorker.ready;
+    }).then(function () {
+      setOffline('ready', 'Offline copy ready — works without internet');
+    }).catch(function () {
+      setOffline('bad', 'Offline copy not saved — open online once');
     });
+  } else {
+    setOffline('bad', window.isSecureContext === false ? 'Offline copy needs HTTPS — use the hosted link' : 'Offline copy unavailable — update the tablet browser');
   }
 })();

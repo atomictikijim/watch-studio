@@ -1,10 +1,11 @@
 'use strict';
 
 /* Offline cache for the tablet dial page. The page shell, the shared renderer code and the
- * icons are cached on install, so the page opens without a server once it has been loaded
- * once over HTTPS (or localhost). build-site.js stamps CACHE_NAME with the package version
- * and a hash of the built files, so each changed deploy gets a fresh cache; the local
- * server keeps the 'local' cache name. */
+ * icons are cached on install, so the page opens without a server or internet once the
+ * installed app has been opened once online over HTTPS (or localhost). On iOS and iPadOS a
+ * home-screen app keeps its own cache separate from Safari, so open the new icon online once.
+ * build-site.js stamps CACHE_NAME with the package version and a hash of the built files, so
+ * each changed deploy gets a fresh cache; the local server keeps the 'local' cache name. */
 
 var CACHE_NAME = 'watch-studio-tablet-dial-local';
 var CACHE_PREFIX = 'watch-studio-tablet-dial-';

@@ -21,11 +21,12 @@
     <span class="mark" aria-hidden="true"></span>
     <div>
       <h1>Watch Studio — Dial designer</h1>
-      <p>True scale · design on the tablet, send the dial to the desktop app, or export the SVG and spec for a dial maker.</p>
+      <p>Works offline · design at true scale on this tablet, save the dial, or export the SVG and spec for a dial maker.</p>
+      <span class="toffline" id="toffline" role="status" aria-live="polite" data-state="wait">Checking offline copy…</span>
     </div>
   </div>
   <div class="tacts">
-    <button class="primary" id="twatchlib" type="button" title="A dial library file the Watch Studio desktop app imports">Save dial (.watchlib)</button>
+    <button class="primary" id="twatchlib" type="button" title="Save a dial library file for backup, or for the Watch Studio desktop app">Save dial (.watchlib)</button>
     <button class="ghost" id="tsvg" type="button">Save SVG</button>
     <button class="ghost" id="tspec" type="button">Save spec</button>
     <button class="ghost" id="tcopy" type="button">Copy spec</button>
@@ -42,7 +43,7 @@
     <section class="tshelf" id="tshelf" aria-label="Saved designs"></section>
     <p class="tmeta" id="tmeta"></p>
     <p class="tmeta" id="tcontext"></p>
-    <p class="tnote"><strong>Save dial (.watchlib)</strong> makes a file the desktop app imports (File → Import a library…, or open the file), so the dial joins its Dial tab for a build. The shelf under the preview keeps several saved designs on this device; <strong>Back up shelf</strong> saves them all with their movements, case openings and starting dials, and <strong>Restore shelf</strong> replaces the shelf with one of those backup files. <strong>Open .watchlib</strong> brings a saved dial from the PC or this tablet onto the shelf. The SVG is 1 unit = 1 mm, true scale. The spec lists the hole, feet, apertures and the nearest Pantone/RAL references. Saved files go to the tablet's Downloads folder.</p>
+    <p class="tnote">This tablet page works offline and does not need the Watch Studio desktop app. <strong>Save dial (.watchlib)</strong> makes a file you can keep as a backup, or import into the desktop app (File → Import a library…, or open the file), so the dial joins its Dial tab for a build. The shelf under the preview keeps several saved designs on this device; <strong>Back up shelf</strong> saves them all with their movements, case openings and starting dials, and <strong>Restore shelf</strong> replaces the shelf with one of those backup files. <strong>Open .watchlib</strong> brings a saved dial from the PC or this tablet onto the shelf. The SVG is 1 unit = 1 mm, true scale. The spec lists the hole, feet, apertures and the nearest Pantone/RAL references. Saved files go to the tablet's Downloads folder.</p>
   </section>
   <section class="tcontrols" id="tcontrols" aria-label="Dial design controls"></section>
 </main>
