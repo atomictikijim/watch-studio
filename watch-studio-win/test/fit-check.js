@@ -2185,6 +2185,77 @@ check('each preset adds its own confirm lines',
     !/Ask for a print proof/.test(madeSpecText) &&
     /Agree who pays for the tooling/.test(madeSpecText) && !/Agree who pays/.test(printSpecText));
 
+/* The tablet page can be installed to a tablet's home screen and opened offline: a manifest
+ * names its icons and standalone display, and a service worker caches the page shell and the
+ * four shared renderer scripts on install. The hosted copy gets the same files with the
+ * renderer paths rewritten. */
+const TABLET = path.join(__dirname, '..', '..', 'tablet-dial');
+let tabletManifest = null;
+try {
+  tabletManifest = JSON.parse(fs.readFileSync(path.join(TABLET, 'manifest.webmanifest'), 'utf8'));
+} catch (err) {
+  tabletManifest = null;
+}
+function pngSize(file) {
+  const bytes = fs.readFileSync(file);
+  if (bytes.length < 24 || bytes.toString('latin1', 0, 8) !== '\x89PNG\r\n\x1a\n') return null;
+  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+}
+check('the tablet manifest makes an installable standalone page',
+  !!tabletManifest && tabletManifest.name === 'Watch Studio — Dial designer' &&
+    tabletManifest.short_name === 'Watch Studio' && tabletManifest.start_url === './' &&
+    tabletManifest.scope === './' && tabletManifest.display === 'standalone' &&
+    tabletManifest.theme_color === '#0b0d10' && tabletManifest.background_color === '#0b0d10' &&
+    Array.isArray(tabletManifest.icons) && tabletManifest.icons.length === 2 &&
+    tabletManifest.icons.every((icon) => icon.type === 'image/png'));
+const manifestIconsOk = !!tabletManifest && Array.isArray(tabletManifest.icons) &&
+  tabletManifest.icons.every((icon) => {
+    const file = path.join(TABLET, icon.src);
+    const size = fs.existsSync(file) ? pngSize(file) : null;
+    const want = String(icon.sizes || '').split('x').map(Number);
+    return size && size.width === want[0] && size.height === want[1];
+  });
+const appleTouch = path.join(TABLET, 'icons', 'apple-touch-icon.png');
+const appleTouchSize = fs.existsSync(appleTouch) ? pngSize(appleTouch) : null;
+check('the tablet manifest icons and touch icon exist at their named sizes',
+  manifestIconsOk && !!appleTouchSize && appleTouchSize.width === 180 && appleTouchSize.height === 180);
+const tabletHtml = fs.readFileSync(path.join(TABLET, 'index.html'), 'utf8');
+const tabletJs = fs.readFileSync(path.join(TABLET, 'tablet.js'), 'utf8');
+const serveJs = fs.readFileSync(path.join(TABLET, 'serve.js'), 'utf8');
+check('the tablet page links its manifest, icon and touch icon',
+  /<link rel="manifest" href="manifest\.webmanifest">/.test(tabletHtml) &&
+    /<link rel="icon" type="image\/png" sizes="192x192" href="icons\/icon-192\.png">/.test(tabletHtml) &&
+    /<link rel="apple-touch-icon" href="icons\/apple-touch-icon\.png">/.test(tabletHtml) &&
+    /<meta name="apple-mobile-web-app-capable" content="yes">/.test(tabletHtml) &&
+    /<meta name="theme-color" content="#0b0d10">/.test(tabletHtml));
+const swSource = fs.readFileSync(path.join(TABLET, 'sw.js'), 'utf8');
+const shellMatch = swSource.match(/var APP_SHELL = \[([\s\S]*?)\];/);
+const shellPaths = shellMatch ? Array.from(shellMatch[1].matchAll(/'([^']+)'/g), (match) => match[1]) : [];
+const shellFilesOk = shellPaths.length === 11 &&
+  shellPaths.every((entry) => fs.existsSync(path.resolve(TABLET, entry)));
+check('the tablet service worker caches the page shell and shared renderer',
+  shellFilesOk && ['./index.html', './tablet.css', './tablet.js', './manifest.webmanifest',
+    './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
+    '../watch-studio-win/src/renderer/catalog.js', '../watch-studio-win/src/renderer/engine.js',
+    '../watch-studio-win/src/renderer/dial.js', '../watch-studio-win/src/renderer/library-file.js'
+  ].every((entry) => shellPaths.indexOf(entry) !== -1) &&
+    /var CACHE_NAME = 'watch-studio-tablet-dial-local';/.test(swSource) &&
+    /cache: 'reload'/.test(swSource) && /skipWaiting/.test(swSource) && /clients\.claim/.test(swSource));
+const buildScript = fs.readFileSync(path.join(TABLET, 'build-site.js'), 'utf8');
+check('the hosted build stamps a new offline cache from its version and files',
+  /require\('node:crypto'\)/.test(buildScript) && /createHash\('sha256'\)/.test(buildScript) &&
+    buildScript.indexOf("'watch-studio-win', 'package.json'") !== -1 &&
+    buildScript.indexOf("'watch-studio-tablet-dial-' + pkg.version") !== -1 &&
+    buildScript.indexOf("var CACHE_NAME = '[^']+';" ) !== -1 &&
+    buildScript.indexOf('.replace(CACHE_LINE,') !== -1);
+check('the hosted build and page wire up the manifest and offline worker',
+  /serviceWorker\.register\('\.\/sw\.js', \{ scope: '\.\/', updateViaCache: 'none' \}\)/.test(tabletJs) &&
+    /controllerchange/.test(tabletJs) && /controlled/.test(tabletJs) && /location\.reload\(\)/.test(tabletJs) &&
+    buildScript.indexOf("path.join(HERE, 'manifest.webmanifest')") !== -1 &&
+    buildScript.indexOf("path.join(HERE, 'sw.js')") !== -1 &&
+    buildScript.indexOf("'renderer/'") !== -1 &&
+    serveJs.indexOf("'.webmanifest': 'application/manifest+json; charset=utf-8'") !== -1);
+
 /* The main process cuts the face down to those characters; a face that will not cut
  * down (or no characters named) comes back whole so the lettering never breaks. */
 const { subsetFace } = require('../src/main/font-subset');

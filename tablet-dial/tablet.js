@@ -1599,4 +1599,20 @@
   updatePreview();
   syncHistoryButtons();
   saveNow();
+
+  /* The page works online without this; when the browser allows it (HTTPS or localhost), the
+   * service worker caches the page shell so the installed page opens without a server. The
+   * first worker to take control does not reload the page; when a later deploy's worker takes
+   * over, reload once so the page shows the new build. The shelf is already saved in
+   * localStorage. */
+  if ('serviceWorker' in navigator) {
+    var controlled = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (controlled) window.location.reload();
+      controlled = true;
+    });
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).catch(function () { /* online only */ });
+    });
+  }
 })();
