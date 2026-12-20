@@ -12,8 +12,9 @@
  * waits for a style, movement and case, that a watch design saves to disk and loads
  * back, that Ctrl+S writes over the file the build was opened from, what the build-sheet PDF
  * carries, and that a `.watchbuild` opened from Explorer — at startup, and while the app is
- * running — lands on the bench, and that a `.watchlib` opened the same way is merged into the
- * library, then closes it and deletes the profile.
+ * running — lands on the bench, that a `.watchlib` opened the same way is merged into the
+ * library, and that the tablet page's movement selector keeps the look while the date window,
+ * registers and 24-hour track follow the movement, then closes it and deletes the profile.
  * WS_USER_DATA is what keeps it away
  * from the build saved in your own profile: that file is never read or written.
  *
@@ -3159,6 +3160,145 @@ async function unreadableSave(profile) {
   }
 }
 
+/* The tablet dial page in a real window: pick a look, then drive the movement selector and
+ * read the draft and part back. Fresh profile, so the shelf and its localStorage start empty. */
+async function tabletMovementSwitch() {
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'watch-studio-tablet-check-'));
+  let child = null;
+  let cdp = null;
+  try {
+    child = launch(profile);
+    cdp = await attach(PORT);
+    const evaluate = (expression) => cdp.evaluate(expression);
+    const url = 'file:///' + path.resolve(__dirname, '..', '..', 'tablet-dial', 'index.html').replace(/\\/g, '/');
+    await cdp.send('Page.navigate', { url });
+    let ready = false;
+    for (let attempt = 0; attempt < 80; attempt++) {
+      await sleep(250);
+      try {
+        ready = await evaluate(`!!(window.__tablet && document.getElementById('tmovement') &&
+          document.querySelector('[data-field="color"]'))`);
+      } catch (error) {
+        ready = false;
+      }
+      if (ready) break;
+    }
+    check('the tablet dial page opens in the window with its movement select', ready);
+    if (!ready) return;
+
+    const setField = async (selector, value) => {
+      const ok = await evaluate(`(() => { const node = document.querySelector(${JSON.stringify(selector)});
+        if (!node) return false; node.value = ${JSON.stringify(value)};
+        node.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+      await sleep(60);
+      return ok;
+    };
+    const switchMovement = async (id) => {
+      await evaluate(`(() => { const select = document.getElementById('tmovement');
+        select.value = ${JSON.stringify(id)};
+        select.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+      await sleep(180);
+    };
+    const tabletState = () => evaluate(`(() => { const T = window.__tablet;
+      const d = T.draft(), p = T.part();
+      return { movement: document.getElementById('tmovement').value,
+        color: d.color, brand: d.brand, sub: d.sub, name: d.name, finish: d.finish,
+        numerals: d.numerals, layout: d.layout, pattern: d.pattern, lume: d.lume,
+        ink: d.ink, maker: d.maker, shape: d.shape, gmtChoice: d.gmtTrack,
+        date: p.date, subdials: p.subdials, gmtTrack: p.gmtTrack,
+        partColor: p.color, partTexture: p.texture, partNumerals: p.numerals, partBrand: p.brand };
+    })()`);
+
+    await switchMovement('nh35');
+    const look = {
+      color: '#7a1f1c', brand: 'MY BRAND', sub: 'CUSTOM', name: 'Persist', finish: 'matte',
+      numerals: 'roman', layout: 'quarter', pattern: 'soleil', lume: 'BGW9', ink: '#1d2126',
+      maker: 'print', shape: 'square'
+    };
+    const set = {
+      color: await setField('[data-field="color"]', look.color),
+      brand: await setField('[data-field="brand"]', look.brand),
+      sub: await setField('[data-field="sub"]', look.sub),
+      name: await setField('#tname', look.name),
+      finish: await setField('#tfinish', look.finish),
+      numerals: await setField('#tnumerals', look.numerals),
+      layout: await setField('#tlayout', look.layout),
+      pattern: await setField('#tpattern', look.pattern),
+      lume: await setField('#tlume', look.lume),
+      ink: await setField('#dinkcolor', look.ink),
+      maker: await setField('#tmaker', look.maker),
+      shape: await setField('#tshape', look.shape)
+    };
+    const lookDiff = (state) => Object.keys(look).filter((key) => state[key] !== look[key]).join(' ');
+    const lookKept = (state) => lookDiff(state) === '';
+    const initial = await tabletState();
+    check('the look choices are set on the NH35 before the movement changes',
+      Object.keys(set).every((key) => set[key] === true) && lookKept(initial) &&
+        initial.movement === 'nh35' && initial.partColor === look.color && initial.partTexture === 'matte' &&
+        initial.partNumerals === 'roman' && initial.partBrand === 'MY BRAND',
+      Object.keys(set).filter((key) => set[key] !== true).join(' ') || lookDiff(initial) ||
+        JSON.stringify({ movement: initial.movement, color: initial.color, finish: initial.finish }));
+
+    await switchMovement('nh36');
+    let state = await tabletState();
+    check('switching to the NH36 shows the day-date window and keeps the look',
+      state.movement === 'nh36' && lookKept(state) && state.date === 'daydate3' &&
+        state.subdials === null && state.gmtTrack === false && state.partColor === look.color,
+      lookDiff(state) || JSON.stringify({ date: state.date, subdials: state.subdials, gmtTrack: state.gmtTrack }));
+
+    await switchMovement('vk63');
+    state = await tabletState();
+    check('switching to the VK63 shows its 3-6-9 registers and 4:30 window and keeps the look',
+      state.movement === 'vk63' && lookKept(state) && state.date === 'date430' &&
+        state.subdials === '369' && state.gmtTrack === false && state.partColor === look.color,
+      lookDiff(state) || JSON.stringify({ date: state.date, subdials: state.subdials, gmtTrack: state.gmtTrack }));
+
+    await switchMovement('st1901');
+    state = await tabletState();
+    check('switching to the ST1901 shows its 3-9 registers and no date window and keeps the look',
+      state.movement === 'st1901' && lookKept(state) && state.date === 'none' &&
+        state.subdials === '39' && state.gmtTrack === false && state.partColor === look.color,
+      lookDiff(state) || JSON.stringify({ date: state.date, subdials: state.subdials, gmtTrack: state.gmtTrack }));
+
+    await switchMovement('nh34');
+    state = await tabletState();
+    check('switching to the NH34 shows its date window and 24-hour track and keeps the look',
+      state.movement === 'nh34' && lookKept(state) && state.date === 'date3' &&
+        state.subdials === null && state.gmtTrack === true && state.gmtChoice === true &&
+        state.partColor === look.color,
+      lookDiff(state) || JSON.stringify({ date: state.date, subdials: state.subdials, gmtTrack: state.gmtTrack }));
+
+    const turnedOff = await evaluate(`(() => { const box = document.querySelector('[data-field="gmtTrack"]');
+      if (!box) return false; box.checked = false;
+      box.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+    await sleep(120);
+    const offState = await tabletState();
+    check('unchecking the 24-hour track turns it off on the NH34',
+      turnedOff === true && offState.gmtTrack === false && offState.gmtChoice === false && lookKept(offState),
+      turnedOff + ' ' + (lookDiff(offState) || JSON.stringify({ gmtTrack: offState.gmtTrack })));
+
+    await switchMovement('nh35');
+    const plainState = await tabletState();
+    check('switching back to the NH35 drops the GMT cut and keeps the look and the unchecked track choice',
+      plainState.movement === 'nh35' && lookKept(plainState) && plainState.date === 'date3' &&
+        plainState.subdials === null && plainState.gmtTrack === false && plainState.gmtChoice === false &&
+        plainState.partColor === look.color,
+      lookDiff(plainState) || JSON.stringify({ date: plainState.date, gmtTrack: plainState.gmtTrack, gmtChoice: plainState.gmtChoice }));
+
+    await switchMovement('nh34');
+    const backState = await tabletState();
+    check('returning to the NH34 keeps the 24-hour track off and the look choices intact',
+      backState.movement === 'nh34' && lookKept(backState) && backState.date === 'date3' &&
+        backState.gmtTrack === false && backState.gmtChoice === false && backState.partColor === look.color,
+      lookDiff(backState) || JSON.stringify({ date: backState.date, gmtTrack: backState.gmtTrack, gmtChoice: backState.gmtChoice }));
+  } finally {
+    if (cdp) cdp.close();
+    stop(child);
+    await sleep(400);
+    try { fs.rmSync(profile, { recursive: true, force: true }); } catch (error) { /* Windows may still hold a file */ }
+  }
+}
+
 async function main() {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'watch-studio-check-'));
   let child = null;
@@ -3181,6 +3321,7 @@ async function main() {
       'an old save with the custom sentinel keeps its dial');
     await legacySave(profile, Object.assign({}, LEGACY, { dial: 'cd_legacy', customId: 'cd_legacy' }),
       'an old save pointing at its custom part id keeps its dial');
+    await tabletMovementSwitch();
   } finally {
     if (cdp) cdp.close();
     stop(child);
