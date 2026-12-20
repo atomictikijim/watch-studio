@@ -66,6 +66,14 @@ When a beta has proved good, do not mark that beta Latest: cut the stable from i
 
 ### 0.27.0-beta.1 — check the layout, not only the colour
 
+**Android tablet app:** This beta includes the Android tablet dial designer. Download `Watch-Studio-Tablet-Dial-0.27.0-beta.1.apk`. It needs Android 8 or newer. It works offline and needs no desktop app.
+
+**What to download and how to install**
+- **Windows desktop app:** Download `Watch-Studio-Setup-0.27.0-beta.1.exe` and run it. If Windows shows **Windows protected your PC**, click **More info → Run anyway**.
+- **Android tablet:** Copy `Watch-Studio-Tablet-Dial-0.27.0-beta.1.apk` to the tablet and open it. Allow installs from this source if Android asks. The app uses a test signing key, so Android warns about an unknown developer; allow the install. If you installed an earlier test APK, uninstall it first. Later beta APKs use the same key and install over each other.
+- **Check a download:** The matching `.sha256` file has the file's SHA-256 sum.
+
+**What changed in this beta**
 - **The dial designer warns when lettering runs into the parts around it.** `dialLayoutNotes` in `dial.js` estimates the width of the brand and sub text from the drawn font sizes and spacing, then checks each line against the hour markers, the register discs, the date window and an uploaded logo. A warning names the line, its estimated width and every marker, register, date window or logo it reaches. Both the desktop designer and the tablet page show the list in a live **Layout check** box beside **Readability check** (`#dlayout` on the desktop, `#tlayoutcheck` on the tablet), hidden when clean, polite and redrawn only when the words change.
 - **Lume and face images are checked too.** C3 or BGW9 lume warns when it falls below the 3:1 contrast floor against the base colour and the face actually draws lume on its markers. A dial face image under lettering, markers, tracks or registers warns that the base colour cannot show their contrast and asks for a check against the image itself. Nothing is blocked, so a warning never stops an export or a build.
 - Checks: 379 fit + 91 main + 382 window = 852, 166 s.
