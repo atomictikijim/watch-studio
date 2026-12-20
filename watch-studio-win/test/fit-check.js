@@ -1304,6 +1304,55 @@ check('register scales warn when the print ink is close to their own plate', (()
 })(), JSON.stringify([
   notesOf(readabilityPart({ color: '#132a45', ink: '#f2f4f6', subColor: '#f2f4f6' }, inkVk63)),
   notesOf(readabilityPart({ color: '#132a45', ink: '#1d2126', subColor: null, brand: '', sub: '' }, inkVk63))]));
+/* Layout and surface warnings: lettering against markers, registers, date window and logo, lume
+ * against the base, and print over a dial face image. */
+const layoutPart = (changes, mv) => context.customDialPart(Object.assign({}, inkDefault, {
+  color: '#132a45', metal: '#dfe6ee', ink: null, indices: 'applied', numerals: 'none',
+  layout: 'full', brand: 'AURORA', sub: 'AUTOMATIC', lume: 'C3', track: true, datePos: '3'
+}, changes), mv || inkNh35, null);
+const layoutNotes = (part) => context.dialLayoutNotes(part);
+check('a clean dial with clear lettering, lume and no face image has no layout warnings', (() => {
+  const clean = layoutPart({});
+  const noSub = layoutPart({ sub: '' }, inkVk63);
+  return layoutNotes(clean).length === 0 && layoutNotes(noSub).length === 0;
+})(), JSON.stringify([layoutNotes(layoutPart({})), layoutNotes(layoutPart({ sub: '' }, inkVk63))]));
+check('long brand lettering warns with its estimated width and the markers it runs into', (() => {
+  const notes = layoutNotes(layoutPart({ brand: 'MWMWMWMWMWMWMW' }));
+  return notes.length === 1 &&
+    notes[0] === 'Brand text "MWMWMWMWMWMWMW" is about 26.9 mm wide and runs into the 2 o\'clock marker and the 10 o\'clock marker.';
+})(), JSON.stringify(layoutNotes(layoutPart({ brand: 'MWMWMWMWMWMWMW' }))));
+check('sub text on a 3-6-9 chronograph warns when it runs into the 6 o\'clock register', (() => {
+  const notes = layoutNotes(layoutPart({}, inkVk63));
+  return notes.length === 1 &&
+    notes[0] === 'Sub text "AUTOMATIC" is about 8.4 mm wide and runs into the 6 o\'clock register.';
+})(), JSON.stringify(layoutNotes(layoutPart({}, inkVk63))));
+check('long sub text also warns when it reaches a 4:30 date window', (() => {
+  const notes = layoutNotes(layoutPart({ sub: 'WWWWWWWWWW' }, inkVk63));
+  return notes.length === 1 &&
+    notes[0] === 'Sub text "WWWWWWWWWW" is about 12.4 mm wide and runs into the 6 o\'clock register and the date window.';
+})(), JSON.stringify(layoutNotes(layoutPart({ sub: 'WWWWWWWWWW' }, inkVk63))));
+check('lettering warns when it runs into the logo', (() => {
+  const logo = { data: 'data:image/svg+xml,%3Csvg/%3E', name: 'logo.svg', w: 1, h: 1, size: 6, pos: 'top', x: 0, y: 0 };
+  const notes = layoutNotes(layoutPart({ logo: logo }));
+  return notes.length === 1 &&
+    notes[0] === 'Brand text "AURORA" is about 8.6 mm wide and runs into the logo.';
+})(), JSON.stringify(layoutNotes(layoutPart({ logo: { data: 'data:image/svg+xml,%3Csvg/%3E', name: 'logo.svg', w: 1, h: 1, size: 6, pos: 'top', x: 0, y: 0 } }))));
+check('lume warns when it is too close to a light base, but not when no lume is drawn', (() => {
+  const low = layoutNotes(layoutPart({ color: '#efe7d8' }));
+  const none = layoutNotes(layoutPart({ color: '#efe7d8', lume: 'none' }));
+  const printed = layoutNotes(layoutPart({ color: '#efe7d8', indices: 'printed', lume: 'C3' }));
+  return low.length === 1 &&
+    /^C3 \(green\) lume #D3E2B4 is only 1\.\d:1 against the base #EFE7D8 \(below 3:1\); it will be faint in daylight\.$/.test(low[0]) &&
+    none.length === 0 && printed.length === 0;
+})(), JSON.stringify([layoutNotes(layoutPart({ color: '#efe7d8' })), layoutNotes(layoutPart({ color: '#efe7d8', lume: 'none' })), layoutNotes(layoutPart({ color: '#efe7d8', indices: 'printed' }))]));
+check('print over a dial face image warns, and an empty face image does not', (() => {
+  const face = { data: 'data:image/svg+xml,%3Csvg/%3E', name: 'face.svg', w: 1, h: 1, zoom: 1, x: 0, y: 0 };
+  const notes = layoutNotes(layoutPart({ face: face }));
+  const bare = layoutNotes(layoutPart({ face: face, brand: '', sub: '', indices: 'none', numerals: 'none', track: false }));
+  return notes.length === 1 &&
+    /^A dial face image sits under the print, so the base colour #132A45 does not show its contrast/.test(notes[0]) &&
+    /check the lettering, markers, tracks and lume against the image itself\.$/.test(notes[0]) && bare.length === 0;
+})(), JSON.stringify([layoutNotes(layoutPart({ face: { data: 'data:image/svg+xml,%3Csvg/%3E', name: 'face.svg', w: 1, h: 1, zoom: 1, x: 0, y: 0 } }))]));
 /* The on-the-watch preview puts sample hands and a case ring over the true-scale dial so hand
  * overlap and weak markers show before a quote. */
 const onWatchOf = (design, mv) => context.dialOnWatchSvg(context.customDialPart(design || {}, mv, null), mv);

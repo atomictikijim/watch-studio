@@ -783,6 +783,36 @@ async function run(cdp, profile) {
     s.value = ${JSON.stringify(inkStart.metal)}; s.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   await sleep(120);
 
+  /* Layout warnings sit beside the readability box and follow the draft's lettering. */
+  const layoutBox = () => evaluate(`(() => { const b = document.getElementById('dlayout');
+    return { hidden: b.hidden, text: b.textContent, items: b.querySelectorAll('li').length,
+      live: b.getAttribute('aria-live') }; })()`);
+  const brandBefore = await evaluate(`document.querySelector('#dcontrols [data-field="brand"]').value`);
+  const subBefore = await evaluate(`document.querySelector('#dcontrols [data-field="sub"]').value`);
+  const setLetters = async (brand, sub) => {
+    await evaluate(`(() => { const b = document.querySelector('#dcontrols [data-field="brand"]');
+      const s = document.querySelector('#dcontrols [data-field="sub"]');
+      b.value = ${JSON.stringify(brand)}; b.dispatchEvent(new Event('input', { bubbles: true }));
+      s.value = ${JSON.stringify(sub)}; s.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+    await sleep(140);
+  };
+  await setLetters('', '');
+  const layoutClean = await layoutBox();
+  check('a clean layout keeps the layout warning box hidden',
+    layoutClean.hidden && layoutClean.text === '' && layoutClean.live === 'polite', JSON.stringify(layoutClean));
+  await setLetters('MWMWMWMWMWMWMW', '');
+  const layoutLong = await layoutBox();
+  check('long brand text shows the layout warning box and names the marker it runs into',
+    !layoutLong.hidden && layoutLong.items === 1 &&
+      layoutLong.text.indexOf('Brand text "MWMWMWMWMWMWMW" is about') >= 0 &&
+      layoutLong.text.indexOf("runs into the 2 o'clock marker and the 10 o'clock marker.") >= 0,
+    JSON.stringify(layoutLong));
+  await setLetters('', '');
+  const layoutBack = await layoutBox();
+  check('clearing the lettering hides the layout warning again',
+    layoutBack.hidden && layoutBack.text === '', JSON.stringify(layoutBack));
+  await setLetters(brandBefore, subBefore);
+
   /* The on-the-watch preview swaps the flat dial for a case ring and sample hands. */
   const watchView = () => evaluate(`(() => { const svg = document.querySelector('#dpreview svg');
     return { pressed: document.getElementById('dwatchview').getAttribute('aria-pressed'),

@@ -3906,6 +3906,7 @@
       html += '<p class="dnote full presetwarn">' + esc(presetNotes.join(' ')) + '</p>';
     }
     html += '<div id="dreadability" class="dnote dgroup full readabilitywarn" role="status" aria-live="polite" hidden></div>';
+    html += '<div id="dlayout" class="dnote dgroup full layoutwarn" role="status" aria-live="polite" hidden></div>';
 
     html += '<div class="dgroup"><label class="dlabel">Font</label>' +
       '<select class="dinput" data-field="font">' + fontOptions(d.font) + '</select></div>';
@@ -4217,12 +4218,24 @@
     box.hidden = !notes.length;
   }
 
+  function renderLayout(part) {
+    var box = document.getElementById('dlayout');
+    if (!box) return;
+    var notes = dialLayoutNotes(part);
+    var key = notes.join('\n');
+    if (box.getAttribute('data-notes') === key) return;
+    box.setAttribute('data-notes', key);
+    box.innerHTML = dialLayoutHtml(notes);
+    box.hidden = !notes.length;
+  }
+
   function updatePreview() {
     var mv = partOf(state, 'movement');
     var cs = partOf(state, 'case');
     var style = styleBuild(state);
     var part = customDialPart(draft, mv, null, cs && cs.dialOpening);
     renderReadability(part);
+    renderLayout(part);
     var span = part.dia + 12;
     var viewBox = (-span / 2) + ' ' + (-span / 2) + ' ' + span + ' ' + span;
     el.dpreview.innerHTML = onWatchView

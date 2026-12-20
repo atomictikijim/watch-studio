@@ -959,7 +959,254 @@ function dialReadabilityNotes(part) {
   return notes;
 }
 
-/* The warning box both designers draw, kept here so its wording and escaping stay one copy. */
+/* Layout and surface warnings: long lettering against the parts it can run into, lume against
+ * the base, and print over a dial face image. Contrast alone does not catch a name that reaches
+ * a marker or register, and a pale lume or a full-face image can hide print that reads well on
+ * the base colour. Geometry is measured from the same numbers dialFaceSvg draws with, and the
+ * lettering width is an estimate for uppercase sans/serif at the drawn font size. */
+function dialGlyphEms(ch) {
+  if (ch === ' ') return 0.30;
+  if ('I1.,:;|!\'’'.indexOf(ch) !== -1) return 0.32;
+  if ('MW@'.indexOf(ch) !== -1) return 0.86;
+  if (ch === 'J') return 0.52;
+  if (ch === 'L') return 0.50;
+  if (/[0-9]/.test(ch)) return 0.58;
+  return 0.62;
+}
+
+function dialTextWidth(text, size, spacing) {
+  var s = String(text || '').toUpperCase();
+  var total = 0;
+  for (var i = 0; i < s.length; i++) total += dialGlyphEms(s.charAt(i));
+  return total * size + Math.max(0, s.length - 1) * Math.max(0, spacing || 0);
+}
+
+function dialTextBox(text, size, spacing, cx, cy) {
+  var w = dialTextWidth(text, size, spacing);
+  var h = size * 0.78;
+  return { left: cx - w / 2, right: cx + w / 2, top: cy - h / 2, bottom: cy + h / 2, width: w };
+}
+
+function dialBoxesOverlap(a, b) {
+  return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+}
+
+function dialCircleHitsBox(cx, cy, r, b) {
+  var x = Math.max(b.left, Math.min(cx, b.right));
+  var y = Math.max(b.top, Math.min(cy, b.bottom));
+  var dx = cx - x, dy = cy - y;
+  return dx * dx + dy * dy < r * r;
+}
+
+function dialRotatePoint(x, y, deg) {
+  var a = deg * Math.PI / 180;
+  return { x: x * Math.cos(a) - y * Math.sin(a), y: x * Math.sin(a) + y * Math.cos(a) };
+}
+
+/* True when a convex polygon (a rotated baton or the triangle) meets an axis-aligned text box.
+ * Separating axes are the box's own axes and each polygon edge normal. */
+function dialConvexPolyBox(poly, box) {
+  var boxPts = [
+    { x: box.left, y: box.top }, { x: box.right, y: box.top },
+    { x: box.right, y: box.bottom }, { x: box.left, y: box.bottom }
+  ];
+  var axes = [{ x: 1, y: 0 }, { x: 0, y: 1 }];
+  for (var i = 0; i < poly.length; i++) {
+    var a = poly[i], b = poly[(i + 1) % poly.length];
+    var dx = b.x - a.x, dy = b.y - a.y;
+    var len = Math.sqrt(dx * dx + dy * dy);
+    if (len) axes.push({ x: -dy / len, y: dx / len });
+  }
+  function span(pts, axis) {
+    var lo = Infinity, hi = -Infinity;
+    for (var j = 0; j < pts.length; j++) {
+      var p = pts[j].x * axis.x + pts[j].y * axis.y;
+      if (p < lo) lo = p;
+      if (p > hi) hi = p;
+    }
+    return [lo, hi];
+  }
+  for (var k = 0; k < axes.length; k++) {
+    var sa = span(boxPts, axes[k]), sb = span(poly, axes[k]);
+    if (sb[1] < sa[0] || sa[1] < sb[0]) return false;
+  }
+  return true;
+}
+
+/* Each marker as the box or polygon dialIndexSvg draws, named by its hour position. */
+function dialLayoutMarkers(part) {
+  var rr = part.dia / 2;
+  var rim = dialShapeOf(part) === 'square' ? rr * 0.9 : rr;
+  var st = dialMarkerStyle(part);
+  var dateSlot = dialDateSlot(part);
+  var roman = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+  var arabic = ['12', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'];
+  var out = [];
+  for (var i = 0; i < 12; i++) {
+    if (i === dateSlot) continue;
+    var kind = st.slots[i] || st.base;
+    if (!kind || kind === 'none') continue;
+    var hour = i === 0 ? '12' : String(i);
+    if (kind === 'dots') {
+      var p = dialRotatePoint(0, -(rim - 2.4), i * 30);
+      out.push({ type: 'circle', x: p.x, y: p.y, r: 0.62, label: 'the ' + hour + " o'clock dot" });
+      continue;
+    }
+    if (kind === 'triangle') {
+      var tri = [[0, -(rim - 1.4)], [-1.5, -(rim - 3.2)], [1.5, -(rim - 3.2)]].map(function (pt) {
+        return dialRotatePoint(pt[0], pt[1], i * 30);
+      });
+      out.push({ type: 'poly', points: tri, label: 'the ' + hour + " o'clock triangle" });
+      continue;
+    }
+    if (kind === 'roman' || kind === 'arabic') {
+      var ang = i * 30 * Math.PI / 180;
+      var cx = Math.sin(ang) * (rim - 3.1);
+      var cy = -Math.cos(ang) * (rim - 3.1);
+      var fs = i % 3 === 0 ? 3.3 : 2.9;
+      var text = kind === 'roman' ? roman[i] : arabic[i];
+      var w = dialTextWidth(text, fs, 0);
+      var h = fs * 0.78;
+      out.push({ type: 'box', label: 'the ' + hour + " o'clock numeral",
+        box: { left: cx - w / 2, right: cx + w / 2, top: cy - h / 2, bottom: cy + h / 2 } });
+      continue;
+    }
+    var applied = kind === 'applied' || (kind === 'baton' && st.base === 'applied');
+    var mw = applied ? 1.05 : 0.7;
+    var len = applied ? 2.6 : 2.0;
+    var pts = [[-mw / 2, -(rim - 1.5) - len], [mw / 2, -(rim - 1.5) - len],
+      [mw / 2, -(rim - 1.5)], [-mw / 2, -(rim - 1.5)]].map(function (pt) {
+        return dialRotatePoint(pt[0], pt[1], i * 30);
+      });
+    out.push({ type: 'poly', points: pts, label: 'the ' + hour + " o'clock marker" });
+  }
+  return out;
+}
+
+function dialLayoutDateBox(part) {
+  var rr = part.dia / 2;
+  var d = part.date;
+  if (d === 'date3') return { left: rr * 0.46, right: rr * 0.46 + 3.4, top: -1.45, bottom: 1.25 };
+  if (d === 'daydate3') return { left: rr * 0.3, right: rr * 0.3 + 6.3, top: -1.45, bottom: 1.25 };
+  if (d === 'date6') {
+    var wy6 = rr * 0.46;
+    return { left: -1.7, right: 1.7, top: wy6 - 1.45, bottom: wy6 + 1.25 };
+  }
+  if (d === 'date430') {
+    var wx = rr * 0.44, wy = rr * 0.44;
+    return { left: wx - 1.7, right: wx + 1.7, top: wy - 1.35, bottom: wy + 1.35 };
+  }
+  return null;
+}
+
+function dialLayoutLogoBox(part) {
+  var l = part.logo;
+  if (!l || !l.data) return null;
+  var rr = part.dia / 2;
+  var w = dialLogoWidth(l, part);
+  var ratio = (l.w && l.h) ? l.h / l.w : 1;
+  var h = w * ratio;
+  var cx = 0, cy = 0;
+  var pos = dialLogoPlacement(l.pos, part.subdials);
+  if (pos === 'top') cy = -(rr * 0.72);
+  else if (pos === 'bottom') cy = rr * 0.72;
+  else if (pos === 'custom') { cx = Number(l.x) || 0; cy = Number(l.y) || 0; }
+  return { left: cx - w / 2, right: cx + w / 2, top: cy - h / 2, bottom: cy + h / 2 };
+}
+
+function dialLayoutNotes(part) {
+  if (!part) return [];
+  var notes = [];
+  var rr = part.dia / 2;
+  var st = dialMarkerStyle(part);
+  var dateSlot = dialDateSlot(part);
+  var markers = dialLayoutMarkers(part);
+  var registers = [];
+  if (part.subdials) {
+    var regs = dialRegisters(part);
+    var regHour = { 0: '12', 90: '3', 180: '6', 270: '9' };
+    registers = regs.spots.map(function (spot) {
+      return { x: spot.x, y: spot.y, r: regs.r, label: 'the ' + (regHour[spot.deg] || spot.deg) + " o'clock register" };
+    });
+  }
+  var dateBox = dialLayoutDateBox(part);
+  var logoBox = dialLayoutLogoBox(part);
+  function joinList(list) {
+    if (list.length <= 1) return list[0] || '';
+    if (list.length === 2) return list[0] + ' and ' + list[1];
+    return list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1];
+  }
+  function hitsFor(box) {
+    var hits = [];
+    function add(label) { if (hits.indexOf(label) < 0) hits.push(label); }
+    markers.forEach(function (m) {
+      var hit = m.type === 'circle' ? dialCircleHitsBox(m.x, m.y, m.r, box)
+        : m.type === 'box' ? dialBoxesOverlap(box, m.box) : dialConvexPolyBox(m.points, box);
+      if (hit) add(m.label);
+    });
+    registers.forEach(function (r) {
+      if (dialCircleHitsBox(r.x, r.y, r.r, box)) add(r.label);
+    });
+    if (dateBox && dialBoxesOverlap(box, dateBox)) add('the date window');
+    if (logoBox && dialBoxesOverlap(box, logoBox)) add('the logo');
+    return hits;
+  }
+
+  var regs6912 = part.subdials === '6912' ? dialRegisters(part) : null;
+  var textY = regs6912 ? regs6912.dist + regs6912.r + rr * 0.06 : 0;
+  var lines = [];
+  var brand = String(part.brand || '').trim();
+  var sub = String(part.sub || '').trim();
+  if (brand) {
+    lines.push({ role: 'Brand text', text: brand.toUpperCase(),
+      box: dialTextBox(brand, rr * (regs6912 ? 0.10 : 0.135), rr * 0.02, 0, regs6912 ? -textY : -(rr * 0.5)) });
+  }
+  if (sub) {
+    lines.push({ role: 'Sub text', text: sub.toUpperCase(),
+      box: dialTextBox(sub, rr * (regs6912 ? 0.07 : 0.085), rr * 0.014, 0, regs6912 ? textY : rr * 0.52) });
+  }
+  lines.forEach(function (line) {
+    var hits = hitsFor(line.box);
+    if (!hits.length) return;
+    notes.push(line.role + ' "' + line.text + '" is about ' + line.box.width.toFixed(1) +
+      ' mm wide and runs into ' + joinList(hits) + '.');
+  });
+
+  var lumeUsed = false;
+  for (var i = 0; i < 12; i++) {
+    if (i === dateSlot) continue;
+    var kind = st.slots[i] || st.base;
+    if (!kind || kind === 'none') continue;
+    if (kind === 'dots' || kind === 'triangle' || kind === 'applied' || (kind === 'baton' && st.base === 'applied')) lumeUsed = true;
+  }
+  var lumeHex = part.lume && part.lume !== 'none' ? dialLumeColor(part.lume) : null;
+  if (lumeUsed && lumeHex) {
+    var lumeC = dialContrast(lumeHex, part.color);
+    if (lumeC !== null && lumeC < DIAL_INK_CONTRAST) {
+      notes.push(labelOf(DIAL_LUME, part.lume) + ' lume ' + String(lumeHex).toUpperCase() +
+        ' is only ' + lumeC.toFixed(1) + ':1 against the base ' + String(part.color || '').toUpperCase() +
+        ' (below ' + DIAL_INK_CONTRAST + ':1); it will be faint in daylight.');
+    }
+  }
+
+  if (part.face && part.face.data) {
+    var hasPrint = !!(brand || sub) || part.track !== false || !!part.gmtTrack || !!part.subdials || markers.length > 0;
+    if (hasPrint) {
+      notes.push('A dial face image sits under the print, so the base colour ' +
+        String(part.color || '').toUpperCase() + ' does not show its contrast; check the lettering, markers, tracks and lume against the image itself.');
+    }
+  }
+  return notes;
+}
+
+/* The warning boxes both designers draw, kept here so their wording and escaping stay one copy. */
+function dialLayoutHtml(notes) {
+  if (!notes.length) return '';
+  return '<strong>Layout check</strong><ul>' + notes.map(function (n) {
+    return '<li>' + dialEsc(n) + '</li>';
+  }).join('') + '</ul>';
+}
+
 function dialReadabilityHtml(notes) {
   if (!notes.length) return '';
   return '<strong>Readability check</strong><ul>' + notes.map(function (n) {

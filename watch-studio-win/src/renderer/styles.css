@@ -594,16 +594,16 @@ h1, h2, p { margin: 0; }
 }
 .dswatchref:hover { border-color: #5b6670; }
 .presetwarn { color: var(--warn); }
-.readabilitywarn {
+.readabilitywarn, .layoutwarn {
   color: var(--warn);
   border: 1px solid rgba(217, 166, 72, .35);
   border-radius: 6px;
   padding: 8px 10px;
   background: rgba(217, 166, 72, .06);
 }
-.readabilitywarn strong { font-weight: 600; }
-.readabilitywarn ul { margin: 4px 0 0; padding-left: 17px; }
-.readabilitywarn li { margin: 2px 0; }
+.readabilitywarn strong, .layoutwarn strong { font-weight: 600; }
+.readabilitywarn ul, .layoutwarn ul { margin: 4px 0 0; padding-left: 17px; }
+.readabilitywarn li, .layoutwarn li { margin: 2px 0; }
 .dswatchref.on { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(201,164,92,.3); }
 .dcolor { width: 36px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--panel2); }
 .dchecks { display: flex; flex-wrap: wrap; gap: 12px; }
