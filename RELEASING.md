@@ -63,6 +63,12 @@ When a beta has proved good, do not mark that beta Latest: cut the stable from i
 
 ## Changelog
 
+### 0.27.0-beta.1 — check the layout, not only the colour
+
+- **The dial designer warns when lettering runs into the parts around it.** `dialLayoutNotes` in `dial.js` estimates the width of the brand and sub text from the drawn font sizes and spacing, then checks each line against the hour markers, the register discs, the date window and an uploaded logo. A warning names the line, its estimated width and every marker, register, date window or logo it reaches. Both the desktop designer and the tablet page show the list in a live **Layout check** box beside **Readability check** (`#dlayout` on the desktop, `#tlayoutcheck` on the tablet), hidden when clean, polite and redrawn only when the words change.
+- **Lume and face images are checked too.** C3 or BGW9 lume warns when it falls below the 3:1 contrast floor against the base colour and the face actually draws lume on its markers. A dial face image under lettering, markers, tracks or registers warns that the base colour cannot show their contrast and asks for a check against the image itself. Nothing is blocked, so a warning never stops an export or a build.
+- Checks: 379 fit + 91 main + 382 window = 852, 166 s.
+
 ### 0.26.0-beta.1 — the dial designer on a tablet, with undo, warnings and a watch preview
 
 - **The dial designer has a tablet page.** `tablet-dial/index.html` is a standalone touch-sized designer that loads the same `catalog.js`, `engine.js` and `dial.js` as the desktop app. Pick a movement, a case opening and (where the movement takes them) a catalogue dial to start from; edit the same controls; see the dial at true scale; and save a `.watchlib` for the desktop, the SVG artwork, the maker spec or a copy of the spec as a browser download. The page makes no network calls. A movement change starts a fresh blank starter cut for that movement (a day-date window for the NH36, a 24-hour GMT blank for the NH34, registers and a 4:30 window for the VK63, no window for the NH38), and the movement control lists the movement's features as chips.

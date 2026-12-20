@@ -705,7 +705,7 @@
   }
 
   function updateLayout(part) {
-    var box = document.getElementById('tlayout');
+    var box = document.getElementById('tlayoutcheck');
     if (!box) return;
     var notes = dialLayoutNotes(part);
     var key = notes.join('\n');
@@ -1075,7 +1075,7 @@
       html += '<p class="dnote full presetwarn">' + esc(presetNotes.join(' ')) + '</p>';
     }
     html += '<div id="treadability" class="dnote dgroup full readabilitywarn" role="status" aria-live="polite" hidden></div>';
-    html += '<div id="tlayout" class="dnote dgroup full layoutwarn" role="status" aria-live="polite" hidden></div>';
+    html += '<div id="tlayoutcheck" class="dnote dgroup full layoutwarn" role="status" aria-live="polite" hidden></div>';
 
     html += '<div class="dgroup"><label class="dlabel" for="tfont">Font</label>' +
       '<select class="dinput" id="tfont" data-field="font">' + optionList(DIAL_FONTS, d.font) + '</select>' +
