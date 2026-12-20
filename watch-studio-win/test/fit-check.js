@@ -2241,6 +2241,15 @@ check('the tablet service worker caches the page shell and shared renderer',
   ].every((entry) => shellPaths.indexOf(entry) !== -1) &&
     /var CACHE_NAME = 'watch-studio-tablet-dial-local';/.test(swSource) &&
     /cache: 'reload'/.test(swSource) && /skipWaiting/.test(swSource) && /clients\.claim/.test(swSource));
+const androidManifestPath = path.join(TABLET, 'android', 'AndroidManifest.xml');
+const androidManifest = fs.existsSync(androidManifestPath) ? fs.readFileSync(androidManifestPath, 'utf8') : '';
+const androidAppOk = androidManifest.length > 0 &&
+  !/uses-permission[^>]*android\.permission\.INTERNET/.test(androidManifest) &&
+  fs.existsSync(path.join(TABLET, 'android', 'src', 'studio', 'watch', 'tablet', 'MainActivity.java')) &&
+  fs.existsSync(path.join(TABLET, 'android', 'src', 'studio', 'watch', 'tablet', 'LocalAssetClient.java')) &&
+  fs.existsSync(path.join(TABLET, 'android', 'src', 'studio', 'watch', 'tablet', 'WatchStudioBridge.java')) &&
+  /appassets\.androidplatform\.net/.test(fs.readFileSync(path.join(TABLET, 'android', 'src', 'studio', 'watch', 'tablet', 'LocalAssetClient.java'), 'utf8')) &&
+  /Watch-Studio-Tablet-Dial\.apk/.test(fs.readFileSync(path.join(TABLET, 'build-android.js'), 'utf8'));
 const buildScript = fs.readFileSync(path.join(TABLET, 'build-site.js'), 'utf8');
 check('the hosted build stamps a new offline cache from its version and files',
   /require\('node:crypto'\)/.test(buildScript) && /createHash\('sha256'\)/.test(buildScript) &&
@@ -2254,6 +2263,9 @@ check('the hosted build and page wire up the manifest and offline worker',
     /id="toffline"/.test(tabletHtml) && /Preparing offline copy/.test(tabletJs) &&
     /Offline copy ready/.test(tabletJs) && /Offline copy not saved/.test(tabletJs) &&
     /navigator\.serviceWorker\.ready/.test(tabletJs) && /isSecureContext/.test(tabletJs) &&
+    /WatchStudioApp/.test(tabletJs) && /saveFile/.test(tabletJs) && /copyText/.test(tabletJs) &&
+    /Works offline — no internet needed/.test(tabletJs) &&
+    androidAppOk &&
     buildScript.indexOf("path.join(HERE, 'manifest.webmanifest')") !== -1 &&
     buildScript.indexOf("path.join(HERE, 'sw.js')") !== -1 &&
     buildScript.indexOf("'renderer/'") !== -1 &&

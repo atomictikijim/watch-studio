@@ -249,7 +249,10 @@
 
   function saveShelfBackup() {
     var name = shelfBackupName();
-    downloadText(name, shelfBackupNow(), 'application/json;charset=utf-8');
+    if (!downloadText(name, shelfBackupNow(), 'application/json;charset=utf-8')) {
+      toast('Could not save ' + name + '.');
+      return;
+    }
     var count = t.shelf.length;
     toast('Saved ' + count + (count === 1 ? ' design' : ' designs') + ' to ' + name + '.');
   }
@@ -756,6 +759,9 @@
   }
 
   function downloadText(filename, text, mime) {
+    if (window.WatchStudioApp && typeof window.WatchStudioApp.saveFile === 'function') {
+      return window.WatchStudioApp.saveFile(filename, mime || 'text/plain;charset=utf-8', text) !== false;
+    }
     var blob = new Blob([text], { type: mime || 'text/plain;charset=utf-8' });
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
@@ -764,17 +770,24 @@
     document.body.appendChild(a);
     a.click();
     setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1200);
+    return true;
   }
 
   function saveSvg() {
     var name = 'dial-' + dialSlug(t.draft.name) + '.svg';
-    downloadText(name, dialExportSvg(currentPart(), movement()), 'image/svg+xml;charset=utf-8');
+    if (!downloadText(name, dialExportSvg(currentPart(), movement()), 'image/svg+xml;charset=utf-8')) {
+      toast('Could not save ' + name + '.');
+      return;
+    }
     toast('Saved ' + name + ' to Downloads.');
   }
 
   function saveSpec() {
     var name = 'dial-spec-' + dialSlug(t.draft.name) + '.txt';
-    downloadText(name, currentSpec(), 'text/plain;charset=utf-8');
+    if (!downloadText(name, currentSpec(), 'text/plain;charset=utf-8')) {
+      toast('Could not save ' + name + '.');
+      return;
+    }
     toast('Saved ' + name + ' to Downloads.');
   }
 
@@ -787,7 +800,10 @@
 
   function saveDialFile() {
     var name = 'dial-' + dialSlug(t.draft.name) + '.watchlib';
-    downloadText(name, watchlibText(), 'application/json;charset=utf-8');
+    if (!downloadText(name, watchlibText(), 'application/json;charset=utf-8')) {
+      toast('Could not save ' + name + '.');
+      return;
+    }
     toast('Saved ' + name + ' — import it into Watch Studio on the PC to use the dial in a build.');
   }
 
@@ -795,8 +811,16 @@
     var text = currentSpec();
     function fallback() {
       var name = 'dial-spec-' + dialSlug(t.draft.name) + '.txt';
-      downloadText(name, text, 'text/plain;charset=utf-8');
-      toast('Copy is not available on this page — saved ' + name + ' instead.');
+      if (downloadText(name, text, 'text/plain;charset=utf-8')) {
+        toast('Copy is not available on this page — saved ' + name + ' instead.');
+      } else {
+        toast('Could not copy or save the spec.');
+      }
+    }
+    if (window.WatchStudioApp && typeof window.WatchStudioApp.copyText === 'function') {
+      if (window.WatchStudioApp.copyText(text)) { toast('Dial spec copied.'); return; }
+      fallback();
+      return;
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(function () { toast('Dial spec copied.'); }, fallback);
@@ -1613,7 +1637,9 @@
     el.offline.dataset.state = state;
     el.offline.textContent = text;
   }
-  if ('serviceWorker' in navigator && window.isSecureContext !== false) {
+  if (window.WatchStudioApp && typeof window.WatchStudioApp.saveFile === 'function') {
+    setOffline('ready', 'Works offline — no internet needed');
+  } else if ('serviceWorker' in navigator && window.isSecureContext !== false) {
     var controlled = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', function () {
       if (controlled) window.location.reload();

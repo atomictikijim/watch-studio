@@ -17,3 +17,6 @@ build-state.json
 # generated copy of the tablet dial page for hosting
 tablet-dial/site/
 tablet-dial/.site-id.txt
+
+# generated Android APK build output
+tablet-dial/android/build/
