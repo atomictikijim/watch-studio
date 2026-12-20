@@ -572,7 +572,55 @@ const fourThirtyArt = context.dialFaceSvg(context.customDialPart(
   Object.assign({}, context.defaultDialDesign(), { numerals: 'arabic', layout: 'full' }),
   CATALOG.movements.find((m) => m.id === 'vk63'), null));
 check('the 4:30 window takes no hour position, so 4 and 5 stay on an every-position VK63 dial',
-  />4<\/text>/.test(fourThirtyArt) && />5<\/text>/.test(fourThirtyArt) && />3<\/text>/.test(fourThirtyArt), '4 and 5 stay');
+  />4<\/text>/.test(fourThirtyArt) && />5<\/text>/.test(fourThirtyArt) && !/>3<\/text>/.test(fourThirtyArt),
+  '4 and 5 stay; 3 sits under its register');
+
+/* A register disc sits on top of the field, so a numeral or marker under it would be half
+ * hidden. The designer leaves those hour positions off: 3, 6 and 9 on the VK63's 3-6-9 face,
+ * 3 and 9 on the ST1901's two registers, and nothing on the 7750's smaller 6-9-12 discs. */
+const numberedFor = (mvId, changes) => context.customDialPart(
+  Object.assign({}, context.defaultDialDesign(), { numerals: 'arabic', layout: 'full' }, changes || {}),
+  CATALOG.movements.find((m) => m.id === mvId), null);
+const vkNumberPart = numberedFor('vk63');
+const vkNumberArt = context.dialFaceSvg(vkNumberPart);
+check('a 3-6-9 register takes off the hour numbers it covers',
+  !/>3<\/text>/.test(vkNumberArt) && !/>6<\/text>/.test(vkNumberArt) && !/>9<\/text>/.test(vkNumberArt) &&
+    />12<\/text>/.test(vkNumberArt) && />4<\/text>/.test(vkNumberArt),
+  [...vkNumberArt.matchAll(/<text[^>]*>([^<]+)<\/text>/g)].map((m) => m[1]).join(' '));
+const stNumberArt = context.dialFaceSvg(numberedFor('st1901'));
+check('the ST1901 two-register face drops only its 3 and 9 numerals',
+  !/>3<\/text>/.test(stNumberArt) && !/>9<\/text>/.test(stNumberArt) &&
+    />12<\/text>/.test(stNumberArt) && />6<\/text>/.test(stNumberArt),
+  [...stNumberArt.matchAll(/<text[^>]*>([^<]+)<\/text>/g)].map((m) => m[1]).join(' '));
+const w7750NumberArt = context.dialFaceSvg(numberedFor('m7750'));
+check('the smaller 6-9-12 registers leave every hour number alone',
+  />12<\/text>/.test(w7750NumberArt) && />6<\/text>/.test(w7750NumberArt) && />9<\/text>/.test(w7750NumberArt));
+check('only the positions a register covers are marked hidden',
+  context.dialIndexHidden(vkNumberPart)[3] && context.dialIndexHidden(vkNumberPart)[6] &&
+    context.dialIndexHidden(vkNumberPart)[9] && !context.dialIndexHidden(vkNumberPart)[0] &&
+    !context.dialIndexHidden(vkNumberPart)[4] && context.dialIndexHidden(numberedFor('st1901'))[3] &&
+    context.dialIndexHidden(numberedFor('st1901'))[9] && !context.dialIndexHidden(numberedFor('st1901'))[6] &&
+    context.dialIndexHidden(numberedFor('m7750')).every((v) => !v));
+check('the maker spec says where the registers leave markers off',
+  /Markers \.+ Arabic numerals at every position · applied batons between · left off where the registers cover 3, 6 and 9/.test(
+    context.dialSpecText(vkNumberPart, CATALOG.movements.find((m) => m.id === 'vk63'), null)),
+  (context.dialSpecText(vkNumberPart, CATALOG.movements.find((m) => m.id === 'vk63'), null)
+    .match(/Markers .*/) || [''])[0]);
+
+/* The date window belongs to the movement: a design cut for one movement shows the window the
+ * next movement has, and only the Hide date window box turns it off. */
+const movedDayDate = context.customDialPart({ showDate: false }, CATALOG.movements.find((m) => m.id === 'nh36'), null);
+check('a design cut for another movement shows the window the new movement has',
+  movedDayDate.date === 'daydate3' && /TUE/.test(context.dialFaceSvg(movedDayDate)), movedDayDate.date);
+const hiddenDate = context.customDialPart({ dateHidden: true }, NH35, null);
+check('the Hide date window box cuts the window and hides the wheel',
+  hiddenDate.date === 'none' && hiddenDate.hideDate === true &&
+    /None \(date wheel hidden\)/.test(context.dialSpecText(hiddenDate, NH35, null)), hiddenDate.date);
+const noDateSeed = context.dialDesignFromCatalogue(CATALOG.dials.find((d) => d.id === 'd_node'), null);
+check('a design started from a no-date catalogue dial keeps the movement date window',
+  noDateSeed.dateHidden === false &&
+    context.customDialPart(noDateSeed, NH35, null).date === 'date3' &&
+    context.customDialPart(noDateSeed, CATALOG.movements.find((m) => m.id === 'nh36'), null).date === 'daydate3');
 
 /* ---------------- undo and redo for the dial designers ---------------- */
 
@@ -1512,10 +1560,65 @@ check('the ST1901 offers every one of its two-register dials as a starting desig
 const blackSeed = context.dialDesignFromCatalogue(CATALOG.dials.find((d) => d.id === 'd_7750_black'), null);
 check('a design started from a catalogue dial copies its look, not its cut',
   blackSeed.color === '#171b20' && blackSeed.metal === '#e6e9ec' && blackSeed.finish === 'matte' &&
-    blackSeed.indices === 'printed' && blackSeed.showDate === true && blackSeed.gmtTrack === false &&
+    blackSeed.indices === 'printed' && blackSeed.dateHidden === false && blackSeed.gmtTrack === true &&
     blackSeed.name === '7750 twelve-register dial, black' &&
-    context.customDialPart(blackSeed, v7750Mv, null).subdials === '6912',
+    context.customDialPart(blackSeed, v7750Mv, null).subdials === '6912' &&
+    context.customDialPart(blackSeed, v7750Mv, null).gmtTrack === false,
   JSON.stringify(blackSeed));
+
+/* A movement change keeps the design's look and only re-cuts it for the new movement. */
+const recutFrom = CATALOG.movements.find((m) => m.id === 'nh35');
+const recutToDate = CATALOG.movements.find((m) => m.id === 'nh36');
+const recutToGmt = CATALOG.movements.find((m) => m.id === 'nh34');
+const recutToChrono = CATALOG.movements.find((m) => m.id === 'vk63');
+const lookDesign = Object.assign({}, context.defaultDialDesign(), {
+  name: 'Persist', color: '#7a1f1c', colorRef: '#7a1f1c', subColor: '#f2f4f6', finish: 'matte',
+  indices: 'printed', metal: '#d8b46a', ink: '#1d2126', lume: 'BGW9', brand: 'MY BRAND',
+  sub: 'CUSTOM', font: 'serif', numerals: 'roman', layout: 'quarter', datePos: '6',
+  pattern: 'soleil', patternSpacing: 5, patternDepth: 0.7, shape: 'round', track: false,
+  maker: 'print', dateHidden: false, gmtTrack: false,
+  logo: { data: 'data:image/png;base64,AAAA', name: 'logo.png', w: 10, h: 10, size: 6, pos: '12', x: 0, y: 0 },
+  face: { data: 'data:image/png;base64,BBBB', name: 'print.png', w: 100, h: 100, zoom: 1.5, x: 4, y: -3 }
+});
+const recutDate = context.dialDesignForMovement(lookDesign);
+const recutKeys = ['name', 'color', 'colorRef', 'subColor', 'finish', 'indices', 'metal', 'ink', 'lume',
+  'brand', 'sub', 'font', 'numerals', 'layout', 'datePos', 'pattern', 'patternSpacing', 'patternDepth',
+  'shape', 'track', 'maker', 'dateHidden', 'logo', 'face'];
+check('a movement change keeps every look choice on the design',
+  recutKeys.every((k) => JSON.stringify(recutDate[k]) === JSON.stringify(lookDesign[k])),
+  recutKeys.filter((k) => JSON.stringify(recutDate[k]) !== JSON.stringify(lookDesign[k])).join(' '));
+const recutPart = context.customDialPart(recutDate, recutToDate, null);
+check('the re-cut design takes the new movement cut and keeps its look on the part',
+  recutPart.date === 'daydate3' && recutPart.color === '#7a1f1c' && recutPart.colorRef === '#7a1f1c' &&
+    recutPart.subColor === '#f2f4f6' && recutPart.texture === 'matte' && recutPart.numerals === 'roman' &&
+    recutPart.layout === 'quarter' && recutPart.brand === 'MY BRAND' && recutPart.sub === 'CUSTOM' &&
+    recutPart.pattern === 'soleil' && recutPart.logo && recutPart.logo.data === lookDesign.logo.data &&
+    recutPart.face && recutPart.face.data === lookDesign.face.data && recutPart.face.zoom === 1.5 &&
+    recutPart.track === false,
+  JSON.stringify({ date: recutPart.date, color: recutPart.color, logo: !!recutPart.logo, face: !!recutPart.face }));
+const recutChrono = context.dialDesignForMovement(recutDate);
+const recutChronoPart = context.customDialPart(recutChrono, recutToChrono, null);
+check('a chronograph movement adds its registers and keeps the same look',
+  recutChronoPart.subdials === '369' && recutChronoPart.date === 'date430' &&
+    recutChronoPart.color === '#7a1f1c' && recutChronoPart.subColor === '#f2f4f6' &&
+    recutChrono.numerals === 'roman',
+  JSON.stringify({ subdials: recutChronoPart.subdials, date: recutChronoPart.date }));
+const recutGmtOn = context.dialDesignForMovement(Object.assign({}, lookDesign, { gmtTrack: true }));
+const recutGmtOff = context.dialDesignForMovement(Object.assign({}, lookDesign, { gmtTrack: false }));
+const recutGmtBack = context.dialDesignForMovement(context.dialDesignForMovement(recutGmtOff));
+const blankSeed = context.dialDesignFromCatalogue(null, null);
+check('the 24-hour track shows on a GMT movement by default and a chosen off survives a round trip',
+  blankSeed.gmtTrack === true && context.customDialPart(blankSeed, recutToGmt, null).gmtTrack === true &&
+    recutGmtOn.gmtTrack === true && context.customDialPart(recutGmtOn, recutToGmt, null).gmtTrack === true &&
+    context.customDialPart(recutGmtOn, recutFrom, null).gmtTrack === false &&
+    recutGmtOff.gmtTrack === false && context.customDialPart(recutGmtOff, recutToGmt, null).gmtTrack === false &&
+    context.customDialPart(recutGmtOff, recutFrom, null).gmtTrack === false &&
+    recutGmtBack.gmtTrack === false && context.customDialPart(recutGmtBack, recutToGmt, null).gmtTrack === false,
+  JSON.stringify({ blank: blankSeed.gmtTrack, on: recutGmtOn.gmtTrack, off: recutGmtOff.gmtTrack, back: recutGmtBack.gmtTrack }));
+const recutHidden = context.dialDesignForMovement({ dateHidden: true, color: '#7a1f1c' });
+check('a hidden date window stays hidden across a movement change',
+  recutHidden.dateHidden === true && context.customDialPart(recutHidden, recutToChrono, null).date === 'none' &&
+    context.customDialPart(recutHidden, recutToChrono, null).hideDate === true);
 
 /* A dial cut for the wrong registers is refused by name, whichever way round. */
 const wrongRegisters = Object.assign({}, CATALOG.dials.find((d) => d.id === 'd_7750_silver'), { subdials: '369' });

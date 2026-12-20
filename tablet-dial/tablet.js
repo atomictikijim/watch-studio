@@ -7,10 +7,11 @@
  * can be switched, created, removed or added from a `.watchlib` saved on the PC or tablet.
  * The whole shelf can be backed up to and restored from one `.watchshelf` file, keeping each
  * design's movement, case opening and starting dial.
- * A movement change starts a fresh blank starter dial cut for that movement (day-date window for
- * NH36, GMT track for NH34, registers for a chronograph, no window for a no-date movement), and
- * the movement control lists the features that blank dial carries. The draft survives a
- * refresh or a closed tab. Exports are plain browser downloads: a `.watchlib`
+ * A movement change re-cuts the active design for that movement through dialDesignForMovement:
+ * colours, finish, markers, text, logo and image stay, while the cut, date window, registers
+ * and GMT track follow the movement (day-date window for NH36, GMT track for NH34, registers
+ * for a chronograph, no window for a no-date movement). **New dial** starts a fresh blank
+ * starter. The draft survives a refresh or a closed tab. Exports are plain browser downloads: a `.watchlib`
  * the desktop app imports as a saved dial, the true-scale SVG artwork and the maker's spec text.
  * The page makes no network calls.
  *
@@ -99,11 +100,8 @@
   function openingValue() { return openingFor(t.opening); }
 
   /* A design started from a catalogue dial, or blank, cut to the chosen movement. */
-  function seedDesign(mv, dl) {
-    var d = dialDesignFromCatalogue(dl, null);
-    if (!mv.gmt) d.gmtTrack = false;
-    if (mv.date === 'none') d.showDate = false;
-    return d;
+  function seedDesign(dl) {
+    return dialDesignFromCatalogue(dl, null);
   }
 
   /* The movement's complications, in words, so the maker can see what the cut must clear. */
@@ -429,7 +427,7 @@
     saveNow();
     pendingShelfRestore = null;
     var mv = movement();
-    var blank = seedDesign(mv, null);
+    var blank = seedDesign(null);
     blank.name = uniqueShelfName(blank.name);
     var entry = makeShelfEntry({ movementId: mv.id, opening: openingValue(), seedId: '', draft: blank });
     t.shelf.push(entry);
@@ -1070,7 +1068,7 @@
       movementFeatures(mv).map(function (f) { return '<span class="tchip">' + esc(f) + '</span>'; }).join('') +
       '</div>' +
       '<p class="dnote">Blank starter: ' + esc(starterDialLabel(mv)) +
-      '. A movement change starts a fresh blank dial for that movement.</p></div>';
+      '. A movement change re-cuts this design for that movement and keeps your colours, finish, text and markers.</p></div>';
     html += '<div class="dgroup"><label class="dlabel" for="topening">Case opening (mm)</label>' +
       '<input class="dinput" id="topening" type="number" inputmode="decimal" min="20" max="45" step="0.1" value="' +
       openingValue().toFixed(1) + '">' +
@@ -1084,8 +1082,8 @@
     html += '<div class="dgroup full"><label class="dlabel" for="dseed">Start from</label>' +
       '<select class="dinput" id="dseed">' + optionList(seedOpts, t.seedId || '') + '</select>' +
       '<p class="dnote">The blank starter is a ' + esc(starterDialLabel(mv)) + ' cut for the ' + esc(mv.name) +
-      '. A catalogue dial brings its colour, finish, markers, print ink, lume and ' +
-      'date across. The cut, feet and registers come from the movement.</p></div>';
+      '. A catalogue dial brings its colour, finish, markers, print ink and lume ' +
+      'across. The cut, date window, feet and registers come from the movement.</p></div>';
 
     html += '<div class="dgroup"><label class="dlabel" for="tname">Design name</label>' +
       '<input class="dinput" id="tname" data-field="name" maxlength="24" value="' + esc(d.name) + '"></div>';
@@ -1206,7 +1204,7 @@
     html += '<div class="dgroup"><label class="dlabel" for="tsub">Text at 6</label>' +
       '<input class="dinput" id="tsub" data-field="sub" maxlength="18" value="' + esc(d.sub) + '"></div>';
 
-    if (mv.date === 'date3' && d.showDate !== false) {
+    if (mv.date === 'date3' && d.dateHidden !== true) {
       var windowAt6 = !dialHasRegisterAt(mv.subdials, 180);
       var dateChoices = [{ v: '3', label: "3 o'clock" }];
       if (windowAt6) dateChoices.push({ v: '6', label: "6 o'clock · overlay" });
@@ -1297,7 +1295,8 @@
       html += '<label class="dcheck"><input type="checkbox" data-field="gmtTrack"' + (d.gmtTrack ? ' checked' : '') + '> 24-hour track</label>';
     }
     if (mv.date !== 'none') {
-      html += '<label class="dcheck"><input type="checkbox" data-field="showDate"' + (d.showDate ? ' checked' : '') + '> Date window</label>';
+      html += '<label class="dcheck"><input type="checkbox" data-field="dateHidden"' +
+        (d.dateHidden ? ' checked' : '') + '> Hide date window</label>';
     }
     html += '</div>';
 
@@ -1313,13 +1312,12 @@
       remember();
       t.movementId = e.target.value;
       var mv = movement();
-      /* A new movement gets its own blank starter dial: day-date window for NH36, 4:30 window
-       * for VK63, registers for a chronograph, no window for NH38, and a GMT track where fitted. */
-      t.draft = seedDesign(mv, null);
-      t.seedId = '';
+      /* The new movement re-cuts the same design: colours, finish, markers, text, logo and
+       * image stay, while the date window, registers and GMT track follow the movement. */
+      t.draft = dialDesignForMovement(t.draft);
       renderControls();
       updatePreview();
-      toast('Started a blank ' + starterDialLabel(mv) + ' for ' + mv.name + '.');
+      toast('Re-cut for ' + mv.name + ' — your colours and layout stay.');
       return;
     }
     if (e.target.id === 'topening') {
@@ -1350,7 +1348,7 @@
       remember();
       var pick = CATALOG.dials.filter(function (p) { return p.id === e.target.value; })[0] || null;
       t.seedId = pick ? pick.id : '';
-      t.draft = seedDesign(movement(), pick);
+      t.draft = seedDesign(pick);
       renderControls();
       updatePreview();
       return;
@@ -1609,7 +1607,7 @@
 
   var mv0 = movement();
   if (!load()) {
-    t.draft = seedDesign(mv0, null);
+    t.draft = seedDesign(null);
     t.seedId = '';
     t.movementId = mv0.id;
     t.opening = 30;

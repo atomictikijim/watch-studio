@@ -3776,13 +3776,11 @@
       : 'Saved dial deleted — it is gone from every style\'s tray.');
   }
 
-  function seedDesign(mv, dl) {
+  function seedDesign(dl) {
     var d = dialDesignFromCatalogue(dl, null);
     var seedCase = partOf(state, 'case');
     /* A square case opens the designer in square, so the cut matches the bench it is for. */
     if (!dl && seedCase && seedCase.shape === 'square') d.shape = 'square';
-    if (!mv.gmt) d.gmtTrack = false;
-    if (mv.date === 'none') d.showDate = false;
     return d;
   }
 
@@ -3886,8 +3884,8 @@
       seeds.forEach(function (s) { seedOpts.push({ v: s.id, label: s.name }); });
       html += '<div class="dgroup full"><label class="dlabel">Start from</label>' +
         '<select class="dinput" id="dseed">' + optionList(seedOpts, draftSeed || '') + '</select>' +
-        '<p class="dnote">A catalogue dial brings its colour, finish, markers, print ink, lume and ' +
-        'date across. The cut, feet and registers still come from the movement.</p></div>';
+        '<p class="dnote">A catalogue dial brings its colour, finish, markers, print ink and lume ' +
+        'across. The cut, date window, feet and registers still come from the movement.</p></div>';
     }
 
     html += '<div class="dgroup"><label class="dlabel">Design name</label>' +
@@ -4031,7 +4029,7 @@
     /* The movement's date disc sits at 3; a window at 6 is a dial cut that way with a date-wheel
      * overlay, which is a part the maker supplies. Offered only for the plain date movements,
      * and never where a register sits at 6: the aperture would be printed on the subdial. */
-    if (mv.date === 'date3' && d.showDate !== false) {
+    if (mv.date === 'date3' && d.dateHidden !== true) {
       var windowAt6 = !dialHasRegisterAt(mv.subdials, 180);
       var dateChoices = [{ v: '3', label: "3 o'clock" }];
       if (windowAt6) dateChoices.push({ v: '6', label: "6 o'clock · overlay" });
@@ -4128,7 +4126,8 @@
       html += '<label class="dcheck"><input type="checkbox" data-field="gmtTrack"' + (d.gmtTrack ? ' checked' : '') + '> 24-hour track</label>';
     }
     if (mv.date !== 'none') {
-      html += '<label class="dcheck"><input type="checkbox" data-field="showDate"' + (d.showDate ? ' checked' : '') + '> Date window</label>';
+      html += '<label class="dcheck"><input type="checkbox" data-field="dateHidden"' +
+        (d.dateHidden ? ' checked' : '') + '> Hide date window</label>';
     }
     html += '</div>';
 
@@ -4333,7 +4332,7 @@
     var fitted = libraryEntry(state.dial);
     var seedDial = fitted ? null : partOf(state, 'dial');
     draftSeed = fitted ? SAVED_SEED : seedDial ? seedDial.id : null;
-    draft = fitted ? JSON.parse(JSON.stringify(fitted.design)) : seedDesign(mv, seedDial);
+    draft = fitted ? JSON.parse(JSON.stringify(fitted.design)) : seedDesign(seedDial);
     draftHistory.clear();
     syncDesignerHistory();
     onWatchView = false;
@@ -4651,7 +4650,7 @@
         }
         var pick = CATALOG.dials.filter(function (p) { return p.id === e.target.value; })[0] || null;
         draftSeed = pick ? pick.id : null;
-        draft = seedDesign(mv, pick);
+        draft = seedDesign(pick);
         renderDesignerControls();
         updatePreview();
         refocus('#dseed');

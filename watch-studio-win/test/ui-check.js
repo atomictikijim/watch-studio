@@ -463,9 +463,9 @@ async function run(cdp, profile) {
   const dialWords = () => evaluate(`(() => { const svg = document.querySelector('#dpreview svg');
     return [...svg.querySelectorAll('text')].map((t) => t.textContent.trim()).join(' '); })()`);
   const explorerWords = await dialWords();
-  check('3-6-9 puts numerals on the dial and leaves the 12 out',
-    /(^| )3( |$)/.test(explorerWords) && /(^| )6( |$)/.test(explorerWords) &&
-      /(^| )9( |$)/.test(explorerWords) && !/(^| )12( |$)/.test(explorerWords), explorerWords);
+  check('the 3-6-9 positions sit under the registers, so no number is drawn there',
+    !/(^| )3( |$)/.test(explorerWords) && !/(^| )6( |$)/.test(explorerWords) &&
+      !/(^| )9( |$)/.test(explorerWords) && !/(^| )12( |$)/.test(explorerWords), explorerWords);
   await evaluate(`(() => { const l = document.querySelector('#dcontrols [data-field="layout"]');
     l.value = 'quarter';
     l.dispatchEvent(new Event('input', { bubbles: true }));

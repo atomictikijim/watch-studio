@@ -344,7 +344,9 @@ function defaultDialDesign() {
     ink: null,
     lume: 'C3',
     track: true,
-    showDate: true,
+    /* The user can hide the movement's date window with the designer's checkbox; where the
+     * window sits is the movement's own cut. */
+    dateHidden: false,
     gmtTrack: true,
     brand: 'AURORA',
     sub: 'AUTOMATIC',
@@ -366,7 +368,9 @@ function defaultDialDesign() {
 
 /* A one-off can start from a catalogue dial, so each dial style the movement takes is a
  * potential design. What comes across is the look the maker is copying — colour, finish,
- * markers, print ink, lume and date; the cut, feet and registers stay the movement's. */
+ * markers, print ink and lume; the cut, feet, registers, date window and GMT track stay the
+ * movement's. The date window is never turned off by a seed, because a design that travels
+ * to another movement must show the window that movement has. */
 function dialDesignFromCatalogue(dl, base) {
   var d = Object.assign(defaultDialDesign(), base || {});
   if (!dl) return d;
@@ -377,10 +381,19 @@ function dialDesignFromCatalogue(dl, base) {
   d.indices = dl.indices === 'applied' ? 'applied' : dl.indices === 'none' ? 'none' : 'printed';
   if (dl.lume) d.lume = dl.lume;
   if (dl.track === false) d.track = false;
-  d.showDate = dl.date !== 'none';
+  d.dateHidden = false;
   d.datePos = dl.date === 'date6' ? '6' : '3';
-  d.gmtTrack = !!dl.gmtTrack;
   if (dl.shape === 'square') d.shape = 'square';
+  return d;
+}
+
+/* Cut a design for another movement without losing its look. The colours, finish, ink, lume,
+ * markers, layout, text, logo, image, shape and maker stay; the cut, date window, registers
+ * and GMT track follow the new movement. The design's `gmtTrack` is the user's choice: it
+ * shows on a GMT movement unless unchecked, and the choice survives a movement change. */
+function dialDesignForMovement(design) {
+  var d = Object.assign(defaultDialDesign(), design || {});
+  if (d.dateHidden !== true) d.dateHidden = false;
   return d;
 }
 
@@ -457,7 +470,7 @@ function customDialPart(design, mv, id, opening) {
   var d = Object.assign(defaultDialDesign(), design || {});
   var fit = DIAL_FIT[mv.family] || { dia: 28.5 };
   var hasDate = !!(mv.date && mv.date !== 'none');
-  var showDate = hasDate && d.showDate !== false;
+  var showDate = hasDate && d.dateHidden !== true;
   /* A window at 6 is a hole through whatever sits there, so it is only cut when the face has
    * no register on the 6 o'clock axis — the 6-9-12 layout has one. */
   var date = !showDate ? 'none'
@@ -727,7 +740,8 @@ function dialFeetPairFor(crownAngle) {
   return hour === 4 ? 'Crown at 4' : 'Crown at 3';
 }
 
-/* The layout in words, for the maker's spec and the build sheet. */
+/* The layout in words, for the maker's spec and the build sheet. Where a register covers a
+ * position, the label says the marker is left off so the artwork and the spec agree. */
 function dialMarkersLabel(dl) {
   var st = dialMarkerStyle(dl);
   var layout = dl.layout || 'full';
@@ -735,15 +749,30 @@ function dialMarkersLabel(dl) {
   var baseName = st.base === 'dots' ? 'printed dots'
     : st.base === 'applied' ? 'applied batons'
       : st.base === 'printed' ? 'printed batons' : '';
+  var label;
   if (layout === 'california') {
-    return 'California · Roman ' + '10–2, Arabic 4–8, batons at 3, 6, 9, triangle at 12';
+    label = 'California · Roman ' + '10–2, Arabic 4–8, batons at 3, 6, 9, triangle at 12';
+  } else if (st.numerals === 'none') {
+    label = baseName ? cap(baseName) + ' · every position' : 'None';
+  } else {
+    var kind = st.numerals === 'roman' ? 'Roman numerals' : 'Arabic numerals';
+    if (layout === 'full') label = kind + ' at every position' + (baseName ? ' · ' + baseName + ' between' : '');
+    else {
+      var where = { quarter: '3, 6, 9 and 12', explorer: '3, 6 and 9',
+        even: '12, 2, 4, 6, 8 and 10', six12: '12 and 6', twelve: '12' }[layout] || layout;
+      label = kind + ' at ' + where + (baseName ? ' · ' + baseName + ' between' : ' · nothing between');
+    }
   }
-  if (st.numerals === 'none') return baseName ? cap(baseName) + ' · every position' : 'None';
-  var kind = st.numerals === 'roman' ? 'Roman numerals' : 'Arabic numerals';
-  if (layout === 'full') return kind + ' at every position' + (baseName ? ' · ' + baseName + ' between' : '');
-  var where = { quarter: '3, 6, 9 and 12', explorer: '3, 6 and 9',
-    even: '12, 2, 4, 6, 8 and 10', six12: '12 and 6', twelve: '12' }[layout] || layout;
-  return kind + ' at ' + where + (baseName ? ' · ' + baseName + ' between' : ' · nothing between');
+  var hidden = dialIndexHidden(dl);
+  var covered = [];
+  for (var i = 0; i < 12; i++) if (hidden[i]) covered.push(i === 0 ? '12' : String(i));
+  if (covered.length) {
+    var list = covered.length === 1 ? covered[0]
+      : covered.length === 2 ? covered[0] + ' and ' + covered[1]
+        : covered.slice(0, -1).join(', ') + ' and ' + covered[covered.length - 1];
+    label += ' · left off where the registers cover ' + list;
+  }
+  return label;
 }
 
 /* The hour position a date window takes, so no marker or numeral is drawn under it. The date
@@ -754,6 +783,67 @@ function dialDateSlot(dl) {
   return d === 'date3' || d === 'daydate3' ? 3 : d === 'date6' ? 6 : -1;
 }
 
+/* The hour positions whose marker a register disc covers. A register is drawn on top of the
+ * field, so a numeral or baton there would sit half under the subdial; the designer leaves it
+ * off. The shapes match those in dialIndexSvg; keep the two in step when a marker changes. */
+function dialIndexHidden(dl) {
+  var hidden = [];
+  if (!dl || !dl.subdials) return hidden;
+  var regs = dialRegisters(dl);
+  var rr = dl.dia / 2;
+  var rim = dialShapeOf(dl) === 'square' ? rr * 0.9 : rr;
+  var st = dialMarkerStyle(dl);
+  var dateSlot = dialDateSlot(dl);
+  var roman = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+  var arabic = ['12', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'];
+  function hits(shape) {
+    for (var k = 0; k < regs.spots.length; k++) {
+      var spot = regs.spots[k];
+      if (shape.circle) {
+        var dx = shape.circle.x - spot.x, dy = shape.circle.y - spot.y;
+        var reach = shape.circle.r + regs.r;
+        if (dx * dx + dy * dy < reach * reach) return true;
+      } else if (shape.box) {
+        if (dialCircleHitsBox(spot.x, spot.y, regs.r, shape.box)) return true;
+      } else if (dialCircleHitsPoly(spot.x, spot.y, regs.r, shape.points)) {
+        return true;
+      }
+    }
+    return false;
+  }
+  function rotated(pts, deg) {
+    return pts.map(function (pt) { return dialRotatePoint(pt[0], pt[1], deg); });
+  }
+  for (var i = 0; i < 12; i++) {
+    if (i === dateSlot) { hidden.push(false); continue; }
+    var kind = st.slots[i] || st.base;
+    if (!kind || kind === 'none') { hidden.push(false); continue; }
+    var deg = i * 30;
+    if (kind === 'dots') {
+      var p = dialRotatePoint(0, -(rim - 2.4), deg);
+      hidden.push(hits({ circle: { x: p.x, y: p.y, r: 0.62 } }));
+    } else if (kind === 'triangle') {
+      hidden.push(hits({ points: rotated([[0, -(rim - 1.4)], [-1.5, -(rim - 3.2)],
+        [1.5, -(rim - 3.2)]], deg) }));
+    } else if (kind === 'roman' || kind === 'arabic') {
+      var ang = deg * Math.PI / 180;
+      var cx = Math.sin(ang) * (rim - 3.1);
+      var cy = -Math.cos(ang) * (rim - 3.1);
+      var fs = i % 3 === 0 ? 3.3 : 2.9;
+      var text = kind === 'roman' ? roman[i] : arabic[i];
+      var w = dialTextWidth(text, fs, 0), h = fs * 0.78;
+      hidden.push(hits({ box: { left: cx - w / 2, right: cx + w / 2, top: cy - h / 2, bottom: cy + h / 2 } }));
+    } else {
+      var applied = kind === 'applied' || (kind === 'baton' && st.base === 'applied');
+      var mw = applied ? 1.05 : 0.7;
+      var len = applied ? 2.6 : 2.0;
+      hidden.push(hits({ points: rotated([[-mw / 2, -(rim - 1.5) - len], [mw / 2, -(rim - 1.5) - len],
+        [mw / 2, -(rim - 1.5)], [-mw / 2, -(rim - 1.5)]], deg) }));
+    }
+  }
+  return hidden;
+}
+
 function dialIndexSvg(dl, rr) {
   var st = dialMarkerStyle(dl);
   var accent = dl.accent;
@@ -762,13 +852,14 @@ function dialIndexSvg(dl, rr) {
   var roman = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
   var arabic = ['12', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'];
   var dateSlot = dialDateSlot(dl);
+  var hidden = dialIndexHidden(dl);
   /* A square dial's markers sit on a ring inside its flats, so they clear the corners. */
   var rim = dialShapeOf(dl) === 'square' ? rr * 0.9 : rr;
   var s = '';
   var i;
 
   for (i = 0; i < 12; i++) {
-    if (i === dateSlot) continue;
+    if (i === dateSlot || hidden[i]) continue;
     var kind = st.slots[i] || st.base;
     if (!kind || kind === 'none') continue;
 
@@ -903,11 +994,12 @@ function dialReadabilityNotes(part) {
   var ink = dialPrintInk(part);
   var st = dialMarkerStyle(part);
   var dateSlot = dialDateSlot(part);
+  var hidden = dialIndexHidden(part);
   var printedMarks = false;
   var numerals = false;
   var applied = false;
   for (var i = 0; i < 12; i++) {
-    if (i === dateSlot) continue;
+    if (i === dateSlot || hidden[i]) continue;
     var kind = st.slots[i] || st.base;
     if (!kind || kind === 'none') continue;
     if (kind === 'applied' || (kind === 'baton' && st.base === 'applied')) applied = true;
@@ -1003,6 +1095,34 @@ function dialRotatePoint(x, y, deg) {
   return { x: x * Math.cos(a) - y * Math.sin(a), y: x * Math.sin(a) + y * Math.cos(a) };
 }
 
+/* True when a circle (a register disc) meets a convex polygon (a rotated baton or the
+ * triangle): a vertex inside the disc, the centre inside the polygon, or an edge closer than
+ * the radius. */
+function dialCircleHitsPoly(cx, cy, r, pts) {
+  var i, j;
+  for (i = 0; i < pts.length; i++) {
+    var dx = pts[i].x - cx, dy = pts[i].y - cy;
+    if (dx * dx + dy * dy < r * r) return true;
+  }
+  var inside = false;
+  for (i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    if (((pts[i].y > cy) !== (pts[j].y > cy)) &&
+        (cx < (pts[j].x - pts[i].x) * (cy - pts[i].y) / (pts[j].y - pts[i].y) + pts[i].x)) {
+      inside = !inside;
+    }
+  }
+  if (inside) return true;
+  for (i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    var ax = pts[j].x, ay = pts[j].y, bx = pts[i].x, by = pts[i].y;
+    var ex = bx - ax, ey = by - ay;
+    var len2 = ex * ex + ey * ey;
+    var t = len2 ? Math.max(0, Math.min(1, ((cx - ax) * ex + (cy - ay) * ey) / len2)) : 0;
+    var qx = ax + t * ex - cx, qy = ay + t * ey - cy;
+    if (qx * qx + qy * qy < r * r) return true;
+  }
+  return false;
+}
+
 /* True when a convex polygon (a rotated baton or the triangle) meets an axis-aligned text box.
  * Separating axes are the box's own axes and each polygon edge normal. */
 function dialConvexPolyBox(poly, box) {
@@ -1039,11 +1159,12 @@ function dialLayoutMarkers(part) {
   var rim = dialShapeOf(part) === 'square' ? rr * 0.9 : rr;
   var st = dialMarkerStyle(part);
   var dateSlot = dialDateSlot(part);
+  var hidden = dialIndexHidden(part);
   var roman = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
   var arabic = ['12', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'];
   var out = [];
   for (var i = 0; i < 12; i++) {
-    if (i === dateSlot) continue;
+    if (i === dateSlot || hidden[i]) continue;
     var kind = st.slots[i] || st.base;
     if (!kind || kind === 'none') continue;
     var hour = i === 0 ? '12' : String(i);
@@ -1173,8 +1294,9 @@ function dialLayoutNotes(part) {
   });
 
   var lumeUsed = false;
+  var hiddenMarkers = dialIndexHidden(part);
   for (var i = 0; i < 12; i++) {
-    if (i === dateSlot) continue;
+    if (i === dateSlot || hiddenMarkers[i]) continue;
     var kind = st.slots[i] || st.base;
     if (!kind || kind === 'none') continue;
     if (kind === 'dots' || kind === 'triangle' || kind === 'applied' || (kind === 'baton' && st.base === 'applied')) lumeUsed = true;
