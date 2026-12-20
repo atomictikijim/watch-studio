@@ -601,6 +601,35 @@ check('only the positions a register covers are marked hidden',
     !context.dialIndexHidden(vkNumberPart)[4] && context.dialIndexHidden(numberedFor('st1901'))[3] &&
     context.dialIndexHidden(numberedFor('st1901'))[9] && !context.dialIndexHidden(numberedFor('st1901'))[6] &&
     context.dialIndexHidden(numberedFor('m7750')).every((v) => !v));
+/* dialIndexShape is the one diagram of each hour marker: the drawing, the layout markers and
+ * the register coverage check must all read it, so a shape cannot drift between them. */
+const realIndexShape = context.dialIndexShape;
+let shapeSeen = [];
+context.dialIndexShape = function (dl, i, rim, st) {
+  shapeSeen.push(i);
+  return realIndexShape(dl, i, rim, st);
+};
+let shapeUse;
+try {
+  const shapeCalls = (fn) => {
+    shapeSeen = [];
+    fn();
+    const seen = shapeSeen.slice();
+    return { count: seen.length,
+      hours: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].every((h) => seen.indexOf(h) !== -1) };
+  };
+  shapeUse = {
+    hidden: shapeCalls(() => context.dialIndexHidden(vkNumberPart)),
+    svg: shapeCalls(() => context.dialIndexSvg(vkNumberPart, vkNumberPart.dia / 2)),
+    layout: shapeCalls(() => context.dialLayoutMarkers(vkNumberPart))
+  };
+} finally {
+  context.dialIndexShape = realIndexShape;
+}
+check('the marker drawing, layout and register check read one shared shape',
+  shapeUse.hidden.hours && shapeUse.svg.hours && shapeUse.layout.hours &&
+    shapeUse.hidden.count >= 12 && shapeUse.svg.count >= 12 && shapeUse.layout.count >= 12,
+  'hidden ' + shapeUse.hidden.count + ', svg ' + shapeUse.svg.count + ', layout ' + shapeUse.layout.count);
 check('the maker spec says where the registers leave markers off',
   /Markers \.+ Arabic numerals at every position · applied batons between · left off where the registers cover 3, 6 and 9/.test(
     context.dialSpecText(vkNumberPart, CATALOG.movements.find((m) => m.id === 'vk63'), null)),

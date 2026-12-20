@@ -3199,23 +3199,48 @@ async function tabletMovementSwitch() {
         select.dispatchEvent(new Event('change', { bubbles: true })); })()`);
       await sleep(180);
     };
+    const upload = async (selector, name, svg, has) => {
+      const started = await evaluate(`(() => { const input = document.querySelector(${JSON.stringify(selector)});
+        if (!input) return false;
+        const file = new File([${JSON.stringify(svg)}], ${JSON.stringify(name)}, { type: 'image/svg+xml' });
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        input.files = transfer.files;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        return true; })()`);
+      if (!started) return false;
+      for (let attempt = 0; attempt < 40; attempt++) {
+        await sleep(100);
+        if (await evaluate(`!!(window.__tablet.draft() && window.__tablet.draft().${has})`)) return true;
+      }
+      return false;
+    };
     const tabletState = () => evaluate(`(() => { const T = window.__tablet;
       const d = T.draft(), p = T.part();
       return { movement: document.getElementById('tmovement').value,
         color: d.color, brand: d.brand, sub: d.sub, name: d.name, finish: d.finish,
         numerals: d.numerals, layout: d.layout, pattern: d.pattern, lume: d.lume,
         ink: d.ink, maker: d.maker, shape: d.shape, gmtChoice: d.gmtTrack,
+        logoName: d.logo ? d.logo.name : null, logoData: d.logo ? d.logo.data : null,
+        faceName: d.face ? d.face.name : null, faceData: d.face ? d.face.data : null,
+        partLogo: p.logo ? p.logo.name : null, partFace: p.face ? p.face.name : null,
         date: p.date, subdials: p.subdials, gmtTrack: p.gmtTrack,
         partColor: p.color, partTexture: p.texture, partNumerals: p.numerals, partBrand: p.brand };
     })()`);
 
     await switchMovement('nh35');
+    const logoSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="16" viewBox="0 0 32 16">' +
+      '<rect width="32" height="16" fill="#d8b46a"/></svg>';
+    const faceSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">' +
+      '<circle cx="50" cy="50" r="45" fill="#222222"/></svg>';
     const look = {
       color: '#7a1f1c', brand: 'MY BRAND', sub: 'CUSTOM', name: 'Persist', finish: 'matte',
       numerals: 'roman', layout: 'quarter', pattern: 'soleil', lume: 'BGW9', ink: '#1d2126',
       maker: 'print', shape: 'square'
     };
     const set = {
+      logo: await upload('#dlogoinput', 'brand.svg', logoSvg, 'logo'),
+      face: await upload('#dfaceinput', 'art.svg', faceSvg, 'face'),
       color: await setField('[data-field="color"]', look.color),
       brand: await setField('[data-field="brand"]', look.brand),
       sub: await setField('[data-field="sub"]', look.sub),
@@ -3232,41 +3257,50 @@ async function tabletMovementSwitch() {
     const lookDiff = (state) => Object.keys(look).filter((key) => state[key] !== look[key]).join(' ');
     const lookKept = (state) => lookDiff(state) === '';
     const initial = await tabletState();
-    check('the look choices are set on the NH35 before the movement changes',
-      Object.keys(set).every((key) => set[key] === true) && lookKept(initial) &&
+    const mediaKept = (state) => state.logoName === 'brand.svg' && state.faceName === 'art.svg' &&
+      !!state.logoData && state.logoData === initial.logoData &&
+      !!state.faceData && state.faceData === initial.faceData &&
+      state.partLogo === 'brand.svg' && state.partFace === 'art.svg';
+    check('the look choices and the logo and image are set on the NH35 before the movement changes',
+      Object.keys(set).every((key) => set[key] === true) && lookKept(initial) && mediaKept(initial) &&
         initial.movement === 'nh35' && initial.partColor === look.color && initial.partTexture === 'matte' &&
         initial.partNumerals === 'roman' && initial.partBrand === 'MY BRAND',
       Object.keys(set).filter((key) => set[key] !== true).join(' ') || lookDiff(initial) ||
-        JSON.stringify({ movement: initial.movement, color: initial.color, finish: initial.finish }));
+        JSON.stringify({ movement: initial.movement, color: initial.color, finish: initial.finish,
+          logo: initial.logoName, face: initial.faceName }));
 
     await switchMovement('nh36');
     let state = await tabletState();
     check('switching to the NH36 shows the day-date window and keeps the look',
-      state.movement === 'nh36' && lookKept(state) && state.date === 'daydate3' &&
+      state.movement === 'nh36' && lookKept(state) && mediaKept(state) && state.date === 'daydate3' &&
         state.subdials === null && state.gmtTrack === false && state.partColor === look.color,
-      lookDiff(state) || JSON.stringify({ date: state.date, subdials: state.subdials, gmtTrack: state.gmtTrack }));
+      lookDiff(state) || JSON.stringify({ date: state.date, subdials: state.subdials, gmtTrack: state.gmtTrack,
+        logo: state.partLogo, face: state.partFace }));
 
     await switchMovement('vk63');
     state = await tabletState();
     check('switching to the VK63 shows its 3-6-9 registers and 4:30 window and keeps the look',
-      state.movement === 'vk63' && lookKept(state) && state.date === 'date430' &&
+      state.movement === 'vk63' && lookKept(state) && mediaKept(state) && state.date === 'date430' &&
         state.subdials === '369' && state.gmtTrack === false && state.partColor === look.color,
-      lookDiff(state) || JSON.stringify({ date: state.date, subdials: state.subdials, gmtTrack: state.gmtTrack }));
+      lookDiff(state) || JSON.stringify({ date: state.date, subdials: state.subdials, gmtTrack: state.gmtTrack,
+        logo: state.partLogo, face: state.partFace }));
 
     await switchMovement('st1901');
     state = await tabletState();
     check('switching to the ST1901 shows its 3-9 registers and no date window and keeps the look',
-      state.movement === 'st1901' && lookKept(state) && state.date === 'none' &&
+      state.movement === 'st1901' && lookKept(state) && mediaKept(state) && state.date === 'none' &&
         state.subdials === '39' && state.gmtTrack === false && state.partColor === look.color,
-      lookDiff(state) || JSON.stringify({ date: state.date, subdials: state.subdials, gmtTrack: state.gmtTrack }));
+      lookDiff(state) || JSON.stringify({ date: state.date, subdials: state.subdials, gmtTrack: state.gmtTrack,
+        logo: state.partLogo, face: state.partFace }));
 
     await switchMovement('nh34');
     state = await tabletState();
     check('switching to the NH34 shows its date window and 24-hour track and keeps the look',
-      state.movement === 'nh34' && lookKept(state) && state.date === 'date3' &&
+      state.movement === 'nh34' && lookKept(state) && mediaKept(state) && state.date === 'date3' &&
         state.subdials === null && state.gmtTrack === true && state.gmtChoice === true &&
         state.partColor === look.color,
-      lookDiff(state) || JSON.stringify({ date: state.date, subdials: state.subdials, gmtTrack: state.gmtTrack }));
+      lookDiff(state) || JSON.stringify({ date: state.date, subdials: state.subdials, gmtTrack: state.gmtTrack,
+        logo: state.partLogo, face: state.partFace }));
 
     const turnedOff = await evaluate(`(() => { const box = document.querySelector('[data-field="gmtTrack"]');
       if (!box) return false; box.checked = false;
@@ -3274,23 +3308,27 @@ async function tabletMovementSwitch() {
     await sleep(120);
     const offState = await tabletState();
     check('unchecking the 24-hour track turns it off on the NH34',
-      turnedOff === true && offState.gmtTrack === false && offState.gmtChoice === false && lookKept(offState),
-      turnedOff + ' ' + (lookDiff(offState) || JSON.stringify({ gmtTrack: offState.gmtTrack })));
+      turnedOff === true && offState.gmtTrack === false && offState.gmtChoice === false &&
+        lookKept(offState) && mediaKept(offState),
+      turnedOff + ' ' + (lookDiff(offState) || JSON.stringify({ gmtTrack: offState.gmtTrack,
+        logo: offState.partLogo, face: offState.partFace })));
 
     await switchMovement('nh35');
     const plainState = await tabletState();
     check('switching back to the NH35 drops the GMT cut and keeps the look and the unchecked track choice',
-      plainState.movement === 'nh35' && lookKept(plainState) && plainState.date === 'date3' &&
+      plainState.movement === 'nh35' && lookKept(plainState) && mediaKept(plainState) && plainState.date === 'date3' &&
         plainState.subdials === null && plainState.gmtTrack === false && plainState.gmtChoice === false &&
         plainState.partColor === look.color,
-      lookDiff(plainState) || JSON.stringify({ date: plainState.date, gmtTrack: plainState.gmtTrack, gmtChoice: plainState.gmtChoice }));
+      lookDiff(plainState) || JSON.stringify({ date: plainState.date, gmtTrack: plainState.gmtTrack, gmtChoice: plainState.gmtChoice,
+        logo: plainState.partLogo, face: plainState.partFace }));
 
     await switchMovement('nh34');
     const backState = await tabletState();
     check('returning to the NH34 keeps the 24-hour track off and the look choices intact',
-      backState.movement === 'nh34' && lookKept(backState) && backState.date === 'date3' &&
+      backState.movement === 'nh34' && lookKept(backState) && mediaKept(backState) && backState.date === 'date3' &&
         backState.gmtTrack === false && backState.gmtChoice === false && backState.partColor === look.color,
-      lookDiff(backState) || JSON.stringify({ date: backState.date, gmtTrack: backState.gmtTrack, gmtChoice: backState.gmtChoice }));
+      lookDiff(backState) || JSON.stringify({ date: backState.date, gmtTrack: backState.gmtTrack, gmtChoice: backState.gmtChoice,
+        logo: backState.partLogo, face: backState.partFace }));
   } finally {
     if (cdp) cdp.close();
     stop(child);
