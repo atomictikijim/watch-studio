@@ -64,6 +64,14 @@ When a beta has proved good, do not mark that beta Latest: cut the stable from i
 
 ## Changelog
 
+### 0.27.0-beta.2 — the dial follows the movement, and markers clear the registers
+
+- **The dial's date window now follows the movement.** A design carries `dateHidden` (the **Hide date window** checkbox) instead of a stale date setting, so switching between movements always shows the right window: the NH36 day-date, the VK63 4:30 window, the NH35 and NH34 date, and none on the NH38, ST1901 or VH31. Old saved designs whose window was hidden by a no-date movement show the correct window again.
+- **Hour markers under a subdial register are left off.** A marker or numeral that would sit under a register disc is not drawn, so the VK63's 3-6-9 face drops its numerals at 3, 6 and 9 and the ST1901's two-register face drops 3 and 9; the 7750's smaller registers leave every hour marker alone. The spec notes where markers are left off. `dialIndexShape` in `dial.js` is the one measurement of each marker, read by the drawing, the register check and the layout warnings, so the three cannot drift apart.
+- **The tablet dial designer keeps the look when the movement changes.** Picking a different movement re-cuts the same design: colour, finish, ink, lume, markers, layout, text, logo, image, shape, maker and name stay, while the cut, date window, registers and 24-hour track follow the movement. A 24-hour track turned off on a GMT movement stays off after switching away and back, and the movement change is one undo step.
+- **New checks hold all of it.** The window suite loads the tablet page, sets a look with an SVG logo and a dial image, and drives the movement selector through the NH35, NH36, VK63, ST1901 and NH34. The fit suite wraps `dialIndexShape` and confirms the drawing, layout warnings and register check all read it for every hour position.
+- Checks: 399 fit + 91 main + 391 window = 881, 171 s.
+
 ### 0.27.0-beta.1 — check the layout, not only the colour
 
 **Android tablet app:** This beta includes the Android tablet dial designer. Download `Watch-Studio-Tablet-Dial-0.27.0-beta.1.apk`. It needs Android 8 or newer. It works offline and needs no desktop app.
