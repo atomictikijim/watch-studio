@@ -385,6 +385,78 @@ async function run(cdp, profile) {
     await evaluate(`(() => { const box = document.querySelector('#dcontrols [data-field="fontEmbed"]');
       return !!box && box.checked; })()`));
 
+  /* ---------------- number and text sizes ---------------- */
+
+  const sizeFields = await evaluate(`(() => ({
+    numerals: document.querySelector('#dcontrols [data-field="numerals"]').value,
+    layout: document.querySelector('#dcontrols [data-field="layout"]').value,
+    brand: document.querySelector('#dcontrols [data-field="brand"]').value,
+    sub: document.querySelector('#dcontrols [data-field="sub"]').value
+  }))()`);
+  const sizeSliders = await evaluate(`(() => {
+    const n = document.getElementById('dnumsize'), t = document.getElementById('dtextsize');
+    return { both: !!n && !!t, min: n && n.min, max: n && n.max, step: n && n.step,
+      n: n && n.value, t: t && t.value,
+      nl: (document.getElementById('dnumsizeval') || {}).textContent,
+      tl: (document.getElementById('dtextsizeval') || {}).textContent };
+  })()`);
+  check('the designer offers number size and text size sliders at 100%',
+    sizeSliders.both && sizeSliders.min === '50' && sizeSliders.max === '200' &&
+      sizeSliders.step === '5' && sizeSliders.n === '100' && sizeSliders.t === '100' &&
+      sizeSliders.nl === '100%' && sizeSliders.tl === '100%',
+    JSON.stringify(sizeSliders));
+  await evaluate(`(() => {
+    const set = (field, value) => { const s = document.querySelector('#dcontrols [data-field="' + field + '"]');
+      s.value = value; s.dispatchEvent(new Event('input', { bubbles: true })); };
+    set('numerals', 'arabic'); set('layout', 'full'); set('brand', 'AURORA'); set('sub', 'AUTOMATIC');
+    return true;
+  })()`);
+  await sleep(220);
+  const dialSizes = () => evaluate(`(() => {
+    const svg = document.querySelector('#dpreview svg');
+    const sizeOf = (text) => { const n = [...svg.querySelectorAll('text')].find((t) => t.textContent.trim() === text);
+      return n ? Number(n.getAttribute('font-size')) : NaN; };
+    return { twelve: sizeOf('12'), one: sizeOf('1'), brand: sizeOf('AURORA'), sub: sizeOf('AUTOMATIC'),
+      nval: document.getElementById('dnumsizeval').textContent,
+      tval: document.getElementById('dtextsizeval').textContent };
+  })()`);
+  const sizeBefore = await dialSizes();
+  await evaluate(`(() => {
+    const n = document.getElementById('dnumsize'), t = document.getElementById('dtextsize');
+    n.value = '150'; n.dispatchEvent(new Event('input', { bubbles: true }));
+    t.value = '125'; t.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`);
+  await sleep(220);
+  const sizeAfter = await dialSizes();
+  check('the number size slider resizes the hour numerals in the window',
+    sizeBefore.twelve > 0 && Math.abs(sizeAfter.twelve - sizeBefore.twelve * 1.5) < 0.02 &&
+      Math.abs(sizeAfter.one - sizeBefore.one * 1.5) < 0.02 && sizeAfter.nval === '150%',
+    sizeBefore.twelve + ' -> ' + sizeAfter.twelve + ' / ' + sizeBefore.one + ' -> ' + sizeAfter.one);
+  check('the text size slider resizes the text at 12 and 6 in the window',
+    sizeBefore.brand > 0 && Math.abs(sizeAfter.brand - sizeBefore.brand * 1.25) < 0.02 &&
+      Math.abs(sizeAfter.sub - sizeBefore.sub * 1.25) < 0.02 && sizeAfter.tval === '125%',
+    sizeBefore.brand + ' -> ' + sizeAfter.brand + ' / ' + sizeBefore.sub + ' -> ' + sizeAfter.sub);
+  const sizedSpec = await evaluate(`window.__spec()`);
+  const numSizeLine = sizedSpec.split('\n').find((line) => line.indexOf('Number size') === 0) || '';
+  const textSizeLine = sizedSpec.split('\n').find((line) => line.indexOf('Text size') === 0) || '';
+  check('the designer spec states the chosen number and text sizes',
+    numSizeLine.indexOf('150% ·') !== -1 && textSizeLine.indexOf('125% ·') !== -1,
+    numSizeLine + ' | ' + textSizeLine);
+  await evaluate(`(() => {
+    const n = document.getElementById('dnumsize'), t = document.getElementById('dtextsize');
+    n.value = '100'; n.dispatchEvent(new Event('input', { bubbles: true }));
+    t.value = '100'; t.dispatchEvent(new Event('input', { bubbles: true }));
+    const set = (field, value) => { const s = document.querySelector('#dcontrols [data-field="' + field + '"]');
+      s.value = value; s.dispatchEvent(new Event('input', { bubbles: true })); };
+    set('numerals', ${JSON.stringify(sizeFields.numerals)});
+    set('layout', ${JSON.stringify(sizeFields.layout)});
+    set('brand', ${JSON.stringify(sizeFields.brand)});
+    set('sub', ${JSON.stringify(sizeFields.sub)});
+    return true;
+  })()`);
+  await sleep(220);
+
   const fontSvg = await evaluate(`window.__dialSvgText()`);
   const wonky = pick.family.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   check('the exported artwork carries the chosen face itself',
@@ -452,7 +524,7 @@ async function run(cdp, profile) {
   const layoutOptions = await evaluate(`(() => { const sel = document.querySelector('#dcontrols [data-field="layout"]');
     return sel ? [...sel.options].map((o) => o.value).join(',') : 'no picker'; })()`);
   check('the designer lists the marker layouts',
-    layoutOptions === 'full,quarter,explorer,even,six12,twelve,california', layoutOptions);
+    layoutOptions === 'full,quarter,explorer,even,six12,twelve,california,none', layoutOptions);
   await evaluate(`(() => { const s = document.querySelector('#dcontrols [data-field="numerals"]');
     s.value = 'arabic';
     s.dispatchEvent(new Event('input', { bubbles: true }));
@@ -473,6 +545,22 @@ async function run(cdp, profile) {
     return l.value; })()`);
   await sleep(220);
   check('the quarters layout brings the 12 back', /(^| )12( |$)/.test(await dialWords()), await dialWords());
+
+  await evaluate(`(() => { const l = document.querySelector('#dcontrols [data-field="layout"]');
+    l.value = 'none';
+    l.dispatchEvent(new Event('input', { bubbles: true }));
+    return l.value; })()`);
+  await sleep(220);
+  const noneWords = await dialWords();
+  const noneLines = await evaluate(`document.querySelectorAll('#dpreview svg line').length`);
+  check('Number layout None clears all hour numerals and keeps the minute track',
+    !/(^| )(12|11|10|[1-46-9])( |$)/.test(noneWords) && noneLines >= 60,
+    noneWords + ' · ' + noneLines + ' lines');
+  await evaluate(`(() => { const l = document.querySelector('#dcontrols [data-field="layout"]');
+    l.value = 'quarter';
+    l.dispatchEvent(new Event('input', { bubbles: true }));
+    return l.value; })()`);
+  await sleep(180);
 
   /* ---------------- engraved fields and a full-dial print ---------------- */
 

@@ -5,6 +5,7 @@
  *   NH35 / NH36   28.5 mm dial, 0.4 mm thick, 2.05 mm centre hole, 4 feet
  *   NH34          28.5 mm dial, 2.88 mm centre hole (TMI drawing; some makers cut 2.7)
  *   VK63          29.0 mm dials are common; feet depend on the holder
+ *   VK64          29.0 mm dials are common; same spacer as the VK63
  *   ST1901        30.0 mm dial
  * Custom dial makers ask for: dial diameter, thickness, centre hole, feet,
  * date cutout, colour/finish and artwork as a complete circle. Holes are cut
@@ -97,6 +98,14 @@ var DIAL_FIT = {
     feetSet: {
       count: 0,
       note: 'No feet — the dial seats on the VK63 spacer; confirm how the case clamps it.',
+      positions: []
+    }
+  },
+  vk64: {
+    dia: 29.0, hole: null, holeNote: 'per maker standard cutout — confirm',
+    feetSet: {
+      count: 0,
+      note: 'No feet — the dial seats on the VK64 spacer; confirm how the case clamps it.',
       positions: []
     }
   },
@@ -257,10 +266,11 @@ var DIAL_INDICES = [
   { v: 'none', label: 'None' }
 ];
 
-/* Which positions carry a numeral. `full` is every position; the presets are layouts a dial
- * maker already knows — the quarters (3-6-9-12), the Explorer three (3-6-9), the even numbers,
- * 12 and 6, 12 alone, and the California dial. Every other position keeps the marker style
- * above it, so numerals at 3, 6 and 9 with applied batons between is one choice away. */
+/* Which positions carry a numeral. `full` is every position; `none` clears every hour numeral
+ * and leaves the markers and the tracks alone; the presets are layouts a dial maker already
+ * knows — the quarters (3-6-9-12), the Explorer three (3-6-9), the even numbers, 12 and 6,
+ * 12 alone, and the California dial. Every other position keeps the marker style above it,
+ * so numerals at 3, 6 and 9 with applied batons between is one choice away. */
 var DIAL_LAYOUTS = [
   { v: 'full', label: 'Every position' },
   { v: 'quarter', label: '3-6-9-12' },
@@ -268,7 +278,8 @@ var DIAL_LAYOUTS = [
   { v: 'even', label: 'Even numbers (12, 2, 4 …)' },
   { v: 'six12', label: '12 and 6' },
   { v: 'twelve', label: '12 only' },
-  { v: 'california', label: 'California (Roman top, Arabic bottom)' }
+  { v: 'california', label: 'California (Roman top, Arabic bottom)' },
+  { v: 'none', label: 'None' }
 ];
 
 var DIAL_NUMERALS = [
@@ -294,6 +305,27 @@ var DIAL_FONTS = [
   { v: 'sans', label: 'Sans-serif' },
   { v: 'serif', label: 'Serif' }
 ];
+
+/* Print sizes are percentages of the standard drawing, so the hour numerals and the brand and
+ * sub text can each be resized without moving the markers, date window or tracks. 100% is
+ * the size every dial was drawn at before these controls; the limits keep the print on the
+ * dial and readable. */
+var DIAL_SIZE_MIN = 50;
+var DIAL_SIZE_MAX = 200;
+function dialSizeValue(v) {
+  var n = Number(v);
+  if (!isFinite(n) || n <= 0) return 100;
+  return Math.max(DIAL_SIZE_MIN, Math.min(DIAL_SIZE_MAX, Math.round(n)));
+}
+function dialSizePct(dl, field) {
+  return dialSizeValue(dl && dl[field]);
+}
+function dialNumScale(dl) {
+  return dialSizePct(dl, 'numberSize') / 100;
+}
+function dialTextScale(dl) {
+  return dialSizePct(dl, 'textSize') / 100;
+}
 
 /* Engine-turned fields, the patterns a rose engine or a straight-line engine cuts into the
  * metal. Anything but `none` is drawn over the base colour in `dialPatternSvg`. */
@@ -352,6 +384,8 @@ function defaultDialDesign() {
     sub: 'AUTOMATIC',
     font: 'sans',
     fontEmbed: false,
+    numberSize: 100,
+    textSize: 100,
     logo: null,
     numerals: 'none',
     layout: 'full',
@@ -414,7 +448,7 @@ function labelOf(list, value) {
 }
 
 function dialLayoutLabel(layout) {
-  return layout === '369' ? '3-6-9' : layout === '39' ? '3 and 9' : layout === '6912' ? '6, 9 and 12' : layout;
+  return layout === '369' ? '3-6-9' : (layout === '39' || layout === '39vk') ? '3 and 9' : layout === '6912' ? '6, 9 and 12' : layout;
 }
 
 function dialEsc(s) {
@@ -511,6 +545,8 @@ function customDialPart(design, mv, id, opening) {
     sub: d.sub,
     font: d.font,
     fontEmbed: !!d.fontEmbed,
+    numberSize: dialSizeValue(d.numberSize),
+    textSize: dialSizeValue(d.textSize),
     numerals: d.numerals || 'none',
     layout: d.layout || 'full',
     pattern: d.pattern || 'none',
@@ -556,8 +592,9 @@ function dialLumeColor(v) {
 
 /* Where a layout's registers sit. 3-6-9 is the VK63 (small seconds at 6, 60-minute counter
  * at 9, 24-hour indicator at 3), 3-and-9 the ST1901 (small seconds at 9, 30-minute counter at
- * 3) and 6-9-12 the 7750's (30-minute counter at 12, small seconds at 9, 12-hour counter at
- * 6, as ETA and every reference for the calibre has it); angles are clockwise from 12. */
+ * 3), 39vk the VK64 (24-hour indicator at 3, 60-minute counter at 9) and 6-9-12 the 7750's
+ * (30-minute counter at 12, small seconds at 9, 12-hour counter at 6, as ETA and every
+ * reference for the calibre has it); angles are clockwise from 12. */
 function dialRegisterAngles(subdials) {
   return subdials === '369' ? [90, 180, 270]
     : subdials === '6912' ? [0, 180, 270]
@@ -569,6 +606,7 @@ function dialRegisterAngles(subdials) {
  *   3-6-9   TMI VK63A — "Dimensions of small hands away from center 7.50 mm" (SII
  *           specification, 13½ ligne quartz chronograph).
  *   3-and-9 Seagull ST1901 (Venus 175) — 7.81 mm to each register, measured on a dial.
+ *   39vk    TMI VK64A — the same 7.50 mm small-hand spacing as the VK63, with two eyes.
  *   6-9-12  ETA 7750 — 5.85 mm, the drawing's own figure: the ETA technical communication
  *           carries no dial-side drawing (the positions are in ETA's separate casing
  *           information), so it cannot be checked against one here.
@@ -577,6 +615,7 @@ function dialRegisterAngles(subdials) {
 var DIAL_REGISTERS = {
   '369': { dist: 7.50, r: 4.06, note: 'SII VK63A specification' },
   '39': { dist: 7.81, r: 4.20, note: 'measured on an ST1901 dial' },
+  '39vk': { dist: 7.50, r: 4.06, note: 'SII VK64A specification' },
   '6912': { dist: 5.85, r: 2.55, note: 'drawing figure' }
 };
 
@@ -603,7 +642,8 @@ function dialRegisters(dl) {
 
 /* The registers' own hands. Each needle reads the disc it is drawn on, and which disc that is
  * comes from the movement: a VK63 runs small seconds at 6, a 24-hour indicator at 3 and its
- * 60-minute counter at 9, an ST1901 small seconds at 9 and a 30-minute counter at 3, and a 7750
+ * 60-minute counter at 9, a VK64 a 24-hour indicator at 3 and its 60-minute counter at 9 with
+ * no small seconds, an ST1901 small seconds at 9 and a 30-minute counter at 3, and a 7750
  * small seconds at 9 and its 12-hour counter at 6, with the 30-minute counter at 12. The 7750's
  * two were once drawn the other way round, so the checks read the needles back rather than the
  * labels. `gmtOffset` is the preview's GMT hand offset, 2 h when the caller does not say. */
@@ -627,6 +667,9 @@ function dialSubHandsSvg(h, dl, time, gmtOffset) {
 
   if (dl.subdials === '369') {
     s += needle(at(180), secs, h.color);                                    // small seconds at 6
+    s += needle(at(270), 0, h.chronoColor || '#c0392b');                    // 60-min counter at 9
+    s += needle(at(90), (((time.h + gmt) % 24) + time.m / 60) * 15, h.color); // 24 h at 3
+  } else if (dl.subdials === '39vk') {
     s += needle(at(270), 0, h.chronoColor || '#c0392b');                    // 60-min counter at 9
     s += needle(at(90), (((time.h + gmt) % 24) + time.m / 60) * 15, h.color); // 24 h at 3
   } else if (dl.subdials === '6912') {
@@ -705,7 +748,7 @@ function dialMarkerSlots(layout, numerals) {
     [3, 6, 9].forEach(function (k) { out[k] = 'baton'; });
     return out;
   }
-  if (numerals === 'none') return out;
+  if (layout === 'none' || numerals === 'none') return out;
   var num = numerals === 'roman' ? 'roman' : 'arabic';
   if (!layout || layout === 'full') {
     for (i = 0; i < 12; i++) out[i] = num;
@@ -731,6 +774,24 @@ function dialMarkerStyle(dl) {
   };
 }
 
+/* With numerals at every position, the plain-position batons stay on the outer ring and the
+ * numerals sit just inside them. Other layouts keep batons only between the numerals. */
+/* True when the design draws at least one hour numeral. A number layout of None, or numerals
+ * of None, leaves no numeral slot, so the number size has nothing to print. */
+function dialHasNumerals(dl) {
+  return dialMarkerStyle(dl).slots.some(function (k) { return k === 'arabic' || k === 'roman'; });
+}
+
+function dialBaseKeptUnderNumerals(dl, st) {
+  if ((dl.layout || 'full') !== 'full') return false;
+  return st.base === 'applied' || st.base === 'printed' || st.base === 'baton';
+}
+
+function dialIndexKeepsBase(dl, st, i) {
+  var slot = st && st.slots && st.slots[i];
+  return (slot === 'arabic' || slot === 'roman') && dialBaseKeptUnderNumerals(dl, st);
+}
+
 /* The NH dial carries four feet in two pairs and the maker clips the pair the case does not
  * want, so which pair is kept is a property of the case's crown position: 12:08 / 12:38 for
  * a crown at 3, 12:12 / 12:42 for a crown at 4. */
@@ -750,14 +811,18 @@ function dialMarkersLabel(dl) {
     : st.base === 'applied' ? 'applied batons'
       : st.base === 'printed' ? 'printed batons' : '';
   var label;
-  if (layout === 'california') {
+  if (layout === 'none') {
+    label = baseName ? cap(baseName) + ' · no numerals' : 'None';
+  } else if (layout === 'california') {
     label = 'California · Roman ' + '10–2, Arabic 4–8, batons at 3, 6, 9, triangle at 12';
   } else if (st.numerals === 'none') {
     label = baseName ? cap(baseName) + ' · every position' : 'None';
   } else {
     var kind = st.numerals === 'roman' ? 'Roman numerals' : 'Arabic numerals';
-    if (layout === 'full') label = kind + ' at every position' + (baseName ? ' · ' + baseName + ' between' : '');
-    else {
+    if (layout === 'full') {
+      label = kind + ' at every position' +
+        (baseName ? (dialBaseKeptUnderNumerals(dl, st) ? ' · ' + baseName + ' kept' : '') : '');
+    } else {
       var where = { quarter: '3, 6, 9 and 12', explorer: '3, 6 and 9',
         even: '12, 2, 4, 6, 8 and 10', six12: '12 and 6', twelve: '12' }[layout] || layout;
       label = kind + ' at ' + where + (baseName ? ' · ' + baseName + ' between' : ' · nothing between');
@@ -797,10 +862,7 @@ function dialIndexRim(dl, rr) {
  * dialIndexHidden tests it against the register discs, and dialLayoutMarkers reports where it
  * sits. Returns null when the position carries the date window or no marker. The marker radii,
  * widths and shapes live here and nowhere else, so the three cannot drift apart. */
-function dialIndexShape(dl, i, rim, st) {
-  if (i === dialDateSlot(dl)) return null;
-  st = st || dialMarkerStyle(dl);
-  var kind = st.slots[i] || st.base;
+function dialIndexShapeKind(dl, i, rim, kind, st) {
   if (!kind || kind === 'none') return null;
   var deg = i * 30;
   function rotated(pts) {
@@ -823,7 +885,7 @@ function dialIndexShape(dl, i, rim, st) {
     var ang = deg * Math.PI / 180;
     var cx = Math.sin(ang) * (rim - 3.1);
     var cyNum = -Math.cos(ang) * (rim - 3.1);
-    var fs = i % 3 === 0 ? 3.3 : 2.9;
+    var fs = Math.round((i % 3 === 0 ? 3.3 : 2.9) * dialNumScale(dl) * 100) / 100;
     var text = kind === 'roman' ? DIAL_ROMAN_HOURS[i] : DIAL_ARABIC_HOURS[i];
     var w = dialTextWidth(text, fs, 0);
     var h = fs * 0.78;
@@ -840,13 +902,43 @@ function dialIndexShape(dl, i, rim, st) {
     points: rotated(rect), baton: { w: bw, len: len, baseY: baseY, applied: applied } };
 }
 
+function dialIndexShape(dl, i, rim, st) {
+  if (i === dialDateSlot(dl)) return null;
+  st = st || dialMarkerStyle(dl);
+  return dialIndexShapeKind(dl, i, rim, st.slots[i] || st.base, st);
+}
+
+function dialIndexBaseShape(dl, i, rim, st) {
+  if (i === dialDateSlot(dl) || !dialIndexKeepsBase(dl, st, i)) return null;
+  return dialIndexShapeKind(dl, i, rim, st.base, st);
+}
+
 function dialIndexPointsAttr(pts) {
   return pts.map(function (pt) { return pt[0] + ',' + pt[1]; }).join(' ');
 }
 
-/* The hour positions whose marker a register disc covers. A register is drawn on top of the
- * field, so a numeral or baton there would sit half under the subdial; the designer leaves it
- * off. Each marker's shape comes from dialIndexShape, the same one dialIndexSvg draws. */
+/* A marker a register disc covers sits half under the subdial, so the designer leaves it off.
+ * Each marker's shape comes from dialIndexShape, the same one dialIndexSvg draws. */
+function dialMarkerHitsRegisters(dl, marker, regs) {
+  if (!marker) return false;
+  if (!regs) {
+    if (!dl || !dl.subdials) return false;
+    regs = dialRegisters(dl);
+  }
+  for (var k = 0; k < regs.spots.length; k++) {
+    var spot = regs.spots[k];
+    if (marker.shape === 'circle') {
+      var dx = marker.circle.x - spot.x, dy = marker.circle.y - spot.y;
+      var reach = marker.circle.r + regs.r;
+      if (dx * dx + dy * dy < reach * reach) return true;
+    } else if (marker.shape === 'box') {
+      if (dialCircleHitsBox(spot.x, spot.y, regs.r, marker.box)) return true;
+    } else if (dialCircleHitsPoly(spot.x, spot.y, regs.r, marker.points)) return true;
+  }
+  return false;
+}
+
+/* The hour positions whose marker a register disc covers. */
 function dialIndexHidden(dl) {
   var hidden = [];
   if (!dl || !dl.subdials) return hidden;
@@ -854,24 +946,35 @@ function dialIndexHidden(dl) {
   var rim = dialIndexRim(dl);
   var st = dialMarkerStyle(dl);
   for (var i = 0; i < 12; i++) {
-    var marker = dialIndexShape(dl, i, rim, st);
-    if (!marker) { hidden.push(false); continue; }
-    var hit = false;
-    for (var k = 0; k < regs.spots.length && !hit; k++) {
-      var spot = regs.spots[k];
-      if (marker.shape === 'circle') {
-        var dx = marker.circle.x - spot.x, dy = marker.circle.y - spot.y;
-        var reach = marker.circle.r + regs.r;
-        hit = dx * dx + dy * dy < reach * reach;
-      } else if (marker.shape === 'box') {
-        hit = dialCircleHitsBox(spot.x, spot.y, regs.r, marker.box);
-      } else {
-        hit = dialCircleHitsPoly(spot.x, spot.y, regs.r, marker.points);
-      }
-    }
-    hidden.push(hit);
+    hidden.push(dialMarkerHitsRegisters(dl, dialIndexShape(dl, i, rim, st), regs));
   }
   return hidden;
+}
+
+function dialIndexMarkerSvg(marker, dl, accent, ink, lume) {
+  if (marker.kind === 'dots') {
+    return '<g transform="rotate(' + marker.deg + ')">' +
+      '<circle cy="' + marker.dot.cy + '" r="' + marker.dot.r + '" fill="' + ink + '"/>' +
+      (lume ? '<circle cy="' + marker.dot.cy + '" r="' + marker.dot.lumeR + '" fill="' + lume + '"/>' : '') +
+      '</g>';
+  }
+  if (marker.kind === 'triangle') {
+    return '<g transform="rotate(' + marker.deg + ')">' +
+      '<polygon points="' + dialIndexPointsAttr(marker.triangle.points) + '" fill="' + ink + '"/>' +
+      (lume ? '<polygon points="' + dialIndexPointsAttr(marker.triangle.lume) + '" fill="' + lume + '"/>' : '') +
+      '</g>';
+  }
+  if (marker.kind === 'roman' || marker.kind === 'arabic') {
+    return '<text x="' + marker.text.x.toFixed(2) + '" y="' + marker.text.y.toFixed(2) + '" text-anchor="middle" dominant-baseline="middle" font-size="' +
+      marker.text.size + '" font-family="' +
+      (marker.kind === 'roman' ? 'Georgia, Times, serif' : dialFontFamily(dl.font)) + '" fill="' + ink + '">' +
+      marker.text.value + '</text>';
+  }
+  var b = marker.baton;
+  return '<g transform="rotate(' + marker.deg + ')">' +
+    '<rect x="' + (-b.w / 2) + '" y="' + (b.baseY - b.len) + '" width="' + b.w + '" height="' + b.len + '" rx="0.14" fill="' + (b.applied ? accent : ink) + '"/>' +
+    (b.applied && lume ? '<rect x="' + (-b.w / 2 + 0.22) + '" y="' + (b.baseY - b.len + 0.45) + '" width="' + (b.w - 0.44) + '" height="' + (b.len - 0.9) + '" fill="' + lume + '" opacity=".9"/>' : '') +
+    '</g>';
 }
 
 function dialIndexSvg(dl, rr) {
@@ -881,44 +984,16 @@ function dialIndexSvg(dl, rr) {
   var lume = dialLumeColor(dl.lume);
   var hidden = dialIndexHidden(dl);
   var rim = dialIndexRim(dl, rr);
+  var regs = dl.subdials ? dialRegisters(dl) : null;
   var s = '';
   for (var i = 0; i < 12; i++) {
+    var base = dialIndexBaseShape(dl, i, rim, st);
+    if (base && !dialMarkerHitsRegisters(dl, base, regs)) {
+      s += dialIndexMarkerSvg(base, dl, accent, ink, lume);
+    }
     var marker = dialIndexShape(dl, i, rim, st);
     if (!marker || hidden[i]) continue;
-
-    if (marker.kind === 'dots') {
-      s += '<g transform="rotate(' + marker.deg + ')">' +
-        '<circle cy="' + marker.dot.cy + '" r="' + marker.dot.r + '" fill="' + ink + '"/>';
-      if (lume) s += '<circle cy="' + marker.dot.cy + '" r="' + marker.dot.lumeR + '" fill="' + lume + '"/>';
-      s += '</g>';
-      continue;
-    }
-
-    if (marker.kind === 'triangle') {
-      s += '<g transform="rotate(' + marker.deg + ')">' +
-        '<polygon points="' + dialIndexPointsAttr(marker.triangle.points) + '" fill="' + ink + '"/>';
-      if (lume) {
-        s += '<polygon points="' + dialIndexPointsAttr(marker.triangle.lume) + '" fill="' + lume + '"/>';
-      }
-      s += '</g>';
-      continue;
-    }
-
-    if (marker.kind === 'roman' || marker.kind === 'arabic') {
-      s += '<text x="' + marker.text.x.toFixed(2) + '" y="' + marker.text.y.toFixed(2) + '" text-anchor="middle" dominant-baseline="middle" font-size="' +
-        marker.text.size + '" font-family="' +
-        (marker.kind === 'roman' ? 'Georgia, Times, serif' : dialFontFamily(dl.font)) + '" fill="' + ink + '">' +
-        marker.text.value + '</text>';
-      continue;
-    }
-
-    var b = marker.baton;
-    s += '<g transform="rotate(' + marker.deg + ')">';
-    s += '<rect x="' + (-b.w / 2) + '" y="' + (b.baseY - b.len) + '" width="' + b.w + '" height="' + b.len + '" rx="0.14" fill="' + (b.applied ? accent : ink) + '"/>';
-    if (b.applied && lume) {
-      s += '<rect x="' + (-b.w / 2 + 0.22) + '" y="' + (b.baseY - b.len + 0.45) + '" width="' + (b.w - 0.44) + '" height="' + (b.len - 0.9) + '" fill="' + lume + '" opacity=".9"/>';
-    }
-    s += '</g>';
+    s += dialIndexMarkerSvg(marker, dl, accent, ink, lume);
   }
   return s;
 }
@@ -1015,6 +1090,11 @@ function dialReadabilityNotes(part) {
   var numerals = false;
   var applied = false;
   for (var i = 0; i < 12; i++) {
+    if (i !== dateSlot && dialIndexKeepsBase(part, st, i) &&
+        !dialMarkerHitsRegisters(part, dialIndexBaseShape(part, i, dialIndexRim(part), st), null)) {
+      if (st.base === 'applied') applied = true;
+      else printedMarks = true;
+    }
     if (i === dateSlot || hidden[i]) continue;
     var kind = st.slots[i] || st.base;
     if (!kind || kind === 'none') continue;
@@ -1268,13 +1348,16 @@ function dialLayoutNotes(part) {
   var lines = [];
   var brand = String(part.brand || '').trim();
   var sub = String(part.sub || '').trim();
+  var textScale = dialTextScale(part);
   if (brand) {
     lines.push({ role: 'Brand text', text: brand.toUpperCase(),
-      box: dialTextBox(brand, rr * (regs6912 ? 0.10 : 0.135), rr * 0.02, 0, regs6912 ? -textY : -(rr * 0.5)) });
+      box: dialTextBox(brand, rr * (regs6912 ? 0.10 : 0.135) * textScale, rr * 0.02 * textScale, 0,
+        regs6912 ? -textY : -(rr * 0.5)) });
   }
   if (sub) {
     lines.push({ role: 'Sub text', text: sub.toUpperCase(),
-      box: dialTextBox(sub, rr * (regs6912 ? 0.07 : 0.085), rr * 0.014, 0, regs6912 ? textY : rr * 0.52) });
+      box: dialTextBox(sub, rr * (regs6912 ? 0.07 : 0.085) * textScale, rr * 0.014 * textScale, 0,
+        dialSubTextY(part, rr)) });
   }
   lines.forEach(function (line) {
     var hits = hitsFor(line.box);
@@ -1283,9 +1366,62 @@ function dialLayoutNotes(part) {
       ' mm wide and runs into ' + joinList(hits) + '.');
   });
 
+  /* Enlarged numerals are checked against the batons kept under them and against each other.
+   * The standard 100% size has its clear gaps by design, so these notes only speak after an
+   * enlargement. */
+  if (dialNumScale(part) > 1) {
+    var sizeRim = dialIndexRim(part);
+    var sizeHidden = dialIndexHidden(part);
+    var baseLabel = st.base === 'dots' ? 'printed dots'
+      : st.base === 'applied' ? 'applied batons'
+        : st.base === 'printed' ? 'printed batons' : st.base === 'baton' ? 'batons' : '';
+    var numBoxes = [];
+    var batonHits = [];
+    for (var ni = 0; ni < 12; ni++) {
+      if (ni === dateSlot || sizeHidden[ni]) continue;
+      var numShape = dialIndexShape(part, ni, sizeRim, st);
+      if (!numShape || numShape.shape !== 'box') continue;
+      numBoxes.push({ i: ni, box: numShape.box });
+      var baseShape = dialIndexBaseShape(part, ni, sizeRim, st);
+      if (!baseShape || dialMarkerHitsRegisters(part, baseShape, null)) continue;
+      var baseHit = baseShape.shape === 'circle'
+        ? dialCircleHitsBox(baseShape.circle.x, baseShape.circle.y, baseShape.circle.r, numShape.box)
+        : baseShape.shape === 'box'
+          ? dialBoxesOverlap(baseShape.box, numShape.box)
+          : dialConvexPolyBox(baseShape.points, numShape.box);
+      if (baseHit) batonHits.push(ni === 0 ? '12' : String(ni));
+    }
+    var sizeWord = dialSizePct(part, 'numberSize') + '%';
+    if (batonHits.length && baseLabel) {
+      notes.push('Hour numerals at ' + sizeWord + ' overlap the ' + baseLabel + ' at ' +
+        (batonHits.length === numBoxes.length ? 'every numbered position' : joinList(batonHits)) + '.');
+    }
+    var selfHits = [];
+    for (var na = 0; na < numBoxes.length; na++) {
+      for (var nb = na + 1; nb < numBoxes.length; nb++) {
+        if (!dialBoxesOverlap(numBoxes[na].box, numBoxes[nb].box)) continue;
+        [numBoxes[na].i, numBoxes[nb].i].forEach(function (idx) {
+          var label = idx === 0 ? '12' : String(idx);
+          if (selfHits.indexOf(label) < 0) selfHits.push(label);
+        });
+      }
+    }
+    if (selfHits.length) {
+      selfHits.sort(function (a, b) {
+        return (a === '12' ? 0 : Number(a)) - (b === '12' ? 0 : Number(b));
+      });
+      notes.push('Hour numerals at ' + sizeWord + ' overlap each other at ' +
+        (selfHits.length === numBoxes.length ? 'every numbered position' : joinList(selfHits)) + '.');
+    }
+  }
+
   var lumeUsed = false;
   var hiddenMarkers = dialIndexHidden(part);
   for (var i = 0; i < 12; i++) {
+    if (i !== dateSlot && dialIndexKeepsBase(part, st, i) && st.base === 'applied' &&
+        !dialMarkerHitsRegisters(part, dialIndexBaseShape(part, i, dialIndexRim(part), st), null)) {
+      lumeUsed = true;
+    }
     if (i === dateSlot || hiddenMarkers[i]) continue;
     var kind = st.slots[i] || st.base;
     if (!kind || kind === 'none') continue;
@@ -1326,22 +1462,33 @@ function dialReadabilityHtml(notes) {
   }).join('') + '</ul>';
 }
 
+/* Text at 6 sits above a 6 o'clock date window: the default sub line would otherwise print
+ * straight across the aperture. The 6-9-12 face already moves both lines outside its cluster. */
+function dialSubTextY(dl, rr) {
+  var regs = dl && dl.subdials === '6912' ? dialRegisters(dl) : null;
+  if (regs) return regs.dist + regs.r + rr * 0.06;
+  if (dl && dl.date === 'date6') return rr * 0.28;
+  return rr * 0.52;
+}
+
 function dialTextSvg(dl, rr) {
   var family = dialFontFamily(dl.font);
   var ink = dialTextInk(dl);
   var regs = dl.subdials === '6912' ? dialRegisters(dl) : null;
   var textY = regs ? regs.dist + regs.r + rr * 0.06 : 0;
-  var brandSize = rr * (regs ? 0.10 : 0.135);
-  var subSize = rr * (regs ? 0.07 : 0.085);
+  var subY = dialSubTextY(dl, rr);
+  var textScale = dialTextScale(dl);
+  var brandSize = rr * (regs ? 0.10 : 0.135) * textScale;
+  var subSize = rr * (regs ? 0.07 : 0.085) * textScale;
   var s = '';
   if (dl.brand) {
     s += '<text y="' + (regs ? -textY : -(rr * 0.5)).toFixed(2) + '" text-anchor="middle" dominant-baseline="middle" font-size="' +
-      brandSize.toFixed(2) + '" letter-spacing="' + (rr * 0.02).toFixed(2) + '" font-family="' + family +
+      brandSize.toFixed(2) + '" letter-spacing="' + (rr * 0.02 * textScale).toFixed(2) + '" font-family="' + family +
       '" fill="' + ink + '" fill-opacity=".92">' + dialEsc(String(dl.brand).toUpperCase()) + '</text>';
   }
   if (dl.sub) {
-    s += '<text y="' + (regs ? textY : rr * 0.52).toFixed(2) + '" text-anchor="middle" dominant-baseline="middle" font-size="' +
-      subSize.toFixed(2) + '" letter-spacing="' + (rr * 0.014).toFixed(2) + '" font-family="' + family +
+    s += '<text y="' + subY.toFixed(2) + '" text-anchor="middle" dominant-baseline="middle" font-size="' +
+      subSize.toFixed(2) + '" letter-spacing="' + (rr * 0.014 * textScale).toFixed(2) + '" font-family="' + family +
       '" fill="' + ink + '" fill-opacity=".75">' + dialEsc(String(dl.sub).toUpperCase()) + '</text>';
   }
   return s;
@@ -1711,7 +1858,7 @@ function dialSpecText(part, mv, state) {
   if (part.date === 'none') dateLine = part.hideDate ? 'None (date wheel hidden)' : 'None';
   else if (part.date === 'date430') dateLine = 'At 4:30';
   else if (part.date === 'daydate3') dateLine = 'Day-date at 3';
-  else if (part.date === 'date6') dateLine = "At 6 o'clock (date-wheel overlay)";
+  else if (part.date === 'date6') dateLine = mv.date === 'date6' ? "At 6 o'clock" : "At 6 o'clock (date-wheel overlay)";
   else dateLine = "At 3 o'clock";
 
   lines.push('CUSTOM DIAL — MANUFACTURING SPEC');
@@ -1746,9 +1893,27 @@ function dialSpecText(part, mv, state) {
   row('Font', dialFontLabel(part.font) + (isSystemFont(part.font)
     ? (part.fontEmbed ? ' · installed font, embedded in the SVG' : ' · installed font, not embedded')
     : ' · built-in stack'));
+  var numScale = dialNumScale(part);
+  var textScaleSpec = dialTextScale(part);
+  var specRr = part.dia / 2;
+  var specRegs6912 = part.subdials === '6912';
+  if (dialHasNumerals(part)) {
+    row('Number size', dialSizePct(part, 'numberSize') + '% · ' +
+      (3.3 * numScale).toFixed(2) + ' mm on 12, 3, 6 and 9 · ' +
+      (2.9 * numScale).toFixed(2) + ' mm on other hours');
+  }
+  var specBrand = !!(String(part.brand || '').trim());
+  var specSub = !!(String(part.sub || '').trim());
+  if (specBrand || specSub) {
+    var textSizes = [];
+    if (specBrand) textSizes.push((specRr * (specRegs6912 ? 0.10 : 0.135) * textScaleSpec).toFixed(2) + ' mm at 12');
+    if (specSub) textSizes.push((specRr * (specRegs6912 ? 0.07 : 0.085) * textScaleSpec).toFixed(2) + ' mm at 6');
+    row('Text size', dialSizePct(part, 'textSize') + '% · ' + textSizes.join(' · '));
+  }
   row('Date window', dateLine);
       row('Registers', part.subdials ? dialLayoutLabel(part.subdials) + ' (per movement)' +
-      (part.subdials === '6912' ? ' · 30-minute at 12, small seconds at 9, 12-hour at 6' : '') +
+      (part.subdials === '6912' ? ' · 30-minute at 12, small seconds at 9, 12-hour at 6' :
+        part.subdials === '39vk' ? ' · 24-hour at 3, 60-minute at 9' : '') +
       ' · centres ' + (DIAL_REGISTERS[part.subdials] || { dist: 0 }).dist.toFixed(2) + ' mm out'
       : 'None');
   if (part.subdials) {
@@ -1816,7 +1981,8 @@ function dialSpecText(part, mv, state) {
   row('Date aperture', part.date === 'none' ? 'None' :
     part.date === 'date430' ? '4:30 — VK63 standard cutout' :
       part.date === 'daydate3' ? '3 o\'clock — NH36 day-date cutout' :
-        part.date === 'date6' ? "6 o'clock — date-wheel overlay" : '3 o\'clock — NH35 standard cutout');
+        part.date === 'date6' ? (mv.date === 'date6' ? "6 o'clock — VK64 standard cutout" : "6 o'clock — date-wheel overlay") :
+          '3 o\'clock — NH35 standard cutout');
   lines.push('');
   lines.push('DIAL FEET');
   var fs = fit.feetSet;
@@ -1980,6 +2146,7 @@ function dialExportSvg(part, mv, embedded) {
   var dr = null;
   if (part.date === 'date3') dr = { x: rr * 0.46, y: -1.45, w: 3.4, h: 2.7 };
   if (part.date === 'date430') dr = { x: rr * 0.44 - 1.7, y: rr * 0.44 - 1.35, w: 3.4, h: 2.7 };
+  if (part.date === 'date6') dr = { x: -1.7, y: rr * 0.46 - 1.45, w: 3.4, h: 2.7 };
   if (dr) s += '<rect x="' + dr.x.toFixed(2) + '" y="' + dr.y.toFixed(2) + '" width="' + dr.w + '" height="' + dr.h + '"/>';
   s += '</g>';
   s += '<g font-family="Helvetica, Arial, sans-serif" font-size="1.7" fill="#c0392b">';
@@ -1988,7 +2155,8 @@ function dialExportSvg(part, mv, embedded) {
   if (hole) s += '<text x="0" y="' + (rr + 5.4).toFixed(2) + '" text-anchor="middle">cut Ø ' + hole.toFixed(2) + ' mm centre hole</text>';
   if (dr) s += '<text x="0" y="' + (rr + (hole ? 7.6 : 5.4)).toFixed(2) + '" text-anchor="middle">' +
     (part.date === 'date430' ? 'date aperture at 4:30'
-      : part.date === 'date6' ? "date aperture at 6 (needs a date-wheel overlay)" : 'date aperture at 3') + '</text>';
+      : part.date === 'date6' ? (mv.date === 'date6' ? 'date aperture at 6' : "date aperture at 6 (needs a date-wheel overlay)")
+        : 'date aperture at 3') + '</text>';
   s += '</g>';
   s += '<g font-family="Helvetica, Arial, sans-serif" font-size="1.45" fill="#5b6670">';
   s += '<text x="0" y="' + (-rr - 1.2).toFixed(2) + '" text-anchor="middle">' +

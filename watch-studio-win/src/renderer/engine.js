@@ -39,6 +39,7 @@ function familyLabel(f) {
   if (f === 'nh34') return 'NH34 GMT';
   if (f === 'miyota9015') return 'Miyota 9015';
   if (f === 'vk63') return 'VK63';
+  if (f === 'vk64') return 'VK64';
   if (f === 'st1901') return 'ST1901';
   if (f === 'vh31') return 'VH31 quartz';
   if (f === 'ronda515') return 'Ronda 515 quartz';
@@ -48,7 +49,7 @@ function familyLabel(f) {
 function mountLabel(m) {
   if (m === 'nh35') return 'NH35 / 36 / 38 / 34 footprint';
   if (m === 'miyota9015') return 'Miyota 9015 footprint';
-  if (m === 'vk63') return 'VK63 footprint';
+  if (m === 'vk63') return 'VK63 / VK64 footprint';
   if (m === 'st1901') return 'ST1901 footprint';
   if (m === 'v7750') return '7750 footprint';
   if (m === 'qt25') return 'VH31 / Ronda quartz footprint';
@@ -56,13 +57,14 @@ function mountLabel(m) {
 }
 
 function layoutLabel(s) {
-  return s === '369' ? '3-6-9' : s === '39' ? '3 and 9' : s === '6912' ? '6, 9 and 12' : s;
+  return s === '369' ? '3-6-9' : (s === '39' || s === '39vk') ? '3 and 9' : s === '6912' ? '6, 9 and 12' : s;
 }
 
 function dateLabel(d) {
   if (d === 'date3') return 'a date window at 3';
   if (d === 'daydate3') return 'a day-date window at 3';
   if (d === 'date430') return 'a date window at 4:30';
+  if (d === 'date6') return 'a date window at 6';
   return 'no window';
 }
 

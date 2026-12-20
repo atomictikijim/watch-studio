@@ -11,6 +11,7 @@
  *   NH34A   Ø27.40 × 5.32 · hands 1.50 / 0.88 / 0.20 + 2.20 GMT · 28.5 dial, 2.7 centre hole
  *   NH35A   Ø27.40 × 5.32 · hands 1.50 / 0.90 / 0.20
  *   VK63    Ø30.80 × 5.10 · 13.5 ligne · 3-6-9 registers · date at 4:30 · 2 pushers
+ *   VK64    Ø30.80 × 5.10 · 13.5 ligne · 24-hour at 3, 60-minute at 9 · date at 6 · 2 pushers
  *   ST1901  Ø31.30 × 5.85 · hands 1.40 / 0.95 / 0.28 / 0.29 / 0.25 · registers at 3 and 9
  *   VH31    Ø25.60 × 3.45 · quartz, sweeping seconds, no date · hands 1.20 / 0.70 / 0.17
  *   Ronda   Ø25.60 × 3.00 · quartz, date at 3 · hands 1.20 / 0.70 / 0.20; the 515.24H adds a 0.20 GMT
@@ -116,6 +117,13 @@ var CATALOG = {
       handBores: { h: 1.50, m: 0.90, s: 0.32, chrono: 0.20, sub: 0.32 },
       price: 27.00, supplier: 'AliExpress',
       spec: 'Ø30.80 × 5.10 mm · 3-6-9 registers · date at 4:30'
+    },
+    {
+      id: 'vk64', name: 'TMI VK64 meca-quartz', family: 'vk64', mount: 'vk63', dia: 30.8, height: 5.10, stack: 1.50,
+      chrono: true, subdials: '39vk', pushers: 2, date: 'date6',
+      handBores: { h: 1.50, m: 0.90, chrono: 0.20, sub: 0.32 },
+      price: 32.00, supplier: 'AliExpress',
+      spec: 'Ø30.80 × 5.10 mm · 24-hour at 3 · 60-minute at 9 · date at 6'
     },
     {
       id: 'st1901', name: 'Seagull ST1901', family: 'st1901', mount: 'st1901', dia: 31.3, height: 5.85, stack: 2.05,
@@ -1105,6 +1113,32 @@ var CATALOG = {
       spec: 'Ø29.0 · 3-6-9 registers · date at 4:30 · printed dots'
     },
 
+    /* ---- VK64, 29.0 mm: 24-hour at 3 and 60-minute at 9, date at 6 ---- */
+    {
+      id: 'd_vk64_panda', name: 'VK64 bicompax panda dial', family: 'vk64', dia: 29.0,
+      date: 'date6', subdials: '39vk', color: '#ece9e1', accent: '#22262b', texture: 'matte', indices: 'baton',
+      price: 39.00, supplier: 'AliExpress',
+      spec: 'Ø29.0 · 24-h at 3 · 60-min at 9 · date at 6'
+    },
+    {
+      id: 'd_vk64_revpanda', name: 'VK64 bicompax reverse-panda dial', family: 'vk64', dia: 29.0,
+      date: 'date6', subdials: '39vk', color: '#14181d', accent: '#e9e6de', texture: 'matte', indices: 'baton',
+      price: 39.00, supplier: 'AliExpress',
+      spec: 'Ø29.0 · 24-h at 3 · 60-min at 9 · date at 6'
+    },
+    {
+      id: 'd_vk64_blue', name: 'VK64 bicompax sunray blue dial', family: 'vk64', dia: 29.0,
+      date: 'date6', subdials: '39vk', color: '#16324f', accent: '#e6e9ec', texture: 'sunray', indices: 'applied',
+      price: 40.00, supplier: 'Namoki Mods',
+      spec: 'Ø29.0 · 24-h at 3 · 60-min at 9 · date at 6'
+    },
+    {
+      id: 'd_vk64_black_nd', name: 'VK64 bicompax black dial, no date', family: 'vk64', dia: 29.0,
+      date: 'none', hideDate: true, subdials: '39vk', color: '#12151a', accent: '#e6e9ec', texture: 'matte', indices: 'printed',
+      price: 36.00, supplier: 'AliExpress',
+      spec: 'Ø29.0 · 24-h at 3 · 60-min at 9 · date hidden'
+    },
+
     /* ---- ST1901, 30.0 mm: two registers, small seconds at 9 and 30 minutes at 3 ---- */
     {
       id: 'd_st19_blue', name: 'Two-register blue dial', family: 'st1901', dia: 30.0,
@@ -1517,6 +1551,32 @@ var CATALOG = {
       len: { h: 9.0, m: 12.8, s: 12.6 },
       price: 36.00, supplier: 'Namoki Mods', checked: '2026-12-10',
       spec: 'Bores 1.50/0.90 · subdial 0.32 · gilt finish · red centre hand'
+    },
+
+    /* ---- VK64: the VK63 pinions without small seconds, so a set is five hands ---- */
+    {
+      id: 'h_vk64_dauphine', name: 'VK64 dauphine set, steel', family: 'vk64',
+      bores: { h: 1.50, m: 0.90, chrono: 0.20, sub: 0.32 },
+      style: 'dauphine', color: '#dfe4e9', chronoColor: '#c0392b',
+      len: { h: 9.0, m: 12.8, s: 12.6 },
+      price: 34.00, supplier: 'Namoki Mods',
+      spec: 'Bores 1.50/0.90 · chrono 0.20 · subdial 0.32 · five hands · red centre hand'
+    },
+    {
+      id: 'h_vk64_baton_white', name: 'VK64 baton set, white', family: 'vk64',
+      bores: { h: 1.50, m: 0.90, chrono: 0.20, sub: 0.32 },
+      style: 'baton', color: '#f2f4f6', chronoColor: '#c0392b',
+      len: { h: 9.0, m: 12.8, s: 12.6 },
+      price: 30.00, supplier: 'AliExpress',
+      spec: 'Bores 1.50/0.90 · chrono 0.20 · subdial 0.32 · five hands · white paint'
+    },
+    {
+      id: 'h_vk64_baton_black', name: 'VK64 baton set, black', family: 'vk64',
+      bores: { h: 1.50, m: 0.90, chrono: 0.20, sub: 0.32 },
+      style: 'baton', color: '#1d2126', chronoColor: '#e6e9ec',
+      len: { h: 9.0, m: 12.8, s: 12.6 },
+      price: 32.00, supplier: 'Esslinger',
+      spec: 'Bores 1.50/0.90 · chrono 0.20 · subdial 0.32 · five hands · black finish'
     },
 
     /* ---- ST1901: 1.40/0.95/0.28, chrono 0.29 and subdial 0.25 ---- */

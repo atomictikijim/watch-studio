@@ -3015,7 +3015,7 @@
       var dateText = part.date === 'none' ? 'None'
         : part.date === 'date430' ? 'At 4:30'
           : part.date === 'daydate3' ? 'Day-date at 3'
-            : part.date === 'date6' ? "At 6 o'clock · date-wheel overlay"
+            : part.date === 'date6' ? (mv.date === 'date6' ? "At 6 o'clock" : "At 6 o'clock · date-wheel overlay")
               : "At 3 o'clock";
       var fit = DIAL_FIT[mv.family] || {};
       var feet = (fit.feetSet && fit.feetSet.positions) || [];
@@ -3039,12 +3039,16 @@
         row('Date window', dateText) +
         row('Chapter ring', chapter ? chapter.name + ' · Ø' + chapter.od + ' / ' + chapter.inner + ' mm' : 'None') +
         row('Registers', part.subdials ? dialLayoutLabel(part.subdials) + ' (per movement)' +
-          (part.subdials === '6912' ? ' · 30-minute at 12, small seconds at 9, 12-hour at 6' : '') : 'None') +
+          (part.subdials === '6912' ? ' · 30-minute at 12, small seconds at 9, 12-hour at 6' :
+            part.subdials === '39vk' ? ' · 24-hour at 3, 60-minute at 9' : '') : 'None') +
         (part.subdials ? row('Register colour', part.subColor
           ? String(part.subColor).toUpperCase() + ' — separate from the field'
           : 'Same as the base colour') : '') +
         row('Text at 12', (part.brand || '—') + ' (' + dialFontLabel(part.font) + ')') +
         row('Text at 6', part.sub || '—') +
+        (dialHasNumerals(part) ? row('Number size', dialSizePct(part, 'numberSize') + '%') : '') +
+        ((String(part.brand || '').trim() || String(part.sub || '').trim())
+          ? row('Text size', dialSizePct(part, 'textSize') + '%') : '') +
         row('Logo', part.logo ? part.logo.name + ' · ' + Number(part.logo.size || 6).toFixed(1) + ' mm wide' : 'None') +
         row('Dial size', 'Ø' + part.dia.toFixed(2) + ' mm · 0.40 mm thick · ' +
           (fit.hole ? 'centre hole Ø' + fit.hole.toFixed(2) + ' mm' : 'centre hole per maker cutout')) +
@@ -3338,7 +3342,7 @@
   var MOUNTS = [
     { v: 'nh35', label: 'NH35 / NH36 / NH38 / NH34 footprint' },
     { v: 'miyota9015', label: 'Miyota 9015 footprint' },
-    { v: 'vk63', label: 'VK63 footprint' },
+    { v: 'vk63', label: 'VK63 / VK64 footprint' },
     { v: 'st1901', label: 'ST1901 footprint' },
     { v: 'qt25', label: 'VH31 / Ronda quartz footprint' }
   ];
@@ -3484,7 +3488,8 @@
     return d === 'none' ? 'no window'
       : d === 'date430' ? 'date at 4:30'
         : d === 'daydate3' ? 'day-date at 3'
-          : 'date at 3';
+          : d === 'date6' ? 'date at 6'
+            : 'date at 3';
   }
 
   /* Defaults come off the bench, so a part is added to what is already fitted: the case
@@ -3917,6 +3922,18 @@
         'without installing the font. The build sheet needs no such help: it is printed on this PC, ' +
         'so the PDF carries the lettering in the same face.</p></div>';
     }
+
+    var numSizePct = dialSizePct(d, 'numberSize');
+    var textSizePct = dialSizePct(d, 'textSize');
+    html += '<div class="dgroup full dfonttune">' +
+      '<label class="dlabel" for="dnumsize">Number size <span class="dval" id="dnumsizeval">' + numSizePct + '%</span></label>' +
+      '<input class="dinput drange" id="dnumsize" type="range" min="' + DIAL_SIZE_MIN + '" max="' + DIAL_SIZE_MAX +
+      '" step="5" value="' + numSizePct + '">' +
+      '<label class="dlabel" for="dtextsize">Text size <span class="dval" id="dtextsizeval">' + textSizePct + '%</span></label>' +
+      '<input class="dinput drange" id="dtextsize" type="range" min="' + DIAL_SIZE_MIN + '" max="' + DIAL_SIZE_MAX +
+      '" step="5" value="' + textSizePct + '">' +
+      '<p class="dnote">Scales the hour numerals and the text at 12 and 6. 100% is the standard size; ' +
+      'markers, date window and tracks stay the same.</p></div>';
 
     html += '<div class="dgroup full"><label class="dlabel">Base colour <span class="dval">' +
       String(d.color).toUpperCase() + '</span></label><div class="dcolors">' +
@@ -4737,6 +4754,22 @@
         draft.patternDepth = (parseFloat(e.target.value) || 50) / 100;
         var dv = document.getElementById('dpatdepthval');
         if (dv) dv.textContent = Math.round(draft.patternDepth * 100) + '%';
+        updatePreview();
+        return;
+      }
+      if (e.target.id === 'dnumsize') {
+        rememberDraft('number:size');
+        draft.numberSize = dialSizeValue(e.target.value);
+        var nsv = document.getElementById('dnumsizeval');
+        if (nsv) nsv.textContent = draft.numberSize + '%';
+        updatePreview();
+        return;
+      }
+      if (e.target.id === 'dtextsize') {
+        rememberDraft('text:size');
+        draft.textSize = dialSizeValue(e.target.value);
+        var tsv = document.getElementById('dtextsizeval');
+        if (tsv) tsv.textContent = draft.textSize + '%';
         updatePreview();
         return;
       }

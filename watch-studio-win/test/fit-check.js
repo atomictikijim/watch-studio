@@ -174,6 +174,8 @@ check('style "gmt" offers the quartz GMT with the NH34',
   movementIds('gmt').includes('r515_24h') && movementIds('gmt').includes('nh34'), movementIds('gmt').join(','));
 check('style "chrono" offers meca-quartz and mechanical',
   movementIds('chrono').includes('vk63') && movementIds('chrono').includes('st1901'), movementIds('chrono').join(','));
+check('style "chrono" offers the VK64 bicompax',
+  movementIds('chrono').includes('vk64'), movementIds('chrono').join(','));
 
 /* ---------------- a movement only takes its own family ---------------- */
 
@@ -351,6 +353,60 @@ const fontSpec = context.dialSpecText(FONT_DIAL, NH35, null);
 check('the maker spec names the font and that it is embedded',
   /Georgia/.test(fontSpec) && /installed font, embedded in the SVG/.test(fontSpec));
 
+/* ---------------- number and text sizes ---------------- */
+
+const sizeDesign = Object.assign({}, context.defaultDialDesign(), { numerals: 'arabic', layout: 'full' });
+const sizePart = context.customDialPart(sizeDesign, NH35, null);
+const sizeArt = context.dialFaceSvg(sizePart);
+function fontSizeOf(svg, label) {
+  const m = svg.match(new RegExp('<text[^>]*font-size="([0-9.]+)"[^>]*>' + label + '</text>'));
+  return m ? Number(m[1]) : NaN;
+}
+check('number and text sizes start at 100% and keep the standard lettering',
+  sizePart.numberSize === 100 && sizePart.textSize === 100 &&
+    Math.abs(fontSizeOf(sizeArt, '12') - 3.3) < 0.001 &&
+    Math.abs(fontSizeOf(sizeArt, 'AURORA') - 1.92) < 0.001,
+  fontSizeOf(sizeArt, '12') + ' / ' + fontSizeOf(sizeArt, 'AURORA'));
+const sizedPart = context.customDialPart(
+  Object.assign({}, sizeDesign, { numberSize: 150, textSize: 125 }), NH35, null);
+const sizedArt = context.dialFaceSvg(sizedPart);
+check('number size and text size each resize their own lettering',
+  Math.abs(fontSizeOf(sizedArt, '12') - 4.95) < 0.001 &&
+    Math.abs(fontSizeOf(sizedArt, '1') - 4.35) < 0.01 &&
+    Math.abs(fontSizeOf(sizedArt, 'AURORA') - 2.4) < 0.01 &&
+    Math.abs(fontSizeOf(sizedArt, 'AUTOMATIC') - 1.51) < 0.01,
+  [fontSizeOf(sizedArt, '12'), fontSizeOf(sizedArt, '1'), fontSizeOf(sizedArt, 'AURORA'), fontSizeOf(sizedArt, 'AUTOMATIC')].join(' / '));
+check('sizes are held between 50% and 200%, and old designs read as 100%',
+  context.dialSizeValue(10) === 50 && context.dialSizeValue(400) === 200 &&
+    context.dialSizeValue(undefined) === 100 && context.dialSizeValue('bad') === 100);
+const sizedSpec = context.dialSpecText(Object.assign({}, sizePart, { numberSize: 150, textSize: 125 }), NH35, null);
+const sizedLines = sizedSpec.split('\n');
+const numSizeLine = sizedLines.find((l) => l.indexOf('Number size') === 0) || '';
+const textSizeLine = sizedLines.find((l) => l.indexOf('Text size') === 0) || '';
+check('the maker spec states the number and text sizes',
+  numSizeLine.indexOf('150% · 4.95 mm on 12, 3, 6 and 9 · 4.35 mm on other hours') !== -1 &&
+    textSizeLine.indexOf('125% · 2.40 mm at 12 · 1.51 mm at 6') !== -1,
+  numSizeLine + ' | ' + textSizeLine);
+const standardLayoutNotes = context.dialLayoutNotes(sizePart).join('\n');
+check('standard-size numerals add no overlap warning',
+  !/Hour numerals at/.test(standardLayoutNotes), standardLayoutNotes);
+const bigNumPart = context.customDialPart(
+  Object.assign({}, sizeDesign, { numberSize: 150 }), NH35, null);
+const bigNumNotes = context.dialLayoutNotes(bigNumPart).join('\n');
+check('enlarged numerals warn when they overlap the kept batons',
+  /Hour numerals at 150% overlap the applied batons at 12, 1, 2/.test(bigNumNotes), bigNumNotes);
+const hugeNumPart = context.customDialPart(
+  Object.assign({}, sizeDesign, { numberSize: 200 }), NH35, null);
+const hugeNumNotes = context.dialLayoutNotes(hugeNumPart).join('\n');
+check('enlarged numerals warn when they run into each other',
+  /Hour numerals at 200% overlap each other/.test(hugeNumNotes), hugeNumNotes);
+const noNumSpec = context.dialSpecText(Object.assign({}, sizePart, { numerals: 'none' }), NH35, null);
+check('the spec leaves the number size off when no numerals are printed',
+  !/Number size/.test(noNumSpec));
+const noTextSpec = context.dialSpecText(Object.assign({}, sizePart, { brand: '', sub: '' }), NH35, null);
+check('the spec leaves the text size off when both text lines are empty',
+  !/Text size/.test(noTextSpec));
+
 /* ---------------- engraved fields and a full-dial print ---------------- */
 
 const PATTERN_DIAL = Object.assign({}, FONT_DIAL, { pattern: 'clous', patternSpacing: 4, patternDepth: 0.5, face: null });
@@ -499,6 +555,15 @@ check('the California preset mixes Roman, Arabic, batons and a triangle',
   layoutSlots('california', 'arabic'));
 check('numerals off leaves every position to the marker style',
   context.dialMarkerSlots('explorer', 'none').every((s) => s === null));
+check('the Number layout offers None last',
+  context.DIAL_LAYOUTS.map((row) => row.v).join(',') ===
+    'full,quarter,explorer,even,six12,twelve,california,none' &&
+    context.DIAL_LAYOUTS[7].label === 'None',
+  context.DIAL_LAYOUTS.map((row) => row.v).join(','));
+check('layout None clears every numeral even when Arabic or Roman is chosen',
+  context.dialMarkerSlots('none', 'arabic').every((s) => s === null) &&
+    context.dialMarkerSlots('none', 'roman').every((s) => s === null) &&
+    context.dialMarkerSlots('none', 'none').every((s) => s === null));
 
 const markerDial = (over) => context.dialFaceSvg(Object.assign({}, FONT_DIAL,
   { date: 'none', indices: 'applied', numerals: 'arabic', layout: 'explorer', pattern: 'none', face: null }, over));
@@ -510,9 +575,46 @@ check('the quarters layout adds the 12 to the numerals',
   />12<\/text>/.test(markerDial({ layout: 'quarter' })) &&
     !/>3<\/text>/.test(context.dialFaceSvg(Object.assign({}, FONT_DIAL,
       { date: 'none', indices: 'applied', numerals: 'none', layout: 'quarter' }))));
+const batonRects = (svg) => (svg.match(/<rect [^>]*rx="0.14" fill="#dfe6ee"/g) || []).length;
+const noneLayoutArt = markerDial({ layout: 'none' });
+const noneLayoutPart = context.customDialPart(Object.assign({}, FONT_DIAL,
+  { date: 'none', indices: 'applied', numerals: 'arabic', layout: 'none' }), NH35);
+check('layout None clears the hour numerals but keeps the batons and the minute track',
+  !/>12<\/text>/.test(noneLayoutArt) && !/>3<\/text>/.test(noneLayoutArt) &&
+    !/>11<\/text>/.test(noneLayoutArt) && batonRects(noneLayoutArt) === 12 &&
+    (noneLayoutArt.match(/<line /g) || []).length === 60,
+  batonRects(noneLayoutArt) + ' batons, ' +
+    (noneLayoutArt.match(/<line /g) || []).length + ' track lines');
+check('layout None keeps the 24-hour track numbers when the track is on', (() => {
+  const gmt = markerDial({ layout: 'none', gmtTrack: true });
+  return />24<\/text>/.test(gmt) && />18<\/text>/.test(gmt) &&
+    />12<\/text>/.test(gmt) && />6<\/text>/.test(gmt) &&
+    !/>11<\/text>/.test(gmt) && !/>5<\/text>/.test(gmt);
+})(), '24-hour track numbers');
+const noneLayoutSpec = context.dialSpecText(noneLayoutPart, NH35, null);
+check('layout None is written into the save and the maker spec',
+  noneLayoutPart.layout === 'none' &&
+    /Markers \.+ Applied batons · no numerals/.test(noneLayoutSpec),
+  (noneLayoutSpec.match(/Markers .*/) || [''])[0]);
 check('a dial saved in the old format still numbers every position',
   />12<\/text>/.test(context.dialFaceSvg(Object.assign({}, FONT_DIAL,
     { date: 'none', indices: 'arabic', numerals: undefined, layout: undefined }))));
+const fullAppliedArt = markerDial({ layout: 'full' });
+check('numerals at every position keep the applied batons on the outer ring',
+  batonRects(fullAppliedArt) === 12 &&
+    />12<\/text>/.test(fullAppliedArt) && />3<\/text>/.test(fullAppliedArt) &&
+    />11<\/text>/.test(fullAppliedArt),
+  batonRects(fullAppliedArt) + ' batons');
+check('the every-position label says the applied batons are kept',
+  /Markers \.+ Arabic numerals at every position · applied batons kept/.test(
+    context.dialSpecText(context.customDialPart(Object.assign({}, FONT_DIAL,
+      { numerals: 'arabic', layout: 'full' }), NH35), NH35, null)),
+  (context.dialSpecText(context.customDialPart(Object.assign({}, FONT_DIAL,
+    { numerals: 'arabic', layout: 'full' }), NH35), NH35, null).match(/Markers .*/) || [''])[0]);
+const quarterAppliedArt = markerDial({ layout: 'quarter' });
+check('other number layouts keep applied batons only between the numerals',
+  batonRects(quarterAppliedArt) === 8 &&
+    />12<\/text>/.test(quarterAppliedArt), batonRects(quarterAppliedArt) + ' batons');
 check('California prints Roman across the top and Arabic across the bottom',
   />XI<\/text>/.test(markerDial({ layout: 'california' })) &&
     />4<\/text>/.test(markerDial({ layout: 'california' })) &&
@@ -631,7 +733,7 @@ check('the marker drawing, layout and register check read one shared shape',
     shapeUse.hidden.count >= 12 && shapeUse.svg.count >= 12 && shapeUse.layout.count >= 12,
   'hidden ' + shapeUse.hidden.count + ', svg ' + shapeUse.svg.count + ', layout ' + shapeUse.layout.count);
 check('the maker spec says where the registers leave markers off',
-  /Markers \.+ Arabic numerals at every position · applied batons between · left off where the registers cover 3, 6 and 9/.test(
+  /Markers \.+ Arabic numerals at every position · applied batons kept · left off where the registers cover 3, 6 and 9/.test(
     context.dialSpecText(vkNumberPart, CATALOG.movements.find((m) => m.id === 'vk63'), null)),
   (context.dialSpecText(vkNumberPart, CATALOG.movements.find((m) => m.id === 'vk63'), null)
     .match(/Markers .*/) || [''])[0]);
@@ -1014,11 +1116,13 @@ check('a three-register dial still draws 3, 6 and 9',
   JSON.stringify(subCentres('369')) === '[[7.5,0],[0,7.5],[-7.5,0]]', JSON.stringify(subCentres('369')));
 check('a two-register dial draws 3 and 9',
   JSON.stringify(subCentres('39')) === '[[7.81,0],[-7.81,0]]', JSON.stringify(subCentres('39')));
+check('the VK64 bicompax dial draws 3 and 9 at the VK63 hand spacing',
+  JSON.stringify(subCentres('39vk')) === '[[7.5,0],[-7.5,0]]', JSON.stringify(subCentres('39vk')));
 check('a twelve-register dial draws 12, 6 and 9',
   JSON.stringify(subCentres('6912')) === '[[0,-5.85],[0,5.85],[-5.85,0]]', JSON.stringify(subCentres('6912')));
 /* The posts belong to the movement: a VK63 puts its small hands 7.50 mm out (SII's own figure)
  * and an ST1901 7.81 mm (measured on a dial), and neither moves when the blank is cut wider. */
-const REGISTER_DIST = { '369': 7.50, '39': 7.81, '6912': 5.85 };
+const REGISTER_DIST = { '369': 7.50, '39': 7.81, '39vk': 7.50, '6912': 5.85 };
 const distanceAt = (layout, dia) => context.dialRegisters({ dia, subdials: layout }).dist;
 check('each layout puts its registers at the movement\'s own distance',
   Object.keys(REGISTER_DIST).every((layout) => [28.5, 30, 30.5].every((dia) =>
@@ -1071,6 +1175,14 @@ check('the ST1901 pinion at 9 drives small seconds and the one at 3 its 30-minut
   ROLE_TIMES.every(readsRoles('39',
     [[270, secondsAng, INK], [90, chronoAtRest, CHRONO]])),
   drawnNeedles('39'));
+check('the VK64 pinion at 3 drives the 24-hour hand and the one at 9 its 60-minute counter',
+  ROLE_TIMES.every(readsRoles('39vk',
+    [[90, dayAng, INK], [270, chronoAtRest, CHRONO]])),
+  drawnNeedles('39vk'));
+check('the VK64 registers sit at 3 and 9',
+  JSON.stringify(context.dialRegisters({ dia: 30, subdials: '39vk' }).spots.map((s) => s.deg)) ===
+    '[90,270]' && !context.dialHasRegisterAt('39vk', 180),
+  JSON.stringify(context.dialRegisters({ dia: 30, subdials: '39vk' }).spots.map((s) => s.deg)));
 check('the register angles are the movement\'s: 3-6-9, 3 and 9, and 12-6-9',
   JSON.stringify(['369', '39', '6912'].map((layout) =>
     context.dialRegisters({ dia: 30, subdials: layout }).spots.map((s) => s.deg))) ===
@@ -1360,7 +1472,7 @@ check('a low print ink names only the tracks and numerals the face actually draw
   const tracksOff = readabilityPart({ ink: '#1d2126', color: '#132a45', indices: 'printed', numerals: 'roman', layout: 'full', track: false, brand: '', sub: '' });
   const gmtOnly = readabilityPart({ ink: '#1d2126', color: '#132a45', track: false, brand: '', sub: '' }, inkNh34);
   const minuteOnly = readabilityPart({ ink: '#1d2126', color: '#132a45', indices: 'applied', numerals: 'none', brand: '', sub: '' });
-  return /It will look faint on printed numerals\./.test(notesOf(tracksOff)[0]) &&
+  return /It will look faint on printed markers and printed numerals\./.test(notesOf(tracksOff)[0]) &&
     notesOf(tracksOff)[0].indexOf('minute track') < 0 &&
     /It will look faint on the 24-hour track\./.test(notesOf(gmtOnly)[0]) &&
     notesOf(gmtOnly)[0].indexOf('minute track') < 0 &&
@@ -1523,6 +1635,48 @@ const v7750Build = {
 check('the two-register ST1901 builds end to end',
   blocking(st19Build).length === 0 && partOf(stateFor(st19Build), 'dial').subdials === '39',
   blocking(st19Build).join(' | '));
+const vk64Mv = CATALOG.movements.find((m) => m.id === 'vk64');
+const vk64Build = {
+  movement: 'vk64', case: 'c40chrono', dial: 'd_vk64_panda', hands: 'h_vk64_dauphine',
+  crystal: 'x_sapph_flat', crown: 'w_sii_dt', strap: 's_leather_black'
+};
+check('the VK64 bicompax builds end to end',
+  blocking(vk64Build).length === 0 && partOf(stateFor(vk64Build), 'dial').date === 'date6' &&
+    partOf(stateFor(vk64Build), 'dial').subdials === '39vk',
+  blocking(vk64Build).join(' | '));
+const vk64OneOff = context.customDialPart(
+  { brand: 'AURORA', sub: 'AUTOMATIC', numerals: 'arabic', layout: 'full' }, vk64Mv, null);
+const vk64OneOffSpec = context.dialSpecText(vk64OneOff, vk64Mv, null);
+const vk64OneOffArt = context.dialFaceSvg(vk64OneOff);
+check('the VK64 one-off is cut for 24-hour at 3, 60-minute at 9 and the native 6 o\'clock window',
+  vk64OneOff.date === 'date6' && vk64OneOff.subdials === '39vk' &&
+    /Date window .*At 6 o'clock/.test(vk64OneOffSpec) &&
+    /Registers .*3 and 9 \(per movement\) · 24-hour at 3, 60-minute at 9 · centres 7\.50 mm out/.test(vk64OneOffSpec) &&
+    /Date aperture .*6 o'clock — VK64 standard cutout/.test(vk64OneOffSpec),
+  (vk64OneOffSpec.match(/Registers .*/) || [''])[0]);
+check('the VK64 one-off keeps its 6 o\'clock window clear of the marker, the sub text and the guide', (() => {
+  const artwork = context.dialExportSvg(vk64OneOff, vk64Mv);
+  return context.dialLayoutNotes(vk64OneOff).length === 0 &&
+    />12<\/text>/.test(vk64OneOffArt) && !/>6<\/text>/.test(vk64OneOffArt) &&
+    /<rect x="-1\.7" y="[0-9]/.test(vk64OneOffArt) &&
+    /date aperture at 6</.test(artwork) && !/needs a date-wheel overlay/.test(artwork);
+})(), JSON.stringify(context.dialLayoutNotes(vk64OneOff)));
+const vk64WrongDate = Object.assign({}, CATALOG.dials.find((d) => d.id === 'd_vk64_panda'),
+  { date: 'date3' });
+const vk64DialBlock = compat('dial', CATALOG.dials.find((d) => d.id === 'd_panda'),
+  stateFor({ movement: 'vk64', case: 'c40chrono' }));
+const vk64DateBlock = compat('dial', vk64WrongDate,
+  stateFor({ movement: 'vk64', case: 'c40chrono' }));
+check('a VK64 refuses a VK63 dial and names the date window it needs',
+  vk64DialBlock.level === 'block' && /Dial is cut for VK63/.test(vk64DialBlock.msg) &&
+    /date window at 3, movement has a date window at 6/.test(vk64DateBlock.msg),
+  vk64DialBlock.msg + ' / ' + vk64DateBlock.msg);
+const vk64Seeds = context.dialStartChoices(vk64Mv);
+const everyVk64 = CATALOG.dials.filter((d) => d.family === 'vk64');
+check('the VK64 offers every one of its bicompax dials as a starting design',
+  vk64Seeds.length === everyVk64.length && everyVk64.length >= 3 &&
+    everyVk64.every((d) => d.subdials === '39vk' && vk64Seeds.some((s) => s.id === d.id)),
+  vk64Seeds.map((d) => d.id).join(' '));
 check('the 6-9-12 7750 builds end to end',
   blocking(v7750Build).length === 0 && partOf(stateFor(v7750Build), 'dial').subdials === '6912',
   blocking(v7750Build).join(' | '));
@@ -1602,8 +1756,8 @@ const recutToGmt = CATALOG.movements.find((m) => m.id === 'nh34');
 const recutToChrono = CATALOG.movements.find((m) => m.id === 'vk63');
 const lookDesign = Object.assign({}, context.defaultDialDesign(), {
   name: 'Persist', color: '#7a1f1c', colorRef: '#7a1f1c', subColor: '#f2f4f6', finish: 'matte',
-  indices: 'printed', metal: '#d8b46a', ink: '#1d2126', lume: 'BGW9', brand: 'MY BRAND',
-  sub: 'CUSTOM', font: 'serif', numerals: 'roman', layout: 'quarter', datePos: '6',
+  indices: 'printed', metal: '#d8b46a', ink: '#1d2126', lume: 'BGW9',   brand: 'MY BRAND',
+  sub: 'CUSTOM', font: 'serif', numberSize: 125, textSize: 80, numerals: 'roman', layout: 'quarter', datePos: '6',
   pattern: 'soleil', patternSpacing: 5, patternDepth: 0.7, shape: 'round', track: false,
   maker: 'print', dateHidden: false, gmtTrack: false,
   logo: { data: 'data:image/png;base64,AAAA', name: 'logo.png', w: 10, h: 10, size: 6, pos: '12', x: 0, y: 0 },
@@ -1611,8 +1765,8 @@ const lookDesign = Object.assign({}, context.defaultDialDesign(), {
 });
 const recutDate = context.dialDesignForMovement(lookDesign);
 const recutKeys = ['name', 'color', 'colorRef', 'subColor', 'finish', 'indices', 'metal', 'ink', 'lume',
-  'brand', 'sub', 'font', 'numerals', 'layout', 'datePos', 'pattern', 'patternSpacing', 'patternDepth',
-  'shape', 'track', 'maker', 'dateHidden', 'logo', 'face'];
+  'brand', 'sub', 'font', 'numberSize', 'textSize', 'numerals', 'layout', 'datePos', 'pattern',
+  'patternSpacing', 'patternDepth', 'shape', 'track', 'maker', 'dateHidden', 'logo', 'face'];
 check('a movement change keeps every look choice on the design',
   recutKeys.every((k) => JSON.stringify(recutDate[k]) === JSON.stringify(lookDesign[k])),
   recutKeys.filter((k) => JSON.stringify(recutDate[k]) !== JSON.stringify(lookDesign[k])).join(' '));
@@ -1621,6 +1775,7 @@ check('the re-cut design takes the new movement cut and keeps its look on the pa
   recutPart.date === 'daydate3' && recutPart.color === '#7a1f1c' && recutPart.colorRef === '#7a1f1c' &&
     recutPart.subColor === '#f2f4f6' && recutPart.texture === 'matte' && recutPart.numerals === 'roman' &&
     recutPart.layout === 'quarter' && recutPart.brand === 'MY BRAND' && recutPart.sub === 'CUSTOM' &&
+    recutPart.numberSize === 125 && recutPart.textSize === 80 &&
     recutPart.pattern === 'soleil' && recutPart.logo && recutPart.logo.data === lookDesign.logo.data &&
     recutPart.face && recutPart.face.data === lookDesign.face.data && recutPart.face.zoom === 1.5 &&
     recutPart.track === false,

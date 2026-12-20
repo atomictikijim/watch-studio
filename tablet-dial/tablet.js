@@ -110,6 +110,7 @@
     if (mv.date === 'daydate3') out.push('Day-date window at 3');
     else if (mv.date === 'date3') out.push('Date window at 3');
     else if (mv.date === 'date430') out.push('Date window at 4:30');
+    else if (mv.date === 'date6') out.push('Date window at 6');
     else out.push('No date window');
     if (mv.gmt) { out.push('GMT hand'); out.push('24-hour track'); }
     if (mv.chrono) out.push('Chronograph');
@@ -125,6 +126,7 @@
     if (mv.chrono) return dialLayoutLabel(mv.subdials) + ' chronograph dial';
     if (mv.gmt) return 'GMT dial with 24-hour track and date';
     if (mv.date === 'date430') return 'date dial with the window at 4:30';
+    if (mv.date === 'date6') return 'date dial with the window at 6';
     if (mv.date === 'none') return 'no-date dial';
     return 'date dial with the window at 3';
   }
@@ -139,6 +141,8 @@
     d.ink = dialInkHex(d.ink);
     if (!isHex(d.metal)) d.metal = '#dfe6ee';
     if (d.font !== 'sans' && d.font !== 'serif') d.font = 'sans';
+    d.numberSize = dialSizeValue(d.numberSize);
+    d.textSize = dialSizeValue(d.textSize);
     if (!(d.logo && typeof d.logo === 'object' && typeof d.logo.data === 'string' && /^data:image\//.test(d.logo.data))) d.logo = null;
     if (!(d.face && typeof d.face === 'object' && typeof d.face.data === 'string' && /^data:image\//.test(d.face.data))) d.face = null;
     d.name = String(d.name || 'Custom dial').slice(0, 40);
@@ -1104,6 +1108,18 @@
       '<select class="dinput" id="tfont" data-field="font">' + optionList(DIAL_FONTS, d.font) + '</select>' +
       '<p class="dnote">Two built-in faces. Installed PC fonts live in the desktop app only.</p></div>';
 
+    var numSizePct = dialSizePct(d, 'numberSize');
+    var textSizePct = dialSizePct(d, 'textSize');
+    html += '<div class="dgroup full dfonttune">' +
+      '<label class="dlabel" for="dnumsize">Number size <span class="dval" id="dnumsizeval">' + numSizePct + '%</span></label>' +
+      '<input class="dinput" id="dnumsize" type="range" min="' + DIAL_SIZE_MIN + '" max="' + DIAL_SIZE_MAX +
+      '" step="5" value="' + numSizePct + '">' +
+      '<label class="dlabel" for="dtextsize">Text size <span class="dval" id="dtextsizeval">' + textSizePct + '%</span></label>' +
+      '<input class="dinput" id="dtextsize" type="range" min="' + DIAL_SIZE_MIN + '" max="' + DIAL_SIZE_MAX +
+      '" step="5" value="' + textSizePct + '">' +
+      '<p class="dnote">Scales the hour numerals and the text at 12 and 6. 100% is the standard size; ' +
+      'markers, date window and tracks stay the same.</p></div>';
+
     html += '<div class="dgroup"><label class="dlabel">Base colour <span class="dval" id="dcolval">' +
       String(d.color).toUpperCase() + '</span></label><div class="dcolors">' +
       swatches.map(function (c) {
@@ -1434,6 +1450,22 @@
       t.draft.patternDepth = (parseFloat(e.target.value) || 50) / 100;
       var dv = document.getElementById('dpatdepthval');
       if (dv) dv.textContent = Math.round(t.draft.patternDepth * 100) + '%';
+      updatePreview();
+      return;
+    }
+    if (e.target.id === 'dnumsize') {
+      remember('number:size');
+      t.draft.numberSize = dialSizeValue(e.target.value);
+      var nsv = document.getElementById('dnumsizeval');
+      if (nsv) nsv.textContent = t.draft.numberSize + '%';
+      updatePreview();
+      return;
+    }
+    if (e.target.id === 'dtextsize') {
+      remember('text:size');
+      t.draft.textSize = dialSizeValue(e.target.value);
+      var tsv = document.getElementById('dtextsizeval');
+      if (tsv) tsv.textContent = t.draft.textSize + '%';
       updatePreview();
       return;
     }
