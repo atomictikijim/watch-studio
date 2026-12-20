@@ -783,63 +783,93 @@ function dialDateSlot(dl) {
   return d === 'date3' || d === 'daydate3' ? 3 : d === 'date6' ? 6 : -1;
 }
 
+var DIAL_ROMAN_HOURS = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+var DIAL_ARABIC_HOURS = ['12', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'];
+
+/* The radius the marker ring sits on: a square dial's markers sit inside its flats, so they
+ * clear the corners. */
+function dialIndexRim(dl, rr) {
+  var r = typeof rr === 'number' && isFinite(rr) ? rr : (Number(dl && dl.dia) || 0) / 2;
+  return dialShapeOf(dl) === 'square' ? r * 0.9 : r;
+}
+
+/* One hour position's marker, measured once for every reader: dialIndexSvg draws it,
+ * dialIndexHidden tests it against the register discs, and dialLayoutMarkers reports where it
+ * sits. Returns null when the position carries the date window or no marker. The marker radii,
+ * widths and shapes live here and nowhere else, so the three cannot drift apart. */
+function dialIndexShape(dl, i, rim, st) {
+  if (i === dialDateSlot(dl)) return null;
+  st = st || dialMarkerStyle(dl);
+  var kind = st.slots[i] || st.base;
+  if (!kind || kind === 'none') return null;
+  var deg = i * 30;
+  function rotated(pts) {
+    return pts.map(function (pt) { return dialRotatePoint(pt[0], pt[1], deg); });
+  }
+  if (kind === 'dots') {
+    var cy = -(rim - 2.4);
+    var p = dialRotatePoint(0, cy, deg);
+    return { kind: 'dots', shape: 'circle', deg: deg,
+      circle: { x: p.x, y: p.y, r: 0.62 },
+      dot: { cy: cy, r: 0.62, lumeR: 0.32 } };
+  }
+  if (kind === 'triangle') {
+    var tri = [[0, -(rim - 1.4)], [-1.5, -(rim - 3.2)], [1.5, -(rim - 3.2)]];
+    var triLume = [[0, -(rim - 1.9)], [-0.85, -(rim - 2.9)], [0.85, -(rim - 2.9)]];
+    return { kind: 'triangle', shape: 'poly', deg: deg,
+      points: rotated(tri), triangle: { points: tri, lume: triLume } };
+  }
+  if (kind === 'roman' || kind === 'arabic') {
+    var ang = deg * Math.PI / 180;
+    var cx = Math.sin(ang) * (rim - 3.1);
+    var cyNum = -Math.cos(ang) * (rim - 3.1);
+    var fs = i % 3 === 0 ? 3.3 : 2.9;
+    var text = kind === 'roman' ? DIAL_ROMAN_HOURS[i] : DIAL_ARABIC_HOURS[i];
+    var w = dialTextWidth(text, fs, 0);
+    var h = fs * 0.78;
+    return { kind: kind, shape: 'box',
+      text: { value: text, x: cx, y: cyNum, size: fs },
+      box: { left: cx - w / 2, right: cx + w / 2, top: cyNum - h / 2, bottom: cyNum + h / 2 } };
+  }
+  var applied = kind === 'applied' || (kind === 'baton' && st.base === 'applied');
+  var bw = applied ? 1.05 : 0.7;
+  var len = applied ? 2.6 : 2.0;
+  var baseY = -(rim - 1.5);
+  var rect = [[-bw / 2, baseY - len], [bw / 2, baseY - len], [bw / 2, baseY], [-bw / 2, baseY]];
+  return { kind: kind, shape: 'poly', deg: deg,
+    points: rotated(rect), baton: { w: bw, len: len, baseY: baseY, applied: applied } };
+}
+
+function dialIndexPointsAttr(pts) {
+  return pts.map(function (pt) { return pt[0] + ',' + pt[1]; }).join(' ');
+}
+
 /* The hour positions whose marker a register disc covers. A register is drawn on top of the
  * field, so a numeral or baton there would sit half under the subdial; the designer leaves it
- * off. The shapes match those in dialIndexSvg; keep the two in step when a marker changes. */
+ * off. Each marker's shape comes from dialIndexShape, the same one dialIndexSvg draws. */
 function dialIndexHidden(dl) {
   var hidden = [];
   if (!dl || !dl.subdials) return hidden;
   var regs = dialRegisters(dl);
-  var rr = dl.dia / 2;
-  var rim = dialShapeOf(dl) === 'square' ? rr * 0.9 : rr;
+  var rim = dialIndexRim(dl);
   var st = dialMarkerStyle(dl);
-  var dateSlot = dialDateSlot(dl);
-  var roman = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
-  var arabic = ['12', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'];
-  function hits(shape) {
-    for (var k = 0; k < regs.spots.length; k++) {
+  for (var i = 0; i < 12; i++) {
+    var marker = dialIndexShape(dl, i, rim, st);
+    if (!marker) { hidden.push(false); continue; }
+    var hit = false;
+    for (var k = 0; k < regs.spots.length && !hit; k++) {
       var spot = regs.spots[k];
-      if (shape.circle) {
-        var dx = shape.circle.x - spot.x, dy = shape.circle.y - spot.y;
-        var reach = shape.circle.r + regs.r;
-        if (dx * dx + dy * dy < reach * reach) return true;
-      } else if (shape.box) {
-        if (dialCircleHitsBox(spot.x, spot.y, regs.r, shape.box)) return true;
-      } else if (dialCircleHitsPoly(spot.x, spot.y, regs.r, shape.points)) {
-        return true;
+      if (marker.shape === 'circle') {
+        var dx = marker.circle.x - spot.x, dy = marker.circle.y - spot.y;
+        var reach = marker.circle.r + regs.r;
+        hit = dx * dx + dy * dy < reach * reach;
+      } else if (marker.shape === 'box') {
+        hit = dialCircleHitsBox(spot.x, spot.y, regs.r, marker.box);
+      } else {
+        hit = dialCircleHitsPoly(spot.x, spot.y, regs.r, marker.points);
       }
     }
-    return false;
-  }
-  function rotated(pts, deg) {
-    return pts.map(function (pt) { return dialRotatePoint(pt[0], pt[1], deg); });
-  }
-  for (var i = 0; i < 12; i++) {
-    if (i === dateSlot) { hidden.push(false); continue; }
-    var kind = st.slots[i] || st.base;
-    if (!kind || kind === 'none') { hidden.push(false); continue; }
-    var deg = i * 30;
-    if (kind === 'dots') {
-      var p = dialRotatePoint(0, -(rim - 2.4), deg);
-      hidden.push(hits({ circle: { x: p.x, y: p.y, r: 0.62 } }));
-    } else if (kind === 'triangle') {
-      hidden.push(hits({ points: rotated([[0, -(rim - 1.4)], [-1.5, -(rim - 3.2)],
-        [1.5, -(rim - 3.2)]], deg) }));
-    } else if (kind === 'roman' || kind === 'arabic') {
-      var ang = deg * Math.PI / 180;
-      var cx = Math.sin(ang) * (rim - 3.1);
-      var cy = -Math.cos(ang) * (rim - 3.1);
-      var fs = i % 3 === 0 ? 3.3 : 2.9;
-      var text = kind === 'roman' ? roman[i] : arabic[i];
-      var w = dialTextWidth(text, fs, 0), h = fs * 0.78;
-      hidden.push(hits({ box: { left: cx - w / 2, right: cx + w / 2, top: cy - h / 2, bottom: cy + h / 2 } }));
-    } else {
-      var applied = kind === 'applied' || (kind === 'baton' && st.base === 'applied');
-      var mw = applied ? 1.05 : 0.7;
-      var len = applied ? 2.6 : 2.0;
-      hidden.push(hits({ points: rotated([[-mw / 2, -(rim - 1.5) - len], [mw / 2, -(rim - 1.5) - len],
-        [mw / 2, -(rim - 1.5)], [-mw / 2, -(rim - 1.5)]], deg) }));
-    }
+    hidden.push(hit);
   }
   return hidden;
 }
@@ -849,58 +879,44 @@ function dialIndexSvg(dl, rr) {
   var accent = dl.accent;
   var ink = dialPrintInk(dl);
   var lume = dialLumeColor(dl.lume);
-  var roman = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
-  var arabic = ['12', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'];
-  var dateSlot = dialDateSlot(dl);
   var hidden = dialIndexHidden(dl);
-  /* A square dial's markers sit on a ring inside its flats, so they clear the corners. */
-  var rim = dialShapeOf(dl) === 'square' ? rr * 0.9 : rr;
+  var rim = dialIndexRim(dl, rr);
   var s = '';
-  var i;
+  for (var i = 0; i < 12; i++) {
+    var marker = dialIndexShape(dl, i, rim, st);
+    if (!marker || hidden[i]) continue;
 
-  for (i = 0; i < 12; i++) {
-    if (i === dateSlot || hidden[i]) continue;
-    var kind = st.slots[i] || st.base;
-    if (!kind || kind === 'none') continue;
-
-    if (kind === 'dots') {
-      s += '<g transform="rotate(' + (i * 30) + ')">' +
-        '<circle cy="' + (-(rim - 2.4)) + '" r="0.62" fill="' + ink + '"/>';
-      if (lume) s += '<circle cy="' + (-(rim - 2.4)) + '" r="0.32" fill="' + lume + '"/>';
+    if (marker.kind === 'dots') {
+      s += '<g transform="rotate(' + marker.deg + ')">' +
+        '<circle cy="' + marker.dot.cy + '" r="' + marker.dot.r + '" fill="' + ink + '"/>';
+      if (lume) s += '<circle cy="' + marker.dot.cy + '" r="' + marker.dot.lumeR + '" fill="' + lume + '"/>';
       s += '</g>';
       continue;
     }
 
-    if (kind === 'triangle') {
-      s += '<g transform="rotate(' + (i * 30) + ')">' +
-        '<polygon points="0,' + (-(rim - 1.4)) + ' -1.5,' + (-(rim - 3.2)) + ' 1.5,' + (-(rim - 3.2)) +
-        '" fill="' + ink + '"/>';
+    if (marker.kind === 'triangle') {
+      s += '<g transform="rotate(' + marker.deg + ')">' +
+        '<polygon points="' + dialIndexPointsAttr(marker.triangle.points) + '" fill="' + ink + '"/>';
       if (lume) {
-        s += '<polygon points="0,' + (-(rim - 1.9)) + ' -0.85,' + (-(rim - 2.9)) + ' 0.85,' + (-(rim - 2.9)) +
-          '" fill="' + lume + '"/>';
+        s += '<polygon points="' + dialIndexPointsAttr(marker.triangle.lume) + '" fill="' + lume + '"/>';
       }
       s += '</g>';
       continue;
     }
 
-    if (kind === 'roman' || kind === 'arabic') {
-      var ang = i * 30 * Math.PI / 180;
-      var cx = Math.sin(ang) * (rim - 3.1);
-      var cy = -Math.cos(ang) * (rim - 3.1);
-      s += '<text x="' + cx.toFixed(2) + '" y="' + cy.toFixed(2) + '" text-anchor="middle" dominant-baseline="middle" font-size="' +
-        (i % 3 === 0 ? 3.3 : 2.9) + '" font-family="' +
-        (kind === 'roman' ? 'Georgia, Times, serif' : dialFontFamily(dl.font)) + '" fill="' + ink + '">' +
-        (kind === 'roman' ? roman[i] : arabic[i]) + '</text>';
+    if (marker.kind === 'roman' || marker.kind === 'arabic') {
+      s += '<text x="' + marker.text.x.toFixed(2) + '" y="' + marker.text.y.toFixed(2) + '" text-anchor="middle" dominant-baseline="middle" font-size="' +
+        marker.text.size + '" font-family="' +
+        (marker.kind === 'roman' ? 'Georgia, Times, serif' : dialFontFamily(dl.font)) + '" fill="' + ink + '">' +
+        marker.text.value + '</text>';
       continue;
     }
 
-    var applied = kind === 'applied' || (kind === 'baton' && st.base === 'applied');
-    var w = applied ? 1.05 : 0.7;
-    var len = applied ? 2.6 : 2.0;
-    s += '<g transform="rotate(' + (i * 30) + ')">';
-    s += '<rect x="' + (-w / 2) + '" y="' + (-(rim - 1.5) - len) + '" width="' + w + '" height="' + len + '" rx="0.14" fill="' + (applied ? accent : ink) + '"/>';
-    if (applied && lume) {
-      s += '<rect x="' + (-w / 2 + 0.22) + '" y="' + (-(rim - 1.5) - len + 0.45) + '" width="' + (w - 0.44) + '" height="' + (len - 0.9) + '" fill="' + lume + '" opacity=".9"/>';
+    var b = marker.baton;
+    s += '<g transform="rotate(' + marker.deg + ')">';
+    s += '<rect x="' + (-b.w / 2) + '" y="' + (b.baseY - b.len) + '" width="' + b.w + '" height="' + b.len + '" rx="0.14" fill="' + (b.applied ? accent : ink) + '"/>';
+    if (b.applied && lume) {
+      s += '<rect x="' + (-b.w / 2 + 0.22) + '" y="' + (b.baseY - b.len + 0.45) + '" width="' + (b.w - 0.44) + '" height="' + (b.len - 0.9) + '" fill="' + lume + '" opacity=".9"/>';
     }
     s += '</g>';
   }
@@ -1153,53 +1169,27 @@ function dialConvexPolyBox(poly, box) {
   return true;
 }
 
-/* Each marker as the box or polygon dialIndexSvg draws, named by its hour position. */
+/* Each marker as dialIndexSvg draws it, named by its hour position. dialIndexShape supplies
+ * the box, circle or polygon so the layout warnings measure the same marker the artwork uses. */
 function dialLayoutMarkers(part) {
-  var rr = part.dia / 2;
-  var rim = dialShapeOf(part) === 'square' ? rr * 0.9 : rr;
+  var rim = dialIndexRim(part);
   var st = dialMarkerStyle(part);
-  var dateSlot = dialDateSlot(part);
   var hidden = dialIndexHidden(part);
-  var roman = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
-  var arabic = ['12', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'];
   var out = [];
   for (var i = 0; i < 12; i++) {
-    if (i === dateSlot || hidden[i]) continue;
-    var kind = st.slots[i] || st.base;
-    if (!kind || kind === 'none') continue;
+    if (hidden[i]) continue;
+    var marker = dialIndexShape(part, i, rim, st);
+    if (!marker) continue;
     var hour = i === 0 ? '12' : String(i);
-    if (kind === 'dots') {
-      var p = dialRotatePoint(0, -(rim - 2.4), i * 30);
-      out.push({ type: 'circle', x: p.x, y: p.y, r: 0.62, label: 'the ' + hour + " o'clock dot" });
-      continue;
+    if (marker.shape === 'circle') {
+      out.push({ type: 'circle', x: marker.circle.x, y: marker.circle.y, r: marker.circle.r,
+        label: 'the ' + hour + " o'clock dot" });
+    } else if (marker.shape === 'box') {
+      out.push({ type: 'box', label: 'the ' + hour + " o'clock numeral", box: marker.box });
+    } else {
+      out.push({ type: 'poly', points: marker.points,
+        label: 'the ' + hour + " o'clock " + (marker.kind === 'triangle' ? 'triangle' : 'marker') });
     }
-    if (kind === 'triangle') {
-      var tri = [[0, -(rim - 1.4)], [-1.5, -(rim - 3.2)], [1.5, -(rim - 3.2)]].map(function (pt) {
-        return dialRotatePoint(pt[0], pt[1], i * 30);
-      });
-      out.push({ type: 'poly', points: tri, label: 'the ' + hour + " o'clock triangle" });
-      continue;
-    }
-    if (kind === 'roman' || kind === 'arabic') {
-      var ang = i * 30 * Math.PI / 180;
-      var cx = Math.sin(ang) * (rim - 3.1);
-      var cy = -Math.cos(ang) * (rim - 3.1);
-      var fs = i % 3 === 0 ? 3.3 : 2.9;
-      var text = kind === 'roman' ? roman[i] : arabic[i];
-      var w = dialTextWidth(text, fs, 0);
-      var h = fs * 0.78;
-      out.push({ type: 'box', label: 'the ' + hour + " o'clock numeral",
-        box: { left: cx - w / 2, right: cx + w / 2, top: cy - h / 2, bottom: cy + h / 2 } });
-      continue;
-    }
-    var applied = kind === 'applied' || (kind === 'baton' && st.base === 'applied');
-    var mw = applied ? 1.05 : 0.7;
-    var len = applied ? 2.6 : 2.0;
-    var pts = [[-mw / 2, -(rim - 1.5) - len], [mw / 2, -(rim - 1.5) - len],
-      [mw / 2, -(rim - 1.5)], [-mw / 2, -(rim - 1.5)]].map(function (pt) {
-        return dialRotatePoint(pt[0], pt[1], i * 30);
-      });
-    out.push({ type: 'poly', points: pts, label: 'the ' + hour + " o'clock marker" });
   }
   return out;
 }
