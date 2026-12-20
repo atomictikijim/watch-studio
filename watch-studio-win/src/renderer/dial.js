@@ -830,7 +830,7 @@ function dialMarkersLabel(dl) {
   }
   var hidden = dialIndexHidden(dl);
   var covered = [];
-  for (var i = 0; i < 12; i++) if (hidden[i]) covered.push(i === 0 ? '12' : String(i));
+  for (var i = 0; i < 12; i++) if (hidden[i]) covered.push(dialHourLabel(i));
   if (covered.length) {
     var list = covered.length === 1 ? covered[0]
       : covered.length === 2 ? covered[0] + ' and ' + covered[1]
@@ -915,6 +915,17 @@ function dialIndexBaseShape(dl, i, rim, st) {
 
 function dialIndexPointsAttr(pts) {
   return pts.map(function (pt) { return pt[0] + ',' + pt[1]; }).join(' ');
+}
+
+function dialHourLabel(i) {
+  return i === 0 ? '12' : String(i);
+}
+
+/* A marker box against another box, a circle or a shape, for the markers and their checks. */
+function dialMarkerHitsBox(marker, box) {
+  if (marker.shape === 'circle') return dialCircleHitsBox(marker.circle.x, marker.circle.y, marker.circle.r, box);
+  if (marker.shape === 'box') return dialBoxesOverlap(marker.box, box);
+  return dialConvexPolyBox(marker.points, box);
 }
 
 /* A marker a register disc covers sits half under the subdial, so the designer leaves it off.
@@ -1089,9 +1100,10 @@ function dialReadabilityNotes(part) {
   var printedMarks = false;
   var numerals = false;
   var applied = false;
+  var rim = dialIndexRim(part);
   for (var i = 0; i < 12; i++) {
-    if (i !== dateSlot && dialIndexKeepsBase(part, st, i) &&
-        !dialMarkerHitsRegisters(part, dialIndexBaseShape(part, i, dialIndexRim(part), st), null)) {
+    var baseShape = dialIndexBaseShape(part, i, rim, st);
+    if (baseShape && !dialMarkerHitsRegisters(part, baseShape, null)) {
       if (st.base === 'applied') applied = true;
       else printedMarks = true;
     }
@@ -1260,7 +1272,7 @@ function dialLayoutMarkers(part) {
     if (hidden[i]) continue;
     var marker = dialIndexShape(part, i, rim, st);
     if (!marker) continue;
-    var hour = i === 0 ? '12' : String(i);
+    var hour = dialHourLabel(i);
     if (marker.shape === 'circle') {
       out.push({ type: 'circle', x: marker.circle.x, y: marker.circle.y, r: marker.circle.r,
         label: 'the ' + hour + " o'clock dot" });
@@ -1344,7 +1356,6 @@ function dialLayoutNotes(part) {
   }
 
   var regs6912 = part.subdials === '6912' ? dialRegisters(part) : null;
-  var textY = regs6912 ? regs6912.dist + regs6912.r + rr * 0.06 : 0;
   var lines = [];
   var brand = String(part.brand || '').trim();
   var sub = String(part.sub || '').trim();
@@ -1352,7 +1363,7 @@ function dialLayoutNotes(part) {
   if (brand) {
     lines.push({ role: 'Brand text', text: brand.toUpperCase(),
       box: dialTextBox(brand, rr * (regs6912 ? 0.10 : 0.135) * textScale, rr * 0.02 * textScale, 0,
-        regs6912 ? -textY : -(rr * 0.5)) });
+        regs6912 ? -dialSubTextY(part, rr) : -(rr * 0.5)) });
   }
   if (sub) {
     lines.push({ role: 'Sub text', text: sub.toUpperCase(),
@@ -1383,45 +1394,37 @@ function dialLayoutNotes(part) {
       if (!numShape || numShape.shape !== 'box') continue;
       numBoxes.push({ i: ni, box: numShape.box });
       var baseShape = dialIndexBaseShape(part, ni, sizeRim, st);
-      if (!baseShape || dialMarkerHitsRegisters(part, baseShape, null)) continue;
-      var baseHit = baseShape.shape === 'circle'
-        ? dialCircleHitsBox(baseShape.circle.x, baseShape.circle.y, baseShape.circle.r, numShape.box)
-        : baseShape.shape === 'box'
-          ? dialBoxesOverlap(baseShape.box, numShape.box)
-          : dialConvexPolyBox(baseShape.points, numShape.box);
-      if (baseHit) batonHits.push(ni === 0 ? '12' : String(ni));
+      if (baseShape && !dialMarkerHitsRegisters(part, baseShape, null) && dialMarkerHitsBox(baseShape, numShape.box)) {
+        batonHits.push(ni);
+      }
     }
     var sizeWord = dialSizePct(part, 'numberSize') + '%';
     if (batonHits.length && baseLabel) {
       notes.push('Hour numerals at ' + sizeWord + ' overlap the ' + baseLabel + ' at ' +
-        (batonHits.length === numBoxes.length ? 'every numbered position' : joinList(batonHits)) + '.');
+        (batonHits.length === numBoxes.length ? 'every numbered position' : joinList(batonHits.map(dialHourLabel))) + '.');
     }
     var selfHits = [];
     for (var na = 0; na < numBoxes.length; na++) {
       for (var nb = na + 1; nb < numBoxes.length; nb++) {
         if (!dialBoxesOverlap(numBoxes[na].box, numBoxes[nb].box)) continue;
         [numBoxes[na].i, numBoxes[nb].i].forEach(function (idx) {
-          var label = idx === 0 ? '12' : String(idx);
-          if (selfHits.indexOf(label) < 0) selfHits.push(label);
+          if (selfHits.indexOf(idx) < 0) selfHits.push(idx);
         });
       }
     }
     if (selfHits.length) {
-      selfHits.sort(function (a, b) {
-        return (a === '12' ? 0 : Number(a)) - (b === '12' ? 0 : Number(b));
-      });
+      selfHits.sort(function (a, b) { return a - b; });
       notes.push('Hour numerals at ' + sizeWord + ' overlap each other at ' +
-        (selfHits.length === numBoxes.length ? 'every numbered position' : joinList(selfHits)) + '.');
+        (selfHits.length === numBoxes.length ? 'every numbered position' : joinList(selfHits.map(dialHourLabel))) + '.');
     }
   }
 
   var lumeUsed = false;
   var hiddenMarkers = dialIndexHidden(part);
+  var lumeRim = dialIndexRim(part);
   for (var i = 0; i < 12; i++) {
-    if (i !== dateSlot && dialIndexKeepsBase(part, st, i) && st.base === 'applied' &&
-        !dialMarkerHitsRegisters(part, dialIndexBaseShape(part, i, dialIndexRim(part), st), null)) {
-      lumeUsed = true;
-    }
+    var lumeBase = dialIndexBaseShape(part, i, lumeRim, st);
+    if (st.base === 'applied' && lumeBase && !dialMarkerHitsRegisters(part, lumeBase, null)) lumeUsed = true;
     if (i === dateSlot || hiddenMarkers[i]) continue;
     var kind = st.slots[i] || st.base;
     if (!kind || kind === 'none') continue;
@@ -1475,14 +1478,14 @@ function dialTextSvg(dl, rr) {
   var family = dialFontFamily(dl.font);
   var ink = dialTextInk(dl);
   var regs = dl.subdials === '6912' ? dialRegisters(dl) : null;
-  var textY = regs ? regs.dist + regs.r + rr * 0.06 : 0;
   var subY = dialSubTextY(dl, rr);
+  var brandY = regs ? -subY : -(rr * 0.5);
   var textScale = dialTextScale(dl);
   var brandSize = rr * (regs ? 0.10 : 0.135) * textScale;
   var subSize = rr * (regs ? 0.07 : 0.085) * textScale;
   var s = '';
   if (dl.brand) {
-    s += '<text y="' + (regs ? -textY : -(rr * 0.5)).toFixed(2) + '" text-anchor="middle" dominant-baseline="middle" font-size="' +
+    s += '<text y="' + brandY.toFixed(2) + '" text-anchor="middle" dominant-baseline="middle" font-size="' +
       brandSize.toFixed(2) + '" letter-spacing="' + (rr * 0.02 * textScale).toFixed(2) + '" font-family="' + family +
       '" fill="' + ink + '" fill-opacity=".92">' + dialEsc(String(dl.brand).toUpperCase()) + '</text>';
   }

@@ -64,6 +64,14 @@ When a beta has proved good, do not mark that beta Latest: cut the stable from i
 
 ## Changelog
 
+### 0.28.0-beta.1 — VK64, a numeral-free layout, and number and text size sliders
+
+- **The VK64 meca-quartz chrono joins the catalogue.** The movement takes the VK63 footprint and adds four VK64 dials (panda, reverse-panda, sunray blue and a no-date black face) and three VK64 five-hand sets. Its two registers sit at 3 (24-hour) and 9 (60-minute), and its date window sits at 6 as a standard VK64 cutout, so the spec, the sheet and the exported artwork name it as such.
+- **Number layout None clears every hour numeral.** The number layout list gains **None**, which leaves the base markers, the minute track and the 24-hour track in place. The spec reads `<base markers> · no numerals`.
+- **The hour numerals and the printed text can each be resized.** Two percent sliders, **Number size** and **Text size**, run from 50% to 200% in 5% steps, with 100% as the standard drawing. Number size scales the hour numerals; Text size scales both the brand text at 12 and the sub text at 6, letter spacing included. Markers, the date window and tracks stay the same. Old designs render at 100%. The spec, the build sheet and the artwork carry the chosen sizes only where the dial draws numerals or text, and the layout check warns when enlarged numerals overlap the batons under them or each other.
+- **Both designers have the sliders, and the checks cover them.** The desktop designer and the tablet page share the same sliders and clamping. The fit and window suites check the defaults, the limits, the drawn sizes, the spec text, the overlap warnings and the size rows. The date selector shows a 6 o'clock window, and the subtitle names VK64.
+- Checks: 427 fit + 91 main + 396 window = 914, 171 s.
+
 ### 0.27.0-beta.2 — the dial follows the movement, and markers clear the registers
 
 - **The dial's date window now follows the movement.** A design carries `dateHidden` (the **Hide date window** checkbox) instead of a stale date setting, so switching between movements always shows the right window: the NH36 day-date, the VK63 4:30 window, the NH35 and NH34 date, and none on the NH38, ST1901 or VH31. Old saved designs whose window was hidden by a no-date movement show the correct window again.
