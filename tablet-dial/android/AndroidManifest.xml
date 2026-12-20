@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="studio.watch.tablet"
-    android:versionCode="1"
-    android:versionName="0.27.0-beta.1">
+    package="studio.watch.tablet">
 
     <!-- No INTERNET permission: the bundled page cannot use the network. -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />

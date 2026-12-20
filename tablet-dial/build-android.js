@@ -17,14 +17,36 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 const HERE = __dirname;
+const REPO = path.resolve(HERE, '..');
 const ANDROID = path.join(HERE, 'android');
 const BUILD = path.join(ANDROID, 'build');
 const SITE = path.join(HERE, 'site', 'public');
-const OUT_APK = path.join(BUILD, 'Watch-Studio-Tablet-Dial.apk');
 const BUILD_TOOLS_VERSION = '34.0.0';
 const PLATFORM = 'android-34';
 const MIN_SDK = '26';
 const TARGET_SDK = '34';
+
+/* The main package's version is the only place the number lives. It names the APK and fills
+ * the Android versionName. The versionCode rises with each beta and a stable build sits above
+ * every beta of the same major.minor.patch, so a newer APK installs over an older one. */
+const pkg = JSON.parse(fs.readFileSync(path.join(REPO, 'watch-studio-win', 'package.json'), 'utf8'));
+const VERSION = pkg.version;
+
+function versionCodeFor(version) {
+  const match = /^(\d+)\.(\d+)\.(\d+)(?:-beta\.(\d+))?$/.exec(version);
+  if (!match) throw new Error('Unsupported package version for Android build: ' + version);
+  const major = Number(match[1]);
+  const minor = Number(match[2]);
+  const patch = Number(match[3]);
+  const beta = match[4] ? Number(match[4]) : 999;
+  if (major > 99 || minor > 99 || patch > 99 || beta > 998) {
+    throw new Error('Package version is too large for the Android version code: ' + version);
+  }
+  return major * 10000000 + minor * 100000 + patch * 1000 + beta;
+}
+
+const VERSION_CODE = versionCodeFor(VERSION);
+const OUT_APK = path.join(BUILD, 'Watch-Studio-Tablet-Dial-' + VERSION + '.apk');
 
 function findSdk() {
   const candidates = [
@@ -32,6 +54,8 @@ function findSdk() {
     process.env.ANDROID_SDK_ROOT,
     path.join(os.homedir(), 'AppData', 'Local', 'Android', 'Sdk'),
     path.join(os.homedir(), 'Android', 'Sdk'),
+    'C:\\Android\\android-sdk',
+    'C:\\Program Files (x86)\\Android\\android-sdk',
     '/usr/lib/android-sdk'
   ].filter(Boolean);
   for (const dir of candidates) {
@@ -108,6 +132,8 @@ run(aapt2, ['compile', '--dir', resDir, '-o', resZip]);
 run(aapt2, ['link', '-o', baseApk, '-I', androidJar,
   '--manifest', path.join(ANDROID, 'AndroidManifest.xml'),
   '--java', genDir,
+  '--version-code', String(VERSION_CODE),
+  '--version-name', VERSION,
   '--min-sdk-version', MIN_SDK,
   '--target-sdk-version', TARGET_SDK,
   resZip]);
@@ -120,23 +146,27 @@ const classFiles = listFiles(classesDir, '.class');
 run('java', ['-cp', d8Jar, 'com.android.tools.r8.D8',
   '--release', '--min-api', MIN_SDK, '--lib', androidJar, '--output', dexDir].concat(classFiles));
 
-/* 3. Add the forward-slash assets and dex, align, and sign with the standard debug key. */
+/* 3. Add the forward-slash assets and dex, align, and sign with the shared test key.
+ * Local builds and the release workflow use the same key, so beta APKs install over each
+ * other. A real signing key can be supplied through the ANDROID_KEY* variables. */
 run('jar', ['--update', '--file', baseApk, '-C', BUILD, 'assets', '-C', dexDir, 'classes.dex']);
 const alignedApk = path.join(BUILD, 'aligned.apk');
 run(zipalign, ['-f', '4', baseApk, alignedApk]);
 
-const home = process.env.USERPROFILE || os.homedir();
-const keystore = path.join(home, '.android', 'debug.keystore');
+const keystore = process.env.ANDROID_KEYSTORE_PATH || path.join(ANDROID, 'watch-studio-test.keystore');
+const keyAlias = process.env.ANDROID_KEY_ALIAS || 'watchstudio';
+const storePass = process.env.ANDROID_KEYSTORE_PASSWORD || 'android';
+const keyPass = process.env.ANDROID_KEY_PASSWORD || 'android';
 if (!fs.existsSync(keystore)) {
-  fs.mkdirSync(path.dirname(keystore), { recursive: true });
-  run('keytool', ['-genkeypair', '-keystore', keystore, '-storepass', 'android',
-    '-alias', 'androiddebugkey', '-keypass', 'android', '-keyalg', 'RSA', '-keysize', '2048',
-    '-validity', '10000', '-dname', 'CN=Android Debug,O=Android,C=US']);
+  if (process.env.ANDROID_KEYSTORE_PATH) throw new Error('Android keystore not found: ' + keystore);
+  run('keytool', ['-genkeypair', '-keystore', keystore, '-storepass', storePass,
+    '-alias', keyAlias, '-keypass', keyPass, '-keyalg', 'RSA', '-keysize', '2048',
+    '-validity', '10000', '-dname', 'CN=Watch Studio Test,O=Watch Studio,C=GB']);
 }
 run('java', ['-jar', apksignerJar, 'sign', '--ks', keystore,
-  '--ks-pass', 'pass:android', '--key-pass', 'pass:android',
-  '--ks-key-alias', 'androiddebugkey', '--out', OUT_APK, alignedApk]);
+  '--ks-pass', 'pass:' + storePass, '--key-pass', 'pass:' + keyPass,
+  '--ks-key-alias', keyAlias, '--out', OUT_APK, alignedApk]);
 run('java', ['-jar', apksignerJar, 'verify', OUT_APK]);
 
 const size = fs.statSync(OUT_APK).size;
-console.log('Built ' + path.relative(path.resolve(HERE, '..'), OUT_APK) + ' (' + size + ' bytes, min Android 8.0)');
+console.log('Built ' + path.relative(REPO, OUT_APK) + ' (' + size + ' bytes, version ' + VERSION + ', code ' + VERSION_CODE + ', min Android 8.0)');

@@ -12,13 +12,13 @@ A release is cut whenever a change alters what the app can do — a new feature,
 | Fixes or polish on top of the current version | `0.3.0-beta.2` — bump the counter |
 | Beta finished | `1.0.0` — no suffix, published as a normal release |
 
-`watch-studio-win/package.json` is the only place the number lives: the installer file name (`Watch-Studio-Setup-<version>.exe`) and **Help → About** both read it from there. The number goes in the repo's git tag too, prefixed with `v`.
+`watch-studio-win/package.json` is the only place the number lives: the installer file name (`Watch-Studio-Setup-<version>.exe`), the Android APK's file name and version (`Watch-Studio-Tablet-Dial-<version>.apk`, versionName `<version>`, versionCode from the same number) and **Help → About** all read it from there. The number goes in the repo's git tag too, prefixed with `v`.
 
 ## Cutting a release
 
 1. Set `version` in `watch-studio-win/package.json`.
 2. `cd watch-studio-win && npm test` — all three suites green. A red suite means no release.
-3. `npm run dist` — writes `dist/Watch-Studio-Setup-<version>.exe` (about 116 MB).
+3. `npm run dist` — writes `dist/Watch-Studio-Setup-<version>.exe` (about 116 MB). To preview the Android app too, run `node tablet-dial/build-android.js` from the repo root: it writes `tablet-dial/android/build/Watch-Studio-Tablet-Dial-<version>.apk`.
 4. Update the version named in `README.md` and `PLAN.md` (installer file name, About version) and add the release to the changelog below. **That changelog entry is the release notes** — the workflow reads it out of this file with `watch-studio-win/scripts/changelog-entry.js`, so it is the only place they are written. The `pre-push` hook and CI both run that script with `--check`, so forgetting the entry blocks the push on your machine instead of turning up at tag time.
 5. Commit the bump and the docs. The post-commit hook pushes once the suite passes.
 6. Tag it and push the tag:
@@ -34,16 +34,17 @@ A release is cut whenever a change alters what the app can do — a new feature,
 
    (The numbers in that block are the ones current when this was written — swap them for the version being cut.)
 
-7. Pushing the tag starts **`.github/workflows/release.yml`**. It checks the tag against `package.json`, takes this version's `### <version> — …` entry out of this file's changelog and uses it as the release notes (a version with no entry, or an entry with nothing under it, fails the run there — before the build), reruns all three suites on a clean `windows-latest` image, then builds `Watch-Studio-Setup-<version>.exe` from that tag. If the release does not exist it creates it as a prerelease with those notes; if it already exists it rewrites the notes from the changelog, so re-running the tag after editing the entry is enough to fix published notes. Either way it attaches the `.exe` with `Watch-Studio-Setup-<version>.exe.sha256` beside it (`--clobber`, so it replaces one attached by hand). Wait for that run to finish green.
-8. Open the release page and confirm both assets are listed — the `.exe` is what testers download, the sum is what they check it against (it is also printed in the run's step summary). A tag without an asset, or a red Release run, is not a release.
+7. Pushing the tag starts **`.github/workflows/release.yml`**. It checks the tag against `package.json`, takes this version's `### <version> — …` entry out of this file's changelog and uses it as the release notes (a version with no entry, or an entry with nothing under it, fails the run there — before the build), reruns all three suites on a clean `windows-latest` image, then builds `Watch-Studio-Setup-<version>.exe` and `Watch-Studio-Tablet-Dial-<version>.apk` from that tag. If the release does not exist it creates it as a prerelease with those notes; if it already exists it rewrites the notes from the changelog, so re-running the tag after editing the entry is enough to fix published notes. Either way it attaches the `.exe`, the `.apk` and a `.sha256` beside each (`--clobber`, so it replaces files attached by hand). Wait for that run to finish green.
+8. Open the release page and confirm all four assets are listed — the `.exe` is the Windows installer, the `.apk` is the Android tablet app, and each `.sha256` is what testers check its file against (the sums are also printed in the run's step summary). A tag without its assets, or a red Release run, is not a release.
 
-To prove the runner can build the installer before committing to a tag, run the same workflow by hand (Actions → **Release** → *Run workflow*): it reruns all three suites, builds the installer from the branch you pick and uploads the `.exe` and its `.sha256` as a workflow artifact named `watch-studio-installer-<version>`. That path never touches a release, so it is safe to run at any time.
+To prove the runner can build the release files before committing to a tag, run the same workflow by hand (Actions → **Release** → *Run workflow*): it reruns all three suites, builds the installer and Android APK from the branch you pick, and uploads the `.exe`, the `.apk` and their `.sha256` files as a workflow artifact named `watch-studio-release-<version>`. That path never touches a release, so it is safe to run at any time.
 
 `dist/` is not committed, so the `.exe` exists only on the machine that built it, on the runner that rebuilt it, and as the release asset.
 
 ## What testers need to know
 
 - The installer is unsigned, so Windows shows **Windows protected your PC**: click **More info → Run anyway**.
+- The Android tablet app is `Watch-Studio-Tablet-Dial-<version>.apk` (Android 8 or newer). Copy it to the tablet, open it and allow installs from this source if Android asks. It needs no internet or desktop app. It is signed with the repo's test key, so Android warns about an unknown developer; later beta APKs use the same key and install over each other.
 - It installs per-user with no admin prompt; uninstall from Settings → Apps (or the uninstaller in `%LOCALAPPDATA%\Programs\Watch Studio`).
 - A new release installs over the old one and keeps saved builds, which live in `%APPDATA%\Watch Studio`.
 - The build on the Releases page marked **Latest** is the stable one. The latest `-beta.N` is newer and may still change.

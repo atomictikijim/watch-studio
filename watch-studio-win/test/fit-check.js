@@ -2243,13 +2243,19 @@ check('the tablet service worker caches the page shell and shared renderer',
     /cache: 'reload'/.test(swSource) && /skipWaiting/.test(swSource) && /clients\.claim/.test(swSource));
 const androidManifestPath = path.join(TABLET, 'android', 'AndroidManifest.xml');
 const androidManifest = fs.existsSync(androidManifestPath) ? fs.readFileSync(androidManifestPath, 'utf8') : '';
+const androidBuildScript = fs.readFileSync(path.join(TABLET, 'build-android.js'), 'utf8');
+const releaseWorkflow = fs.readFileSync(path.join(TABLET, '..', '.github', 'workflows', 'release.yml'), 'utf8');
 const androidAppOk = androidManifest.length > 0 &&
   !/uses-permission[^>]*android\.permission\.INTERNET/.test(androidManifest) &&
   fs.existsSync(path.join(TABLET, 'android', 'src', 'studio', 'watch', 'tablet', 'MainActivity.java')) &&
   fs.existsSync(path.join(TABLET, 'android', 'src', 'studio', 'watch', 'tablet', 'LocalAssetClient.java')) &&
   fs.existsSync(path.join(TABLET, 'android', 'src', 'studio', 'watch', 'tablet', 'WatchStudioBridge.java')) &&
+  fs.existsSync(path.join(TABLET, 'android', 'watch-studio-test.keystore')) &&
   /appassets\.androidplatform\.net/.test(fs.readFileSync(path.join(TABLET, 'android', 'src', 'studio', 'watch', 'tablet', 'LocalAssetClient.java'), 'utf8')) &&
-  /Watch-Studio-Tablet-Dial\.apk/.test(fs.readFileSync(path.join(TABLET, 'build-android.js'), 'utf8'));
+  /'watch-studio-win', 'package\.json'/.test(androidBuildScript) &&
+  /'Watch-Studio-Tablet-Dial-' \+ VERSION \+ '\.apk'/.test(androidBuildScript) &&
+  /'--version-name'/.test(androidBuildScript) && /'--version-code'/.test(androidBuildScript) &&
+  /build-android\.js/.test(releaseWorkflow) && /Watch-Studio-Tablet-Dial-\*\.apk/.test(releaseWorkflow);
 const buildScript = fs.readFileSync(path.join(TABLET, 'build-site.js'), 'utf8');
 check('the hosted build stamps a new offline cache from its version and files',
   /require\('node:crypto'\)/.test(buildScript) && /createHash\('sha256'\)/.test(buildScript) &&

@@ -1,14 +1,15 @@
 # Tag releases are built here, not on the machine that cut them. Pushing v<version> reruns the
-# suite on a clean windows-latest image, builds the NSIS installer from that tag and attaches it
-# to the release with a .sha256 beside it. ci.yml still tests every push; this runs for tags only.
+# suite on a clean windows-latest image, builds the NSIS installer and the Android tablet APK
+# from that tag and attaches both to the release with a .sha256 beside each. ci.yml still tests
+# every push; this runs for tags only.
 #
 # The channel comes from the version (scripts/channel.js, the same rule as the app's About box):
 # a `-beta.N` version is published as a prerelease and never becomes the page's Latest, and a
 # version with no suffix is published as Latest. That is what tells a tester which build to use.
 #
 # Run it by hand (Actions -> Release -> Run workflow) to prove the runner can build the installer
-# before a tag exists: that path builds the same artefact and uploads it as a workflow artifact,
-# and never touches a release.
+# and APK before a tag exists: that path builds the same artefacts and uploads them as a workflow
+# artifact, and never touches a release.
 name: Release
 
 on:
@@ -39,6 +40,12 @@ jobs:
           node-version: lts/*
           cache: npm
           cache-dependency-path: watch-studio-win/package-lock.json
+
+      # Node and Java are both needed: javac, jar and apksigner build the Android APK.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
 
       - name: Install
         run: npm ci
@@ -98,32 +105,44 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
         run: npm run dist
 
-      - name: Write the SHA-256
+      # The APK version name, version code and file name all come from package.json.
+      - name: Build the Android tablet app
+        working-directory: ${{ github.workspace }}
+        run: node tablet-dial/build-android.js
+
+      - name: Write the SHA-256 sums
         run: |
           $exes = @(Get-ChildItem -Path 'dist/Watch-Studio-Setup-*.exe')
           if ($exes.Count -ne 1) {
             throw "expected one installer in dist, found $($exes.Count)"
           }
-          $exe = $exes[0]
-          $hash = (Get-FileHash -Algorithm SHA256 $exe.FullName).Hash.ToLower()
-          $line = "$hash  $($exe.Name)"
-          [System.IO.File]::WriteAllText("$($exe.FullName).sha256", "$line`n")
-          Write-Host $line
-          "``$line``" >> $env:GITHUB_STEP_SUMMARY
+          $apks = @(Get-ChildItem -Path (Join-Path $env:GITHUB_WORKSPACE 'tablet-dial/android/build/Watch-Studio-Tablet-Dial-*.apk'))
+          if ($apks.Count -ne 1) {
+            throw "expected one Android APK, found $($apks.Count)"
+          }
+          foreach ($artifact in @($exes[0], $apks[0])) {
+            $hash = (Get-FileHash -Algorithm SHA256 $artifact.FullName).Hash.ToLower()
+            $line = "$hash  $($artifact.Name)"
+            [System.IO.File]::WriteAllText("$($artifact.FullName).sha256", "$line`n")
+            Write-Host $line
+            "``$line``" >> $env:GITHUB_STEP_SUMMARY
+          }
 
       # The manual path stops here: an artifact on the run, nothing on any release.
-      - name: Upload the installer as a workflow artifact
+      - name: Upload the release files as a workflow artifact
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
-          name: watch-studio-installer-${{ steps.meta.outputs.version }}
+          name: watch-studio-release-${{ steps.meta.outputs.version }}
           path: |
             watch-studio-win/dist/Watch-Studio-Setup-*.exe
             watch-studio-win/dist/Watch-Studio-Setup-*.exe.sha256
+            tablet-dial/android/build/Watch-Studio-Tablet-Dial-*.apk
+            tablet-dial/android/build/Watch-Studio-Tablet-Dial-*.apk.sha256
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish the changelog notes and attach the installer
+      - name: Publish the changelog notes and attach the installer and Android APK
         if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -155,6 +174,9 @@ jobs:
             }
           }
           if ($LASTEXITCODE -ne 0) { throw "could not publish the release notes for $env:TAG" }
-          $assets = @(Get-ChildItem -Path 'dist/Watch-Studio-Setup-*.exe', 'dist/Watch-Studio-Setup-*.exe.sha256')
+          $assets = @(Get-ChildItem -Path 'dist/Watch-Studio-Setup-*.exe', 'dist/Watch-Studio-Setup-*.exe.sha256', '../tablet-dial/android/build/Watch-Studio-Tablet-Dial-*.apk', '../tablet-dial/android/build/Watch-Studio-Tablet-Dial-*.apk.sha256')
+          if ($assets.Count -ne 4) {
+            throw "expected four release assets (installer, APK and two sums), found $($assets.Count)"
+          }
           gh release upload "$env:TAG" --clobber $assets.FullName
           gh release view "$env:TAG" --json assets --jq '.assets[].name'
