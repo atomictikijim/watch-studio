@@ -610,6 +610,30 @@ async function run(cdp, profile) {
   check('the image is named beside the upload control',
     (await evaluate(`(document.querySelector('#dcontrols .dface .dlogoname') || {}).textContent || ''`)) === 'face.svg');
 
+  /* A transparent PNG must stay a PNG: a JPEG would turn its clear pixels black. */
+  const alphaPng = await evaluate(`(() => { const c = document.createElement('canvas');
+    c.width = 16; c.height = 16;
+    const g = c.getContext('2d'); g.fillStyle = 'rgba(201, 68, 68, 0.5)'; g.fillRect(0, 0, 16, 16);
+    return c.toDataURL('image/png'); })()`);
+  await evaluate(`(() => { const bin = atob(${JSON.stringify(alphaPng)}.split(',')[1]);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const input = document.getElementById('dfaceinput');
+    const dt = new DataTransfer();
+    dt.items.add(new File([bytes], 'clear.png', { type: 'image/png' }));
+    input.files = dt.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    return true; })()`);
+  let clearHref = '';
+  for (let attempt = 0; attempt < 40; attempt++) {
+    clearHref = await evaluate(`(() => { const im = document.querySelector('#dpreview svg image');
+      return im ? (im.getAttribute('href') || '') : ''; })()`);
+    if (/^data:image\/png/.test(clearHref)) break;
+    await sleep(120);
+  }
+  check('a transparent PNG stays a PNG so the dial colour shows through it',
+    /^data:image\/png/.test(clearHref), clearHref.slice(0, 30));
+
   /* Framing: zoom first, which is what gives the shift its room. */
   const printFrame = () => evaluate(`(() => { const im = document.querySelector('#dpreview svg image');
     return im ? im.getAttribute('x') + ' ' + im.getAttribute('y') + ' ' + im.getAttribute('width') : ''; })()`);

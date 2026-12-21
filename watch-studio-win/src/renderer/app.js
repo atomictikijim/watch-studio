@@ -4545,8 +4545,19 @@
     toast('Dial image added — ' + draft.face.name + '.');
   }
 
+  /* A transparent PNG stays a PNG so the dial colour shows through it; an opaque
+   * image becomes a smaller JPEG. */
+  function faceImageUrl(canvas) {
+    var px = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+    for (var i = 3; i < px.length; i += 4) {
+      if (px[i] < 255) return canvas.toDataURL('image/png');
+    }
+    return canvas.toDataURL('image/jpeg', 0.92);
+  }
+
   /* A full-dial print: kept large enough to print (1200 px across the dial), shrunk to a
-   * JPEG for photographs so a saved build stays small, and left as vector for an SVG. */
+   * JPEG for photographs so a saved build stays small, left as a PNG when it has
+   * transparency, and left as vector for an SVG. */
   function handleFaceFile(file) {
     if (!file || !draft) return;
     var isSvg = /svg/i.test(file.type || '') || /\.svg$/i.test(file.name || '');
@@ -4578,7 +4589,7 @@
         canvas.height = h;
         canvas.getContext('2d').drawImage(img, 0, 0, w, h);
         rememberDraft();
-        draft.face = { data: canvas.toDataURL('image/jpeg', 0.92), name: file.name, w: w, h: h, zoom: 1, x: 0, y: 0 };
+        draft.face = { data: faceImageUrl(canvas), name: file.name, w: w, h: h, zoom: 1, x: 0, y: 0 };
         finishFace();
       };
       img.src = data;
