@@ -64,6 +64,12 @@ When a beta has proved good, do not mark that beta Latest: cut the stable from i
 
 ## Changelog
 
+### 0.28.0-beta.2 — a transparent dial PNG keeps its transparency
+
+- **A PNG with a transparent background no longer turns black.** The dial image upload redrew every raster image onto a canvas and saved it as a JPEG. JPEG has no transparency, so clear pixels became black over the dial colour. A PNG or other raster image with any clear pixel is now kept as a PNG, so the dial colour shows through it; an opaque image is still saved as a smaller JPEG. Both the desktop designer and the tablet page do this.
+- **A check holds it.** The window suite uploads a PNG with a half-transparent red fill and reads the printed dial image back as a PNG.
+- Checks: 427 fit + 91 main + 397 window = 915, 168 s.
+
 ### 0.28.0-beta.1 — VK64, a numeral-free layout, and number and text size sliders
 
 - **The VK64 meca-quartz chrono joins the catalogue.** The movement takes the VK63 footprint and adds four VK64 dials (panda, reverse-panda, sunray blue and a no-date black face) and three VK64 five-hand sets. Its two registers sit at 3 (24-hour) and 9 (60-minute), and its date window sits at 6 as a standard VK64 cutout, so the spec, the sheet and the exported artwork name it as such.

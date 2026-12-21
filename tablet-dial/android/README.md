@@ -4,8 +4,8 @@
 Java WebView wrapper here.
 
 The APK takes its version name, version code and file name from `watch-studio-win/package.json`:
-for `0.28.0-beta.1` it is `Watch-Studio-Tablet-Dial-0.28.0-beta.1.apk` with version code
-`2800001`. A stable `0.28.0` has version code `2800999`, so a stable build updates a beta on the
+for `0.28.0-beta.2` it is `Watch-Studio-Tablet-Dial-0.28.0-beta.2.apk` with version code
+`2800002`. A stable `0.28.0` has version code `2800999`, so a stable build updates a beta on the
 same version, and a new minor or patch version sorts after the older one.
 
 `watch-studio-test.keystore` is a shared test signing key (alias `watchstudio`, store and key
