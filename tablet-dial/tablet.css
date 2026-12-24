@@ -91,7 +91,7 @@ button, input, select { font: inherit; }
 .ghost:disabled, .primary:disabled { opacity: .4; cursor: default; }
 .ghost:disabled:hover, .ghost:disabled:active { border-color: var(--line2); background: transparent; }
 
-.tundorow { display: flex; gap: 8px; justify-content: center; }
+.tundorow { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 
 .tiny { min-height: 40px; padding: 0 13px; font-size: 13px; }
 
@@ -335,6 +335,45 @@ button, input, select { font: inherit; }
 .dlogofields .dlabel:first-child { margin-top: 0; }
 
 .dpair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dbtnrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.dbtnrow .tiny { min-height: 44px; }
+.dhours { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+.dhour {
+  display: flex; align-items: center; gap: 5px; min-height: 40px;
+  font-size: 13px; color: var(--muted);
+  background: var(--panel2); border: 1px solid var(--line2); border-radius: 8px;
+  padding: 4px 6px; cursor: pointer;
+}
+.dhour input { width: 20px; height: 20px; accent-color: var(--gold); margin: 0; }
+.dhour:has(input:checked) { color: var(--ink); border-color: var(--line); }
+.dmg {
+  display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--line2);
+  border-radius: 10px; padding: 10px; margin-top: 8px;
+}
+.dmghead { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.dmghead select { flex: 1 1 120px; min-width: 0; }
+.dtextlines { display: grid; gap: 8px; }
+.dtextline { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; border: 1px solid var(--line2);
+  border-radius: 10px; padding: 10px; }
+.dtextline .dmethod { grid-template-columns: 82px 1fr; }
+.dlinefoot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.dtextlineadd { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.dtextlineadd .tiny { min-height: 44px; }
+.drange { min-height: 36px; }
+.dlayer {
+  display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--line2);
+  border-radius: 10px; padding: 10px; margin-top: 8px;
+}
+.dlayername { font-size: 14px; color: var(--ink); }
+.dlayerbtns { display: flex; flex-wrap: wrap; gap: 6px; }
+.dlayerbtns .tiny { min-height: 44px; }
+.dmethods { display: grid; gap: 8px; }
+.dmethod { display: grid; grid-template-columns: 112px 1fr; align-items: center; gap: 8px;
+  font-size: 13px; color: var(--muted); }
+@media (max-width: 560px) {
+  .dhours { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .dpair { grid-template-columns: 1fr; }
+}
 
 .ttoast {
   position: fixed;

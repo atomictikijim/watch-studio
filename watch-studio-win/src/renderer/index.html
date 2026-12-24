@@ -120,6 +120,7 @@
         <p class="hint">True scale. Export a vector and a spec sheet for a dial maker.</p>
       </div>
       <div class="dheadacts">
+        <button class="ghost" id="dreset" type="button" title="Return to the design this dialog opened with">Reset</button>
         <button class="ghost" id="dundo" type="button" title="Undo the last change (Ctrl+Z)" disabled>Undo</button>
         <button class="ghost" id="dredo" type="button" title="Redo the last change (Ctrl+Y)" disabled>Redo</button>
         <button class="ghost" id="dclose" type="button">Close</button>
@@ -128,18 +129,23 @@
     <div class="dbody">
       <div class="dpreviewwrap">
         <div class="dpreview" id="dpreview"></div>
-        <button class="ghost tiny" id="dwatchview" type="button" aria-pressed="false" aria-controls="dpreview" title="Show sample hands and a case ring over the dial">On the watch</button>
+        <div class="dpreviewtools">
+          <button class="ghost tiny" id="dwatchview" type="button" aria-pressed="false" aria-controls="dpreview" title="Show sample hands and a case ring over the dial">On the watch</button>
+          <button class="ghost tiny" id="dlumeview" type="button" aria-pressed="false" aria-controls="dpreview" title="Show the dial in a dark room with the lume glowing">Lume glow</button>
+          <button class="ghost tiny" id="dguides" type="button" aria-pressed="false" aria-controls="dpreview" title="Show trim, hole, centre lines, track inset, feet and date guides in the flat dial preview">Show guides</button>
+        </div>
         <p class="dmeta" id="dmeta"></p>
         <p class="dmeta" id="dcontext"></p>
       </div>
       <div class="dcontrols" id="dcontrols"></div>
     </div>
     <div class="dfoot">
-      <p class="dnote">The SVG is 1 unit = 1 mm, a complete circle, with dashed cut guides. The spec lists the movement hole, feet, apertures and Pantone/RAL references. Both save wherever you choose.</p>
+      <p class="dnote">The SVG is 1 unit = 1 mm, a complete circle, with dashed cut guides. The spec lists the movement hole, feet, apertures and Pantone/RAL references. Both save wherever you choose, and Print template saves the dial alone with a 50 mm scale bar.</p>
       <div class="dactions">
         <button class="ghost" id="dcopy">Copy spec</button>
         <button class="ghost" id="dspec">Save spec…</button>
         <button class="ghost" id="dsvg">Save SVG…</button>
+        <button class="ghost" id="dprint">Print template…</button>
         <button class="ghost" id="dsaveas">Save as new</button>
         <button class="primary" id="dapply">Use this dial</button>
       </div>

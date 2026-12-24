@@ -116,6 +116,32 @@ function hygiene(data) {
     }
   }
 
+  /* A spacer adapter seats one movement family in a case mount and gives dial feet for `to`,
+   * or for the `dial` family it names when it keeps the movement's own feet. All ends have to
+   * exist, or the rule that offers it can never fire. */
+  const adapters = CATALOG.adapters || [];
+  for (const part of adapters) {
+    const where = 'Spacer adapter: ' + (part.name || part.id);
+    const dialFamily = part.dial || part.to;
+    if (!families.has(part.from)) {
+      problems.push({
+        kind: 'adapter',
+        text: where + ' fits the "' + part.from + '" family, which no movement declares'
+      });
+    }
+    if (!mounts.has(part.to)) {
+      problems.push({
+        kind: 'adapter',
+        text: where + ' mounts as "' + part.to + '", which no movement mounts as'
+      });
+    } else if (!families.has(dialFamily)) {
+      problems.push({
+        kind: 'adapter',
+        text: where + ' gives dial feet for "' + dialFamily + '", which no movement declares'
+      });
+    }
+  }
+
   /* A case's finish is what the drawing paints its body with, so it has to be a value the
    * drawing has a paint for. The name is what a maker reads, so a name that claims a finish and
    * a field that says otherwise is the same silent slip as a duplicate id: the row looks right in

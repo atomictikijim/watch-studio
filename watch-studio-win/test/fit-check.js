@@ -416,10 +416,10 @@ const IMAGE_FACE = {
 };
 
 check('the designer offers the engine-turned fields',
-  context.DIAL_PATTERNS.map((p) => p.v).join(',') === 'none,soleil,vagues,clous,barleycorn,panier',
+  context.DIAL_PATTERNS.map((p) => p.v).join(',') === 'none,soleil,squarewave,vagues,clous,barleycorn,panier',
   context.DIAL_PATTERNS.map((p) => p.v).join(','));
 
-['soleil', 'vagues', 'clous', 'barleycorn', 'panier'].forEach((field) => {
+['soleil', 'squarewave', 'vagues', 'clous', 'barleycorn', 'panier'].forEach((field) => {
   const art = context.dialFaceSvg(Object.assign({}, PATTERN_DIAL, { pattern: field, patternSpacing: 2 }));
   check('the ' + field + ' field is cut to the dial and drawn twice, dark then lit',
     /clip-path="url\(#dialPatternClip\)"/.test(art) && (art.match(/<path d="/g) || []).length === 2 &&
@@ -434,6 +434,13 @@ check('the field sits under the markers and the lettering',
   wideField.indexOf('dialPatternClip') < wideField.lastIndexOf('AURORA'));
 check('a plain dial carries no field',
   !/dialPatternClip/.test(context.dialFaceSvg(Object.assign({}, PATTERN_DIAL, { pattern: 'none' }))));
+const squareWaveField = context.dialFaceSvg(Object.assign({}, PATTERN_DIAL,
+  { pattern: 'squarewave', shape: 'square', track: true }));
+check('the square wave sunburst frames its inner square in a 60-minute rail track',
+  /dialSquareWaveClip/.test(squareWaveField) &&
+    (squareWaveField.match(/<line /g) || []).length === 60 &&
+    !/<line x1="0" y1="-/.test(squareWaveField),
+  (squareWaveField.match(/<line /g) || []).length + ' rail ticks');
 
 const printedDial = context.dialFaceSvg(Object.assign({}, PATTERN_DIAL,
   { texture: 'sunray', pattern: 'clous', face: IMAGE_FACE }));
@@ -599,6 +606,31 @@ check('layout None is written into the save and the maker spec',
 check('a dial saved in the old format still numbers every position',
   />12<\/text>/.test(context.dialFaceSvg(Object.assign({}, FONT_DIAL,
     { date: 'none', indices: 'arabic', numerals: undefined, layout: undefined }))));
+/* Catalogue dials come with their numerals already printed on them, so the artwork carries
+ * the hour numerals as outline paths. Custom dials keep their chosen font as live text. */
+const printedDials = CATALOG.dials.filter((d) => d.indices === 'roman' || d.indices === 'arabic');
+const printedRomanArt = context.dialFaceSvg(CATALOG.dials.find((d) => d.id === 'd_roman_cream'));
+const printedArabicArt = context.dialFaceSvg(CATALOG.dials.find((d) => d.id === 'd_field_khaki'));
+check('catalogue dials with printed numerals draw them as artwork, not as font text',
+  printedDials.length >= 9 && printedDials.every((d) => {
+    const art = context.dialFaceSvg(d);
+    const baked = (art.match(/<g transform="translate\([^)]*\) scale\([0-9.]+\) translate\(0 (350|355\.5)\)" fill="[^"]+"><path /g) || []).length;
+    return baked >= 10 && !/>XII<\/text>/.test(art) && !/>11<\/text>/.test(art) && !/>III<\/text>/.test(art);
+  }),
+  printedDials.map((d) => d.id + ':' + ((context.dialFaceSvg(d).match(/translate\(0 (?:350|355\.5)\)/g) || []).length)).join(' '));
+const explorerDial = CATALOG.dials.find((d) => d.id === 'd_exp_369');
+const explorerDialArt = context.dialFaceSvg(explorerDial);
+const explorerDialBaked = (explorerDialArt.match(/<g transform="translate\([^)]*\) scale\([0-9.]+\) translate\(0 355\.5\)" fill="[^"]+"><path /g) || []).length;
+check('the Explorer 3-6-9 catalogue dial prints only 3, 6 and 9 as artwork with batons between',
+  explorerDial.layout === 'explorer' && explorerDial.numerals === 'arabic' &&
+    explorerDial.indices === 'printed' && explorerDialBaked === 3 &&
+    explorerDialArt.indexOf('>12</text>') === -1,
+  explorerDial.indices + ' / ' + explorerDial.layout + ' / ' + explorerDialBaked + ' baked numerals');
+check('catalogue Roman and Arabic numerals carry their outline glyphs',
+  /translate\(0 350\)" fill="#2a2f36"><path /.test(printedRomanArt) &&
+    /translate\(0 355\.5\)" fill="#eae4d2"><path /.test(printedArabicArt));
+check('custom dials still set their numerals as live font text',
+  />12<\/text>/.test(sizeArt) && !/translate\(0 355\.5\)/.test(sizeArt));
 const fullAppliedArt = markerDial({ layout: 'full' });
 check('numerals at every position keep the applied batons on the outer ring',
   batonRects(fullAppliedArt) === 12 &&
@@ -1073,34 +1105,247 @@ check('a square dial keeps its markers on a ring inside its flats',
   squareArt.indexOf('y="-13.25"') > 0 &&
     context.dialFaceSvg(Object.assign({}, FONT_DIAL)).indexOf('y="-15.35"') > 0,
   (squareArt.match(/<rect[^>]*y="-[0-9.]+/) || [''])[0]);
+function squareRomanPartFor(over) {
+  return context.customDialPart(Object.assign({}, context.defaultDialDesign(), {
+    shape: 'square', indices: 'none', numerals: 'roman', layout: 'full', numberSize: 120, dateHidden: true
+  }, over || {}), NH35, null, 27.4);
+}
+function squareRomanGroupsFor(art) {
+  return art.match(/<g transform="(?:translate\([^)]+\) )?scale\([0-9.]+\)" fill="[^"]+"><path fill-rule="evenodd" d="[^"]+"\/><\/g>/g) || [];
+}
+const squareRomanPart = squareRomanPartFor();
+const squareRomanArt = context.dialFaceSvg(squareRomanPart);
+const squareRomanGroups = squareRomanGroupsFor(squareRomanArt);
+const squareRomanAt = (hour) => squareRomanGroups[hour] || '';
+const squareRomanHours = context.DIAL_BAKED_ART.romanSquare.hours;
+const squareRomanUpPart = squareRomanPartFor({ numberSize: 150 });
+const squareRomanDownPart = squareRomanPartFor({ numberSize: 100 });
+const squareRomanUpGroups = squareRomanGroupsFor(context.dialFaceSvg(squareRomanUpPart));
+const squareRomanDownGroups = squareRomanGroupsFor(context.dialFaceSvg(squareRomanDownPart));
+const sqRefBox = context.dialLayoutMarkers(squareRomanPart)[0].box;
+const sqUpBox = context.dialLayoutMarkers(squareRomanUpPart)[0].box;
+const sqDownBox = context.dialLayoutMarkers(squareRomanDownPart)[0].box;
+const sqCentre = (b) => (b.left + b.right) / 2;
+const sqMid = (b) => (b.top + b.bottom) / 2;
+const sqWidth = (b) => b.right - b.left;
+const sqSliderOk =
+  squareRomanUpGroups.length === 12 &&
+    squareRomanUpGroups.every((g) => /^<g transform="translate\([^)]+\) scale\(0\.0338\)"/.test(g)) &&
+    Math.abs(sqWidth(sqUpBox) / sqWidth(sqRefBox) - 1.25) < 0.001 &&
+    Math.abs(sqCentre(sqUpBox) - sqCentre(sqRefBox)) < 0.001 &&
+    Math.abs(sqMid(sqUpBox) - sqMid(sqRefBox)) < 0.001 &&
+    squareRomanDownGroups.length === 12 &&
+    squareRomanDownGroups.every((g) => /^<g transform="translate\([^)]+\) scale\(0\.0225\)"/.test(g)) &&
+    Math.abs(sqWidth(sqDownBox) / sqWidth(sqRefBox) - 100 / 120) < 0.001 &&
+    Math.abs(sqCentre(sqDownBox) - sqCentre(sqRefBox)) < 0.001 &&
+    Math.abs(sqMid(sqDownBox) - sqMid(sqRefBox)) < 0.001;
+const sqCatalogueDials = CATALOG.dials.filter((d) => d.shape === 'square');
+const sqCatalogueParts = sqCatalogueDials.map((d) =>
+  context.customDialPart(Object.assign({}, context.dialDesignFromCatalogue(d), {
+    indices: 'none', numerals: 'roman', layout: 'full', numberSize: 120, dateHidden: true
+  }), NH35, null, 27.4));
+const sqCatalogueOk = sqCatalogueDials.length >= 2 && sqCatalogueParts.every((p) => {
+  const groups = squareRomanGroupsFor(context.dialFaceSvg(p));
+  return p.shape === 'square' && p.dia === 27 && groups.length === 12 &&
+    groups.every((g) => /transform="scale\(0\.0270\)"/.test(g));
+});
+const sqSpecLine = context.dialSpecText(squareRomanPart, NH35, null).split('\n')
+  .find((line) => line.indexOf('Number size') === 0) || '';
+check('square Roman numerals are fixed artwork traced from the reference dial',
+  squareRomanGroups.length === 12 &&
+    squareRomanGroups.every((g) => /^<g transform="scale\(0\.0270\)" fill="#[0-9a-f]+">/.test(g)) &&
+    squareRomanAt(0).indexOf('d="M-99 -359') !== -1 &&
+    squareRomanAt(5).indexOf('d="M226 483') !== -1 &&
+    squareRomanAt(11).indexOf('d="M-318 -357') !== -1 &&
+    sqSliderOk && sqCatalogueOk,
+  squareRomanGroups.length + ' traced numeral groups · slider ' + (sqSliderOk ? 'ok' : 'bad') +
+    ' · catalogue ' + (sqCatalogueOk ? 'ok' : 'bad'));
+check('square Roman artwork keeps the photo placement and watchmaker\'s four',
+  squareRomanAt(4).indexOf('d="M492 365') !== -1 &&
+    !!squareRomanHours.IIII && !squareRomanHours.IV &&
+    squareRomanHours.XII.box[1] < -300 && squareRomanHours.VI.box[3] > 300 &&
+    squareRomanHours.IX.box[0] < -300 && squareRomanHours.III.box[2] > 300 &&
+    !/rotate\(|scale\(0?\.7 1\)|font-size=/.test(squareRomanGroups.join('')) &&
+    !/>IIII<\/text>/.test(squareRomanArt) && !/>IV<\/text>/.test(squareRomanArt) &&
+    sqSpecLine.indexOf('120% · 3.30 mm at every hour') !== -1,
+  squareRomanHours.IIII ? 'IIII outline, no IV' : 'missing IIII outline');
 
-/* ---------------- a case has an orientation: where its crown sits ---------------- */
+/* ---------------- a VH31 on the NH35 spacer adapter reaches NH35 cases and dials ---------------- */
 
-const asymCase = CATALOG.cases.find((c) => c.id === 'c40asym');
-check('every case names a modelled crown position',
-  CATALOG.cases.every((c) => [90, 120].includes(c.crownAngle || 90)),
-  [...new Set(CATALOG.cases.map((c) => c.crownAngle || 90))].join(','));
-check('the asymmetric case is the one whose crown is off-centre',
-  CATALOG.cases.filter((c) => (c.crownAngle || 90) !== 90).map((c) => c.id).join(',') === 'c40asym');
-check('the parts list words the crown position',
-  caseDetail(asymCase) === 'Ø40 mm · 11.2 mm thick · crown at 4' &&
-    caseDetail(CATALOG.cases.find((c) => c.id === 'c40diver')) === 'Ø40 mm · 12.4 mm thick' &&
-    caseDetail(CATALOG.cases.find((c) => c.id === 'c38square')) === 'Ø38 mm · 13.0 mm thick · square',
-  caseDetail(asymCase));
-/* Only the crown moved: every other part in the build is a standard one. */
-const asymParts = {
-  movement: 'nh35', case: 'c40asym', dial: 'd_black_sun', hands: 'h_baton',
-  crystal: 'x_sapph_flat', chapter: 'ch_31_min', crown: 'w_sii_dt', strap: 's_leather_black'
+const vh31Mv = CATALOG.movements.find((m) => m.id === 'vh31');
+const vh31Adapter = CATALOG.adapters.find((a) => a.id === 'a_vh31_nh35');
+check('the catalogue carries the VH31-to-NH35 spacer adapter',
+  !!vh31Adapter && vh31Adapter.from === 'vh31' && vh31Adapter.to === 'nh35' &&
+    Number(vh31Adapter.price) > 0 && !!vh31Adapter.supplier &&
+    /^\d{4}-\d{2}-\d{2}$/.test(vh31Adapter.checked || ''),
+  vh31Adapter ? vh31Adapter.name + ' $' + vh31Adapter.price : 'missing');
+
+const QUARTZ_CASE = CATALOG.cases.find((c) => c.id === 'c36quartz');
+const VH31_HANDS = CATALOG.hands.find((h) => h.id === 'h_vh31_baton');
+const NH35_HANDS = CATALOG.hands.find((h) => h.id === 'h_baton');
+const VH31_DIAL = CATALOG.dials.find((d) => d.id === 'd_qt_black');
+const adapterBuild = (over) => stateFor(Object.assign({
+  movement: 'vh31', adapter: 'a_vh31_nh35', case: 'c38square', dial: 'd_square_black',
+  hands: 'h_vh31_baton', crystal: 'x_sapph_sq31', crown: 'w_sii_dt', strap: 's_leather_black'
+}, over || {}));
+
+check('the spacer adapter fits the VH31 and nothing else',
+  compat('adapter', vh31Adapter, adapterBuild()).level === 'ok' &&
+    compat('adapter', vh31Adapter, stateFor({ movement: 'nh35' })).level === 'block' &&
+    compat('adapter', vh31Adapter, stateFor({})).level === 'block',
+  [compat('adapter', vh31Adapter, adapterBuild()).msg,
+    compat('adapter', vh31Adapter, stateFor({ movement: 'nh35' })).msg].join(' / '));
+
+check('the VH31 on an NH35 case asks for the spacer adapter',
+  (() => {
+    const r = compat('case', squareCase, stateFor({ movement: 'vh31', case: 'c38square' }));
+    return r.level === 'block' && /spacer adapter/.test(r.msg);
+  })(),
+  compat('case', squareCase, stateFor({ movement: 'vh31', case: 'c38square' })).msg);
+
+check('with the adapter the square NH35 case and square no-date NH35 dial fit the VH31',
+  compat('case', squareCase, adapterBuild()).level === 'ok' &&
+    compat('dial', CATALOG.dials.find((d) => d.id === 'd_square_black'), adapterBuild()).level === 'ok',
+  compat('case', squareCase, adapterBuild()).msg + ' / ' +
+    compat('dial', CATALOG.dials.find((d) => d.id === 'd_square_black'), adapterBuild()).msg);
+
+check('with the adapter a quartz-footprint case no longer fits',
+  compat('case', QUARTZ_CASE, adapterBuild({ case: 'c36quartz' })).level === 'block' &&
+    /NH35 \/ 36 \/ 38 \/ 34 footprint/.test(compat('case', QUARTZ_CASE, adapterBuild({ case: 'c36quartz' })).msg),
+  compat('case', QUARTZ_CASE, adapterBuild({ case: 'c36quartz' })).msg);
+
+const vh31DialOnRound = adapterBuild({ case: 'c40diver', dial: 'd_petrol' });
+check('with the adapter a VH31-feet dial no longer fits',
+  compat('dial', VH31_DIAL, vh31DialOnRound).level === 'block' &&
+    /NH35 \/ 36 \/ 38 feet/.test(compat('dial', VH31_DIAL, vh31DialOnRound).msg),
+  compat('dial', VH31_DIAL, vh31DialOnRound).msg);
+
+check('the adapter leaves the VH31 hand pinions alone',
+  compat('hands', VH31_HANDS, adapterBuild()).level === 'ok' &&
+    compat('hands', NH35_HANDS, adapterBuild()).level === 'block',
+  compat('hands', NH35_HANDS, adapterBuild()).msg);
+
+const vh31SquareBuild = {
+  movement: 'vh31', adapter: 'a_vh31_nh35', case: 'c38square', dial: 'd_square_black',
+  hands: 'h_vh31_baton', crystal: 'x_sapph_sq31', crown: 'w_sii_dt', strap: 's_leather_black'
 };
-check('the asymmetric case takes standard parts, so only the crown moved',
-  blocking(asymParts).length === 0, blocking(asymParts).join(' | '));
-const asymSpec = context.dialSpecText(FONT_DIAL, NH35,
-  stateFor({ movement: 'nh35', case: 'c40asym', dial: 'd_black_sun' }));
+const vh31SquareNotes = fitNotes(vh31SquareBuild);
+check('the VH31 square build with the adapter has no blocked part',
+  blocking(vh31SquareBuild).length === 0, blocking(vh31SquareBuild).join(' | '));
+check('the VH31 square build with the adapter only notes the 21 mm strap',
+  vh31SquareNotes.length === 1 && /^strap \[warn\] Squeezed into 21 mm lugs/.test(vh31SquareNotes[0]),
+  vh31SquareNotes.join(' | '));
+
+const adapterPruneState = stateFor({ movement: 'nh35', adapter: 'a_vh31_nh35' });
+const adapterPruned = context.autoPrune(adapterPruneState, null);
+check('the adapter clears itself when the movement changes',
+  adapterPruneState.adapter === null && adapterPruned.some((r) => r.cat === 'adapter'),
+  adapterPruned.map((r) => r.cat).join(','));
+
+const vh31DialMv = context.dialMovementFor(vh31Mv, vh31Adapter);
+const vh31SquarePart = context.customDialPart(Object.assign({}, FONT_DIAL, {
+  shape: 'square', indices: 'none', numerals: 'roman'
+}), vh31DialMv, null, 27.4);
+check('the adapter cuts a custom dial for NH35 feet and keeps the VH31 date-less',
+  context.dialMovementFor(vh31Mv, null).family === 'vh31' &&
+    vh31DialMv.family === 'nh35' && /spacer adapter/.test(vh31DialMv.name) &&
+    vh31SquarePart.family === 'nh35' && vh31SquarePart.date === 'none' &&
+    vh31SquarePart.dia === 27 && vh31SquarePart.shape === 'square',
+  vh31DialMv.name + ' · ' + vh31SquarePart.family + ' · ' + vh31SquarePart.dia + ' ' + vh31SquarePart.shape);
+const vh31SquareSpec = context.dialSpecText(vh31SquarePart, vh31DialMv, null);
+check('the dial spec names the adapter and the NH35 centre hole and feet',
+  /FIT — Seiko VH31 quartz on VH31-to-NH35 spacer adapter/.test(vh31SquareSpec) &&
+    /NH35 standard/.test(vh31SquareSpec) && /Feet to keep/.test(vh31SquareSpec),
+  (vh31SquareSpec.match(/FIT[^\n]*/) || [''])[0]);
+check('the designer offers NH35 dials as starting looks on the VH31 with the adapter',
+  context.dialStartChoices(vh31DialMv).some((d) => d.id === 'd_square_cream') &&
+    !context.dialStartChoices(vh31Mv).some((d) => d.id === 'd_square_cream'),
+  context.dialStartChoices(vh31DialMv).map((d) => d.id).slice(0, 5).join(','));
+
+/* ---------------- a Ronda 515 / 515.24H on the NH35 movement spacer reaches NH35 / NH34 cases ---------------- */
+
+const rondaMv = CATALOG.movements.find((m) => m.id === 'r515_24h');
+const rondaAdapter = CATALOG.adapters.find((a) => a.id === 'a_r515_nh35');
+check('the catalogue carries the Ronda 515-to-NH35 movement spacer',
+  !!rondaAdapter && rondaAdapter.from === 'ronda515' && rondaAdapter.to === 'nh35' &&
+    rondaAdapter.dial === 'ronda515' && Number(rondaAdapter.price) > 0 && !!rondaAdapter.supplier &&
+    /^\d{4}-\d{2}-\d{2}$/.test(rondaAdapter.checked || ''),
+  rondaAdapter ? rondaAdapter.name + ' $' + rondaAdapter.price : 'missing');
+const RONDA_DIAL = CATALOG.dials.find((d) => d.id === 'd_qt_gmt');
+const RONDA_GMT_HANDS = CATALOG.hands.find((h) => h.id === 'h_ronda_gmt_dauphine');
+const RONDA_CASE = CATALOG.cases.find((c) => c.id === 'c40gmt');
+const RONDA_INSERT = CATALOG.bezels.find((b) => b.id === 'b_gmt_coke');
+const RONDA_NH_DIAL = CATALOG.dials.find((d) => d.id === 'd_gmt_black');
+const rondaBuild = (over) => stateFor(Object.assign({
+  movement: 'r515_24h', adapter: 'a_r515_nh35', case: 'c40gmt', dial: 'd_qt_gmt',
+  hands: 'h_ronda_gmt_dauphine', bezel: 'b_gmt_coke', crystal: 'x_sapph_dome',
+  crown: 'w_sii_dt', strap: 's_bracelet'
+}, over || {}));
+const rondaNoAdapter = rondaBuild({ adapter: null });
+const rondaNoAdapterCase = compat('case', RONDA_CASE, rondaNoAdapter);
+check('the Ronda GMT on an NH35 case asks for the movement spacer',
+  rondaNoAdapterCase.level === 'block' && /Ronda 515-to-NH35 movement spacer/.test(rondaNoAdapterCase.msg),
+  rondaNoAdapterCase.msg);
+const rondaFits = rondaBuild();
+check('with the Ronda spacer the GMT case, GMT insert and Ronda dial and hands fit',
+  [compat('case', RONDA_CASE, rondaFits), compat('bezel', RONDA_INSERT, rondaFits),
+    compat('dial', RONDA_DIAL, rondaFits), compat('hands', RONDA_GMT_HANDS, rondaFits)]
+    .every((r) => r.level === 'ok'),
+  [compat('case', RONDA_CASE, rondaFits).msg, compat('dial', RONDA_DIAL, rondaFits).msg,
+    compat('hands', RONDA_GMT_HANDS, rondaFits).msg].join(' / ') || 'all fit');
+const rondaNhDial = compat('dial', RONDA_NH_DIAL, rondaFits);
+const rondaDialMv = context.dialMovementFor(rondaMv, rondaAdapter);
+check('the Ronda spacer keeps the Ronda dial feet and rejects an NH35 dial',
+  rondaNhDial.level === 'block' && /stays on Ronda 515 quartz feet/.test(rondaNhDial.msg) &&
+    rondaDialMv.family === 'ronda515' && rondaDialMv.mount === 'nh35' &&
+    /movement spacer/.test(rondaDialMv.name),
+  rondaDialMv.name + ' · ' + rondaNhDial.msg);
+const rondaPart = context.customDialPart(Object.assign({}, FONT_DIAL, {
+  indices: 'none', numerals: 'roman'
+}), rondaDialMv, null, 30);
+check('the Ronda adapter cuts a custom dial at the Ronda 27.5 mm diameter',
+  rondaPart.dia === 27.5 && rondaPart.family === 'ronda515' &&
+    /FIT — Ronda 515\.24H GMT quartz on Ronda 515-to-NH35 movement spacer/.test(
+      context.dialSpecText(rondaPart, rondaDialMv, null)),
+  rondaDialMv.name + ' · Ø' + rondaPart.dia + ' ' + rondaPart.family);
+check('the Ronda spacer opens every NH35 / NH34 case; square cases take a square dial', (() => {
+  const nhCases = CATALOG.cases.filter((c) => c.family === 'nh35');
+  const bezelCases = nhCases.filter((c) => c.bezelRecess);
+  const squareCases = nhCases.filter((c) => c.shape === 'square');
+  return nhCases.length > 0 && bezelCases.length > 0 &&
+    nhCases.every((c) => compat('case', c, rondaBuild({ case: c.id })).level === 'ok') &&
+    bezelCases.every((c) => compat('dial', RONDA_DIAL, rondaBuild({ case: c.id })).level === 'ok' &&
+      compat('bezel', RONDA_INSERT, rondaBuild({ case: c.id })).level === 'ok') &&
+    squareCases.every((c) => /square one/.test(compat('dial', RONDA_DIAL, rondaBuild({ case: c.id })).msg));
+})(), CATALOG.cases.filter((c) => c.family === 'nh35').length + ' NH35 / NH34 cases, ' +
+  CATALOG.cases.filter((c) => c.family === 'nh35' && c.bezelRecess).length + ' bezel cases');
+check('the Ronda GMT on the spacer builds with no blocked part or note',
+  blocking(rondaFits).length === 0 && fitNotes(rondaFits).length === 0,
+  fitNotes(rondaFits).join(' | ') || 'clean build');
+const ronda515State = stateFor({
+  movement: 'r515', adapter: 'a_r515_nh35', case: 'c40diver', dial: 'd_qt_ivory', hands: 'h_ronda_baton'
+});
+check('the Ronda 515 non-GMT also reaches NH35 cases through the spacer',
+  compat('adapter', rondaAdapter, ronda515State).level === 'ok' &&
+    compat('case', CATALOG.cases.find((c) => c.id === 'c40diver'), ronda515State).level === 'ok' &&
+    compat('dial', CATALOG.dials.find((d) => d.id === 'd_qt_ivory'), ronda515State).level === 'ok' &&
+    compat('hands', CATALOG.hands.find((h) => h.id === 'h_ronda_baton'), ronda515State).level === 'ok',
+  'Ronda 515 on 40 mm NH35 diver case');
+
+/* ---------------- a case has a shape and puts its crown at 3 ---------------- */
+
 const roundSpec = context.dialSpecText(FONT_DIAL, NH35,
   stateFor({ movement: 'nh35', case: 'c40diver', dial: 'd_black_sun' }));
-check('the dial spec keeps the foot pair that matches the crown',
-  /Feet to keep[^\n]*Crown at 4/.test(asymSpec) && /Feet to keep[^\n]*Crown at 3/.test(roundSpec),
-  (asymSpec.match(/Feet to keep[^\n]*/) || [''])[0]);
+check('no catalog case carries a crown-angle override',
+  CATALOG.cases.every((c) => c.crownAngle === undefined),
+  CATALOG.cases.filter((c) => c.crownAngle !== undefined).map((c) => c.id).join(',') || 'none');
+check('the parts list words the case size and shape',
+  caseDetail(CATALOG.cases.find((c) => c.id === 'c40diver')) === 'Ø40 mm · 12.4 mm thick' &&
+    caseDetail(CATALOG.cases.find((c) => c.id === 'c38square')) === 'Ø38 mm · 13.0 mm thick · square',
+  caseDetail(CATALOG.cases.find((c) => c.id === 'c40diver')));
+check('the dial spec keeps the Crown at 3 foot pair',
+  /Feet to keep[^\n]*Crown at 3/.test(roundSpec),
+  (roundSpec.match(/Feet to keep[^\n]*/) || [''])[0]);
 check('with no case the spec asks which crown position it is',
   /Feet to keep[^\n]*confirm the case/.test(context.dialSpecText(FONT_DIAL, NH35, null)));
 /* ---------------- chronograph registers: two, or three at 6-9-12 ---------------- */
@@ -1547,7 +1792,7 @@ check('print over a dial face image warns, and an empty face image does not', ((
 const onWatchOf = (design, mv) => context.dialOnWatchSvg(context.customDialPart(design || {}, mv, null), mv);
 const watchNh35 = onWatchOf({}, inkNh35);
 check('the on-watch preview frames the dial with a case ring, date window and sample hands', (() => {
-  return /data-watch="case"/.test(watchNh35) && /data-watch="dial"/.test(watchNh35) &&
+  return /data-watch="case"/.test(watchNh35) &&     /data-watch="dial"/.test(watchNh35) &&
     /data-watch="hands"/.test(watchNh35) &&
     /transform="rotate\(305\.00\)" data-watch-hand="hour"/.test(watchNh35) &&
     /transform="rotate\(60\.00\)" data-watch-hand="minute"/.test(watchNh35) &&
@@ -1580,6 +1825,86 @@ check('a GMT preview adds the GMT arrow and a square dial gets a square case rin
     /data-watch="case"><g filter="url\(#dialWatchCaseShadow\)"><circle /.test(roundCase) &&
     /data-watch="case"><g filter="url\(#dialWatchCaseShadow\)"><rect /.test(squareCase);
 })(), 'GMT arrow and square case ring');
+/* The on-watch preview takes the case and crown on the bench, so a turned crown stays turned
+ * and a shaped or finished case is not drawn as a plain steel circle. */
+const onWatchWith = (design, caseId, crownId) => {
+  const cs = CATALOG.cases.find((c) => c.id === caseId);
+  const cw = CATALOG.crowns.find((c) => c.id === crownId);
+  return context.dialOnWatchSvg(
+    context.customDialPart(design || {}, inkNh35, null, cs && cs.dialOpening), inkNh35,
+    { case: cs, crown: cw });
+};
+check('the on-watch preview draws the selected case shape, finish and crown', (() => {
+  const diver = onWatchWith({}, 'c40diver', 'w_sii_dt');
+  const cushion = onWatchWith({}, 'c42cushion', 'w_sii_dt');
+  const tonneau = onWatchWith({}, 'c36tonneau', 'w_sii_dt');
+  const pvd = onWatchWith({}, 'c42pilot', 'w_sii_dt');
+  const square = onWatchWith({ shape: 'square' }, 'c38square', 'w_sii_dt');
+  const body = (svg) => svg.slice(svg.indexOf('<g data-watch="case">'), svg.indexOf('<g data-watch="dial">'));
+  return /<circle r="20" data-watch-case="round" data-watch-finish="steel" fill="url\(#dialWatchTone_steel\)"/.test(body(diver)) &&
+    /data-watch-crown="90" data-watch-crown-shape="coin" data-watch-crown-dia="6"/.test(body(diver)) &&
+    /<rect [^>]*data-watch-case="cushion"/.test(body(cushion)) &&
+    /<path d="M[^"]*C[^"]*" data-watch-case="tonneau"/.test(body(tonneau)) &&
+    /data-watch-finish="black-pvd" fill="url\(#dialWatchTone_finishBlackPvd\)"/.test(body(pvd)) &&
+    /<rect [^>]*data-watch-case="square"/.test(body(square)) &&
+    context.dialWatchSpan(context.customDialPart({}, inkNh35, null), CATALOG.cases.find((c) => c.id === 'c40diver')) === 50;
+})(), 'case shape, finish, crown and span');
+check('the lume preview keeps the selected case and crown', (() => {
+  const cs = CATALOG.cases.find((c) => c.id === 'c40diver');
+  const cw = CATALOG.crowns.find((c) => c.id === 'w_sii_dt');
+  const lume = context.dialLumeSvg(context.customDialPart({}, inkNh35, null, cs.dialOpening), inkNh35,
+    { case: cs, crown: cw });
+  return /data-watch-case="round" data-watch-finish="steel"/.test(lume) &&
+    /data-watch-crown="90"[^>]*data-watch-crown-shape="coin"/.test(lume) &&
+    /x="-25" y="-25" width="50" height="50" fill="#05070a"/.test(lume);
+})(), 'case and crown in lume room');
+/* The lume preview dims the watch scene and glows only the lume-filled parts. */
+const lumeOf = (design, mv) => context.dialLumeSvg(context.customDialPart(design || {}, mv, null), mv);
+const lumePart = (svg, name) => {
+  const m = svg.match(new RegExp('<g data-lume="' + name + '">([\\s\\S]*?)<\\/g>'));
+  return m ? m[1] : '';
+};
+const lumeApplied = lumeOf({ indices: 'applied', numerals: 'none', lume: 'C3' }, inkNh35);
+const lumeBlue = lumeOf({ indices: 'applied', numerals: 'none', lume: 'BGW9' }, inkNh35);
+const lumeDots = lumeOf({ indices: 'dots', numerals: 'none', lume: 'C3' }, inkNh35);
+const lumePrinted = lumeOf({ indices: 'printed', numerals: 'none', lume: 'C3' }, inkNh35);
+const lumeNone = lumeOf({ indices: 'applied', numerals: 'none', lume: 'none' }, inkNh35);
+const lumeHands = lumePart(lumeApplied, 'hands');
+check('the lume preview dims the watch scene and glows the lume-filled markers and hands', (() => {
+  const markersM = lumePart(lumeApplied, 'markers');
+  const dotsM = lumePart(lumeDots, 'markers');
+  const rects = (markersM.match(/<rect /g) || []).length;
+  const roomAt = lumeApplied.indexOf('data-lume="room"');
+  const markerGlowAt = lumeApplied.indexOf('data-lume="marker-glow"');
+  const shadeAt = lumeApplied.indexOf('data-lume="handshade"');
+  const handGlowAt = lumeApplied.indexOf('data-lume="hand-glow"');
+  const roomChunk = lumeApplied.slice(roomAt, markerGlowAt);
+  const shadeChunk = lumeApplied.slice(shadeAt, handGlowAt);
+  return lumeApplied.indexOf('data-lume="night"') >= 0 &&
+    lumeApplied.indexOf('fill="#05070a"') >= 0 &&
+    roomAt >= 0 && roomAt < markerGlowAt && markerGlowAt < shadeAt && shadeAt < handGlowAt &&
+    roomChunk.indexOf('data-watch="dial"') >= 0 && roomChunk.indexOf('data-watch="hands"') < 0 &&
+    shadeChunk.indexOf('data-watch="hands"') >= 0 &&
+    (lumeApplied.match(/filter="url\(#dialLumeGlow\)"/g) || []).length === 2 &&
+    rects >= 8 && markersM.indexOf('fill="#d3e2b4"') >= 0 &&
+    lumePart(lumeBlue, 'markers').indexOf('fill="#cfe4ea"') >= 0 &&
+    lumePart(lumeBlue, 'markers').indexOf('#d3e2b4') < 0 &&
+    dotsM.indexOf('<circle') >= 0 && lumePart(lumePrinted, 'markers') === '' &&
+    (lumeHands.match(/<rect /g) || []).length >= 2 && lumeHands.indexOf('fill="#d3e2b4"') >= 0;
+})(), JSON.stringify({ markers: lumePart(lumeApplied, 'markers').length,
+  dots: lumePart(lumeDots, 'markers').length, hands: lumeHands.length }));
+check('a design with no lume shows the dark dial without a glow', (() => {
+  return lumeNone.indexOf('data-lume="night"') >= 0 &&
+    lumeNone.indexOf('data-lume="room"') >= 0 &&
+    lumeNone.indexOf('data-lume="handshade"') >= 0 &&
+    lumeNone.indexOf('data-lume="marker-glow"') < 0 &&
+    lumeNone.indexOf('data-lume="hand-glow"') < 0 &&
+    lumeNone.indexOf('#d3e2b4') < 0 && lumeNone.indexOf('#cfe4ea') < 0 &&
+    context.dialLumeViewLabel({ lume: 'C3' }) === 'C3 (green)' &&
+    context.dialLumeViewLabel({ lume: 'BGW9' }) === 'BGW9 (blue-white)' &&
+    context.dialLumeViewLabel({ lume: 'none' }) === 'no lume' &&
+    context.dialLumeViewLabel({}) === 'no lume';
+})(), lumeNone.indexOf('marker-glow') + ' glow marker');
 check('a print ink is stored as a lower-case hex, and a non-hex value is ignored',
   context.dialInkHex('#D97B29') === '#d97b29' && context.dialInkHex('orange') === null &&
     context.customDialPart(Object.assign({}, inkDesign, { ink: 'orange' }), inkNh35, null).ink === null &&
@@ -1843,7 +2168,7 @@ check('a crown past a fifth of the case width warns for its size',
   compat('crown', CATALOG.crowns.find((c) => c.id === 'w_big_8mm'), smallCase).msg);
 check('the size note stays quiet at or under a fifth of the case',
   !/of its width/.test(compat('crown', CATALOG.crowns.find((c) => c.id === 'w_big_8mm'),
-    stateFor({ movement: 'nh35', case: 'c40asym', crown: 'w_big_8mm' })).msg) &&
+    stateFor({ movement: 'nh35', case: 'c40diver', crown: 'w_big_8mm' })).msg) &&
     !/of its width/.test(compat('crown', CATALOG.crowns.find((c) => c.id === 'w_coin_65'),
       stateFor({ movement: 'nh35', case: 'c34vintage', crown: 'w_coin_65' })).msg),
   '8.0 on 40 mm and 6.5 on 34 mm: neither called out for size');
@@ -1861,11 +2186,6 @@ check('an oversize onion turns the way its diameter says it does',
     verdictOf('w_onion_65') === '',
   compat('crown', CATALOG.crowns.find((c) => c.id === 'w_big_8mm'), diverGuardCrown).msg);
 
-check('the asymmetric case clears an NH35 hand stack honestly',
-  handClearance(stateFor({ movement: 'nh35', case: 'c40asym', dial: 'd_black_sun',
-    hands: 'h_baton', crystal: 'x_sapph_flat' })).mm >= 0.4,
-  handClearance(stateFor({ movement: 'nh35', case: 'c40asym', dial: 'd_black_sun',
-    hands: 'h_baton', crystal: 'x_sapph_flat' })).mm + ' mm free');
 check('the raised rose dress case now clears an NH35',
   handClearance(stateFor({ movement: 'nh35', case: 'c38dress_slim', dial: 'd_petrol', hands: 'h_baton', crystal: 'x_sapph_306' })).mm >= 0.4,
   handClearance(stateFor({ movement: 'nh35', case: 'c38dress_slim', dial: 'd_petrol', hands: 'h_baton', crystal: 'x_sapph_306' })).mm + ' mm free');
@@ -1994,6 +2314,18 @@ const oddMount = tidyOf('family', tidyProblemsAfter((copy) => { copy.CATALOG.cas
 check('the tidy check finds a case cut for a mount no movement has',
   oddMount.length === 1 && oddMount[0].text.indexOf('mount') !== -1 && oddMount[0].text.indexOf('qt99') !== -1,
   tidyText(oddMount));
+
+check('every spacer adapter bridges families and mounts a movement declares',
+  tidyOf('adapter').length === 0, tidyText(tidyOf('adapter')));
+const oddAdapterFrom = tidyOf('adapter', tidyProblemsAfter((copy) => { copy.CATALOG.adapters[0].from = 'vh99'; }));
+check('the tidy check finds an adapter for a family no movement declares',
+  oddAdapterFrom.length === 1 && oddAdapterFrom[0].text.indexOf('vh99') !== -1, tidyText(oddAdapterFrom));
+const oddAdapterTo = tidyOf('adapter', tidyProblemsAfter((copy) => { copy.CATALOG.adapters[0].to = 'nh99'; }));
+check('the tidy check finds an adapter mounting as a footprint no movement has',
+  oddAdapterTo.length === 1 && oddAdapterTo[0].text.indexOf('nh99') !== -1, tidyText(oddAdapterTo));
+const oddAdapterDial = tidyOf('adapter', tidyProblemsAfter((copy) => { copy.CATALOG.adapters[1].dial = 'vh99'; }));
+check('the tidy check finds an adapter dial family no movement declares',
+  oddAdapterDial.length === 1 && oddAdapterDial[0].text.indexOf('vh99') !== -1, tidyText(oddAdapterDial));
 
 /* ---------------- every case names a finish the drawing paints ---------------- */
 
@@ -2454,6 +2786,149 @@ check('a printed blank says why applied indices are not part of it',
     makerPresetNotes({ maker: 'made', indices: 'applied' }).length === 0 &&
     makerPresetNotes({ maker: 'print', indices: 'printed' }).length === 0);
 
+/* Dial material and colour finish: base metal, paint and heat colour, with notes and a price line. */
+const materialId = context.dialMaterialId;
+const colourFinishId = context.dialColourFinishId;
+const materialLabel = context.dialMaterialLabel;
+const materialPriceLine = context.dialMaterialPriceLine;
+const materialNotes = context.dialMaterialNotes;
+check('a dial records its blank metal and colour finish, and old designs keep paint on brass', (() => {
+  const base = context.defaultDialDesign();
+  return base.material === 'brass' && base.colourFinish === 'paint' &&
+    materialId({}) === 'brass' && colourFinishId({}) === 'paint' &&
+    materialId({ material: 'plastic' }) === 'brass' && colourFinishId({ colourFinish: 'chrome' }) === 'paint' &&
+    materialLabel({}) === 'Brass · Paint' &&
+    materialPriceLine({}) === 'Included in the dial quote' &&
+    materialLabel({ material: 'copper', colourFinish: 'base-metal' }) === 'Copper · Base metal (bare)' &&
+    materialPriceLine({ material: 'copper', colourFinish: 'base-metal' }) === 'Guide +$18 over the dial quote' &&
+    materialLabel({ material: 'steel', colourFinish: 'heat-colour' }) === 'Steel · Heat colour' &&
+    materialPriceLine({ material: 'steel', colourFinish: 'heat-colour' }) === 'Guide +$34 over the dial quote' &&
+    materialNotes({ material: 'steel', colourFinish: 'heat-colour' }).length === 0;
+})());
+check('heat colour needs steel or copper, and supplied blanks and face images give their own notes', (() => {
+  const brassHeat = { material: 'brass', colourFinish: 'heat-colour' };
+  const silverHeat = { material: 'silver', colourFinish: 'heat-colour' };
+  const printSteel = { maker: 'print', material: 'steel', colourFinish: 'base-metal' };
+  const faceBare = { face: { data: 'data:image/png;base64,AAAA' }, material: 'copper', colourFinish: 'base-metal' };
+  const faceHeat = { face: { data: 'data:image/png;base64,AAAA' }, material: 'steel', colourFinish: 'heat-colour' };
+  const wrong = materialNotes(brassHeat);
+  return wrong.length === 1 &&
+    wrong[0] === 'Heat colour is not available on brass: choose steel or copper, or change the colour finish to Paint or Base metal.' &&
+    materialPriceLine(silverHeat) === 'Not available on sterling silver' &&
+    materialNotes(silverHeat).length === 1 &&
+    /not available on sterling silver/.test(materialNotes(silverHeat)[0]) &&
+    materialNotes(printSteel).length === 1 &&
+    /blank/.test(materialNotes(printSteel)[0]) && /not ordered with that preset/.test(materialNotes(printSteel)[0]) &&
+    materialNotes(faceBare).length === 1 && /base metal will not show/.test(materialNotes(faceBare)[0]) &&
+    materialNotes(faceHeat).length === 1 && /heat colour will not show/.test(materialNotes(faceHeat)[0]) &&
+    materialNotes({ maker: 'made', material: 'copper', colourFinish: 'base-metal' }).length === 0;
+})());
+const materialPart = customDialPart({ name: 'Heat dial', material: 'steel', colourFinish: 'heat-colour' }, nh35, null, 31);
+const materialSpec = dialSpecText(materialPart, nh35, stateFor({ movement: nh35.id }));
+const materialBadPart = customDialPart({ name: 'Bad heat', material: 'brass', colourFinish: 'heat-colour' }, nh35, null, 31);
+const materialBadSpec = dialSpecText(materialBadPart, nh35, stateFor({ movement: nh35.id }));
+check('the dial part, spec and presets carry the material, price line and compatibility note', (() => {
+  const look = context.dialCleanLook({ material: 'steel', colourFinish: 'heat-colour', color: '#132a45' });
+  const recut = context.dialDesignForMovement({ material: 'steel', colourFinish: 'heat-colour' });
+  return materialPart.material === 'steel' && materialPart.colourFinish === 'heat-colour' &&
+    /^Dial material \.+ Steel · Heat colour$/m.test(materialSpec) &&
+    /^Material price \.+ Guide \+\$34 over the dial quote$/m.test(materialSpec) &&
+    !/^Material notes/m.test(materialSpec) &&
+    /^Material price \.+ Not available on brass$/m.test(materialBadSpec) &&
+    /^Material notes \.+ Heat colour is not available on brass: choose steel or copper/m.test(materialBadSpec) &&
+    look.material === undefined && look.colourFinish === undefined && look.color === '#132a45' &&
+    recut.material === 'steel' && recut.colourFinish === 'heat-colour';
+})());
+
+/* Dial text blocks: several lines at 12 and 6, each with its own font, size, colour, gap,
+ * bold and italic; old designs keep the brand and sub lines through the same helpers. */
+check('text lines clean up and old designs keep their brand and sub lines', (() => {
+  const legacy = context.dialTextLines({ brand: ' Aurora ', sub: ' automatic ', font: 'serif', textSize: 120 });
+  const cleaned = context.dialTextLines({ textLines: [
+    { pos: '6', text: '  Two   lines ', font: 'serif', size: 999, ink: '#C0392B', spacing: 99, bold: true, italic: 1 },
+    { pos: 'wrong', text: 'Second', size: 10, spacing: -3, bold: 'yes' },
+    { pos: '12', text: 'Third', spacing: 1.26 }
+  ] });
+  return legacy.length === 2 && legacy[0].pos === '12' && legacy[0].text === 'Aurora' &&
+      legacy[0].font === 'serif' && legacy[0].size === 120 && legacy[1].pos === '6' &&
+      legacy[1].text === 'automatic' && legacy[1].size === 120 &&
+      cleaned.length === 3 && cleaned[0].pos === '6' && cleaned[0].text === 'Two lines' &&
+      cleaned[0].size === 200 && cleaned[0].ink === '#c0392b' && cleaned[0].spacing === 4 &&
+      cleaned[0].bold === true && cleaned[0].italic === false &&
+      cleaned[1].pos === '12' && cleaned[1].size === 50 && cleaned[1].spacing === 0 &&
+      cleaned[1].bold === false && cleaned[2].spacing === 1.3;
+})(), JSON.stringify(context.dialTextLines({ brand: 'Aurora', sub: 'automatic' })));
+
+const blockDesign = Object.assign({}, context.defaultDialDesign(), {
+  brand: 'AURORA', sub: 'AUTOMATIC',
+  textLines: [
+    { pos: '12', text: 'AURORA', font: 'serif', size: 120, ink: '#c0392b', spacing: 1.2, bold: true, italic: false },
+    { pos: '12', text: '1765', font: 'sans', size: 80, ink: null, spacing: 0.6, bold: false, italic: true },
+    { pos: '6', text: 'AUTOMATIC', font: 'sans', size: 100, ink: '#f2f4f6', spacing: 0.6, bold: false, italic: false }
+  ]
+});
+const blockPart = context.customDialPart(blockDesign, nh35, null);
+const blockRr = blockPart.dia / 2;
+const blockTextSvg = context.dialTextSvg(blockPart, blockRr);
+const blockPlacements = context.dialTextPlacements(blockPart, blockRr);
+const blockSpec = dialSpecText(blockPart, nh35, stateFor({ movement: nh35.id }));
+check('multi-line text blocks draw each line with its own font, colour, size and style', (() => {
+  const curvedSvg = context.dialTextSvg(Object.assign({}, blockPart, { curvedText: true }), blockRr);
+  const size1 = blockRr * 0.135 * 1.20;
+  const size2 = blockRr * 0.135 * 0.80;
+  const y2 = -(blockRr * 0.5) + size1 * 0.78 / 2 + 1.2 + size2 * 0.78 / 2;
+  return blockPart.textLines.length === 3 && blockPart.brand === 'AURORA' && blockPart.sub === 'AUTOMATIC' &&
+    blockPlacements.length === 3 &&
+    Math.abs(blockPlacements[0].y + blockRr * 0.5) < 0.01 &&
+    Math.abs(blockPlacements[1].y - y2) < 0.01 &&
+    Math.abs(blockPlacements[2].y - blockRr * 0.52) < 0.01 &&
+    (blockTextSvg.match(/<text /g) || []).length === 3 &&
+    /font-weight="700"[^>]*>AURORA<\/text>/.test(blockTextSvg) &&
+    /font-style="italic"[^>]*>1765<\/text>/.test(blockTextSvg) &&
+    /fill="#c0392b"/.test(blockTextSvg) && /Georgia, Times, serif/.test(blockTextSvg) &&
+    /fill="#f2f4f6"[^>]*>AUTOMATIC<\/text>/.test(blockTextSvg) &&
+    curvedSvg.indexOf('data-curved="1"') >= 0 &&
+    /font-weight="700"/.test(curvedSvg) && /font-style="italic"/.test(curvedSvg);
+})(), blockTextSvg);
+check('the spec and sheet rows name every line, its style and its size',
+  /^Text at 12 \.+ AURORA \(Serif\) · 1765 \(Sans-serif\)$/m.test(blockSpec) &&
+    /^Text at 6 \.+ AUTOMATIC$/m.test(blockSpec) &&
+    /^Text styles \.+ AURORA at 12 \(Serif · 120% · #C0392B · 1\.2 mm gap · bold\) · 1765 at 12 \(Sans-serif · 80% · follow print ink · 0\.6 mm gap · italic\) · AUTOMATIC at 6 \(Sans-serif · 100% · #F2F4F6 · 0\.6 mm gap\)$/m.test(blockSpec) &&
+    /^Text size \.+ Per line · AURORA 2\.31 mm at 12 · 1765 1\.54 mm at 12 · AUTOMATIC 1\.21 mm at 6$/m.test(blockSpec),
+  blockSpec.split('\n').filter((l) => /^(Text at|Text styles|Text size)/.test(l)).join(' | '));
+check('presets and a movement change carry the text blocks and keep old single lines clean', (() => {
+  const look = context.dialPresetFromDesign(blockDesign, 'Blocks', 'blk');
+  const applied = context.dialApplyLook(context.defaultDialDesign(), look.look);
+  const recut = context.dialDesignForMovement(blockDesign);
+  const legacySpec = dialSpecText(context.customDialPart({ brand: 'AURORA', sub: 'AUTOMATIC' }, nh35, null),
+    nh35, stateFor({ movement: nh35.id }));
+  return look.look.textLines.length === 3 && look.look.textLines[0].size === 120 &&
+    applied.textLines.length === 3 && applied.textLines[1].text === '1765' &&
+    recut.textLines.length === 3 && recut.textLines[0].bold === true &&
+    !/^Text styles/m.test(legacySpec);
+})(), JSON.stringify({ preset: context.dialPresetFromDesign(blockDesign, 'Blocks', 'blk').look.textLines.length }));
+check('the layout check warns for every text line in a block', (() => {
+  const warnPart = context.customDialPart(Object.assign({}, context.defaultDialDesign(), {
+    brand: '', sub: '', track: false, decorations: [{ kind: 'ring', dia: 14, thickness: 0.4 }],
+    textLines: [
+      { pos: '12', text: 'MWMWMWMWMWMW', font: 'sans', size: 100, spacing: 0.6 },
+      { pos: '12', text: 'WWWWWWWWWWWW', font: 'sans', size: 100, spacing: 0.6 },
+      { pos: '6', text: 'AUTOMATIC', font: 'sans', size: 100, spacing: 0.6 }
+    ]
+  }), nh35, null);
+  const notes = context.dialLayoutNotes(warnPart);
+  return notes.length === 3 && notes[0].indexOf('Brand text "MWMWMWMWMWMW"') === 0 &&
+    notes[1].indexOf('Brand text "WWWWWWWWWWWW"') === 0 &&
+    notes[2].indexOf('Sub text "AUTOMATIC"') === 0;
+})(), JSON.stringify(context.dialLayoutNotes(context.customDialPart(Object.assign({}, context.defaultDialDesign(), {
+  brand: '', sub: '', track: false, decorations: [{ kind: 'ring', dia: 14, thickness: 0.4 }],
+  textLines: [
+    { pos: '12', text: 'MWMWMWMWMWMW', font: 'sans', size: 100, spacing: 0.6 },
+    { pos: '12', text: 'WWWWWWWWWWWW', font: 'sans', size: 100, spacing: 0.6 },
+    { pos: '6', text: 'AUTOMATIC', font: 'sans', size: 100, spacing: 0.6 }
+  ]
+}), nh35, null))));
+
 const printSpecText = dialSpecText(customDialPart({ name: 'Print dial', maker: 'print' }, nh35, null, 31),
   nh35, stateFor({ movement: nh35.id }));
 const madeSpecText = dialSpecText(customDialPart({ name: 'Made dial' }, nh35, null, 31),
@@ -2563,6 +3038,755 @@ check('the hosted build and page wire up the manifest and offline worker',
     buildScript.indexOf("path.join(HERE, 'sw.js')") !== -1 &&
     buildScript.indexOf("'renderer/'") !== -1 &&
     serveJs.indexOf("'.webmanifest': 'application/manifest+json; charset=utf-8'") !== -1);
+
+/* ---------------- dial designer: track inset, centre hole, guides ---------------- */
+
+const insetPart = squareRomanPartFor({ track: true, trackInset: 2.5, pattern: 'none' });
+const insetArt = context.dialFaceSvg(insetPart);
+const insetSpec = context.dialSpecText(insetPart, NH35, null);
+const holePart = squareRomanPartFor({ centreHole: 2.35 });
+const holeSvg = context.dialExportSvg(holePart, NH35);
+const holeSpec = context.dialSpecText(holePart, NH35, null);
+const defaultHoleSpec = context.dialSpecText(squareRomanPart, NH35, null);
+const guidePart = squareRomanPartFor({ dateHidden: false, trackInset: 1.5 });
+const guideSvg = context.dialGuideSvg(guidePart, NH35);
+const miyota = CATALOG.movements.find((m) => m.id === 'm9015');
+check('the track inset moves the rim minute track and stays in its range',
+  context.dialTrackInset({}) === 0.55 &&
+    context.dialTrackInset({ trackInset: 0.1 }) === 0.5 &&
+    context.dialTrackInset({ trackInset: 9 }) === 5 &&
+    context.dialTrackInset({ trackInset: '3.25' }) === 3.25 &&
+    insetPart.trackInset === 2.5 &&
+    insetArt.indexOf('<line x1="0" y1="-11" x2="0" y2="-10.2" transform="rotate(0)"') !== -1 &&
+    insetSpec.indexOf('Yes · 2.50 mm inset') !== -1,
+  insetPart.trackInset + ' mm · line ' + (insetArt.indexOf('y1="-11"') !== -1));
+check('the centre hole follows the movement and a custom override reaches the SVG and spec',
+  context.dialHoleFor(squareRomanPart, NH35) === 2.05 &&
+    context.dialHoleFor(holePart, NH35) === 2.35 &&
+    context.dialHoleFor(squareRomanPart, { family: 'miyota9015' }) === 2 &&
+    context.dialHoleValue(9) === 5 && context.dialHoleValue(-1) === 0 &&
+    context.dialHoleValue(0) === 0 && context.dialHoleValue(null) === null &&
+    context.DIAL_FIT.miyota9015.hole === 2 &&
+    /Miyota 9015 drawing/.test(context.DIAL_FIT.miyota9015.holeNote) &&
+    !!miyota && /miyotamovement\.com/.test(miyota.drawing || '') &&
+    CATALOG.movements.filter((m) => /^https:\/\//.test(m.drawing || '')).length >= 6 &&
+    holeSvg.indexOf('<circle r="1.175"') !== -1 &&
+    holeSvg.indexOf('cut Ø 2.35 mm centre hole') !== -1 &&
+    holeSpec.indexOf('Ø2.35 mm — custom override') !== -1 &&
+    defaultHoleSpec.indexOf('Ø2.05 mm (NH35 standard)') !== -1,
+  'default 2.05 -> override 2.35 · Miyota ' + context.dialHoleFor(squareRomanPart, { family: 'miyota9015' }));
+check('the alignment guides draw the trim, hole, centre lines, track inset, feet and date aperture',
+  guideSvg.indexOf('id="alignguides"') !== -1 &&
+    guideSvg.indexOf('<rect ') !== -1 &&
+    guideSvg.indexOf('<circle r="1.025"') !== -1 &&
+    guideSvg.indexOf('<circle r="12.00"') !== -1 &&
+    guideSvg.indexOf('transform="rotate(') !== -1 &&
+    guideSvg.indexOf('<rect x="6.21" y="-1.45" width="3.40" height="2.70"') !== -1 &&
+    (guideSvg.match(/<line /g) || []).length >= 3,
+  'guides bytes ' + guideSvg.length);
+
+/* ---------------- dial designer: visible hours, marker size and spread, track styles ---------------- */
+
+function markerPartFor(over) {
+  return context.customDialPart(Object.assign({}, context.defaultDialDesign(), {
+    indices: 'applied', numerals: 'none', layout: 'full', lume: 'none', finish: 'matte',
+    brand: '', sub: '', dateHidden: true
+  }, over || {}), NH35, null);
+}
+const defaultMarkerPart = markerPartFor();
+const visiblePart = markerPartFor({ visibleHours: [0, 3, 6, 9], track: false });
+const visibleArt = context.dialFaceSvg(visiblePart);
+const visibleLabel = context.dialMarkersLabel(visiblePart);
+const visibleSpec = context.dialSpecText(visiblePart, NH35, null);
+const noNumPart = markerPartFor({ numerals: 'arabic', layout: 'quarter', visibleHours: [1] });
+const oneNumPart = markerPartFor({ numerals: 'arabic', layout: 'quarter', visibleHours: [0] });
+const plainHiddenPart = markerPartFor({ indices: 'none', numerals: 'none', layout: 'full', visibleHours: [0, 3] });
+const allHiddenPart = markerPartFor({ visibleHours: [], track: false });
+check('the designer can choose which hours carry a marker or numeral',
+  context.dialHoursValue([0, 3, 6, 9, 99, 3]).join(',') === '0,3,6,9' &&
+    context.dialHoursValue([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) === null &&
+    context.dialVisibleHours({}).every(Boolean) &&
+    defaultMarkerPart.visibleHours === null &&
+    visiblePart.visibleHours.join(',') === '0,3,6,9' &&
+    (visibleArt.match(/<rect /g) || []).length === 4 &&
+    visibleArt.indexOf('rotate(0)') !== -1 && visibleArt.indexOf('rotate(90)') !== -1 &&
+    visibleArt.indexOf('rotate(180)') !== -1 && visibleArt.indexOf('rotate(270)') !== -1 &&
+    visibleArt.indexOf('rotate(30)') === -1 &&
+    visibleLabel.indexOf('marks only at 12, 3, 6 and 9') !== -1 &&
+    visibleSpec.indexOf('marks only at 12, 3, 6 and 9') !== -1 &&
+    context.dialMarkersLabel(plainHiddenPart) === 'None' &&
+    context.dialMarkersLabel(allHiddenPart).indexOf('no hour markers') !== -1 &&
+    (context.dialFaceSvg(allHiddenPart).match(/<rect /g) || []).length === 0 &&
+    context.dialHasNumerals(noNumPart) === false && context.dialHasNumerals(oneNumPart) === true,
+  (visibleArt.match(/<rect /g) || []).length + ' batons · ' + visibleLabel);
+const bigPart = markerPartFor({ markerSize: 150, markerSpread: 1.5, track: false });
+const bigArt = context.dialFaceSvg(bigPart);
+const bigSpec = context.dialSpecText(bigPart, NH35, null);
+const dotSizePart = markerPartFor({ indices: 'dots', markerSize: 200, track: false });
+check('the marker size and spread sliders reach the markers and the spec',
+  context.dialMarkerSizePct({}) === 100 &&
+    context.dialMarkerSizePct({ markerSize: 10 }) === 50 &&
+    context.dialMarkerSizePct({ markerSize: 999 }) === 200 &&
+    context.dialMarkerSpread({}) === 0 &&
+    context.dialMarkerSpread({ markerSpread: -1 }) === 0 &&
+    context.dialMarkerSpread({ markerSpread: 9 }) === 4 &&
+    defaultMarkerPart.markerSize === 100 && defaultMarkerPart.markerSpread === 0 &&
+    bigPart.markerSize === 150 && bigPart.markerSpread === 1.5 &&
+    bigArt.indexOf('x="-0.7875" y="-15.15" width="1.575" height="3.9"') !== -1 &&
+    context.dialFaceSvg(dotSizePart).indexOf('r="1.24"') !== -1 &&
+    bigSpec.split('\n').some((line) => line.indexOf('Marker size') === 0 &&
+      line.indexOf('150%') !== -1 && line.indexOf('spread 1.50 mm in from the edge') !== -1),
+  (bigArt.match(/<rect[^>]*>/) || [''])[0]);
+const dotTrackPart = markerPartFor({ track: true, trackStyle: 'dot', trackInset: 1 });
+const dotTrackArt = context.dialFaceSvg(dotTrackPart);
+const subTrackPart = markerPartFor({ track: true, trackStyle: 'subminute', trackTicks: 3, trackSize: 150 });
+const subTrackArt = context.dialFaceSvg(subTrackPart);
+const subTrackSpec = context.dialSpecText(subTrackPart, NH35, null);
+check('the minute track can be line ticks, dots or sub-minute ticks',
+  context.dialTrackStyle({}) === 'line' && context.dialTrackStyle({ trackStyle: 'nope' }) === 'line' &&
+    context.dialTrackTicks({ trackTicks: 0 }) === 1 && context.dialTrackTicks({ trackTicks: 9 }) === 4 &&
+    context.dialTrackSizePct({ trackSize: 10 }) === 50 && context.dialTrackSizePct({ trackSize: 999 }) === 200 &&
+    defaultMarkerPart.trackStyle === 'line' && defaultMarkerPart.trackSize === 100 &&
+    dotTrackPart.trackStyle === 'dot' &&
+    (dotTrackArt.match(/<circle cx="0" cy="/g) || []).length === 60 &&
+    context.dialTrackDescription(dotTrackPart) === 'Yes · 1.00 mm inset · dots' &&
+    subTrackPart.trackTicks === 3 && subTrackPart.trackSize === 150 &&
+    (subTrackArt.match(/<line /g) || []).length === 240 &&
+    context.dialTrackDescription(subTrackPart) === 'Yes · 0.55 mm inset · sub-minute ticks (3 per minute) · tracks at 150%' &&
+    subTrackSpec.indexOf('Yes · 0.55 mm inset · sub-minute ticks (3 per minute) · tracks at 150%') !== -1 &&
+    context.dialTrackDescription({ track: true, pattern: 'squarewave' }) === 'Yes · square wave rail',
+  (subTrackArt.match(/<line /g) || []).length + ' sub-minute lines');
+const skipLinePart = markerPartFor({ track: true, trackStyle: 'line', skipTickHours: [0, 3, 6] });
+const skipLineSvg = context.dialMinuteTrackSvg(skipLinePart, 15);
+const skipDotPart = markerPartFor({ track: true, trackStyle: 'dot', skipTickHours: [0, 3] });
+const skipDotSvg = context.dialMinuteTrackSvg(skipDotPart, 15);
+const skipSubPart = markerPartFor({ track: true, trackStyle: 'subminute', trackTicks: 3, skipTickHours: [0, 3] });
+const skipSubSvg = context.dialMinuteTrackSvg(skipSubPart, 15);
+const skipMarkPart = markerPartFor({ track: true, skipTickHours: [0, 3, 6], numerals: 'roman', layout: 'full' });
+const skipMarkArt = context.dialFaceSvg(skipMarkPart);
+const skipLineSpec = context.dialSpecText(skipLinePart, NH35, null);
+const ALL_HOURS = Array.from({ length: 12 }, (_, i) => i);
+const allSkipPart = markerPartFor({ track: true, skipTickHours: ALL_HOURS });
+check('the skip-tick helper cleans hours and leaves markers and numerals alone',
+  context.dialSkipTickHours({}).length === 0 &&
+    context.dialSkipTickHours({ skipTickHours: [12, 3, 3, 99] }).join(',') === '3' &&
+    context.dialSkipTickHours({ skipTickHours: ALL_HOURS }).length === 12 &&
+    context.dialHoursValue(ALL_HOURS) === null &&
+    defaultMarkerPart.skipTickHours === null &&
+    skipMarkPart.skipTickHours.join(',') === '0,3,6' &&
+    context.dialVisibleHours(skipMarkPart).every(Boolean) &&
+    /Roman numerals at every position/.test(context.dialMarkersLabel(skipMarkPart)) &&
+    (skipMarkArt.match(/<text /g) || []).length >= 12,
+  skipMarkPart.skipTickHours.join(',') + ' · ' + context.dialMarkersLabel(skipMarkPart));
+check('skipping hour ticks removes only those ticks in line, dot and sub-minute styles',
+  skipLinePart.skipTickHours.join(',') === '0,3,6' &&
+    (skipLineSvg.match(/<line /g) || []).length === 57 &&
+    skipLineSvg.indexOf('rotate(0)') === -1 && skipLineSvg.indexOf('rotate(90)') === -1 &&
+    skipLineSvg.indexOf('rotate(180)') === -1 && skipLineSvg.indexOf('rotate(6)') !== -1 &&
+    (skipDotSvg.match(/<circle /g) || []).length === 58 &&
+    (skipSubSvg.match(/<line /g) || []).length === 238 &&
+    skipSubSvg.indexOf('rotate(0)') === -1 && skipSubSvg.indexOf('rotate(1.5)') !== -1 &&
+    context.dialTrackDescription(skipLinePart) === 'Yes · 0.55 mm inset · hour ticks skipped at 12, 3 and 6' &&
+    skipLineSpec.indexOf('hour ticks skipped at 12, 3 and 6') !== -1 &&
+    context.dialTrackDescription(skipDotPart) === 'Yes · 0.55 mm inset · dots · hour ticks skipped at 12 and 3' &&
+    context.dialTrackDescription(allSkipPart) === 'Yes · 0.55 mm inset · all hour ticks skipped',
+  (skipLineSvg.match(/<line /g) || []).length + ' line, ' + (skipDotSvg.match(/<circle /g) || []).length +
+    ' dot, ' + (skipSubSvg.match(/<line /g) || []).length + ' sub-minute lines');
+
+/* ---------------- dial designer: marker groups, decorations, applied index height, layers ---------------- */
+
+const groupPart = markerPartFor({ track: false, markerGroups: [
+  { type: 'triangle', metal: null, hours: [0] },
+  { type: 'dots', metal: '#d8b46a', hours: [3, 9] }
+] });
+const groupArt = context.dialFaceSvg(groupPart);
+const groupSpec = context.dialSpecText(groupPart, NH35, null);
+const groupNorm = context.dialMarkerGroups({ markerGroups: [
+  { type: 'nope', hours: 'x' }, { type: 'applied', metal: 'bad', hours: [3, 0, 3] },
+  { type: 'printed', hours: [6] }, { type: 'dots', hours: [9] }, { type: 'triangle', hours: [1] }
+] });
+check('extra marker groups draw over the base markers at chosen hours',
+  defaultMarkerPart.markerGroups.length === 0 &&
+    groupPart.markerGroups.length === 2 && groupNorm.length === 4 &&
+    groupNorm[0].type === 'triangle' && groupNorm[0].hours.join(',') === '0' &&
+    groupNorm[1].type === 'applied' && groupNorm[1].metal === null && groupNorm[1].hours.join(',') === '0,3' &&
+    groupArt.indexOf('fill="#d8b46a"') !== -1 &&
+    (groupArt.match(/<polygon /g) || []).length === 1 &&
+    (groupArt.match(/<circle /g) || []).length === 3 &&
+    context.dialMarkerGroupsLabel(groupPart) === 'Triangle at 12; Printed dot (Gold) at 3 and 9' &&
+    context.dialLayoutMarkers(groupPart).some((m) => m.label === "the 12 o'clock triangle" && m.hour === 0) &&
+    context.dialLayoutMarkers(groupPart).some((m) => m.label === "the 3 o'clock extra dot" && m.hour === 3) &&
+    groupSpec.indexOf('Extra markers') !== -1 &&
+    groupSpec.indexOf('Triangle at 12; Printed dot (Gold) at 3 and 9') !== -1,
+  context.dialMarkerGroupsLabel(groupPart) + ' · ' + groupNorm.map((g) => g.type + '/' + g.metal + '/' + g.hours.join('+')).join(' | '));
+
+const decoPart = markerPartFor({ track: false, decorations: [
+  { kind: 'ring', dia: 22, thickness: 0.4 },
+  { kind: 'line', len: 8, thickness: 0.5, dist: 8, angle: 180, metal: '#d8b46a' }
+] });
+const decoArt = context.dialFaceSvg(decoPart);
+const decoSpec = context.dialSpecText(decoPart, NH35, null);
+const decoNorm = context.dialDecorations({ decorations: [
+  { kind: 'ring', dia: 99, thickness: 9 }, { kind: 'line', len: 99, thickness: 0.01, dist: 99, angle: 999 },
+  {}, {}, { kind: 'line' }
+] });
+check('decoration rings and lines print in the print ink or a chosen metal',
+  context.dialDecorations({}).length === 0 && decoPart.decorations.length === 2 &&
+    decoNorm.length === 4 && decoNorm[0].dia === 26 && decoNorm[0].thickness === 1.5 &&
+    decoNorm[1].len === 16 && decoNorm[1].thickness === 0.1 &&
+    decoNorm[1].dist === 12 && decoNorm[1].angle === 360 &&
+    decoNorm[2].kind === 'ring' && decoNorm[2].dia === 24 &&
+    decoArt.indexOf('<circle r="11" fill="none" stroke="') !== -1 &&
+    decoArt.indexOf('<line x1="-4" y1="-8" x2="4" y2="-8" transform="rotate(180)" stroke="#d8b46a" stroke-width="0.5"') !== -1 &&
+    context.dialDecorationsLabel(decoPart) ===
+      'Ring Ø22.0 mm · 0.40 mm thick · print ink; Line 8.0 mm · 0.50 mm thick · 8.0 mm from centre, 6 o\'clock · Gold (#D8B46A)' &&
+    decoSpec.indexOf('Decorations') !== -1 && decoSpec.indexOf('Ring Ø22.0 mm') !== -1,
+  context.dialDecorationsLabel(decoPart));
+
+const scaleNorm = context.dialDecorations({ decorations: [
+  { kind: 'tachymeter' },
+  { kind: 'pulsometer', dia: 99, thickness: 0, metal: '#d8b46a' },
+  { kind: 'telemeter', dia: 4, thickness: 9 },
+  { kind: 'bogus' }
+] });
+const tachMarks = context.dialRadialScaleMarks('tachymeter');
+const pulseMarks = context.dialRadialScaleMarks('pulsometer');
+const teleMarks = context.dialRadialScaleMarks('telemeter');
+const markAt = (list, value) => list.find((m) => m.value === value);
+const scaleGeo = context.dialScaleGeometry(scaleNorm[2]);
+const scaleGeo24 = context.dialScaleGeometry(scaleNorm[0]);
+check('decoration radial scales clean their sizes and compute their marks',
+  scaleNorm.length === 4 &&
+    scaleNorm[0].kind === 'tachymeter' && scaleNorm[0].dia === 24 && scaleNorm[0].thickness === 0.25 &&
+    scaleNorm[1].kind === 'pulsometer' && scaleNorm[1].dia === 26 && scaleNorm[1].thickness === 0.1 &&
+    scaleNorm[1].metal === '#d8b46a' &&
+    scaleNorm[2].kind === 'telemeter' && scaleNorm[2].dia === 8 && scaleNorm[2].thickness === 1.5 &&
+    scaleNorm[3].kind === 'ring' && scaleNorm[3].dia === 24 && scaleNorm[3].thickness === 0.3 &&
+    tachMarks.length === 26 && pulseMarks.length === 17 && teleMarks.length === 20 &&
+    tachMarks.filter((m) => m.label).length === 10 &&
+    markAt(tachMarks, 60).angle === 0 && markAt(tachMarks, 60).label &&
+    markAt(tachMarks, 120).angle === 180 && markAt(tachMarks, 120).label &&
+    markAt(tachMarks, 500).angle === 43.2 && markAt(tachMarks, 500).label &&
+    markAt(pulseMarks, 40).angle === 270 && markAt(pulseMarks, 60).angle === 180 &&
+    markAt(pulseMarks, 200).angle === 54 &&
+    markAt(teleMarks, 1).angle === 17.49 && markAt(teleMarks, 20).angle === 349.8 &&
+    scaleGeo.r === 4 && scaleGeo.outerR === 4.75 && scaleGeo.innerR > 0 &&
+    scaleGeo.labelR + scaleGeo.font / 2 < scaleGeo.r - scaleGeo.tick &&
+    scaleGeo24.r === 12 && scaleGeo24.outerR === 12.125 &&
+    scaleGeo24.labelR + scaleGeo24.font / 2 < scaleGeo24.r - scaleGeo24.tick &&
+    context.dialRadialScaleMarks('bogus').length === 0,
+  tachMarks.length + '/' + pulseMarks.length + '/' + teleMarks.length + ' marks');
+
+const scalePart = markerPartFor({ track: false, brand: 'AUTOMATIC', sub: '', decorations: [
+  { kind: 'tachymeter', dia: 24, thickness: 0.25 },
+  { kind: 'pulsometer', metal: '#d8b46a', dia: 20, thickness: 0.3 },
+  { kind: 'telemeter', dia: 26, thickness: 0.2 }
+] });
+const scaleLayer = context.dialDecorationsSvg(scalePart);
+const scaleArt = context.dialFaceSvg(scalePart);
+const scaleSpec = context.dialSpecText(scalePart, NH35, null);
+const scaleNotes = context.dialLayoutNotes(scalePart);
+const smallScalePart = markerPartFor({ track: false, decorations: [{ kind: 'tachymeter', dia: 26, thickness: 0.25 }] });
+smallScalePart.dia = 20;
+const scaleEdge = context.dialLayoutNotes(smallScalePart).some((n) => /decoration tachymeter scale reaches .* mm past the dial edge/.test(n));
+const scalePreset = context.dialPresetFromDesign(Object.assign(context.defaultDialDesign(), {
+  decorations: [{ kind: 'pulsometer', dia: 22, thickness: 0.35, metal: '#d8b46a' }]
+}), 'Pulse', 'sp');
+const scaleApplied = context.dialApplyLook(context.defaultDialDesign(), scalePreset.look);
+check('radial decoration scales draw their ticks, numbers, spec row and layout notes',
+  (scaleLayer.match(/<circle /g) || []).length === 3 &&
+    (scaleLayer.match(/<line /g) || []).length === 63 &&
+    (scaleLayer.match(/<text /g) || []).length === 40 &&
+    scaleLayer.indexOf('>500</text>') !== -1 && scaleLayer.indexOf('>120</text>') !== -1 &&
+    scaleLayer.indexOf('>200</text>') !== -1 && scaleLayer.indexOf('>20</text>') !== -1 &&
+    scaleLayer.indexOf('stroke="#d8b46a"') !== -1 &&
+    scaleArt.indexOf('data-layer="decorations"') !== -1 &&
+    scaleSpec.indexOf('Tachymeter scale · Ø24.0 mm · 0.25 mm thick · print ink') !== -1 &&
+    scaleSpec.indexOf('Pulsometer scale · Ø20.0 mm · 0.30 mm thick · Gold (#D8B46A)') !== -1 &&
+    scaleSpec.indexOf('Telemeter scale (km) · Ø26.0 mm · 0.20 mm thick · print ink') !== -1 &&
+    scaleNotes.some((n) => /^Brand text "AUTOMATIC".*runs into the decoration scale\./.test(n)) &&
+    scaleEdge &&
+    scalePreset.look.decorations[0].kind === 'pulsometer' &&
+    scalePreset.look.decorations[0].dia === 22 && scalePreset.look.decorations[0].thickness === 0.35 &&
+    scalePreset.look.decorations[0].metal === '#d8b46a' &&
+    scaleApplied.decorations[0].kind === 'pulsometer' && scaleApplied.decorations[0].dia === 22 &&
+    scaleApplied.decorations[0].thickness === 0.35 && scaleApplied.decorations[0].metal === '#d8b46a',
+  (scaleLayer.match(/<text /g) || []).length + ' labels · ' + JSON.stringify(scaleNotes));
+
+const sectorBase = markerPartFor({ brand: 'AURORA', sub: 'AUTOMATIC', sector: 'cross', sectorNumerals: true });
+const sectorRr = sectorBase.dia / 2;
+const sectorGeo = context.dialSectorGeometry(sectorBase, sectorRr);
+const sectorArt = context.dialSectorSvg(sectorBase, sectorRr);
+const sectorFace = context.dialFaceSvg(sectorBase);
+const sectorExport = context.dialExportSvg(sectorBase, NH35);
+const sectorSpec = context.dialSpecText(sectorBase, NH35, null);
+const sectorScaled = context.customDialPart(Object.assign({}, context.defaultDialDesign(), {
+  brand: 'AURORA', sub: 'AUTOMATIC', dateHidden: true,
+  sector: 'circles', sectorNumerals: true, numberSize: 150
+}), NH35, null);
+const sectorScaledSpec = context.dialSpecText(sectorScaled, NH35, null);
+const sectorNotes = context.dialLayoutNotes(sectorBase);
+const sectorOnly = markerPartFor({ sector: 'circles' });
+const sectorCirclesArt = context.dialSectorSvg(sectorOnly, sectorOnly.dia / 2);
+const sectorPreset = context.dialPresetFromDesign(Object.assign(context.defaultDialDesign(), {
+  sector: 'cross', sectorNumerals: true
+}), 'Sector', 'se');
+const sectorApplied = context.dialApplyLook(context.defaultDialDesign(), sectorPreset.look);
+const sectorLowInk = markerPartFor({ color: '#111111', ink: '#1d2126', sector: 'circles', sectorNumerals: true });
+check('sector dial structure cleans its fields and draws its circles, crosshair and spec row',
+  context.dialSector({}) === 'none' && context.dialSector({ sector: 'bogus' }) === 'none' &&
+    context.dialSector({ sector: 'circles' }) === 'circles' &&
+    context.dialSectorNumerals({ sector: 'none', sectorNumerals: true }) === false &&
+    context.dialSectorNumerals({ sector: 'circles', sectorNumerals: true }) === true &&
+    Math.abs(sectorGeo.inner - sectorRr * 0.34) < 1e-9 &&
+    Math.abs(sectorGeo.outer - sectorRr * 0.72) < 1e-9 &&
+    Math.abs(sectorGeo.numeralR - sectorRr * 0.64) < 1e-9 &&
+    (sectorArt.match(/<circle /g) || []).length === 2 &&
+    (sectorArt.match(/<line /g) || []).length === 2 &&
+    (sectorArt.match(/data-sector-numeral=/g) || []).length === 4 &&
+    sectorArt.indexOf('data-sector="cross"') !== -1 &&
+    sectorArt.indexOf('data-sector-numeral="12"') !== -1 && sectorArt.indexOf('>12</text>') !== -1 &&
+    sectorCirclesArt.indexOf('<line ') === -1 && sectorCirclesArt.indexOf('data-sector-numeral=') === -1 &&
+    context.dialSectorSvg(markerPartFor({ sector: 'none' }), sectorRr) === '' &&
+    sectorBase.sector === 'cross' && sectorBase.sectorNumerals === true &&
+    sectorFace.indexOf('data-layer="decorations"') !== -1 && sectorFace.indexOf('data-sector="cross"') !== -1 &&
+    sectorExport.indexOf('<g id="layer-decorations">') !== -1 &&
+    sectorExport.indexOf('data-sector="cross"') !== -1 &&
+    /^Sector \.+ Two circles and crosshair · sector numerals 2\.40 mm at 12, 3, 6 and 9$/m.test(sectorSpec) &&
+    sectorScaledSpec.indexOf('sector numerals 3.60 mm at 12, 3, 6 and 9') !== -1 &&
+    context.dialSpecText(sectorOnly, NH35, null).indexOf('Two circles') !== -1 &&
+    context.dialSectorSpec({ sector: 'none' }) === 'None' &&
+    sectorPreset.look.sector === 'cross' && sectorPreset.look.sectorNumerals === true &&
+    sectorApplied.sector === 'cross' && sectorApplied.sectorNumerals === true &&
+    sectorNotes.length === 0 &&
+    context.dialReadabilityNotes(sectorLowInk).some((n) => /It will look faint on .*the sector dial/.test(n)),
+  JSON.stringify({ geo: sectorGeo, spec: (sectorSpec.match(/^Sector.*$/m) || [''])[0] }));
+const sectorDate = markerPartFor({ sector: 'circles', sectorNumerals: true, dateHidden: false });
+const sectorExtra = markerPartFor({ sector: 'circles', sectorNumerals: true, extraWindow: 'moonphase' });
+const sectorHiddenHours = markerPartFor({ sector: 'circles', sectorNumerals: true, visibleHours: [0, 3, 9] });
+const sectorNoNums = markerPartFor({ sector: 'circles', sectorNumerals: true, visibleHours: [1] });
+const sectorReg = context.customDialPart(Object.assign({}, context.defaultDialDesign(), {
+  sector: 'circles', sectorNumerals: true, dateHidden: true, subdials: '369'
+}), CATALOG.movements.find((m) => m.id === 'vk63'), null);
+const sectorBigText = markerPartFor({ brand: 'AURORA', sub: 'AUTOMATIC', sector: 'circles',
+  sectorNumerals: true, textSize: 200 });
+const sectorBigNotes = context.dialLayoutNotes(sectorBigText);
+check('sector numerals clear the date, extra and hidden hours, registers and lettering checks',
+  context.dialSectorNumeralsList(sectorDate, sectorDate.dia / 2).map((n) => n.value).join(',') === '12,6,9' &&
+    context.dialSectorNumeralsList(sectorHiddenHours, sectorHiddenHours.dia / 2)
+      .map((n) => n.value).join(',') === '12,3,9' &&
+    context.dialSectorNumeralsList(sectorReg, sectorReg.dia / 2).map((n) => n.value).join(',') === '12' &&
+    /^Two circles · sector numerals 2\.40 mm at 12, 6 and 9$/.test(context.dialSectorSpec(sectorDate)) &&
+    /^Two circles · sector numerals 2\.40 mm at 12, 3 and 9$/.test(context.dialSectorSpec(sectorExtra)) &&
+    /^Two circles · sector numerals 2\.40 mm at 12, 3 and 9$/.test(context.dialSectorSpec(sectorHiddenHours)) &&
+    /^Two circles · sector numerals 2\.40 mm at 12$/.test(context.dialSectorSpec(sectorReg)) &&
+    /^Sector \.+ Two circles · no sector numerals drawn$/m.test(
+      context.dialSpecText(sectorNoNums, NH35, null)) &&
+    context.dialLayoutMarkers(sectorBase).filter((m) => /sector numeral/.test(m.label)).length === 4 &&
+    sectorBigNotes.some((n) => /runs into the 12 o'clock sector numeral and the sector lines/.test(n)) &&
+    sectorBigNotes.some((n) => /runs into the 6 o'clock sector numeral and the sector lines/.test(n)),
+  sectorBigNotes.join(' | '));
+
+const ringHit = markerPartFor({ track: false, brand: 'AUTOMATIC', sub: 'DIVER 200M',
+  decorations: [{ kind: 'ring', dia: 14, thickness: 0.4 }] });
+const lineHit = markerPartFor({ track: false, sub: 'DIVER 200M',
+  decorations: [{ kind: 'line', len: 10, thickness: 0.5, dist: 7.4, angle: 180 }] });
+const edgeLine = markerPartFor({ track: false,
+  decorations: [{ kind: 'line', len: 16, thickness: 0.5, dist: 12, angle: 0 }] });
+const lowDeco = markerPartFor({ track: false, color: '#111111',
+  decorations: [{ kind: 'ring', dia: 20, thickness: 0.4, metal: '#1d2126' }] });
+check('the layout and readability checks see decoration rings and lines',
+  context.dialLayoutNotes(ringHit).some((n) => /runs into the decoration ring/.test(n)) &&
+    context.dialLayoutNotes(lineHit).some((n) => /runs into the decoration line/.test(n)) &&
+    context.dialLayoutNotes(edgeLine).some((n) => /decoration line reaches 0\.4 mm past the dial edge/.test(n)) &&
+    context.dialReadabilityNotes(lowDeco).some((n) => /Extra marker or decoration colour #1D2126/.test(n)),
+  JSON.stringify(context.dialLayoutNotes(ringHit)));
+const plainPart = markerPartFor({ indices: 'none', numerals: 'none', track: false });
+const appliedGroupPart = markerPartFor({ indices: 'none', numerals: 'none', track: false,
+  markerGroups: [{ type: 'applied', hours: [0] }] });
+const printedGroupPart = markerPartFor({ indices: 'none', numerals: 'none', track: false,
+  markerGroups: [{ type: 'printed', hours: [0] }] });
+const heightPlainSpec = context.dialSpecText(plainPart, NH35, null);
+const heightAppliedSpec = context.dialSpecText(defaultMarkerPart, NH35, null);
+check('applied index height is recorded only for faces with applied markers',
+  context.dialIndexHeight({}) === 0.4 && context.dialIndexHeight({ indexHeight: 9 }) === 1.5 &&
+    context.dialIndexHeight({ indexHeight: -1 }) === 0 &&
+    defaultMarkerPart.indexHeight === 0.4 && plainPart.indexHeight === 0 &&
+    printedGroupPart.indexHeight === 0 && appliedGroupPart.indexHeight === 0.4 &&
+    heightPlainSpec.indexOf('Not applicable — no applied markers drawn') !== -1 &&
+    heightAppliedSpec.indexOf('0.40 mm above the dial — subtracted from hand clearance') !== -1 &&
+    context.dialIndexHeightSpec(CATALOG.dials.find((d) => d.id === 'd_black_sun')) === 'Not recorded',
+  context.dialIndexHeightSpec(plainPart) + ' / ' + context.dialIndexHeightSpec(defaultMarkerPart));
+const petrolDial = CATALOG.dials.find((d) => d.id === 'd_petrol');
+const roomState = { movement: 'nh35', case: 'c40diver', dial: 'd_petrol', hands: 'h_baton', crystal: 'x_sapph_flat' };
+const roomBase = context.handClearance(stateFor(roomState));
+CATALOG.dials.push(Object.assign({}, petrolDial, { id: 'd_height_test', indexHeight: 1.5 }));
+const roomTall = context.handClearance(stateFor(Object.assign({}, roomState, { dial: 'd_height_test' })));
+CATALOG.dials.pop();
+check('applied index height is subtracted from the hand clearance',
+  Math.abs((roomBase.mm - roomTall.mm) - 1.5) < 0.005,
+  roomBase.mm.toFixed(2) + ' -> ' + roomTall.mm.toFixed(2) + ' mm free');
+const clearTrackPart = markerPartFor({ track: true, trackStyle: 'line', trackSize: 100 });
+const clashTrackPart = markerPartFor({ track: true, trackStyle: 'line', trackSize: 200 });
+const clashNote = 'The minute track runs into markers at 12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 and 11.';
+check('the layout check warns when a grown track runs into markers',
+  !context.dialLayoutNotes(clearTrackPart).some((n) => /runs into markers/.test(n)) &&
+    context.dialLayoutNotes(clashTrackPart).some((n) => n.indexOf(clashNote) === 0),
+  JSON.stringify(context.dialLayoutNotes(clashTrackPart)));
+const skipClashPart = markerPartFor({ track: true, trackStyle: 'line', trackSize: 200, skipTickHours: ALL_HOURS });
+const skipPreset = context.dialPresetFromDesign(Object.assign(context.defaultDialDesign(), { skipTickHours: [0, 3] }), 'Skip', 'sk');
+const skipAppliedPreset = context.dialApplyLook(context.defaultDialDesign(), skipPreset.look);
+check('tick skips stay in look presets and clear the track clash at skipped hours',
+  skipPreset.look.skipTickHours.join(',') === '0,3' &&
+    skipAppliedPreset.skipTickHours.join(',') === '0,3' &&
+    context.dialCleanLook({ skipTickHours: [] }).skipTickHours === null &&
+    context.dialPresetLook(null).skipTickHours === null &&
+    !context.dialLayoutNotes(skipClashPart).some((n) => /runs into markers/.test(n)),
+  JSON.stringify(context.dialLayoutNotes(skipClashPart)) + ' · preset ' + JSON.stringify(skipPreset.look.skipTickHours));
+/* ---------------- dial designer: curved text, extra window, full-look presets ---------------- */
+
+const curvedPart = markerPartFor({ brand: 'AUTOMATIC', sub: 'DIVER 200M', curvedText: true });
+const straightPart = markerPartFor({ brand: 'AUTOMATIC', sub: 'DIVER 200M', curvedText: false });
+const curvedArt = context.dialFaceSvg(curvedPart);
+const curvedSpec = context.dialSpecText(curvedPart, NH35, null);
+const curvedRing = markerPartFor({ track: false, brand: 'AUTOMATIC', sub: 'DIVER 200M',
+  curvedText: true, decorations: [{ kind: 'ring', dia: 14, thickness: 0.4 }] });
+const curvedClear = markerPartFor({ track: false, brand: 'AUTOMATIC', sub: 'DIVER 200M',
+  curvedText: true, decorations: [{ kind: 'ring', dia: 10, thickness: 0.4 }] });
+check('curved text follows the dial arcs and is recorded in the spec',
+  curvedPart.curvedText === true && straightPart.curvedText === false &&
+    curvedArt.indexOf('data-curved="1"') !== -1 &&
+    (curvedArt.match(/<text /g) || []).length >= 19 &&
+    context.dialFaceSvg(straightPart).indexOf('data-curved') === -1 &&
+    curvedSpec.indexOf('Text layout') !== -1 && curvedSpec.indexOf('Curved along the dial') !== -1 &&
+    context.dialSpecText(straightPart, NH35, null).indexOf('Straight') !== -1 &&
+    context.dialLayoutNotes(curvedRing).some((n) => /^Brand text "AUTOMATIC".*runs into the decoration ring\./.test(n)) &&
+    !context.dialLayoutNotes(curvedClear).some((n) => /runs into/.test(n)),
+  (curvedArt.match(/<text /g) || []).length + ' curved glyphs; ' +
+    JSON.stringify(context.dialLayoutNotes(curvedRing)));
+
+const moonPart = markerPartFor({ extraWindow: 'moonphase' });
+const powerPart = markerPartFor({ extraWindow: 'power' });
+const dayNightPart = markerPartFor({ extraWindow: 'daynight' });
+const moonArt = context.dialFaceSvg(moonPart);
+const powerArt = context.dialFaceSvg(powerPart);
+const dayNightArt = context.dialFaceSvg(dayNightPart);
+const moonSpec = context.dialSpecText(moonPart, NH35, null);
+const moonWinSvg = context.dialExportSvg(moonPart, NH35);
+const date6Extra = markerPartFor({ extraWindow: 'moonphase', datePos: '6', dateHidden: false });
+const extraVk63 = CATALOG.movements.find((m) => m.id === 'vk63');
+const registerExtra = context.customDialPart(Object.assign({}, context.defaultDialDesign(), {
+  extraWindow: 'daynight'
+}), extraVk63, null);
+const badWindow = markerPartFor({ extraWindow: 'nope' });
+check('an extra complication window draws at 6, takes the marker there and is recorded in the spec',
+  badWindow.extraWindow === 'none' &&
+    context.dialLayoutExtraBox(badWindow) === null && context.dialLayoutExtraBox(moonPart) !== null &&
+    context.dialLayoutExtraBox(moonPart).left === -3.1 && context.dialLayoutExtraBox(moonPart).right === 3.1 &&
+    Math.abs(context.dialLayoutExtraBox(moonPart).top - (moonPart.dia / 2 * 0.46 - 1.6)) < 1e-9 &&
+    Math.abs(context.dialLayoutExtraBox(moonPart).bottom - (moonPart.dia / 2 * 0.46 + 1.6)) < 1e-9 &&
+    moonArt.indexOf('data-extra-window="moonphase"') !== -1 &&
+    powerArt.indexOf('data-extra-window="power"') !== -1 &&
+    dayNightArt.indexOf('data-extra-window="daynight"') !== -1 &&
+    !context.dialLayoutMarkers(moonPart).some((m) => m.hour === 6) &&
+    context.dialLayoutMarkers(defaultMarkerPart).some((m) => m.hour === 6) &&
+    moonSpec.indexOf('Extra window') !== -1 && moonSpec.indexOf("Moon phase at 6 o'clock") !== -1 &&
+    context.dialSpecText(powerPart, NH35, null).indexOf("Power reserve at 6 o'clock") !== -1 &&
+    context.dialSpecText(dayNightPart, NH35, null).indexOf("Day-night at 6 o'clock") !== -1 &&
+    moonWinSvg.indexOf('<g id="layer-windows">') !== -1 &&
+    context.dialLayoutExtraBox(moonPart).left === -3.1 && context.dialLayoutExtraBox(moonPart).right === 3.1 &&
+    context.dialLayoutNotes(date6Extra).some((n) => /date window both sit at 6/.test(n)) &&
+    context.dialLayoutNotes(registerExtra).some((n) => /register sits at 6.*under the day-night window/.test(n)),
+  moonSpec.match(/^Extra window.*$/m) + ' / ' + JSON.stringify(context.dialLayoutNotes(date6Extra)));
+
+const presetLayers = context.dialLayerMoved(context.defaultDialDesign(), 'text', -1);
+const presetDesign = Object.assign(context.defaultDialDesign(), {
+  name: 'Original', color: '#7a1f1c', finish: 'fume', pattern: 'soleil',
+  markerSize: 125, markerSpread: 1.5, track: true, gmtTrack: false, trackStyle: 'dot', trackInset: 1.2,
+  curvedText: true, extraWindow: 'moonphase', brand: 'AURORA', textSize: 115,
+  printLayers: presetLayers,
+  logo: { data: 'data:image/svg+xml;base64,AA==', name: 'mark.svg', w: 1, h: 1, size: 6 }
+});
+const presetPick = context.dialPresetFromDesign(presetDesign, ' Night ', 'p1');
+const presetApplied = context.dialApplyLook(context.defaultDialDesign(), presetPick.look);
+const presetNorm = context.dialPresetClean({ id: 'p2', name: 'Warm', look: {
+  color: '#7a1f1c', track: true, gmtTrack: false, curvedText: true, extraWindow: 'moonphase',
+  markerGroups: [{ type: 'dots', hours: [3, 0, 3] }], indexHeight: 0.8,
+  colorRef: 'nope', bogus: 'x'
+} });
+const presetClean = context.dialCleanLook({ color: 'red', finish: 'matte', bogus: 1, markerGroups: 'x' });
+const saveNew = context.dialSavePreset([], presetDesign, 'Night', 'p1');
+const saveSame = context.dialSavePreset(saveNew.presets, presetDesign, 'night', 'p2');
+let saveFull = saveNew.presets;
+for (let si = 0; si < 7; si++) saveFull = context.dialSavePreset(saveFull, presetDesign, 'P' + si, 'x' + si).presets;
+const saveOver = context.dialSavePreset(saveFull, presetDesign, 'Over', 'z');
+const saveFallback = context.dialSavePreset([], context.defaultDialDesign(), '');
+check('full-look presets keep the complete look and leave name, logo and dial cut alone',
+  context.DIAL_PRESETS_MAX === 8 &&
+    presetPick.id === 'p1' && presetPick.name === 'Night' &&
+    presetPick.look.name === undefined && presetPick.look.logo === undefined &&
+    Object.keys(presetPick.look).length === context.DIAL_LOOK_FIELDS.length &&
+    presetPick.look.color === '#7a1f1c' && presetPick.look.finish === 'fume' &&
+    presetPick.look.markerSize === 125 && presetPick.look.trackStyle === 'dot' &&
+    presetPick.look.gmtTrack === false && presetPick.look.visibleHours === null &&
+    presetPick.look.markerGroups.length === 0 && presetPick.look.colorRef === null &&
+    presetPick.look.curvedText === true && presetPick.look.extraWindow === 'moonphase' &&
+    presetPick.look.printLayers.length === 10 && presetPick.look.printLayers[0] === 'text' &&
+    presetPick.look.printLayers[1] === 'logo' &&
+    presetApplied.printLayers.length === 10 && presetApplied.printLayers[0] === 'text' &&
+    presetNorm.look.printLayers.length === 10 && presetNorm.look.printLayers[0] === 'logo' &&
+    presetApplied.name === context.defaultDialDesign().name && presetApplied.logo === null &&
+    presetApplied.color === '#7a1f1c' && presetApplied.finish === 'fume' &&
+    presetApplied.track === true && presetApplied.trackStyle === 'dot' &&
+    presetApplied.markerSize === 125 && presetApplied.textSize === 115 &&
+    presetApplied.gmtTrack === false && presetApplied.curvedText === true &&
+    presetApplied.extraWindow === 'moonphase' &&
+    presetNorm && presetNorm.look.colorRef === null && presetNorm.look.bogus === undefined &&
+    presetNorm.look.finish === 'sunray' && presetNorm.look.gmtTrack === false &&
+    presetNorm.look.markerGroups[0].hours.join(',') === '0,3' && presetNorm.look.indexHeight === 0.8 &&
+    presetClean.finish === 'matte' && presetClean.color === undefined && presetClean.markerGroups === undefined &&
+    context.dialPresetClean({ name: '', look: { color: '#000000' } }) === null &&
+    context.dialPresetFromDesign(context.defaultDialDesign(), '', '').name === 'Preset' &&
+    saveNew.saved === true && saveNew.updated === false && saveNew.presets.length === 1 &&
+    saveSame.saved === true && saveSame.updated === true && saveSame.presets.length === 1 &&
+    saveSame.presets[0].id === 'p1' && saveSame.name === 'night' &&
+    saveFull.length === 8 && saveOver.saved === false && saveOver.full === true &&
+    saveOver.presets.length === 8 && saveFallback.name === 'Custom dial',
+  JSON.stringify(presetPick.look).slice(0, 180));
+
+const layerPart = markerPartFor({ track: true, brand: 'AUTO', extraWindow: 'moonphase',
+  decorations: [{ kind: 'ring', dia: 22, thickness: 0.4 }] });
+const layerSvg = context.dialExportSvg(layerPart, NH35);
+const layerPos = ['surface', 'track', 'decorations', 'markers', 'windows', 'text'].map((l) => layerSvg.indexOf('<g id="layer-' + l + '">'));
+check('the exported SVG groups artwork by print layer',
+  context.DIAL_SVG_LAYERS.join(',') === 'surface,track,decorations,markers,gmt,subdials,windows,date,text,logo' &&
+    layerPos.every((pos, i) => pos !== -1 && (i === 0 || pos > layerPos[i - 1])) &&
+    layerSvg.indexOf('id="layer-gmt"') === -1 && layerSvg.indexOf('id="layer-date"') === -1 &&
+    layerSvg.indexOf('id="artwork"') !== -1 &&
+    context.dialFaceSvg(layerPart).indexOf('id="layer-') === -1 &&
+    context.dialSpecText(layerPart, NH35, null).indexOf('back to front; the Print layers row above reads front to back') !== -1,
+  layerPos.join(','));
+
+const defaultLayerIds = context.dialPrintLayers(layerPart).join(',');
+const movedLayers = context.dialLayerMoved(layerPart, 'text', -1);
+const movedPart = Object.assign({}, layerPart, { printLayers: movedLayers });
+const movedSvg = context.dialExportSvg(movedPart, NH35);
+const movedSpec = context.dialSpecText(movedPart, NH35, null);
+const movedBack = context.dialLayerMoved(movedPart, 'text', 1).join(',');
+const previewOrderPart = Object.assign({}, layerPart, {
+  printLayers: context.dialLayerMoved(layerPart, 'decorations', -1)
+});
+const movedPreview = context.dialFaceSvg(previewOrderPart);
+check('print layers move up and down in the preview, export and spec',
+  defaultLayerIds === 'logo,text,date,windows,subdials,gmt,markers,decorations,track,surface' &&
+    movedLayers.slice(0, 2).join(',') === 'text,logo' &&
+    movedSvg.indexOf('<g id="layer-logo"') < movedSvg.indexOf('<g id="layer-text"') &&
+    movedPreview.indexOf('data-layer="markers"') !== -1 &&
+    movedPreview.indexOf('data-layer="markers"') < movedPreview.indexOf('data-layer="decorations"') &&
+    movedSpec.indexOf('Print layers') !== -1 &&
+    /^Print layers.*Text · Logo.*— front to back/m.test(movedSpec) &&
+    context.dialPrintLayersCustom(layerPart) === false &&
+    context.dialPrintLayersCustom(movedPart) === true &&
+    movedBack === defaultLayerIds &&
+    context.dialLayerMoved(layerPart, 'logo', -1).join(',') === defaultLayerIds &&
+    context.dialLayerMoved(layerPart, 'surface', 1).join(',') === defaultLayerIds,
+  defaultLayerIds + ' / ' + movedLayers.slice(0, 2).join(','));
+
+const cleanedLayers = context.dialPrintLayers({ printLayers: [
+  'text', 'bogus', 'text', { id: 'markers-copy-1', type: 'markers', x: 3 }, 7, null
+] });
+const cleanedReversed = context.dialPrintLayers({ printLayers:
+  context.dialLayerDefaultList().slice().reverse() });
+const cleanedOld = context.dialPrintLayers({ printLayers:
+  context.dialLayerDefaultList().map((t) => ({ id: t, type: t, x: 2, y: 3 })) });
+check('a saved print-layer list keeps one row per layer type and restores missing ones',
+  cleanedLayers.length === 10 && cleanedLayers.every((t) => typeof t === 'string') &&
+    cleanedLayers.join(',') === 'logo,text,date,windows,subdials,gmt,markers,decorations,track,surface' &&
+    cleanedReversed[0] === 'surface' && cleanedReversed[9] === 'logo' &&
+    cleanedOld.join(',') === context.dialLayerDefaultList().join(',') &&
+    context.dialPrintLayers({ printLayers: [] }).join(',') === context.dialLayerDefaultList().join(','),
+  JSON.stringify({ cleaned: cleanedLayers, reversed: cleanedReversed }));
+
+const methodPart = markerPartFor({ brand: 'AURORA' });
+const methodDefaults = context.dialElementMethods(methodPart);
+const methodPrinted = context.dialElementMethods(Object.assign({}, context.defaultDialDesign(), { indices: 'printed' }));
+const methodDesign = Object.assign({}, context.defaultDialDesign(), {
+  elementMethods: { markers: 'pad-print', numerals: 'engraving', logo: 'decal', text: 'engraving',
+    track: 'decal', decorations: 'applied', bogus: 'laser', audio: 'decal' }
+});
+const methodPartOut = context.customDialPart(methodDesign, NH35, null);
+const methodLabel = context.dialElementMethodsLabel(methodPartOut);
+const methodSpec = context.dialSpecText(methodPartOut, NH35, null);
+const savedMethods = context.dialSavedElementMethods({ markers: 'decal', bogus: 'applied', text: 'laser' });
+const methodBad = context.dialElementMethods(Object.assign({}, context.defaultDialDesign(), {
+  indices: 'printed', elementMethods: { markers: 'laser', numerals: 7 }
+}));
+check('each dial element records its production method in the design and spec', (() => {
+  const keys = 'markers,numerals,logo,text,track,decorations';
+  return Object.keys(methodDefaults).join(',') === keys &&
+    methodDefaults.markers === 'applied' && methodDefaults.numerals === 'pad-print' &&
+    methodDefaults.logo === 'pad-print' && methodDefaults.text === 'pad-print' &&
+    methodDefaults.track === 'pad-print' && methodDefaults.decorations === 'pad-print' &&
+    methodPrinted.markers === 'pad-print' &&
+    methodPartOut.elementMethods.numerals === 'engraving' &&
+    methodPartOut.elementMethods.bogus === undefined &&
+    methodLabel === 'Markers: Pad-print · Numerals: Engraving · Logo: Decal · Text: Engraving · Minute track: Decal · Decorations: Applied' &&
+    /^Production methods.*Markers: Pad-print · Numerals: Engraving · Logo: Decal · Text: Engraving · Minute track: Decal · Decorations: Applied/m.test(methodSpec) &&
+    Object.keys(savedMethods).join(',') === 'markers' && savedMethods.markers === 'decal' &&
+    methodBad.markers === 'pad-print' && methodBad.numerals === 'pad-print' &&
+    methodBad.bogus === undefined;
+})(),
+  'default markers ' + methodDefaults.markers + ' / printed markers ' + methodPrinted.markers + ' / ' + methodLabel);
+
+const raisedBase = Object.assign({}, context.defaultDialDesign(), {
+  brand: 'AURORA', sub: 'AUTOMATIC', dateHidden: true,
+  indices: 'applied', numerals: 'roman', layout: 'quarter',
+  indexFinish: 'brushed', artMetal: '#d8b46a', artFinish: 'satin',
+  elementMethods: { markers: 'applied', numerals: 'applied', text: 'applied', track: 'applied',
+    decorations: 'applied' },
+  decorations: [{ kind: 'ring', dia: 20, thickness: 0.3 }]
+});
+const raisedPart = context.customDialPart(raisedBase, NH35, null);
+const raisedIndexPaint = context.dialIndexPaint(raisedPart, raisedPart.accent);
+const raisedIndexSvg = context.dialIndexSvg(raisedPart, raisedPart.dia / 2);
+const raisedFace = context.dialFaceSvg(raisedPart);
+const raisedExport = context.dialExportSvg(raisedPart, NH35);
+const raisedSpec = context.dialSpecText(raisedPart, NH35, null);
+const raisedPreset = context.dialPresetFromDesign(raisedBase, 'Raised', 'ra');
+const raisedApplied = context.dialApplyLook(context.defaultDialDesign(), raisedPreset.look);
+const raisedClean = context.dialPresetLook({ indexFinish: 'laser', artFinish: 'laser', artMetal: 'nope' });
+const raisedPlain = context.customDialPart(Object.assign({}, raisedBase, {
+  indexFinish: 'polished', artMetal: null, artFinish: 'polished', elementMethods: {}
+}), NH35, null);
+const raisedPlainSpec = context.dialSpecText(raisedPlain, NH35, null);
+check('raised index and artwork finishes and colours clean, save in presets and reach the spec and artwork',
+  context.dialIndexFinish({}) === 'polished' &&
+    context.dialIndexFinish({ indexFinish: 'brushed' }) === 'brushed' &&
+    context.dialIndexFinish({ indexFinish: 'laser' }) === 'polished' &&
+    context.dialArtFinish({}) === 'polished' &&
+    context.dialArtFinish({ artFinish: 'satin' }) === 'satin' &&
+    context.dialArtFinish({ artFinish: 'laser' }) === 'polished' &&
+    context.dialRaisedTone('#dfe6ee', 'polished') === '#dfe6ee' &&
+    context.dialRaisedTone('#dfe6ee', 'brushed') !== '#dfe6ee' &&
+    context.dialRaisedTone('#dfe6ee', 'satin') !== '#dfe6ee' &&
+    raisedPart.indexFinish === 'brushed' && raisedPart.artMetal === '#d8b46a' &&
+    raisedPart.artFinish === 'satin' &&
+    raisedIndexSvg.indexOf('data-raised-index="1"') !== -1 &&
+    raisedIndexSvg.indexOf('data-raised-finish="brushed"') !== -1 &&
+    raisedIndexSvg.indexOf('fill="' + raisedIndexPaint + '"') !== -1 &&
+    raisedIndexSvg.indexOf('data-raised-art="1"') !== -1 &&
+    raisedFace.indexOf('data-raised-art="1"') !== -1 &&
+    raisedFace.indexOf('data-raised-finish="satin"') !== -1 &&
+    raisedExport.indexOf('data-raised-index="1"') !== -1 &&
+    raisedExport.indexOf('data-raised-art="1"') !== -1 &&
+    /^Raised index finish +Brushed finish · Steel \(#DFE6EE\)$/m.test(raisedSpec) &&
+    /^Raised artwork.*Satin finish · Gold \(#D8B46A\) · applied to numerals, text, minute track and decorations$/m.test(raisedSpec) &&
+    /COLOUR REFERENCES[\s\S]*Raised artwork.*Gold \(#D8B46A\) · Pantone 871 C \(metallic gold\)/.test(raisedSpec) &&
+    raisedPlain.artMetal === null && raisedPlain.artFinish === 'polished' &&
+    /^Raised index finish +Polished finish · Steel \(#DFE6EE\)$/m.test(raisedPlainSpec) &&
+    /^Raised artwork.*Not used — no element set to Applied in Production methods$/m.test(raisedPlainSpec) &&
+    raisedPreset.look.indexFinish === 'brushed' && raisedPreset.look.artMetal === '#d8b46a' &&
+    raisedPreset.look.artFinish === 'satin' && raisedApplied.indexFinish === 'brushed' &&
+    raisedApplied.artMetal === '#d8b46a' && raisedApplied.artFinish === 'satin' &&
+    raisedClean.indexFinish === 'polished' && raisedClean.artFinish === 'polished' &&
+    raisedClean.artMetal === null,
+  JSON.stringify({ indexPaint: raisedIndexPaint, artPaint: context.dialArtPaint(raisedPart),
+    spec: (raisedSpec.match(/^Raised .*$/gm) || []).join(' || ') }));
+
+const raisedArtBase = Object.assign({}, context.defaultDialDesign(), {
+  brand: 'AURORA', sub: 'AUTOMATIC', dateHidden: true,
+  indices: 'none', numerals: 'roman', layout: 'quarter',
+  artMetal: '#d8b46a', artFinish: 'brushed',
+  logo: { data: 'data:image/svg+xml;base64,PHN2Zy8+', name: 'mark.svg', w: 10, h: 10, size: 6, pos: 'top' },
+  decorations: [{ kind: 'ring', dia: 20, thickness: 0.3 }]
+});
+function raisedArtWith(methods, extra) {
+  return context.customDialPart(Object.assign({}, raisedArtBase, { elementMethods: methods }, extra || {}), NH35, null);
+}
+const raisedLogo = raisedArtWith({ logo: 'applied' });
+const raisedLogoArt = context.dialLogoSvg(raisedLogo);
+const raisedLogoPaint = context.dialArtPaint(raisedLogo);
+const raisedLogoPlain = context.dialLogoSvg(raisedArtWith({ logo: 'pad-print' }));
+const raisedText = raisedArtWith({ text: 'applied' });
+const raisedTextArt = context.dialTextSvg(raisedText, raisedText.dia / 2);
+const raisedTrack = raisedArtWith({ track: 'applied' });
+const raisedTrackArt = context.dialMinuteTrackSvg(raisedTrack, raisedTrack.dia / 2);
+const raisedDeco = raisedArtWith({ decorations: 'applied' });
+const raisedDecoArt = context.dialDecorationsSvg(raisedDeco);
+const raisedDecoFollow = raisedArtWith({ decorations: 'applied' },
+  { artMetal: null, metal: '#1d2126', artFinish: 'polished' });
+const raisedLowArt = raisedArtWith({ decorations: 'applied' },
+  { color: '#132a45', artMetal: '#1d2126', artFinish: 'polished' });
+const raisedLowNotes = context.dialReadabilityNotes(raisedLowArt);
+const raisedLowIndex = context.customDialPart(Object.assign({}, context.defaultDialDesign(), {
+  color: '#efe7d8', metal: '#dfe6ee', indexFinish: 'brushed', dateHidden: true,
+  brand: '', sub: '', track: true, indices: 'applied', numerals: 'none'
+}), NH35, null);
+const raisedTonePaint = context.dialIndexPaint(raisedLowIndex, raisedLowIndex.accent).toUpperCase();
+const raisedIndexNotes = context.dialReadabilityNotes(raisedLowIndex);
+const raisedOwnDeco = raisedArtWith({ decorations: 'applied' }, {
+  color: '#132a45', artMetal: '#1d2126', artFinish: 'polished',
+  decorations: [{ kind: 'ring', dia: 20, thickness: 0.3, metal: '#dfe6ee' }]
+});
+const raisedOwnDecoNotes = context.dialReadabilityNotes(raisedOwnDeco);
+const raisedLowTrack = context.customDialPart(Object.assign({}, context.defaultDialDesign(), {
+  color: '#efe7d8', metal: '#dfe6ee', dateHidden: true, brand: '', sub: '',
+  track: true, numerals: 'none', layout: 'none', indices: 'none',
+  artMetal: '#1d2126', artFinish: 'polished', elementMethods: { track: 'applied' }
+}), NH35, null);
+const raisedTrackNotes = context.dialReadabilityNotes(raisedLowTrack);
+const raisedDupArt = context.customDialPart(Object.assign({}, context.defaultDialDesign(), {
+  color: '#efe7d8', metal: '#dfe6ee', indexFinish: 'brushed', artFinish: 'brushed',
+  artMetal: null, dateHidden: true, brand: '', sub: '', track: true,
+  indices: 'applied', numerals: 'none',
+  decorations: [{ kind: 'ring', dia: 20, thickness: 0.3 }],
+  elementMethods: { decorations: 'applied' }
+}), NH35, null);
+const raisedDupNotes = context.dialReadabilityNotes(raisedDupArt);
+check('raised artwork elements draw in their colour and finish, and readability reads the painted colours',
+  raisedLogoArt.indexOf('data-raised-art="1"') !== -1 &&
+    raisedLogoArt.indexOf('data-raised-finish="brushed"') !== -1 &&
+    raisedLogoArt.indexOf('feFlood flood-color="' + raisedLogoPaint + '"') !== -1 &&
+    raisedLogoPlain.indexOf('data-raised-art') === -1 && raisedLogoPlain.indexOf('<image') !== -1 &&
+    raisedTextArt.indexOf('data-raised-art="1"') !== -1 &&
+    raisedTextArt.indexOf('fill="' + context.dialArtPaint(raisedText) + '"') !== -1 &&
+    raisedTrackArt.indexOf('data-raised-art="1"') !== -1 &&
+    raisedTrackArt.indexOf('stroke="' + context.dialArtPaint(raisedTrack) + '"') !== -1 &&
+    raisedDecoArt.indexOf('data-raised-art="1"') !== -1 &&
+    raisedDecoArt.indexOf('stroke="' + context.dialArtPaint(raisedDeco) + '"') !== -1 &&
+    context.dialArtMetal(raisedDecoFollow) === '#1d2126' &&
+    context.dialDecorationsSvg(raisedDecoFollow).indexOf('stroke="#1d2126"') !== -1 &&
+    raisedLowNotes.some((n) => /^Raised artwork #1D2126 is only .* against the base #132A45/.test(n)) &&
+    raisedIndexNotes.some((n) => n.indexOf('Applied markers ' + raisedTonePaint + ' are only ') === 0) &&
+    context.dialRaisedArtPaintUsed(raisedDeco) &&
+    !context.dialRaisedArtPaintUsed(raisedOwnDeco) &&
+    raisedOwnDecoNotes.every((n) => n.indexOf('Raised artwork') !== 0) &&
+    raisedTrackNotes.some((n) => n.indexOf('Print ink') === 0) &&
+    raisedTrackNotes.every((n) => n.indexOf('minute track') === -1) &&
+    raisedDupNotes.filter((n) => /#C0C7CF/.test(n) && /(is|are) only/.test(n)).length === 1 &&
+    context.dialRaisedIndexSpec(markerPartFor({ indices: 'none', numerals: 'none' }))
+      .indexOf('Not applicable — no applied markers drawn') !== -1,
+      raisedLowNotes.join(' | ') + ' / ' + raisedIndexNotes.join(' | ') + ' / ' +
+        raisedOwnDecoNotes.join(' | ') + ' / ' + raisedTrackNotes.join(' | ') + ' / ' + raisedDupNotes.join(' | '));
+
+const raisedLogoSpec = context.dialSpecText(raisedLogo, NH35, null);
+const raisedLogoPlainSpec = context.dialSpecText(raisedArtWith({ logo: 'pad-print' }), NH35, null);
+const raisedLogoFollow = raisedArtWith({ logo: 'applied' },
+  { artMetal: null, artFinish: 'polished', metal: '#1d2126' });
+const raisedLogoFollowSpec = context.dialSpecText(raisedLogoFollow, NH35, null);
+const raisedTextLogoSpec = context.dialSpecText(raisedText, NH35, null);
+check('an applied logo words its raised tint in the spec and a printed logo stays as supplied',
+  context.dialLogoColourSpec(raisedLogo) ===
+    'Applied — tinted Gold (#D8B46A), brushed finish · one colour only' &&
+    /^Colour.*Applied — tinted Gold \(#D8B46A\), brushed finish · one colour only$/m.test(raisedLogoSpec) &&
+    context.dialLogoColourSpec(raisedLogoFollow) ===
+      'Applied — tinted Black (#1D2126), polished finish (follows index colour) · one colour only' &&
+    /^Colour.*Applied — tinted Black \(#1D2126\), polished finish \(follows index colour\) · one colour only$/m.test(raisedLogoFollowSpec) &&
+    context.dialLogoColourSpec(raisedArtWith({ logo: 'pad-print' })) ===
+      'As supplied — confirm single-colour print or full colour' &&
+    /^Colour.*As supplied — confirm single-colour print or full colour$/m.test(raisedLogoPlainSpec) &&
+    /^Colour.*As supplied — confirm single-colour print or full colour$/m.test(raisedTextLogoSpec),
+  [raisedLogoSpec, raisedLogoPlainSpec].map((s) => (s.match(/^Colour .*$/m) || [''])[0]).join(' || '));
 
 /* The main process cuts the face down to those characters; a face that will not cut
  * down (or no characters named) comes back whole so the lettering never breaks. */

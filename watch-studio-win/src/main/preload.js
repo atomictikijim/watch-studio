@@ -22,10 +22,13 @@ contextBridge.exposeInMainWorld('desktop', {
     content: payload && payload.content
   }),
 
-  /** Print a finished build-sheet document to PDF, with the save dialog. */
+  /** Print a finished sheet or template to PDF, with the save dialog. */
   exportPdf: (payload) => ipcRenderer.invoke('file:pdf', {
     design: payload && payload.design,
-    html: payload && payload.content
+    html: payload && payload.content,
+    title: payload && payload.title,
+    prefix: payload && payload.prefix,
+    error: payload && payload.error
   }),
 
   /** Same sheet, into the remembered folder, with no dialog at all. */

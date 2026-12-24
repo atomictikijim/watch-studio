@@ -987,7 +987,8 @@ async function printSheet(html) {
 /* Date and time of the copy, in local time (UTC would stamp an evening copy with
  * tomorrow), so two copies of one design on one day are two sheets and a folder of
  * sheets still sorts itself. */
-function datedSheetName(design) {
+function datedSheetName(design, prefix) {
+  const lead = String(prefix || 'Watch build sheet');
   const stem = String(design || '')
     .replace(/[\\/:*?"<>|]+/g, '-')
     .replace(/\s+/g, ' ')
@@ -997,7 +998,7 @@ function datedSheetName(design) {
   const pad = (n) => String(n).padStart(2, '0');
   const stamp = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) +
     ' ' + pad(now.getHours()) + '-' + pad(now.getMinutes()) + '-' + pad(now.getSeconds());
-  return 'Watch build sheet' + (stem ? ' - ' + stem : '') + ' - ' + stamp + '.pdf';
+  return lead + (stem ? ' - ' + stem : '') + ' - ' + stamp + '.pdf';
 }
 
 /* Two copies inside the same second would still land on one name: the copy always gets a
@@ -1021,8 +1022,8 @@ ipcMain.handle('file:pdf', async (event, payload) => {
 
   const owner = BrowserWindow.fromWebContents(event.sender) || mainWindow;
   const result = await dialog.showSaveDialog(owner, {
-    title: 'Save build sheet',
-    defaultPath: path.join(exportFolder(), datedSheetName(data.design)),
+    title: String(data.title || 'Save build sheet'),
+    defaultPath: path.join(exportFolder(), datedSheetName(data.design, data.prefix)),
     filters: [{ name: 'PDF', extensions: ['pdf'] }],
     properties: ['createDirectory', 'showOverwriteConfirmation']
   });
@@ -1037,7 +1038,7 @@ ipcMain.handle('file:pdf', async (event, payload) => {
     dialog.showMessageBox(owner, {
       type: 'error',
       title: 'Could not save',
-      message: 'The build sheet was not written.',
+      message: String(data.error || 'The build sheet was not written.'),
       detail: String((err && err.message) || err)
     });
     return { saved: false, error: 'write failed' };

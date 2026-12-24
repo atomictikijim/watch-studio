@@ -245,6 +245,10 @@ async function run(cdp, profile) {
   await click('#cards .card[data-id="c36quartz"]');
   rows = await layers();
   check('the shared case mount takes the VH31', badgeOf(rows, 'Case') === 'fits');
+  check('an NH35 case is blocked for the VH31 and names the spacer adapter',
+    (await cardState('c38square')) === 'blocked' &&
+      /spacer adapter/.test(await evaluate(`document.querySelector('#cards .card[data-id="c38square"] .preason').textContent`)),
+    await evaluate(`document.querySelector('#cards .card[data-id="c38square"] .preason').textContent`));
 
   await click('.tab[data-tab="dial"]');
   check('the VH31 no-date dial is offered', (await cardState('d_qt_black')) === 'selectable');
@@ -297,6 +301,61 @@ async function run(cdp, profile) {
     rows.every((row) => !/no fit|missing/.test(row.badge)), rows.map((row) => row.name + '=' + row.badge).join(' '));
   check('the Ronda build prices at $162.00', (await total()) === '$162.00', await total());
 
+  /* ---------------- the VH31 spacer adapter reaches the square case and dial ---------------- */
+
+  await click('.tab[data-tab="movement"]');
+  await click('#cards .card[data-id="vh31"]');
+  await click('.tab[data-tab="adapter"]');
+  check('the VH31 adapter is listed in its own layer',
+    /Spacer adapter/.test(await evaluate(`document.querySelector('.tab[data-tab="adapter"]').textContent`)) &&
+      (await cardState('a_vh31_nh35')) === 'selectable');
+  await click('#cards .card[data-id="a_vh31_nh35"]');
+  rows = await layers();
+  check('the adapter fits the VH31', badgeOf(rows, 'Spacer adapter') === 'fits',
+    rows.map((row) => row.name + '=' + row.badge).join(' '));
+  await click('.tab[data-tab="dial"]');
+  check('a VH31-feet dial is blocked with the adapter',
+    (await cardState('d_qt_black')) === 'blocked' &&
+      /NH35 \/ 36 \/ 38 feet/.test(await evaluate(`document.querySelector('#cards .card[data-id="d_qt_black"] .preason').textContent`)),
+    await evaluate(`document.querySelector('#cards .card[data-id="d_qt_black"] .preason').textContent`));
+  await click('.tab[data-tab="case"]');
+  check('with the adapter the quartz case is blocked and says why',
+    (await cardState('c36quartz')) === 'blocked' &&
+      /NH35 \/ 36 \/ 38 \/ 34 footprint/.test(await evaluate(`document.querySelector('#cards .card[data-id="c36quartz"] .preason').textContent`)),
+    await evaluate(`document.querySelector('#cards .card[data-id="c36quartz"] .preason').textContent`));
+  await click('#cards .card[data-id="c38square"]');
+  await click('.tab[data-tab="dial"]');
+  check('the square no-date NH35 dial is offered to the VH31 with the adapter',
+    (await cardState('d_square_black')) === 'selectable');
+  await click('#cards .card[data-id="d_square_black"]');
+  await click('.tab[data-tab="hands"]');
+  await click('#cards .card[data-id="h_vh31_baton"]');
+  await click('.tab[data-tab="crystal"]');
+  await click('#cards .card[data-id="x_sapph_sq31"]');
+  await click('.tab[data-tab="crown"]');
+  await click('#cards .card[data-id="w_sii_dt"]');
+  await click('.tab[data-tab="strap"]');
+  await click('#cards .card[data-id="s_leather_black"]');
+  rows = await layers();
+  check('the VH31 square build with the adapter has no blocked layer',
+    rows.every((row) => !/no fit|missing/.test(row.badge)), rows.map((row) => row.name + '=' + row.badge).join(' '));
+  check('the fit check only notes the 21 mm strap',
+    /Squeezed into 21 mm lugs/.test(await evaluate(`document.querySelector('#fitnotes').textContent`)) &&
+      !/not chosen yet|does not mount|feet are cut/.test(await evaluate(`document.querySelector('#fitnotes').textContent`)),
+    await evaluate(`document.querySelector('#fitnotes').textContent`));
+  check('the parts list carries the adapter and its price',
+    /Spacer adapter/.test(await evaluate(`document.querySelector('#bombody').textContent`)) &&
+      /\$3\.00/.test(await evaluate(`document.querySelector('#bombody').textContent`)));
+  await click('.tab[data-tab="dial"]');
+  await click('#cards .card[data-action="design"]');
+  const adapterDesigner = await evaluate(`(() => ({ hidden: document.querySelector('#designer').hidden,
+    context: document.querySelector('#dcontext').textContent, meta: document.querySelector('#dmeta').textContent }))()`);
+  check('the designer cuts the dial for NH35 feet when the adapter is on the bench',
+    !adapterDesigner.hidden && /spacer adapter/.test(adapterDesigner.context) &&
+      /centre hole Ø2\.05 mm/.test(adapterDesigner.meta),
+    adapterDesigner.context + ' · ' + adapterDesigner.meta);
+  await click('#dclose');
+
   /* ---------------- the quartz GMT ---------------- */
 
   await pickStyle('gmt');
@@ -326,6 +385,32 @@ async function run(cdp, profile) {
   check('every layer fits on the quartz GMT build',
     rows.every((row) => !/no fit|missing/.test(row.badge)), rows.map((row) => row.name + '=' + row.badge).join(' '));
   check('the quartz GMT build prices at $188.00', (await total()) === '$188.00', await total());
+
+  /* The Ronda movement spacer seats the quartz GMT in NH35 / NH34 cases, so the GMT case
+   * with its 24-hour bezel insert becomes available. */
+  await click('.tab[data-tab="adapter"]');
+  check('the Ronda movement spacer is listed and fits the quartz GMT',
+    (await cardState('a_r515_nh35')) === 'selectable' &&
+      /Ronda 515-to-NH35 movement spacer/.test(await evaluate(`document.querySelector('#cards .card[data-id="a_r515_nh35"]').textContent`)));
+  await click('#cards .card[data-id="a_r515_nh35"]');
+  await click('.tab[data-tab="case"]');
+  check('with the Ronda spacer the 40 mm GMT case is offered',
+    (await cardState('c40gmt')) === 'selectable', await cardState('c40gmt'));
+  await click('#cards .card[data-id="c40gmt"]');
+  await click('.tab[data-tab="bezel"]');
+  check('the GMT insert is offered on the Ronda spacer build',
+    (await cardState('b_gmt_coke')) === 'selectable', await cardState('b_gmt_coke'));
+  await click('#cards .card[data-id="b_gmt_coke"]');
+  await click('.tab[data-tab="crystal"]');
+  await click('#cards .card[data-id="x_sapph_dome"]');
+  await click('.tab[data-tab="strap"]');
+  await click('#cards .card[data-id="s_bracelet"]');
+  rows = await layers();
+  check('the quartz GMT on the Ronda spacer has no blocked layer',
+    rows.every((row) => !/no fit|missing/.test(row.badge)), rows.map((row) => row.name + '=' + row.badge).join(' '));
+  check('the parts list carries the Ronda spacer and its price',
+    /Ronda 515-to-NH35 movement spacer/.test(await evaluate(`document.querySelector('#bombody').textContent`)) &&
+      /\$1\.09/.test(await evaluate(`document.querySelector('#bombody').textContent`)));
 
   /* ---------------- the remaining style ---------------- */
 
@@ -360,6 +445,727 @@ async function run(cdp, profile) {
   check('12 Shift+Tabs stay inside the designer', backward.every((at) => at.indexOf('dialog:') === 0),
     [...new Set(backward)].join(' '));
 
+  /* ---------------- dial designer: hole, track inset, guides, template, presets, reset ---------------- */
+
+  const dialFields = await evaluate(`(() => {
+    const val = (sel) => { const n = document.querySelector(sel); return n ? n.value : null; };
+    const track = document.querySelector('#dcontrols [data-field="track"]');
+    const hole = document.getElementById('dhole');
+    const inset = document.getElementById('dtrackinset');
+    const link = document.getElementById('ddrawing');
+    return {
+      hole: hole && { min: hole.min, max: hole.max, step: hole.step, value: hole.value },
+      holeUse: !!document.getElementById('dholeuse'),
+      holeNote: (document.getElementById('dholenote') || {}).textContent || '',
+      link: link && { href: link.getAttribute('href'), target: link.target, text: link.textContent },
+      inset: inset && { min: inset.min, max: inset.max, step: inset.step, value: inset.value },
+      insetLabel: (document.getElementById('dtrackinsetval') || {}).textContent || '',
+      indices: val('#dcontrols [data-field="indices"]'),
+      numerals: val('#dcontrols [data-field="numerals"]'),
+      pattern: val('#dcontrols [data-field="pattern"]'),
+      track: track ? track.checked : null,
+      color: val('#dcontrols [data-field="color"]'),
+      finish: val('#dcontrols [data-field="finish"]'),
+      print: (document.getElementById('dprint') || {}).textContent || '',
+      reset: !!document.getElementById('dreset'),
+      guides: !!document.getElementById('dguides')
+    };
+  })()`);
+  check('the designer has a centre hole field, movement drawing link and track inset control',
+    !!dialFields.hole && dialFields.hole.min === '0' && dialFields.hole.max === '5' &&
+      dialFields.hole.step === '0.01' && dialFields.holeUse &&
+      !!dialFields.link && /^https:\/\//.test(dialFields.link.href) && /\.pdf$/.test(dialFields.link.href) &&
+      dialFields.link.target === '_blank' && /drawing/i.test(dialFields.link.text) &&
+      !!dialFields.inset && dialFields.inset.min === '0.5' && dialFields.inset.max === '5' &&
+      dialFields.inset.step === '0.05' && dialFields.inset.value === '0.55' &&
+      dialFields.insetLabel === '0.55 mm',
+    JSON.stringify({ hole: dialFields.hole, inset: dialFields.inset, link: dialFields.link && dialFields.link.href }));
+
+  const trackSet = (pattern, checked, inset) => `(() => {
+    const set = (field, value) => { const n = document.querySelector('#dcontrols [data-field="' + field + '"]');
+      if (!n) return; if (n.type === 'checkbox') { n.checked = value; } else { n.value = value; }
+      n.dispatchEvent(new Event('input', { bubbles: true })); };
+    set('pattern', ${JSON.stringify(pattern)});
+    set('track', ${checked ? 'true' : 'false'});
+    const s = document.getElementById('dtrackinset');
+    s.value = ${JSON.stringify(inset)}; s.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`;
+  await evaluate(trackSet('none', true, '0.55'));
+  await sleep(200);
+  const trackPreviewBefore = await evaluate(`document.querySelector('#dpreview svg').innerHTML`);
+  await evaluate(`(() => { const s = document.getElementById('dtrackinset');
+    s.value = '2.5'; s.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+  await sleep(220);
+  const trackPreviewAfter = await evaluate(`document.querySelector('#dpreview svg').innerHTML`);
+  const insetSpecNow = await evaluate(`window.__spec()`);
+  const insetLabelNow = await evaluate(`document.getElementById('dtrackinsetval').textContent`);
+  check('the track inset slider moves the minute track in the preview and spec',
+    insetLabelNow === '2.50 mm' && trackPreviewBefore !== trackPreviewAfter &&
+      insetSpecNow.indexOf('Yes · 2.50 mm inset') !== -1 &&
+      insetSpecNow.indexOf('Minute track') !== -1,
+    insetLabelNow + ' · inset in spec: ' + (insetSpecNow.indexOf('Yes · 2.50 mm inset') !== -1));
+  await evaluate(trackSet(dialFields.pattern, dialFields.track, '0.55'));
+  await sleep(200);
+
+  await evaluate(`(() => { const h = document.getElementById('dhole');
+    h.value = '2.46'; h.dispatchEvent(new Event('input', { bubbles: true }));
+    h.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+  await sleep(220);
+  const holeSet = await evaluate(`(() => ({
+    note: document.getElementById('dholenote').textContent,
+    useDisabled: document.getElementById('dholeuse').disabled,
+    template: window.__dialTemplateHtml(),
+    spec: window.__spec()
+  }))()`);
+  check('a custom centre hole overrides the movement and reaches the spec and template',
+    holeSet.note.indexOf('Custom centre hole Ø2.46 mm') !== -1 && !holeSet.useDisabled &&
+      holeSet.template.indexOf('<circle r="1.230"') !== -1 &&
+      holeSet.template.indexOf('Centre hole: Ø2.46 mm') !== -1 &&
+      holeSet.spec.indexOf('Ø2.46 mm — custom override') !== -1 &&
+      holeSet.spec.indexOf('Centre hole') !== -1,
+    holeSet.note);
+  await click('#dholeuse');
+  await sleep(220);
+  const holeReset = await evaluate(`(() => ({
+    note: document.getElementById('dholenote').textContent,
+    value: document.getElementById('dhole').value,
+    useDisabled: document.getElementById('dholeuse').disabled,
+    spec: window.__spec()
+  }))()`);
+  check('Use movement value returns the centre hole to the movement default',
+    /Movement default:/.test(holeReset.note) && holeReset.useDisabled &&
+      !/custom override/.test(holeReset.spec),
+    holeReset.note + ' · value "' + holeReset.value + '"');
+
+  check('the designer footer has Print template and the header has Reset',
+    /Print template/.test(dialFields.print) && dialFields.reset && dialFields.guides,
+    dialFields.print.trim());
+  const templateHtml = await evaluate(`window.__dialTemplateHtml()`);
+  const tplMatch = templateHtml.match(/viewBox="(-?[0-9.]+) (-?[0-9.]+) ([0-9.]+) ([0-9.]+)" width="([0-9.]+)mm" height="([0-9.]+)mm"/);
+  const tplTrue = !!tplMatch && Number(tplMatch[3]) === Number(tplMatch[5]) &&
+    Number(tplMatch[4]) === Number(tplMatch[6]) && Number(tplMatch[3]) > 20 &&
+    Math.abs(Number(tplMatch[1]) + Number(tplMatch[3]) / 2) < 0.02 &&
+    Math.abs(Number(tplMatch[2]) + Number(tplMatch[4]) / 2) < 0.02;
+  check('the dial template is one true-size page with guides and a 50 mm scale bar',
+    tplTrue && /<title>[^<]*dial template<\/title>/.test(templateHtml) &&
+      templateHtml.indexOf('id="alignguides"') !== -1 &&
+      templateHtml.indexOf('width: 50mm') !== -1 && templateHtml.indexOf('50 mm') !== -1 &&
+      /Print at 100%/.test(templateHtml) && /@page/.test(templateHtml),
+    tplMatch ? 'SVG ' + tplMatch[3] + ' mm · ' + templateHtml.length + ' bytes' : 'no true-size match');
+
+  await click('#dguides');
+  await sleep(200);
+  const guidesOn = await evaluate(`(() => { const g = document.getElementById('alignguides');
+    return { on: !!g, pressed: document.getElementById('dguides').getAttribute('aria-pressed'),
+      lines: g ? g.querySelectorAll('line').length : 0,
+      circles: g ? g.querySelectorAll('circle').length : 0,
+      rects: g ? g.querySelectorAll('rect').length : 0,
+      text: document.getElementById('dguides').textContent }; })()`);
+  await click('#dguides');
+  await sleep(200);
+  const guidesOff = await evaluate(`(() => ({ on: !!document.getElementById('alignguides'),
+    pressed: document.getElementById('dguides').getAttribute('aria-pressed'),
+    text: document.getElementById('dguides').textContent }))()`);
+  check('Show guides overlays the alignment guides in the preview and hides them again',
+    guidesOn.on && guidesOn.pressed === 'true' && guidesOn.lines >= 2 && guidesOn.circles >= 2 &&
+      guidesOn.rects >= 1 && guidesOn.text === 'Hide guides' && !guidesOff.on &&
+      guidesOff.pressed === 'false' && guidesOff.text === 'Show guides',
+    JSON.stringify({ on: guidesOn, off: guidesOff }));
+
+  const startSpec = await evaluate(`window.__spec()`);
+  await click('[data-dial-preset="blank"]');
+  await sleep(220);
+  const blankNow = await evaluate(`(() => { const val = (f) => { const n = document.querySelector('#dcontrols [data-field="' + f + '"]');
+    return n ? n.value : null; };
+    const t = document.querySelector('#dcontrols [data-field="track"]');
+    return { indices: val('indices'), numerals: val('numerals'), track: t ? t.checked : null,
+      color: val('color'), finish: val('finish') }; })()`);
+  await click('[data-dial-preset="minutes"]');
+  await sleep(220);
+  const minutesNow = await evaluate(`(() => { const val = (f) => { const n = document.querySelector('#dcontrols [data-field="' + f + '"]');
+    return n ? n.value : null; };
+    const t = document.querySelector('#dcontrols [data-field="track"]');
+    return { indices: val('indices'), numerals: val('numerals'), track: t ? t.checked : null }; })()`);
+  await click('[data-dial-preset="hours"]');
+  await sleep(220);
+  const hoursNow = await evaluate(`(() => { const val = (f) => { const n = document.querySelector('#dcontrols [data-field="' + f + '"]');
+    return n ? n.value : null; };
+    const t = document.querySelector('#dcontrols [data-field="track"]');
+    return { indices: val('indices'), numerals: val('numerals'), track: t ? t.checked : null }; })()`);
+  check('quick marker presets set printed markers, tracks and numerals and keep colour and finish',
+    blankNow.indices === 'none' && blankNow.numerals === 'none' && blankNow.track === false &&
+      blankNow.color === dialFields.color && blankNow.finish === dialFields.finish &&
+      minutesNow.indices === 'printed' && minutesNow.numerals === 'none' && minutesNow.track === true &&
+      hoursNow.indices === 'printed' && hoursNow.numerals === 'none' && hoursNow.track === false,
+    JSON.stringify({ blank: blankNow, minutes: minutesNow, hours: hoursNow }));
+  await click('#dreset');
+  await sleep(250);
+  const resetSpec = await evaluate(`window.__spec()`);
+  const resetFields = await evaluate(`(() => { const val = (f) => { const n = document.querySelector('#dcontrols [data-field="' + f + '"]');
+    return n ? n.value : null; };
+    const t = document.querySelector('#dcontrols [data-field="track"]');
+    return { indices: val('indices'), numerals: val('numerals'), track: t ? t.checked : null }; })()`);
+  check('Reset returns the design to what the dialog opened with',
+    resetSpec === startSpec && resetFields.indices === dialFields.indices &&
+      resetFields.numerals === dialFields.numerals && resetFields.track === dialFields.track,
+    'spec ' + (resetSpec === startSpec ? 'matches' : 'differs') +
+      ' · ' + JSON.stringify(resetFields));
+
+  /* ---------------- dial designer: visible hours, marker size and spread, track styles ---------------- */
+
+  const moveControls = await evaluate(`(() => {
+    const val = (id) => { const n = document.getElementById(id); return n ? n.value : null; };
+    const trackSel = document.querySelector('#dcontrols [data-field="trackStyle"]');
+    const hours = [...document.querySelectorAll('#dcontrols [data-hour]')];
+    return {
+      size: val('dmarkersize'), spread: val('dmarkerspread'), trackSize: val('dtracksize'),
+      sizeLabel: (document.getElementById('dmarkersizeval') || {}).textContent || '',
+      spreadLabel: (document.getElementById('dmarkerspreadval') || {}).textContent || '',
+      trackStyle: trackSel && trackSel.value,
+      trackOptions: trackSel ? [...trackSel.options].map((o) => o.value) : [],
+      hours: hours.map((h) => ({ h: h.getAttribute('data-hour'), checked: h.checked })),
+      hval: (document.getElementById('dhoursval') || {}).textContent || ''
+    };
+  })()`);
+  check('the designer has hour checkboxes, marker size and spread sliders, and track style choices',
+    moveControls.size === '100' && moveControls.spread === '0' && moveControls.trackSize === '100' &&
+      moveControls.sizeLabel === '100%' && moveControls.spreadLabel === '0.0 mm' &&
+      moveControls.trackStyle === 'line' &&
+      moveControls.trackOptions.join(',') === 'line,dot,subminute' &&
+      moveControls.hours.length === 12 &&
+      moveControls.hours.every((h, i) => h.h === String(i) && h.checked) &&
+      moveControls.hval === 'All 12',
+    JSON.stringify(moveControls));
+
+  const previewAtStart = await evaluate(`document.querySelector('#dpreview svg').innerHTML`);
+  await evaluate(`(() => {
+    [1, 2, 4, 5, 7, 8, 10, 11].forEach((i) => {
+      const box = document.querySelector('#dcontrols [data-hour="' + i + '"]');
+      if (!box) return;
+      box.checked = false;
+      box.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    return true;
+  })()`);
+  await sleep(220);
+  const markerBefore = await evaluate(`document.querySelector('#dpreview svg').innerHTML`);
+  await evaluate(`(() => {
+    const s = document.getElementById('dmarkersize');
+    const p = document.getElementById('dmarkerspread');
+    s.value = '150'; s.dispatchEvent(new Event('input', { bubbles: true }));
+    p.value = '1.5'; p.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`);
+  await sleep(220);
+  const markerMoved = await evaluate(`(() => ({
+    sizeLabel: document.getElementById('dmarkersizeval').textContent,
+    spreadLabel: document.getElementById('dmarkerspreadval').textContent,
+    hval: document.getElementById('dhoursval').textContent,
+    svg: document.querySelector('#dpreview svg').innerHTML,
+    spec: window.__spec()
+  }))()`);
+  check('hour checkboxes, marker size and marker spread change the dial preview and spec',
+    markerMoved.hval === '4 of 12' && markerMoved.sizeLabel === '150%' &&
+      markerMoved.spreadLabel === '1.5 mm' && markerBefore !== previewAtStart &&
+      markerMoved.svg !== markerBefore &&
+      markerMoved.spec.indexOf('marks only at 12, 3, 6 and 9') !== -1 &&
+      markerMoved.spec.indexOf('Marker size') !== -1 &&
+      markerMoved.spec.indexOf('150%') !== -1 &&
+      markerMoved.spec.indexOf('spread 1.50 mm in from the edge') !== -1,
+    JSON.stringify({ hval: markerMoved.hval, size: markerMoved.sizeLabel,
+      spread: markerMoved.spreadLabel,
+      label: (markerMoved.spec.match(/^Markers.*$/m) || [''])[0] }));
+
+  await evaluate(`(() => {
+    const set = (field, value) => { const n = document.querySelector('#dcontrols [data-field="' + field + '"]');
+      if (!n) return;
+      if (n.type === 'checkbox') { n.checked = value; } else { n.value = value; }
+      n.dispatchEvent(new Event('input', { bubbles: true })); };
+    set('pattern', 'none'); set('track', true);
+    const sel = document.querySelector('#dcontrols [data-field="trackStyle"]');
+    sel.value = 'dot'; sel.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`);
+  await sleep(240);
+  const dotNow = await evaluate(`(() => ({
+    svg: document.querySelector('#dpreview svg').innerHTML,
+    spec: window.__spec(),
+    style: document.querySelector('#dcontrols [data-field="trackStyle"]').value
+  }))()`);
+  await evaluate(`(() => {
+    const sel = document.querySelector('#dcontrols [data-field="trackStyle"]');
+    sel.value = 'subminute'; sel.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`);
+  await sleep(240);
+  const ticksHave = await evaluate(`(() => { const t = document.getElementById('dtrackticks');
+    return !!t && { min: t.min, max: t.max, step: t.step, value: t.value }; })()`);
+  await evaluate(`(() => {
+    const t = document.getElementById('dtrackticks');
+    const s = document.getElementById('dtracksize');
+    t.value = '3'; t.dispatchEvent(new Event('input', { bubbles: true }));
+    s.value = '150'; s.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`);
+  await sleep(220);
+  const subNow = await evaluate(`(() => ({
+    svg: document.querySelector('#dpreview svg').innerHTML,
+    spec: window.__spec(),
+    ticks: document.getElementById('dtrackticks').value,
+    ticksLabel: document.getElementById('dtrackticksval').textContent,
+    sizeLabel: document.getElementById('dtracksizeval').textContent
+  }))()`);
+  check('the minute track switches between dots and sub-minute ticks in the preview and spec',
+    dotNow.style === 'dot' && dotNow.svg.indexOf('<circle cx="0" cy="') !== -1 &&
+      /· dots/.test(dotNow.spec) &&
+      !!ticksHave && ticksHave.min === '1' && ticksHave.max === '4' &&
+      ticksHave.step === '1' && ticksHave.value === '4' &&
+      subNow.ticks === '3' && subNow.ticksLabel === '3' && subNow.sizeLabel === '150%' &&
+      subNow.svg !== dotNow.svg &&
+      /Yes · [0-9.]+ mm inset · sub-minute ticks \(3 per minute\) · tracks at 150%/.test(subNow.spec),
+    (subNow.spec.match(/^Minute track.*$/m) || [''])[0]);
+
+  await evaluate(`(() => {
+    ['0', '3'].forEach((h) => {
+      const b = document.querySelector('#dcontrols [data-tick-hour="' + h + '"]');
+      b.checked = true; b.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    return true;
+  })()`);
+  await sleep(220);
+  const ticksSkipped = await evaluate(`(() => ({
+    svg: document.querySelector('#dpreview svg').innerHTML,
+    spec: window.__spec(),
+    val: (document.getElementById('dtickhoursval') || {}).textContent || '',
+    markerVal: (document.getElementById('dhoursval') || {}).textContent || '',
+    trackLines: document.querySelectorAll('#dpreview svg [data-layer="track"] line').length,
+    boxes: [...document.querySelectorAll('#dcontrols [data-tick-hour]')].map((b) => ({ h: b.getAttribute('data-tick-hour'), on: b.checked }))
+  }))()`);
+  check('skipping an hour tick removes only the minute-track tick and keeps marker hours',
+    ticksSkipped.boxes.length === 12 &&
+      ticksSkipped.boxes.filter((b) => b.on).map((b) => b.h).join(',') === '0,3' &&
+      ticksSkipped.val === '2 of 12' && ticksSkipped.markerVal === '4 of 12' &&
+      ticksSkipped.svg !== subNow.svg && ticksSkipped.trackLines === 238 &&
+      /^Minute track.*sub-minute ticks \(3 per minute\) · tracks at 150% · hour ticks skipped at 12 and 3/m.test(ticksSkipped.spec) &&
+      ticksSkipped.spec.indexOf('marks only at 12, 3, 6 and 9') !== -1,
+    (ticksSkipped.spec.match(/^Minute track.*$/m) || [''])[0] + ' · ' + ticksSkipped.val);
+
+  /* ---------------- dial designer: marker groups, decorations, applied index height ---------------- */
+
+  await click('#dreset');
+  await sleep(250);
+  const extraControls = await evaluate(`(() => {
+    const c = document.getElementById('dcontrols');
+    const h = document.getElementById('dindexheight');
+    return {
+      addGroup: !!document.getElementById('dmgadd'),
+      addDeco: !!document.getElementById('ddecadd'),
+      groups: c.querySelectorAll('[data-mg-field]').length,
+      decos: c.querySelectorAll('[data-deco-field]').length,
+      height: h ? { min: h.min, max: h.max, step: h.step, value: h.value } : null,
+      text: c.textContent || ''
+    };
+  })()`);
+  check('the designer has marker group, decoration and applied index height controls',
+    extraControls.addGroup && extraControls.addDeco &&
+      extraControls.groups === 0 && extraControls.decos === 0 &&
+      !!extraControls.height && extraControls.height.min === '0' &&
+      extraControls.height.max === '1.5' && extraControls.height.step === '0.05' &&
+      extraControls.height.value === '0.40' &&
+      extraControls.text.indexOf('Extra marker groups') !== -1 &&
+      extraControls.text.indexOf('Decoration rings, lines and scales') !== -1 &&
+      extraControls.text.indexOf('Applied index height (mm)') !== -1,
+    JSON.stringify(extraControls.height));
+
+  const beforeGroups = await evaluate(`document.querySelector('#dpreview svg').innerHTML`);
+  await evaluate(`(() => { document.getElementById('dmgadd').click(); return true; })()`);
+  await sleep(220);
+  const groupAdded = await evaluate(`(() => {
+    const c = document.getElementById('dcontrols');
+    const boxes = [...c.querySelectorAll('[data-mg-hour]')];
+    return {
+      types: [...c.querySelectorAll('[data-mg-field="type"]')].map((s) => s.value),
+      metals: [...c.querySelectorAll('[data-mg-field="metal"]')].map((s) => s.value),
+      boxes: boxes.map((b) => ({ k: b.getAttribute('data-mg-hour'), on: b.checked })),
+      svg: document.querySelector('#dpreview svg').innerHTML,
+      spec: window.__spec()
+    };
+  })()`);
+  check('an extra marker group adds type, colour and hour choices and changes the dial',
+    groupAdded.types.join(',') === 'triangle' && groupAdded.metals.join(',') === '' &&
+      groupAdded.boxes.length === 12 &&
+      groupAdded.boxes.filter((b) => b.on).map((b) => b.k).join(',') === '0:0' &&
+      groupAdded.svg !== beforeGroups &&
+      groupAdded.spec.indexOf('Triangle at 12') !== -1,
+    JSON.stringify({ types: groupAdded.types, on: groupAdded.boxes.filter((b) => b.on).map((b) => b.k) }));
+  await evaluate(`(() => {
+    const setChange = (el, value) => { el.value = value; el.dispatchEvent(new Event('change', { bubbles: true })); };
+    const boxes = [...document.querySelectorAll('#dcontrols [data-mg-hour]')];
+    const b0 = boxes.find((b) => b.getAttribute('data-mg-hour') === '0:0');
+    b0.checked = false; b0.dispatchEvent(new Event('change', { bubbles: true }));
+    const b3 = [...document.querySelectorAll('#dcontrols [data-mg-hour]')]
+      .find((b) => b.getAttribute('data-mg-hour') === '0:3');
+    b3.checked = true; b3.dispatchEvent(new Event('change', { bubbles: true }));
+    setChange(document.querySelector('#dcontrols [data-mg-field="type"]'), 'applied');
+    setChange(document.querySelector('#dcontrols [data-mg-field="metal"]'), '#d8b46a');
+    const h = document.getElementById('dindexheight');
+    h.value = '1.00'; h.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`);
+  await sleep(240);
+  const groupEdited = await evaluate(`(() => ({
+    spec: window.__spec(),
+    height: document.getElementById('dindexheight').value
+  }))()`);
+  check('marker group type, colour, hours and applied index height reach the spec',
+    groupEdited.spec.indexOf('Applied baton (Gold) at 3') !== -1 &&
+      groupEdited.spec.indexOf('1.00 mm above the dial — subtracted from hand clearance') !== -1 &&
+      groupEdited.height === '1.00' &&
+      groupEdited.spec.indexOf('Extra markers') !== -1,
+    (groupEdited.spec.match(/^(Extra markers|Applied index height).*$/gm) || []).join(' || '));
+
+  const beforeDeco = await evaluate(`document.querySelector('#dpreview svg').innerHTML`);
+  await evaluate(`(() => { document.getElementById('ddecadd').click(); return true; })()`);
+  await sleep(240);
+  const decoAdded = await evaluate(`(() => {
+    const c = document.getElementById('dcontrols');
+    return {
+      kinds: [...c.querySelectorAll('[data-deco-field="kind"]')].map((s) => s.value),
+      metals: [...c.querySelectorAll('[data-deco-field="metal"]')].map((s) => s.value),
+      dia: document.getElementById('ddeco0dia') && document.getElementById('ddeco0dia').value,
+      thick: document.getElementById('ddeco0thickness') && document.getElementById('ddeco0thickness').value,
+      diaLabel: (document.getElementById('ddeco0diaval') || {}).textContent || '',
+      svg: document.querySelector('#dpreview svg').innerHTML,
+      spec: window.__spec()
+    };
+  })()`);
+  check('a decoration adds a ring with diameter and thickness controls',
+    decoAdded.kinds.join(',') === 'ring' && decoAdded.metals.join(',') === '' &&
+      decoAdded.dia === '24' && decoAdded.thick === '0.3' &&
+      decoAdded.diaLabel === '24.0 mm' &&
+      decoAdded.svg !== beforeDeco &&
+      decoAdded.spec.indexOf('Ring Ø24.0 mm · 0.30 mm thick · print ink') !== -1,
+    JSON.stringify({ dia: decoAdded.dia, thick: decoAdded.thick }));
+  await evaluate(`(() => {
+    const kind = document.querySelector('#dcontrols [data-deco-field="kind"]');
+    kind.value = 'line'; kind.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  })()`);
+  await sleep(220);
+  const lineIds = await evaluate(`['ddeco0len','ddeco0thickness','ddeco0dist','ddeco0angle']
+    .map((id) => id + ':' + (document.getElementById(id) ? 'yes' : 'missing')).join('|')`);
+  check('a decoration can switch to a line with its own four sliders',
+    lineIds === 'ddeco0len:yes|ddeco0thickness:yes|ddeco0dist:yes|ddeco0angle:yes', lineIds);
+  await evaluate(`(() => {
+    const set = (id, v) => { const n = document.getElementById(id); n.value = v;
+      n.dispatchEvent(new Event('input', { bubbles: true })); };
+    set('ddeco0len', '8'); set('ddeco0thickness', '0.5');
+    set('ddeco0dist', '8'); set('ddeco0angle', '180');
+    return true;
+  })()`);
+  await sleep(240);
+  const lineNow = await evaluate(`(() => ({
+    spec: window.__spec(),
+    len: (document.getElementById('ddeco0lenval') || {}).textContent || '',
+    thick: (document.getElementById('ddeco0thicknessval') || {}).textContent || '',
+    dist: (document.getElementById('ddeco0distval') || {}).textContent || '',
+    angle: (document.getElementById('ddeco0angleval') || {}).textContent || '',
+    svg: document.querySelector('#dpreview svg').innerHTML
+  }))()`);
+  check('decoration line sliders update their labels, the preview and the spec',
+    lineNow.len === '8.0 mm' && lineNow.thick === '0.50 mm' &&
+      lineNow.dist === '8.0 mm' && lineNow.angle === '180°' &&
+      lineNow.spec.indexOf('Line 8.0 mm · 0.50 mm thick · 8.0 mm from centre, 6 o\'clock · print ink') !== -1 &&
+      lineNow.svg.indexOf('rotate(180)') !== -1,
+    JSON.stringify({ len: lineNow.len, angle: lineNow.angle }));
+  await evaluate(`(() => {
+    const kind = document.querySelector('#dcontrols [data-deco-field="kind"]');
+    kind.value = 'tachymeter'; kind.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  })()`);
+  await sleep(220);
+  const scaleIds = await evaluate(`(() => {
+    const c = document.getElementById('dcontrols');
+    return {
+      options: [...c.querySelectorAll('[data-deco-field="kind"] option')].map((o) => o.value).join(','),
+      sliders: ['ddeco0dia','ddeco0thickness','ddeco0len','ddeco0dist','ddeco0angle']
+        .map((id) => id + ':' + (document.getElementById(id) ? 'yes' : 'missing')).join('|')
+    };
+  })()`);
+  await evaluate(`(() => {
+    const set = (id, v) => { const n = document.getElementById(id); n.value = v;
+      n.dispatchEvent(new Event('input', { bubbles: true })); };
+    set('ddeco0dia', '26'); set('ddeco0thickness', '0.25');
+    return true;
+  })()`);
+  await sleep(240);
+  const scaleNow = await evaluate(`(() => ({
+    dia: (document.getElementById('ddeco0diaval') || {}).textContent || '',
+    thick: (document.getElementById('ddeco0thicknessval') || {}).textContent || '',
+    spec: window.__spec(),
+    svg: document.querySelector('#dpreview svg').innerHTML
+  }))()`);
+  check('a decoration can switch to a radial scale with size sliders and a printed scale',
+    scaleIds.options === 'ring,line,tachymeter,pulsometer,telemeter' &&
+      scaleIds.sliders === 'ddeco0dia:yes|ddeco0thickness:yes|ddeco0len:missing|ddeco0dist:missing|ddeco0angle:missing' &&
+      scaleNow.dia === '26.0 mm' && scaleNow.thick === '0.25 mm' &&
+      scaleNow.spec.indexOf('Tachymeter scale · Ø26.0 mm · 0.25 mm thick · print ink') !== -1 &&
+      scaleNow.svg.indexOf('>500</text>') !== -1 && scaleNow.svg.indexOf('rotate(43.2)') !== -1,
+    JSON.stringify({ dia: scaleNow.dia, options: scaleIds.options }));
+  await evaluate(`(() => {
+    document.querySelector('#dcontrols [data-mg-remove="0"]').click();
+    document.querySelector('#dcontrols [data-deco-remove="0"]').click();
+    return true;
+  })()`);
+  await sleep(240);
+  const removed = await evaluate(`(() => ({
+    groups: document.querySelectorAll('#dcontrols [data-mg-field]').length,
+    decos: document.querySelectorAll('#dcontrols [data-deco-field]').length,
+    spec: window.__spec()
+  }))()`);
+  check('extra markers and decorations can be removed again',
+    removed.groups === 0 && removed.decos === 0 &&
+      /^Extra markers.*None/m.test(removed.spec) &&
+      /^Decorations.*None/m.test(removed.spec),
+    (removed.spec.match(/^(Extra markers|Decorations).*$/gm) || []).join(' || '));
+
+  /* ---------------- sector dial structure and numerals ---------------- */
+  const sectorStart = await evaluate(`(() => ({
+    options: [...document.querySelectorAll('#dcontrols [data-field="sector"] option')].map((o) => o.value).join(','),
+    hasNums: !!document.querySelector('#dcontrols [data-field="sectorNumerals"]'),
+    value: (document.querySelector('#dcontrols [data-field="sector"]') || {}).value
+  }))()`);
+  await evaluate(`(() => {
+    const sel = document.querySelector('#dcontrols [data-field="sector"]');
+    sel.value = 'cross'; sel.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`);
+  await sleep(220);
+  const sectorShown = await evaluate(`(() => ({
+    hasNums: !!document.querySelector('#dcontrols [data-field="sectorNumerals"]'),
+    svg: document.querySelector('#dpreview svg').innerHTML,
+    spec: window.__spec()
+  }))()`);
+  await evaluate(`(() => {
+    const box = document.querySelector('#dcontrols [data-field="sectorNumerals"]');
+    box.checked = true; box.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`);
+  await sleep(240);
+  const sectorNow = await evaluate(`(() => ({
+    checked: document.querySelector('#dcontrols [data-field="sectorNumerals"]').checked,
+    svg: document.querySelector('#dpreview svg').innerHTML,
+    spec: window.__spec()
+  }))()`);
+  check('a sector dial draws its structure and quarter numerals in the preview and spec',
+    sectorStart.options === 'none,circles,cross' && sectorStart.value === 'none' && !sectorStart.hasNums &&
+      sectorShown.hasNums && sectorShown.svg.indexOf('data-sector="cross"') !== -1 &&
+      sectorShown.svg.indexOf('data-sector-numeral=') === -1 &&
+      sectorNow.checked === true && sectorNow.svg.indexOf('data-sector-numerals="1"') !== -1 &&
+      sectorNow.svg.indexOf('data-sector-numeral="12"') !== -1 &&
+      /^Sector \.+ Two circles and crosshair · sector numerals [0-9]+\.[0-9]{2} mm at (?:12|3|6|9)(?:, (?:12|3|6|9))*(?: and (?:12|3|6|9))?$/m.test(sectorNow.spec),
+    JSON.stringify({ start: sectorStart, shown: sectorShown.hasNums }));
+  await evaluate(`(() => {
+    const box = document.querySelector('#dcontrols [data-field="sectorNumerals"]');
+    box.checked = false; box.dispatchEvent(new Event('input', { bubbles: true }));
+    const sel = document.querySelector('#dcontrols [data-field="sector"]');
+    sel.value = 'none'; sel.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`);
+  await sleep(220);
+
+  /* ---------------- curved text, extra window, full-look presets ---------------- */
+  await evaluate(`(() => {
+    const set = (sel, value) => { const n = document.querySelector(sel); if (!n) throw new Error(sel);
+      n.value = value; n.dispatchEvent(new Event('input', { bubbles: true })); };
+    set('#dcontrols [data-field="brand"]', 'AURORA');
+    set('#dcontrols [data-field="sub"]', 'AUTOMATIC');
+    const curve = document.querySelector('#dcontrols [data-field="curvedText"]');
+    curve.checked = true; curve.dispatchEvent(new Event('input', { bubbles: true }));
+    set('#dcontrols [data-field="extraWindow"]', 'moonphase');
+    return true;
+  })()`);
+  await sleep(250);
+  const curvedNow = await evaluate(`(() => ({
+    svg: document.querySelector('#dpreview svg').innerHTML,
+    spec: window.__spec(),
+    curved: document.querySelector('#dcontrols [data-field="curvedText"]').checked,
+    extra: document.querySelector('#dcontrols [data-field="extraWindow"]').value
+  }))()`);
+  check('curved text and an extra complication window show on the dial and in the spec',
+    curvedNow.curved === true && curvedNow.extra === 'moonphase' &&
+      curvedNow.svg.indexOf('data-curved="1"') !== -1 &&
+      curvedNow.svg.indexOf('data-extra-window="moonphase"') !== -1 &&
+      /^Extra window.*Moon phase at 6 o'clock/m.test(curvedNow.spec) &&
+      /^Text layout.*Curved along the dial/m.test(curvedNow.spec),
+    JSON.stringify({ curved: curvedNow.curved, extra: curvedNow.extra }));
+
+  await evaluate(`(() => {
+    const name = document.getElementById('dpresetname'); name.value = 'Night moon';
+    document.getElementById('dpresetsave').click(); return true;
+  })()`);
+  await sleep(250);
+  const presetSaved = await evaluate(`(() => ({
+    count: window.__wsState.dialPresets.length,
+    name: window.__wsState.dialPresets[0] && window.__wsState.dialPresets[0].name,
+    pick: document.getElementById('dpresetpick').value,
+    look: window.__wsState.dialPresets[0] && window.__wsState.dialPresets[0].look
+  }))()`);
+  await evaluate(`(() => {
+    const set = (sel, value) => { const n = document.querySelector(sel); n.value = value;
+      n.dispatchEvent(new Event('input', { bubbles: true })); };
+    const orig = window.__wsState.dialPresets[0].look.color;
+    set('#dcontrols [data-field="color"]', String(orig).toLowerCase() === '#c88f74' ? '#132a45' : '#c88f74');
+    const curve = document.querySelector('#dcontrols [data-field="curvedText"]');
+    curve.checked = false; curve.dispatchEvent(new Event('input', { bubbles: true }));
+    set('#dcontrols [data-field="extraWindow"]', 'none');
+    return true;
+  })()`);
+  await sleep(220);
+  await evaluate(`(() => {
+    const pick = document.getElementById('dpresetpick');
+    pick.value = window.__wsState.dialPresets[0].id;
+    document.getElementById('dpresetapply').click(); return true;
+  })()`);
+  await sleep(250);
+  const presetApplied = await evaluate(`(() => ({
+    color: document.querySelector('#dcontrols [data-field="color"]').value,
+    curved: document.querySelector('#dcontrols [data-field="curvedText"]').checked,
+    extra: document.querySelector('#dcontrols [data-field="extraWindow"]').value,
+    spec: window.__spec()
+  }))()`);
+  await evaluate(`(() => { document.getElementById('dpresetremove').click(); return true; })()`);
+  await sleep(250);
+  const presetRemoved = await evaluate(`(() => ({
+    count: window.__wsState.dialPresets.length,
+    pickDisabled: document.getElementById('dpresetpick').disabled
+  }))()`);
+  check('full-look presets save, apply and remove the whole look',
+    presetSaved.count === 1 && presetSaved.name === 'Night moon' && !!presetSaved.pick &&
+      presetSaved.look && presetSaved.look.name === undefined && presetSaved.look.logo === undefined &&
+      presetSaved.look.curvedText === true && presetSaved.look.extraWindow === 'moonphase' &&
+      presetApplied.color.toLowerCase() === String(presetSaved.look.color).toLowerCase() &&
+      presetApplied.curved === true && presetApplied.extra === 'moonphase' &&
+      /^Text layout.*Curved along the dial/m.test(presetApplied.spec) &&
+      /^Extra window.*Moon phase/m.test(presetApplied.spec) &&
+      presetRemoved.count === 0 && presetRemoved.pickDisabled === true,
+    JSON.stringify({ saved: presetSaved.count, applied: presetApplied, removed: presetRemoved.count }));
+
+  const layerControls = await evaluate(`(() => {
+    const c = document.getElementById('dcontrols');
+    const rows = [...c.querySelectorAll('[data-layer-row]')];
+    return {
+      count: rows.length,
+      ids: rows.map((r) => r.getAttribute('data-layer-row')),
+      text: c.textContent || '',
+      upDisabled: rows[0] ? rows[0].querySelector('[data-layer-up]').disabled : null,
+      lastDownDisabled: rows.length ? rows[rows.length - 1].querySelector('[data-layer-down]').disabled : null
+    };
+  })()`);
+  check('the designer lists the print layers with move and copy controls',
+    layerControls.count === 10 &&
+      layerControls.ids.join(',') === 'logo,text,date,windows,subdials,gmt,markers,decorations,track,surface' &&
+      layerControls.text.indexOf('Print layers') !== -1 &&
+      layerControls.upDisabled === true && layerControls.lastDownDisabled === true,
+    JSON.stringify({ count: layerControls.count, ids: layerControls.ids.join(',') }));
+
+  await evaluate(`(() => { document.querySelector('#dcontrols [data-layer-up="text"]').click(); return true; })()`);
+  await sleep(220);
+  const layerMoved = await evaluate(`(() => {
+    const c = document.getElementById('dcontrols');
+    const rows = [...c.querySelectorAll('[data-layer-row]')];
+    const svg = document.querySelector('#dpreview svg').innerHTML;
+    return { ids: rows.map((r) => r.getAttribute('data-layer-row')), svg: svg,
+      spec: window.__spec() };
+  })()`);
+  check('moving a print layer up changes the preview order and the spec',
+    layerMoved.ids.slice(0, 2).join(',') === 'text,logo' &&
+      layerMoved.svg.indexOf('data-layer="text"') !== -1 &&
+      layerMoved.svg.indexOf('data-layer="logo"') < layerMoved.svg.indexOf('data-layer="text"') &&
+      /^Print layers.*Text · Logo.*— front to back/m.test(layerMoved.spec),
+    layerMoved.ids.slice(0, 3).join(','));
+
+  await evaluate(`(() => { document.querySelector('#dcontrols [data-layer-down="text"]').click(); return true; })()`);
+  await sleep(220);
+  const layerMovedBack = await evaluate(`(() => {
+    const c = document.getElementById('dcontrols');
+    const rows = [...c.querySelectorAll('[data-layer-row]')];
+    return {
+      ids: rows.map((r) => r.getAttribute('data-layer-row')),
+      buttons: rows[0] ? rows[0].querySelectorAll('button').length : 0,
+      inputs: c.querySelectorAll('[data-layer-row] input').length,
+      spec: window.__spec()
+    };
+  })()`);
+  check('print layers move back down and offer only Up and Down',
+    layerMovedBack.ids.join(',') === 'logo,text,date,windows,subdials,gmt,markers,decorations,track,surface' &&
+      layerMovedBack.buttons === 2 && layerMovedBack.inputs === 0 &&
+      /^Print layers.*Logo · Text.*— front to back/m.test(layerMovedBack.spec),
+    JSON.stringify({ order: layerMovedBack.ids.slice(0, 3), buttons: layerMovedBack.buttons }));
+
+  await evaluate(`(() => {
+    const set = (key, value) => { const n = document.querySelector('#dcontrols [data-element-method="' + key + '"]');
+      if (!n) throw new Error(key); n.value = value; n.dispatchEvent(new Event('input', { bubbles: true })); };
+    set('markers', 'pad-print'); set('numerals', 'engraving'); set('logo', 'decal');
+    set('text', 'engraving'); set('track', 'decal'); set('decorations', 'applied');
+    return true;
+  })()`);
+  await sleep(250);
+  const methodsNow = await evaluate(`(() => ({
+    selects: document.querySelectorAll('#dcontrols [data-element-method]').length,
+    values: [...document.querySelectorAll('#dcontrols [data-element-method]')].map((n) => n.value).join(','),
+    spec: window.__spec()
+  }))()`);
+  check('each dial element can take its own production method in the spec',
+    methodsNow.selects === 6 &&
+      methodsNow.values === 'pad-print,engraving,decal,engraving,decal,applied' &&
+      /^Production methods.*Markers: Pad-print · Numerals: Engraving · Logo: Decal · Text: Engraving · Minute track: Decal · Decorations: Applied/m.test(methodsNow.spec),
+    JSON.stringify({ selects: methodsNow.selects, values: methodsNow.values }));
+  await evaluate(`(() => {
+    const sel = document.querySelector('#dcontrols [data-field="indices"]');
+    sel.value = 'applied'; sel.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`);
+  await sleep(220);
+  await evaluate(`(() => {
+    const set = (field, value) => { const n = document.querySelector('#dcontrols [data-field="' + field + '"]');
+      if (!n) throw new Error(field); n.value = value; n.dispatchEvent(new Event('input', { bubbles: true })); };
+    set('indexFinish', 'brushed'); set('artMetal', '#d8b46a'); set('artFinish', 'satin');
+    const t = document.querySelector('#dcontrols [data-element-method="text"]');
+    if (t) { t.value = 'applied'; t.dispatchEvent(new Event('input', { bubbles: true })); }
+    return true;
+  })()`);
+  await sleep(240);
+  const raisedNow = await evaluate(`(() => {
+    const c = document.getElementById('dcontrols');
+    return {
+      values: ['indexFinish', 'artMetal', 'artFinish'].map((f) => c.querySelector('[data-field="' + f + '"]').value).join(','),
+      options: [...c.querySelectorAll('[data-field="indexFinish"] option')].map((o) => o.value).join(','),
+      artOptions: [...c.querySelectorAll('[data-field="artMetal"] option')].map((o) => o.value).join(','),
+      svg: document.querySelector('#dpreview svg').innerHTML,
+      spec: window.__spec()
+    };
+  })()`);
+  check('raised indices and raised artwork take their own finish and colour in the preview and spec',
+    raisedNow.options === 'polished,brushed,satin' &&
+      raisedNow.artOptions === ',#dfe6ee,#d8b46a,#1d2126,#f2f4f6' &&
+      raisedNow.values === 'brushed,#d8b46a,satin' &&
+      raisedNow.svg.indexOf('data-raised-index="1"') !== -1 &&
+      raisedNow.svg.indexOf('data-raised-finish="brushed"') !== -1 &&
+      raisedNow.svg.indexOf('data-raised-art="1"') !== -1 &&
+      raisedNow.svg.indexOf('data-raised-finish="satin"') !== -1 &&
+      /^Raised index finish.*Brushed finish · #22262B/m.test(raisedNow.spec) &&
+      /^Raised artwork.*Satin finish · Gold \(#D8B46A\) · applied to text and decorations/m.test(raisedNow.spec),
+    JSON.stringify({ values: raisedNow.values, options: raisedNow.options, artOptions: raisedNow.artOptions,
+      idx: raisedNow.svg.indexOf('data-raised-index="1"') !== -1,
+      idxFin: raisedNow.svg.indexOf('data-raised-finish="brushed"') !== -1,
+      art: raisedNow.svg.indexOf('data-raised-art="1"') !== -1,
+      artFin: raisedNow.svg.indexOf('data-raised-finish="satin"') !== -1,
+      rows: raisedNow.spec.match(/^Raised .*$/gm) }));
+  await click('#dreset');
+  await sleep(250);
+
   /* ---------------- fonts installed on this PC ---------------- */
 
   const fontChoices = await evaluate(`window.desktop.listFonts()`);
@@ -388,6 +1194,7 @@ async function run(cdp, profile) {
   /* ---------------- number and text sizes ---------------- */
 
   const sizeFields = await evaluate(`(() => ({
+    shape: document.querySelector('#dcontrols [data-field="shape"]').value,
     numerals: document.querySelector('#dcontrols [data-field="numerals"]').value,
     layout: document.querySelector('#dcontrols [data-field="layout"]').value,
     brand: document.querySelector('#dcontrols [data-field="brand"]').value,
@@ -444,11 +1251,60 @@ async function run(cdp, profile) {
     numSizeLine.indexOf('150% ·') !== -1 && textSizeLine.indexOf('125% ·') !== -1,
     numSizeLine + ' | ' + textSizeLine);
   await evaluate(`(() => {
+    const set = (field, value) => { const s = document.querySelector('#dcontrols [data-field="' + field + '"]');
+      s.value = value; s.dispatchEvent(new Event('input', { bubbles: true })); };
+    const n = document.getElementById('dnumsize');
+    set('shape', 'square'); set('numerals', 'roman'); set('layout', 'full');
+    set('brand', ''); set('sub', '');
+    n.value = '100'; n.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`);
+  await sleep(220);
+  const squareRomanRects = () => evaluate(`(() => {
+    const svg = document.querySelector('#dpreview svg');
+    if (!svg) return [];
+    return [...svg.querySelectorAll('g')].map((g) => {
+      const tf = g.getAttribute('transform') || '';
+      const path = g.querySelector(':scope > path[fill-rule="evenodd"]');
+      const match = tf.match(/^(?:translate\\([^)]+\\) )?scale\\(([0-9.]+)\\)$/);
+      if (!path || !match) return null;
+      const b = path.getBoundingClientRect();
+      return { key: path.getAttribute('d').slice(0, 24), tf: tf, k: Number(match[1]),
+        x: b.x + b.width / 2, y: b.y + b.height / 2, w: b.width, h: b.height };
+    }).filter(Boolean);
+  })()`);
+  const squareBefore = await squareRomanRects();
+  await evaluate(`(() => { const n = document.getElementById('dnumsize');
+    n.value = '120'; n.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+  await sleep(220);
+  const squareAfter = await squareRomanRects();
+  const squareAfterByKey = {};
+  squareAfter.forEach((r) => { squareAfterByKey[r.key] = r; });
+  const squareVisible = squareBefore.filter((a) => squareAfterByKey[a.key]);
+  const squareMoves = squareVisible.map((a) => {
+    const b = squareAfterByKey[a.key];
+    return { dx: Math.abs(b.x - a.x), dy: Math.abs(b.y - a.y),
+      sw: b.w / a.w, sh: b.h / a.h, sk: b.k / a.k };
+  });
+  const squareMoveMax = squareMoves.reduce((m, r) => Math.max(m, r.dx, r.dy), 0);
+  const squareScaleWorst = squareMoves.reduce((m, r) => Math.max(m, Math.abs(r.sw - 1.2),
+    Math.abs(r.sh - 1.2), Math.abs(r.sk - 1.2)), 0);
+  const squareTraced = squareBefore.length >= 7 && squareAfter.length >= 7 &&
+    squareVisible.length >= 7 &&
+    squareBefore.every((a) => /^translate\([^)]+\) scale\([0-9.]+\)$/.test(a.tf)) &&
+    squareAfter.every((a) => /^(?:translate\([^)]+\) )?scale\([0-9.]+\)$/.test(a.tf));
+  check('the number size slider scales square Roman artwork about each numeral centre',
+    squareTraced && squareScaleWorst < 0.02 && squareMoveMax < 0.5,
+    squareVisible.length + ' of ' + squareBefore.length + '/' + squareAfter.length +
+      ' visible numerals · centre move ' + squareMoveMax.toFixed(2) +
+      ' px · scale error ' + squareScaleWorst.toFixed(3));
+  await evaluate(`(() => {
     const n = document.getElementById('dnumsize'), t = document.getElementById('dtextsize');
     n.value = '100'; n.dispatchEvent(new Event('input', { bubbles: true }));
     t.value = '100'; t.dispatchEvent(new Event('input', { bubbles: true }));
     const set = (field, value) => { const s = document.querySelector('#dcontrols [data-field="' + field + '"]');
       s.value = value; s.dispatchEvent(new Event('input', { bubbles: true })); };
+    set('shape', ${JSON.stringify(sizeFields.shape)});
     set('numerals', ${JSON.stringify(sizeFields.numerals)});
     set('layout', ${JSON.stringify(sizeFields.layout)});
     set('brand', ${JSON.stringify(sizeFields.brand)});
@@ -567,7 +1423,7 @@ async function run(cdp, profile) {
   const fieldOptions = await evaluate(`(() => { const sel = document.querySelector('#dcontrols [data-field="pattern"]');
     return sel ? [...sel.options].map((o) => o.value).join(',') : 'no picker'; })()`);
   check('the designer lists the engine-turned fields',
-    fieldOptions === 'none,soleil,vagues,clous,barleycorn,panier', fieldOptions);
+    fieldOptions === 'none,soleil,squarewave,vagues,clous,barleycorn,panier', fieldOptions);
 
   await evaluate(`(() => { const sel = document.querySelector('#dcontrols [data-field="pattern"]');
     sel.value = 'clous';
@@ -579,6 +1435,19 @@ async function run(cdp, profile) {
     /dialPatternClip/.test(await fieldPreview()) && /<path d="/.test(await fieldPreview()));
   check('a field offers its spacing and how deep it is cut',
     await evaluate(`!!document.querySelector('#dpatspace') && !!document.querySelector('#dpatdepth')`));
+
+  await evaluate(`(() => { const sel = document.querySelector('#dcontrols [data-field="pattern"]');
+    sel.value = 'squarewave';
+    sel.dispatchEvent(new Event('input', { bubbles: true }));
+    return sel.value; })()`);
+  await sleep(220);
+  check('choosing the square wave field draws its inner square and rail track',
+    /dialSquareWaveClip/.test(await fieldPreview()));
+  await evaluate(`(() => { const sel = document.querySelector('#dcontrols [data-field="pattern"]');
+    sel.value = 'clous';
+    sel.dispatchEvent(new Event('input', { bubbles: true }));
+    return sel.value; })()`);
+  await sleep(220);
 
   const cutDepth = () => evaluate(`(document.querySelector('#dpreview svg').outerHTML
     .match(/stroke-opacity="[0-9.]+"/g) || []).join(' ')`);
@@ -956,6 +1825,54 @@ async function run(cdp, profile) {
       watchBack.guide && !/sample hands/.test(watchBack.meta),
     JSON.stringify(watchBack));
 
+  /* The lume preview dims the watch scene and glows the lume-filled parts. */
+  const lumePreview = () => evaluate(`(() => { const svg = document.querySelector('#dpreview svg');
+    const night = svg ? svg.querySelector('[data-lume="night"]') : null;
+    const room = svg ? svg.querySelector('[data-lume="room"]') : null;
+    const markerGlow = svg ? svg.querySelector('[data-lume="marker-glow"]') : null;
+    const handGlow = svg ? svg.querySelector('[data-lume="hand-glow"]') : null;
+    const handshade = svg ? svg.querySelector('[data-lume="handshade"]') : null;
+    const markers = markerGlow ? markerGlow.querySelector('[data-lume="markers"]') : null;
+    const hands = handGlow ? handGlow.querySelector('[data-lume="hands"]') : null;
+    return { pressed: document.getElementById('dlumeview').getAttribute('aria-pressed'),
+      watchPressed: document.getElementById('dwatchview').getAttribute('aria-pressed'),
+      guidesDisabled: document.getElementById('dguides').disabled,
+      night: !!night, roomDial: room ? !!room.querySelector('[data-watch="dial"]') : false,
+      roomHands: room ? !!room.querySelector('[data-watch="hands"]') : false,
+      shadeHands: handshade ? !!handshade.querySelector('[data-watch="hands"]') : false,
+      markerShapes: markers ? markers.children.length : 0,
+      hands: hands ? hands.children.length : 0,
+      lumeFill: markers && markers.children.length ? markers.children[0].getAttribute('fill') : null,
+      meta: document.getElementById('dmeta').textContent }; })()`);
+  await click('#dlumeview');
+  await sleep(160);
+  const lumeOn = await lumePreview();
+  check('the lume glow view darkens the watch scene and glows the lume parts',
+    lumeOn.pressed === 'true' && lumeOn.watchPressed === 'false' && lumeOn.guidesDisabled &&
+      lumeOn.night && lumeOn.roomDial && !lumeOn.roomHands && lumeOn.shadeHands &&
+      lumeOn.markerShapes >= 8 && lumeOn.hands >= 2 &&
+      lumeOn.lumeFill === '#d3e2b4' && /lume preview: C3 \(green\)/.test(lumeOn.meta) &&
+      lumeOn.meta.indexOf('sample hands') < 0,
+    JSON.stringify(lumeOn));
+  await click('#dlumeview');
+  await sleep(160);
+  const lumeOff = await lumePreview();
+  check('turning the lume glow view off brings the flat dial back',
+    lumeOff.pressed === 'false' && !lumeOff.night && lumeOff.markerShapes === 0 &&
+      !lumeOff.guidesDisabled && lumeOff.meta.indexOf('lume preview') < 0,
+    JSON.stringify(lumeOff));
+  await click('#dlumeview');
+  await sleep(120);
+  await click('#dwatchview');
+  await sleep(160);
+  const lumeToWatch = await lumePreview();
+  check('turning on the watch view leaves the lume preview',
+    lumeToWatch.pressed === 'false' && lumeToWatch.watchPressed === 'true' && !lumeToWatch.night &&
+      /sample hands at 10:10:30/.test(lumeToWatch.meta) && lumeToWatch.meta.indexOf('lume preview') < 0,
+    JSON.stringify(lumeToWatch));
+  await click('#dwatchview');
+  await sleep(160);
+
   /* The maker preset is a choice of job, and it changes the spec the designer writes. */
   const presetBefore = await evaluate(`document.querySelector('[data-field="maker"]').value`);
   await evaluate(`(() => { const s = document.querySelector('[data-field="maker"]');
@@ -975,6 +1892,113 @@ async function run(cdp, profile) {
   await sleep(250);
   check('going back to made to order drops the warning',
     !/applied indices need the made-to-order preset/.test(await evaluate(`window.__spec()`)));
+
+  /* Dial material and colour finish: base metal, paint and heat colour. */
+  const materialStart = await evaluate(`(() => {
+    const c = document.getElementById('dcontrols');
+    const m = c.querySelector('[data-field="material"]'), f = c.querySelector('[data-field="colourFinish"]');
+    return { material: m ? m.value : null, finish: f ? f.value : null,
+      materialOptions: m ? [...m.options].map((o) => o.value).join(',') : '',
+      finishOptions: f ? [...f.options].map((o) => o.value).join(',') : '',
+      note: c.textContent.indexOf('Brass · Paint · Included in the dial quote') >= 0 };
+  })()`);
+  check('the designer starts every dial on painted brass with a price line',
+    materialStart.material === 'brass' && materialStart.finish === 'paint' &&
+      materialStart.materialOptions === 'brass,copper,steel,silver' &&
+      materialStart.finishOptions === 'paint,base-metal,heat-colour' && materialStart.note,
+    JSON.stringify(materialStart));
+  await evaluate(`(() => { const m = document.querySelector('#dcontrols [data-field="material"]');
+    m.value = 'brass'; m.dispatchEvent(new Event('input', { bubbles: true }));
+    const f = document.querySelector('#dcontrols [data-field="colourFinish"]');
+    f.value = 'heat-colour'; f.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+  await sleep(220);
+  const materialBad = await evaluate(`(() => ({ text: document.getElementById('dcontrols').textContent,
+    spec: window.__spec() }))()`);
+  await evaluate(`(() => { const m = document.querySelector('#dcontrols [data-field="material"]');
+    m.value = 'steel'; m.dispatchEvent(new Event('input', { bubbles: true }));
+    const f = document.querySelector('#dcontrols [data-field="colourFinish"]');
+    f.value = 'heat-colour'; f.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+  await sleep(220);
+  const materialGood = await evaluate(`(() => ({ text: document.getElementById('dcontrols').textContent,
+    spec: window.__spec() }))()`);
+  check('heat colour warns on brass and works on steel with its own price line',
+    materialBad.text.indexOf('Brass · Heat colour · Not available on brass') >= 0 &&
+      materialBad.text.indexOf('Heat colour is not available on brass: choose steel or copper') >= 0 &&
+      /^Material price \.+ Not available on brass$/m.test(materialBad.spec) &&
+      /^Material notes \.+ Heat colour is not available on brass: choose steel or copper/m.test(materialBad.spec) &&
+      materialGood.text.indexOf('Steel · Heat colour · Guide +$34 over the dial quote') >= 0 &&
+      materialGood.text.indexOf('Heat colour is not available') < 0 &&
+      /^Dial material \.+ Steel · Heat colour$/m.test(materialGood.spec) &&
+      /^Material price \.+ Guide \+\$34 over the dial quote$/m.test(materialGood.spec) &&
+      !/^Material notes/m.test(materialGood.spec),
+    JSON.stringify({ bad: materialBad.text.match(/Not available[^.]*/), good: materialGood.text.match(/Steel · Heat colour[^.]*/) }));
+
+  /* Multi-line text blocks: several lines at 12 and 6, each with its own style. */
+  const textLineStart = await evaluate(`(() => {
+    const rows = [...document.querySelectorAll('#dcontrols [data-line-row]')];
+    return { rows: rows.length,
+      first: rows[0] ? rows[0].querySelector('[data-line-field="text"]').value : null,
+      second: rows[1] ? rows[1].querySelector('[data-line-field="text"]').value : null,
+      brandField: !!document.querySelector('#dcontrols [data-field="brand"]'),
+      subField: !!document.querySelector('#dcontrols [data-field="sub"]') };
+  })()`);
+  check('the designer starts with lines at 12 and 6 and keeps the brand and sub inputs',
+    textLineStart.rows === 2 && textLineStart.first === 'AURORA' && textLineStart.second === 'AUTOMATIC' &&
+      textLineStart.brandField && textLineStart.subField, JSON.stringify(textLineStart));
+  await evaluate(`(() => {
+    const c = document.getElementById('dcontrols');
+    const setLine = (i, field, value) => { const n = c.querySelector('[data-line="' + i + '"][data-line-field="' + field + '"]');
+      if (!n) throw new Error(field); n.value = value; n.dispatchEvent(new Event('input', { bubbles: true })); };
+    setLine(0, 'font', 'serif'); setLine(0, 'size', '120'); setLine(0, 'ink', '#c0392b'); setLine(0, 'spacing', '1.3');
+    const bold = c.querySelector('[data-line="0"][data-line-field="bold"]'); bold.checked = true;
+    bold.dispatchEvent(new Event('input', { bubbles: true }));
+    document.getElementById('dlineadd12').click();
+    return true;
+  })()`);
+  await sleep(220);
+  await evaluate(`(() => {
+    const c = document.getElementById('dcontrols');
+    const setLine = (i, field, value) => { const n = c.querySelector('[data-line="' + i + '"][data-line-field="' + field + '"]');
+      if (!n) throw new Error(field); n.value = value; n.dispatchEvent(new Event('input', { bubbles: true })); };
+    setLine(2, 'text', '1765'); setLine(2, 'size', '80');
+    const italic = c.querySelector('[data-line="2"][data-line-field="italic"]'); italic.checked = true;
+    italic.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`);
+  await sleep(220);
+  const textBlock = await evaluate(`(() => {
+    const rows = [...document.querySelectorAll('#dcontrols [data-line-row]')];
+    const val = (i, f) => { const n = rows[i] && rows[i].querySelector('[data-line-field="' + f + '"]');
+      return n ? (n.type === 'checkbox' ? n.checked : n.value) : null; };
+    const svg = document.querySelector('#dpreview svg');
+    return { rows: rows.length, font: val(0, 'font'), size: val(0, 'size'), ink: val(0, 'ink'),
+      spacing: val(0, 'spacing'), bold: val(0, 'bold'), third: val(2, 'text'),
+      italic: val(2, 'italic'), brand: document.querySelector('#dcontrols [data-field="brand"]').value,
+      sub: document.querySelector('#dcontrols [data-field="sub"]').value,
+      art: svg.innerHTML, spec: window.__spec() };
+  })()`);
+  check('the designer adds a styled line at 12 and shows its style in the preview and spec',
+    textBlock.rows === 3 && textBlock.font === 'serif' && textBlock.size === '120' &&
+      textBlock.ink === '#c0392b' && textBlock.spacing === '1.3' && textBlock.bold === true &&
+      textBlock.third === '1765' && textBlock.italic === true &&
+      textBlock.brand === 'AURORA' && textBlock.sub === 'AUTOMATIC' &&
+      /font-weight="700"[^>]*>AURORA<\/text>/.test(textBlock.art) &&
+      /font-style="italic"[^>]*>1765<\/text>/.test(textBlock.art) &&
+      /fill="#c0392b"/.test(textBlock.art) &&
+      /^Text at 12 \.+ AURORA \(Serif\) · 1765 \(Sans-serif\)$/m.test(textBlock.spec) &&
+      /^Text styles \.+ AURORA at 12 \(Serif · 120% · #C0392B · 1\.3 mm gap · bold\)/m.test(textBlock.spec) &&
+      /^Text size \.+ Per line · AURORA /m.test(textBlock.spec),
+    JSON.stringify({ rows: textBlock.rows, brand: textBlock.brand, style: textBlock.spec.match(/^Text styles.*$/m) }));
+  await evaluate(`(() => { document.querySelector('#dcontrols [data-line-remove="2"]').click(); return true; })()`);
+  await sleep(220);
+  const textBlockBack = await evaluate(`(() => ({ rows: document.querySelectorAll('#dcontrols [data-line-row]').length,
+    spec: window.__spec(), brand: document.querySelector('#dcontrols [data-field="brand"]').value }))()`);
+  check('removing a text line takes it off the dial and out of the spec',
+    textBlockBack.rows === 2 && textBlockBack.brand === 'AURORA' &&
+      textBlockBack.spec.indexOf('1765') < 0 && /^Text styles/m.test(textBlockBack.spec),
+    JSON.stringify({ rows: textBlockBack.rows, brand: textBlockBack.brand }));
+  await click('#dreset');
+  await sleep(220);
   await click('#dclose');
 
   /* ---------------- undo and redo ---------------- */
@@ -1076,6 +2100,18 @@ async function run(cdp, profile) {
 
   await click('#cards .card[data-action="design"]');
   await typeName('Refit Dial');
+  await evaluate(`(() => {
+    const set = (key, value) => { const n = document.querySelector('#dcontrols [data-element-method="' + key + '"]');
+      if (!n) throw new Error(key); n.value = value; n.dispatchEvent(new Event('input', { bubbles: true })); };
+    set('markers', 'pad-print'); set('numerals', 'engraving'); set('logo', 'decal');
+    set('text', 'engraving'); set('track', 'decal'); set('decorations', 'applied');
+    const mat = document.querySelector('#dcontrols [data-field="material"]');
+    mat.value = 'steel'; mat.dispatchEvent(new Event('input', { bubbles: true }));
+    const route = document.querySelector('#dcontrols [data-field="colourFinish"]');
+    route.value = 'heat-colour'; route.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`);
+  await sleep(200);
 
   await click('#dapply');
   shelf = await library();
@@ -1084,6 +2120,56 @@ async function run(cdp, profile) {
   check('the sheet names the maker preset',
     /<th>Maker preset<\/th><td>Made to order/.test(await evaluate(`window.__buildSheet()`)),
     (await evaluate(`window.__buildSheet()`)).match(/<th>Maker preset<\/th><td>[^<]*/) || 'no row');
+  const methodSheet = await evaluate(`window.__buildSheet()`);
+  check('the build sheet records the chosen production methods',
+    /<th>Production methods<\/th><td>Markers: Pad-print · Numerals: Engraving · Logo: Decal · Text: Engraving · Minute track: Decal · Decorations: Applied<\/td>/.test(methodSheet),
+    (methodSheet.match(/<th>Production methods<\/th><td>[^<]*/) || ['no row'])[0]);
+  check('the build sheet records the dial material and its price line',
+    /<th>Dial material<\/th><td>Steel · Heat colour<\/td>/.test(methodSheet) &&
+      /<th>Material price<\/th><td>Guide \+\$34 over the dial quote<\/td>/.test(methodSheet),
+    (methodSheet.match(/<th>Dial material<\/th><td>[^<]*/) || ['no row'])[0]);
+
+  await click('#cards .card[data-action="design"]');
+  await sleep(220);
+  const raisedLogoArt = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><circle cx="10" cy="10" r="9"/></svg>';
+  await evaluate(`(() => { const input = document.getElementById('dlogoinput');
+    const dt = new DataTransfer();
+    dt.items.add(new File([${JSON.stringify(raisedLogoArt)}], 'raised-mark.svg', { type: 'image/svg+xml' }));
+    input.files = dt.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    return true; })()`);
+  let raisedLogoName = '';
+  for (let attempt = 0; attempt < 40; attempt++) {
+    raisedLogoName = await evaluate(`(() => { const n = document.querySelector('#dcontrols .dlogo .dlogoname');
+      return n ? n.textContent : ''; })()`);
+    if (raisedLogoName === 'raised-mark.svg') break;
+    await sleep(120);
+  }
+  const printedLogoSpec = await evaluate(`window.__spec()`);
+  await evaluate(`(() => {
+    const set = (field, value) => { const n = document.querySelector('#dcontrols [data-field="' + field + '"]');
+      if (!n) throw new Error(field); n.value = value; n.dispatchEvent(new Event('input', { bubbles: true })); };
+    set('artMetal', '#d8b46a'); set('artFinish', 'brushed');
+    const logoMethod = document.querySelector('#dcontrols [data-element-method="logo"]');
+    if (!logoMethod) throw new Error('logo method');
+    logoMethod.value = 'applied'; logoMethod.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`);
+  await sleep(240);
+  const appliedLogoSpec = await evaluate(`window.__spec()`);
+  await click('#dapply');
+  shelf = await library();
+  const appliedLogoSheet = await evaluate(`window.__buildSheet()`);
+  check('an applied logo names its raised tint in the spec and the build sheet',
+    raisedLogoName === 'raised-mark.svg' &&
+      /^Colour.*As supplied — confirm single-colour print or full colour$/m.test(printedLogoSpec) &&
+      /^Colour.*Applied — tinted Gold \(#D8B46A\), brushed finish · one colour only$/m.test(appliedLogoSpec) &&
+      /<th>Logo colour<\/th><td>Applied — tinted Gold \(#D8B46A\), brushed finish · one colour only<\/td>/.test(appliedLogoSheet) &&
+      !/<th>Logo colour<\/th>/.test(methodSheet),
+    JSON.stringify({ logo: raisedLogoName,
+      spec: (appliedLogoSpec.match(/^Colour .*$/m) || [''])[0],
+      sheet: (appliedLogoSheet.match(/<th>Logo colour<\/th><td>[^<]*/) || ['no row'])[0],
+      printedSpec: (printedLogoSpec.match(/^Colour .*$/m) || [''])[0] }));
 
   /* With a design already fitted the same button edits that entry, so a tweak does not
    * pile up a row per save. */
@@ -2289,26 +3375,19 @@ async function run(cdp, profile) {
   await click('#dclose');
   await click('.tab[data-tab="case"]');
 
-  /* ---------------- an asymmetric case turns the crown ---------------- */
+  /* ---------------- the catalog carries no asymmetric case ---------------- */
 
   /* The Miyota build earlier took its crown off the bench by the wrong thread, so fit
    * one the case takes before looking at where it is drawn. */
   await click('.tab[data-tab="crown"]');
   await click('#cards .card[data-id="w_sii_dt"]');
   await click('.tab[data-tab="case"]');
-  await click('#cards .card[data-id="c40asym"]');
-  const asymCrown = await evaluate(`(() => { const g = document.querySelector('.watchsvg [data-crown]');
-    return g ? g.getAttribute('data-crown') + ':' + (g.getAttribute('transform') || 'none') : 'none'; })()`);
-  check("an asymmetric case turns its crown to 4 o'clock", asymCrown === '120:rotate(30)', asymCrown);
-  const asymSheet = await evaluate(`window.__buildSheet()`);
-  check('the sheet words the crown position',
-    /Ø40 mm · 11\.2 mm thick · crown at 4/.test(asymSheet),
-    (asymSheet.match(/Ø40 mm[^<]*/) || [''])[0]);
+  check('the asymmetric case is not in the catalog',
+    await evaluate(`!document.querySelector('#cards .card[data-id="c40asym"]')`));
   await click('#cards .card[data-id="c40diver"]');
   const roundCrown = await evaluate(`(() => { const g = document.querySelector('.watchsvg [data-crown]');
     return g ? g.getAttribute('data-crown') + ':' + (g.getAttribute('transform') || 'none') : 'none'; })()`);
   check('a round case keeps its crown at 3', roundCrown === '90:none', roundCrown);
-  await click('#cards .card[data-id="c40diver"]');
   const roundCase = await evaluate(`(() => { const g = document.querySelector('.watchsvg [data-case]');
     return g.getAttribute('data-case') + ':' + g.querySelectorAll('circle').length; })()`);
   check('a round case is still round', roundCase === 'round:3', roundCase);
@@ -3441,6 +4520,410 @@ async function tabletMovementSwitch() {
         backState.gmtTrack === false && backState.gmtChoice === false && backState.partColor === look.color,
       lookDiff(backState) || JSON.stringify({ date: backState.date, gmtTrack: backState.gmtTrack, gmtChoice: backState.gmtChoice,
         logo: backState.partLogo, face: backState.partFace }));
+
+    /* ---------------- newer desktop controls on the tablet ---------------- */
+    await evaluate(`(() => {
+      const input = (id, value) => { const n = document.getElementById(id); if (!n) throw new Error(id);
+        n.value = value; n.dispatchEvent(new Event('input', { bubbles: true })); };
+      input('thole', '1.25');
+      const style = document.getElementById('ttrackstyle');
+      style.value = 'subminute'; style.dispatchEvent(new Event('input', { bubbles: true }));
+      return true;
+    })()`);
+    await sleep(200);
+    await evaluate(`(() => {
+      const input = (id, value) => { const n = document.getElementById(id); if (!n) throw new Error(id);
+        n.value = value; n.dispatchEvent(new Event('input', { bubbles: true })); };
+      input('ttracksize', '150'); input('ttrackticks', '3'); input('ttrackinset', '1.2');
+      input('tmarkersize', '125'); input('tmarkerspread', '1.5'); input('tindexheight', '0.75');
+      const hour = document.querySelector('[data-hour="6"]');
+      hour.checked = false; hour.dispatchEvent(new Event('change', { bubbles: true }));
+      ['0', '6'].forEach((h) => {
+        const tick = document.querySelector('#tcontrols [data-tick-hour="' + h + '"]');
+        tick.checked = true; tick.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      const curve = document.querySelector('[data-field="curvedText"]');
+      curve.checked = true; curve.dispatchEvent(new Event('input', { bubbles: true }));
+      const extra = document.getElementById('textrawindow');
+      extra.value = 'moonphase'; extra.dispatchEvent(new Event('input', { bubbles: true }));
+      return true;
+    })()`);
+    await sleep(200);
+    await evaluate(`(() => { document.getElementById('tmgadd').click(); return true; })()`);
+    await sleep(180);
+    await evaluate(`(() => { document.getElementById('tdecadd').click(); return true; })()`);
+    await sleep(200);
+    await evaluate(`(() => {
+      const kind = document.querySelector('#tcontrols [data-deco-field="kind"]');
+      kind.value = 'tachymeter'; kind.dispatchEvent(new Event('change', { bubbles: true }));
+      return true;
+    })()`);
+    await sleep(200);
+    await evaluate(`(() => {
+      const sec = document.getElementById('tsector');
+      sec.value = 'cross'; sec.dispatchEvent(new Event('input', { bubbles: true }));
+      return true;
+    })()`);
+    await sleep(180);
+    await evaluate(`(() => {
+      const box = document.getElementById('tsectornumerals');
+      box.checked = true; box.dispatchEvent(new Event('input', { bubbles: true }));
+      return true;
+    })()`);
+    await sleep(200);
+    const tabletControls = await evaluate(`(() => {
+      const T = window.__tablet, d = T.draft();
+      return { hole: d.centreHole, trackStyle: d.trackStyle, trackSize: d.trackSize, trackTicks: d.trackTicks,
+        trackInset: d.trackInset, markerSize: d.markerSize, markerSpread: d.markerSpread, indexHeight: d.indexHeight,
+        visible: d.visibleHours, skip: d.skipTickHours,
+        tickVal: (document.getElementById('ttickhoursval') || {}).textContent || '',
+        groups: d.markerGroups.length, decos: d.decorations.length,
+        sector: d.sector, sectorNumerals: d.sectorNumerals,
+        sectorNums: !!document.getElementById('tsectornumerals'),
+        decoKinds: [...document.querySelectorAll('#tcontrols [data-deco-field="kind"] option')].map((o) => o.value).join(','),
+        curved: d.curvedText, extra: d.extraWindow, svg: T.svg(), spec: T.spec(),
+        refs: { ticks: !!document.getElementById('ttrackticks'), size: !!document.getElementById('tmarkersize'),
+          tickBoxes: document.querySelectorAll('#tcontrols [data-tick-hour]').length,
+          ranges: document.querySelectorAll('[data-deco-num]').length, mgs: document.querySelectorAll('[data-mg-field]').length } };
+    })()`);
+    check('the tablet offers the newer desktop controls and they change the design',
+      tabletControls.hole === 1.25 && tabletControls.trackStyle === 'subminute' &&
+        tabletControls.trackSize === 150 && tabletControls.trackTicks === 3 &&
+        tabletControls.trackInset === 1.2 && tabletControls.markerSize === 125 &&
+        tabletControls.markerSpread === 1.5 && tabletControls.indexHeight === 0.75 &&
+        Array.isArray(tabletControls.visible) && tabletControls.visible.join(',') === '0,1,2,3,4,5,7,8,9,10,11' &&
+        Array.isArray(tabletControls.skip) && tabletControls.skip.join(',') === '0,6' &&
+        tabletControls.tickVal === '2 of 12' &&
+        tabletControls.groups === 1 && tabletControls.decos === 1 &&
+        tabletControls.curved === true && tabletControls.extra === 'moonphase' &&
+        tabletControls.svg.indexOf('data-curved="1"') !== -1 &&
+        tabletControls.svg.indexOf('data-extra-window="moonphase"') !== -1 &&
+        /^Minute track.*1\.20 mm inset · sub-minute ticks \(3 per minute\) · tracks at 150%/m.test(tabletControls.spec) &&
+        tabletControls.spec.indexOf('hour ticks skipped at 12 and 6') !== -1 &&
+        /^Text layout.*Curved along the dial/m.test(tabletControls.spec) &&
+        /^Extra window.*Moon phase at 6 o'clock/m.test(tabletControls.spec) &&
+        /^Extra markers.*Triangle at 12/m.test(tabletControls.spec) &&
+        /^Decorations.*Tachymeter scale · Ø24\.0 mm/m.test(tabletControls.spec) &&
+        tabletControls.sector === 'cross' && tabletControls.sectorNumerals === true &&
+        tabletControls.sectorNums &&
+        tabletControls.svg.indexOf('data-sector="cross"') !== -1 &&
+        tabletControls.svg.indexOf('data-sector-numeral="12"') !== -1 &&
+        /^Sector \.+ Two circles and crosshair · sector numerals [0-9]+\.[0-9]{2} mm at (?:12|3|6|9)(?:, (?:12|3|6|9))*(?: and (?:12|3|6|9))?$/m.test(tabletControls.spec) &&
+        tabletControls.decoKinds === 'ring,line,tachymeter,pulsometer,telemeter' &&
+        tabletControls.svg.indexOf('>500</text>') !== -1 &&
+        tabletControls.refs.ticks && tabletControls.refs.size && tabletControls.refs.tickBoxes === 12 &&
+        tabletControls.refs.ranges === 2 && tabletControls.refs.mgs === 2,
+      JSON.stringify({ hole: tabletControls.hole, trackStyle: tabletControls.trackStyle,
+        trackSize: tabletControls.trackSize, visible: tabletControls.visible, refs: tabletControls.refs }));
+    await evaluate(`(() => {
+      const box = document.getElementById('tsectornumerals');
+      if (box) { box.checked = false; box.dispatchEvent(new Event('input', { bubbles: true })); }
+      const sec = document.getElementById('tsector');
+      sec.value = 'none'; sec.dispatchEvent(new Event('input', { bubbles: true }));
+      return true;
+    })()`);
+    await sleep(160);
+
+    const tabletMaterialStart = await evaluate(`(() => {
+      const m = document.querySelector('#tcontrols [data-field="material"]');
+      const f = document.querySelector('#tcontrols [data-field="colourFinish"]');
+      return { material: m ? m.value : null, finish: f ? f.value : null };
+    })()`);
+    await evaluate(`(() => { const m = document.querySelector('#tcontrols [data-field="material"]');
+      m.value = 'copper'; m.dispatchEvent(new Event('input', { bubbles: true }));
+      const f = document.querySelector('#tcontrols [data-field="colourFinish"]');
+      f.value = 'base-metal'; f.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+    await sleep(220);
+    const tabletMaterial = await evaluate(`(() => { const T = window.__tablet, d = T.draft();
+      const c = document.getElementById('tcontrols');
+      return { material: d.material, finish: d.colourFinish, text: c.textContent, spec: T.spec() }; })()`);
+    check('the tablet sets the dial metal and colour finish with its price and notes',
+      tabletMaterialStart.material === 'brass' && tabletMaterialStart.finish === 'paint' &&
+        tabletMaterial.material === 'copper' && tabletMaterial.finish === 'base-metal' &&
+        tabletMaterial.text.indexOf('Copper · Base metal (bare) · Guide +$18 over the dial quote') >= 0 &&
+        tabletMaterial.text.indexOf("Print on a supplied blank uses the maker's own blank") >= 0 &&
+        tabletMaterial.text.indexOf('A dial face image covers the blank: the base metal will not show.') >= 0 &&
+        /^Dial material \.+ Copper · Base metal \(bare\)$/m.test(tabletMaterial.spec) &&
+        /^Material price \.+ Guide \+\$18 over the dial quote$/m.test(tabletMaterial.spec) &&
+        /^Material notes \.+ Print on a supplied blank uses the maker's own blank.*A dial face image covers the blank: the base metal will not show\.$/m.test(tabletMaterial.spec),
+      JSON.stringify({ start: tabletMaterialStart, now: [tabletMaterial.material, tabletMaterial.finish] }));
+    await evaluate(`(() => { const m = document.querySelector('#tcontrols [data-field="material"]');
+      m.value = 'brass'; m.dispatchEvent(new Event('input', { bubbles: true }));
+      const f = document.querySelector('#tcontrols [data-field="colourFinish"]');
+      f.value = 'paint'; f.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+    await sleep(160);
+
+    const tabletTextStart = await evaluate(`(() => {
+      const rows = [...document.querySelectorAll('#tcontrols [data-line-row]')];
+      const b = document.getElementById('tbrand'), s = document.getElementById('tsub');
+      return { rows: rows.length, brand: b ? b.value : null, sub: s ? s.value : null };
+    })()`);
+    const tabletStartBrand = tabletTextStart.brand;
+    const tabletStartSub = tabletTextStart.sub;
+    check('the tablet starts with lines at 12 and 6 and the same text inputs',
+      tabletTextStart.rows === 2 && !!tabletStartBrand && !!tabletStartSub, JSON.stringify(tabletTextStart));
+    await evaluate(`(() => {
+      const c = document.getElementById('tcontrols');
+      const setLine = (i, field, value) => { const n = c.querySelector('[data-line="' + i + '"][data-line-field="' + field + '"]');
+        if (!n) throw new Error(field); n.value = value; n.dispatchEvent(new Event('input', { bubbles: true })); };
+      setLine(0, 'font', 'serif'); setLine(0, 'size', '120'); setLine(0, 'ink', '#c0392b'); setLine(0, 'spacing', '1.3');
+      const bold = c.querySelector('[data-line="0"][data-line-field="bold"]'); bold.checked = true;
+      bold.dispatchEvent(new Event('input', { bubbles: true }));
+      document.getElementById('tlineadd12').click();
+      return true;
+    })()`);
+    await sleep(220);
+    await evaluate(`(() => {
+      const c = document.getElementById('tcontrols');
+      const setLine = (i, field, value) => { const n = c.querySelector('[data-line="' + i + '"][data-line-field="' + field + '"]');
+        if (!n) throw new Error(field); n.value = value; n.dispatchEvent(new Event('input', { bubbles: true })); };
+      setLine(2, 'text', '1765'); setLine(2, 'size', '80');
+      const italic = c.querySelector('[data-line="2"][data-line-field="italic"]'); italic.checked = true;
+      italic.dispatchEvent(new Event('input', { bubbles: true }));
+      return true;
+    })()`);
+    await sleep(220);
+    const tabletTextBlock = await evaluate(`(() => {
+      const T = window.__tablet, d = T.draft();
+      return { lines: d.textLines, brand: d.brand, sub: d.sub, rows: document.querySelectorAll('#tcontrols [data-line-row]').length,
+        svg: T.svg(), spec: T.spec() };
+    })()`);
+    check('the tablet adds styled text lines at 12 and 6 and keeps the aliases in step',
+      tabletTextBlock.rows === 3 && tabletTextBlock.lines.length === 3 &&
+        tabletTextBlock.lines[0].text === tabletStartBrand && tabletTextBlock.lines[1].text === tabletStartSub &&
+        tabletTextBlock.lines[0].font === 'serif' && tabletTextBlock.lines[0].size === 120 &&
+        tabletTextBlock.lines[0].ink === '#c0392b' && tabletTextBlock.lines[0].spacing === 1.3 &&
+        tabletTextBlock.lines[0].bold === true && tabletTextBlock.lines[2].text === '1765' &&
+        tabletTextBlock.lines[2].size === 80 && tabletTextBlock.lines[2].italic === true &&
+        tabletTextBlock.brand === tabletStartBrand && tabletTextBlock.sub === tabletStartSub &&
+        tabletTextBlock.svg.indexOf('font-weight="700"') >= 0 &&
+        tabletTextBlock.svg.indexOf('font-style="italic"') >= 0 &&
+        tabletTextBlock.svg.indexOf('fill="#c0392b"') >= 0 &&
+        (tabletTextBlock.spec.split('\n').find((l) => l.indexOf('Text at 12') === 0) || '')
+          .indexOf(tabletStartBrand + ' (Serif) · 1765 (Sans-serif)') >= 0 &&
+        (tabletTextBlock.spec.split('\n').find((l) => l.indexOf('Text styles') === 0) || '')
+          .indexOf(tabletStartBrand + ' at 12 (Serif · 120% · #C0392B · 1.3 mm gap · bold)') >= 0,
+      JSON.stringify({ rows: tabletTextBlock.rows, brand: tabletTextBlock.brand,
+        style: tabletTextBlock.spec.match(/^Text styles.*$/m) }));
+    await evaluate(`(() => {
+      document.querySelector('#tcontrols [data-line-remove="2"]').click();
+      return true;
+    })()`);
+    await sleep(220);
+    await evaluate(`(() => {
+      const c = document.getElementById('tcontrols');
+      const setLine = (i, field, value) => { const n = c.querySelector('[data-line="' + i + '"][data-line-field="' + field + '"]');
+        if (!n) throw new Error(field); n.value = value; n.dispatchEvent(new Event('input', { bubbles: true })); };
+      setLine(0, 'font', 'sans'); setLine(0, 'size', '100'); setLine(0, 'ink', ''); setLine(0, 'spacing', '0.6');
+      const bold = c.querySelector('[data-line="0"][data-line-field="bold"]'); bold.checked = false;
+      bold.dispatchEvent(new Event('input', { bubbles: true }));
+      return true;
+    })()`);
+    await sleep(180);
+    const tabletTextBack = await evaluate(`(() => ({ rows: document.querySelectorAll('#tcontrols [data-line-row]').length,
+      lines: window.__tablet.draft().textLines }))()`);
+    check('removing the tablet text line leaves the two classic lines in place',
+      tabletTextBack.rows === 2 && tabletTextBack.lines.length === 2 &&
+        tabletTextBack.lines[0].text === tabletStartBrand && tabletTextBack.lines[1].text === tabletStartSub,
+      JSON.stringify({ rows: tabletTextBack.rows }));
+
+    const tabletLayers0 = await evaluate(`(() => {
+      const rows = [...document.querySelectorAll('#tcontrols [data-layer-row]')];
+      return { count: rows.length, ids: rows.map((r) => r.getAttribute('data-layer-row')) };
+    })()`);
+    await evaluate(`(() => { document.querySelector('[data-layer-up="text"]').click(); return true; })()`);
+    await sleep(220);
+    const tabletLayers = await evaluate(`(() => {
+      const T = window.__tablet, d = T.draft();
+      const rows = [...document.querySelectorAll('#tcontrols [data-layer-row]')];
+      return { count: rows.length, ids: rows.map((r) => r.getAttribute('data-layer-row')),
+        layers: d.printLayers.slice(0, 2).join(','),
+        firstLabel: rows[0] ? rows[0].querySelector('.dlayername').textContent.trim() : '',
+        buttons: rows[0] ? rows[0].querySelectorAll('button').length : 0,
+        inputs: document.querySelectorAll('#tcontrols [data-layer-row] input').length,
+        svg: T.svg(), spec: T.spec(),
+        preview: document.getElementById('tpreview').innerHTML };
+    })()`);
+    check('the tablet moves print layers up and down with Up and Down controls',
+      tabletLayers0.count === 10 &&
+        tabletLayers0.ids.join(',') === 'logo,text,date,windows,subdials,gmt,markers,decorations,track,surface' &&
+        tabletLayers.count === 10 && tabletLayers.ids.slice(0, 3).join(',') === 'text,logo,date' &&
+        tabletLayers.layers === 'text,logo' && tabletLayers.firstLabel === 'Text' &&
+        tabletLayers.buttons === 2 && tabletLayers.inputs === 0 &&
+        tabletLayers.svg.indexOf('<g id="layer-logo"') < tabletLayers.svg.indexOf('<g id="layer-text"') &&
+        /^Print layers.*Text · Logo.*— front to back/m.test(tabletLayers.spec) &&
+        tabletLayers.preview.indexOf('data-layer="text"') !== -1,
+      JSON.stringify({ count: tabletLayers.count, order: tabletLayers.ids.slice(0, 3),
+        layers: tabletLayers.layers }));
+    await evaluate(`(() => {
+      const set = (key, value) => { const n = document.querySelector('#tcontrols [data-element-method="' + key + '"]');
+        if (!n) throw new Error(key); n.value = value; n.dispatchEvent(new Event('input', { bubbles: true })); };
+      set('markers', 'pad-print'); set('numerals', 'engraving'); set('logo', 'decal');
+      set('text', 'engraving'); set('track', 'decal'); set('decorations', 'applied');
+      return true;
+    })()`);
+    await sleep(220);
+    const tabletMethods = await evaluate(`(() => {
+      const T = window.__tablet, d = T.draft();
+      const selects = [...document.querySelectorAll('#tcontrols [data-element-method]')];
+      return { count: selects.length, values: selects.map((n) => n.value).join(','),
+        numerals: d.elementMethods.numerals, decorations: d.elementMethods.decorations,
+        spec: T.spec() };
+    })()`);
+    check('the tablet sets a production method for each dial element',
+      tabletMethods.count === 6 &&
+        tabletMethods.values === 'pad-print,engraving,decal,engraving,decal,applied' &&
+        tabletMethods.numerals === 'engraving' && tabletMethods.decorations === 'applied' &&
+        /^Production methods.*Markers: Pad-print · Numerals: Engraving · Logo: Decal · Text: Engraving · Minute track: Decal · Decorations: Applied/m.test(tabletMethods.spec),
+      JSON.stringify({ count: tabletMethods.count, values: tabletMethods.values }));
+    await evaluate(`(() => {
+      const sel = document.querySelector('#tcontrols [data-field="indices"]');
+      if (sel) { sel.value = 'applied'; sel.dispatchEvent(new Event('input', { bubbles: true })); }
+      return true;
+    })()`);
+    await sleep(180);
+    await evaluate(`(() => {
+      const set = (field, value) => { const n = document.querySelector('#tcontrols [data-field="' + field + '"]');
+        if (!n) throw new Error(field); n.value = value; n.dispatchEvent(new Event('input', { bubbles: true })); };
+      set('indexFinish', 'brushed'); set('artMetal', '#d8b46a'); set('artFinish', 'satin');
+      const t = document.querySelector('#tcontrols [data-element-method="text"]');
+      if (t) { t.value = 'applied'; t.dispatchEvent(new Event('input', { bubbles: true })); }
+      return true;
+    })()`);
+    await sleep(220);
+    const tabletRaised = await evaluate(`(() => {
+      const T = window.__tablet, d = T.draft();
+      return { indexFinish: d.indexFinish, artMetal: d.artMetal, artFinish: d.artFinish,
+        svg: T.svg(), spec: T.spec(),
+        refs: { idx: !!document.getElementById('tindexfinish'), art: !!document.getElementById('tartmetal'),
+          fin: !!document.getElementById('tartfinish') } };
+    })()`);
+    check('the tablet sets raised index and artwork finish and colour',
+      tabletRaised.indexFinish === 'brushed' && tabletRaised.artMetal === '#d8b46a' &&
+        tabletRaised.artFinish === 'satin' &&
+        tabletRaised.refs.idx && tabletRaised.refs.art && tabletRaised.refs.fin &&
+        tabletRaised.svg.indexOf('data-raised-index="1"') !== -1 &&
+        tabletRaised.svg.indexOf('data-raised-art="1"') !== -1 &&
+        tabletRaised.svg.indexOf('data-raised-finish="brushed"') !== -1 &&
+        tabletRaised.svg.indexOf('data-raised-finish="satin"') !== -1 &&
+        /^Raised index finish.*Brushed finish · Steel \(#DFE6EE\)/m.test(tabletRaised.spec) &&
+        /^Raised artwork.*Satin finish · Gold \(#D8B46A\) · applied to text and decorations/m.test(tabletRaised.spec),
+      JSON.stringify({ values: [tabletRaised.indexFinish, tabletRaised.artMetal, tabletRaised.artFinish],
+        refs: tabletRaised.refs }));
+    const tabletLume = await evaluate(`(() => { const btn = document.getElementById('tlumeview');
+      if (!btn) return { missing: true };
+      btn.click(); const svg = document.querySelector('#tpreview svg');
+      const markerGlow = svg.querySelector('[data-lume="marker-glow"]');
+      const handGlow = svg.querySelector('[data-lume="hand-glow"]');
+      const handshade = svg.querySelector('[data-lume="handshade"]');
+      const room = svg.querySelector('[data-lume="room"]');
+      const hands = handGlow ? handGlow.querySelector('[data-lume="hands"]') : null;
+      return { pressed: btn.getAttribute('aria-pressed'), night: !!svg.querySelector('[data-lume="night"]'),
+        roomDial: room ? !!room.querySelector('[data-watch="dial"]') : false,
+        shadeHands: handshade ? !!handshade.querySelector('[data-watch="hands"]') : false,
+        markerGlow: !!markerGlow,
+        watchPressed: document.getElementById('twatchview').getAttribute('aria-pressed'),
+        hands: hands ? hands.children.length : 0,
+        meta: document.getElementById('tmeta').textContent }; })()`);
+    check('the tablet shows a dark-room lume glow view beside the watch preview',
+      !tabletLume.missing && tabletLume.pressed === 'true' && tabletLume.night &&
+        tabletLume.roomDial && tabletLume.shadeHands && tabletLume.markerGlow &&
+        tabletLume.watchPressed === 'false' && tabletLume.hands >= 2 &&
+        /lume preview: BGW9 \(blue-white\)/.test(tabletLume.meta) &&
+        tabletLume.meta.indexOf('sample hands') < 0,
+      JSON.stringify(tabletLume));
+    const tabletWatchSwitch = await evaluate(`(() => { document.getElementById('twatchview').click();
+      const svg = document.querySelector('#tpreview svg');
+      const out = { lumePressed: document.getElementById('tlumeview').getAttribute('aria-pressed'),
+        watchPressed: document.getElementById('twatchview').getAttribute('aria-pressed'),
+        night: !!svg.querySelector('[data-lume="night"]'), meta: document.getElementById('tmeta').textContent };
+      document.getElementById('twatchview').click(); return out; })()`);
+    check('turning on the tablet watch view leaves the lume preview',
+      tabletWatchSwitch.lumePressed === 'false' && tabletWatchSwitch.watchPressed === 'true' &&
+        !tabletWatchSwitch.night && /sample hands at 10:10:30/.test(tabletWatchSwitch.meta) &&
+        tabletWatchSwitch.meta.indexOf('lume preview') < 0,
+      JSON.stringify(tabletWatchSwitch));
+    await evaluate(`(() => { document.getElementById('tholeuse').click(); return true; })()`);
+    await sleep(180);
+    await evaluate(`(() => { document.querySelector('[data-dial-preset="blank"]').click(); return true; })()`);
+    await sleep(200);
+    const tabletQuick = await evaluate(`(() => { const d = window.__tablet.draft();
+      return { hole: d.centreHole, indices: d.indices, numerals: d.numerals, track: d.track }; })()`);
+    check('the tablet centre hole and quick marker buttons work',
+      tabletQuick.hole === null && tabletQuick.indices === 'none' &&
+        tabletQuick.numerals === 'none' && tabletQuick.track === false,
+      JSON.stringify(tabletQuick));
+    await evaluate(`(() => { document.querySelector('[data-dial-preset="minutes"]').click(); return true; })()`);
+    await sleep(200);
+    await evaluate(`(() => {
+      document.getElementById('tpresetname').value = 'Tablet night';
+      document.getElementById('tpresetsave').click(); return true;
+    })()`);
+    await sleep(220);
+    const tabletPresetSaved = await evaluate(`(() => {
+      const raw = JSON.parse(localStorage.getItem('watch-studio-tablet-dial-v2') || '{}');
+      const list = window.__tablet.presets();
+      return { presets: list.length, saved: Array.isArray(raw.presets) ? raw.presets.length : -1,
+        name: list[0] && list[0].name, pick: document.getElementById('tpresetpick').value,
+        look: list[0] && list[0].look,
+        storedLayers: raw.designs && raw.designs[0] && raw.designs[0].draft
+          ? raw.designs[0].draft.printLayers.length : -1,
+        storedMethods: raw.designs && raw.designs[0] && raw.designs[0].draft
+          ? raw.designs[0].draft.elementMethods : null };
+    })()`);
+    await evaluate(`(() => {
+      const set = (sel, value) => { const n = document.querySelector(sel); n.value = value;
+        n.dispatchEvent(new Event('input', { bubbles: true })); };
+      set('#dcolinput', '#efe7d8');
+      const curve = document.querySelector('[data-field="curvedText"]');
+      curve.checked = false; curve.dispatchEvent(new Event('input', { bubbles: true }));
+      const extra = document.getElementById('textrawindow');
+      extra.value = 'none'; extra.dispatchEvent(new Event('input', { bubbles: true }));
+      return true;
+    })()`);
+    await sleep(200);
+    await evaluate(`(() => {
+      const pick = document.getElementById('tpresetpick');
+      pick.value = window.__tablet.presets()[0].id;
+      document.getElementById('tpresetapply').click(); return true;
+    })()`);
+    await sleep(220);
+    const tabletPresetApplied = await evaluate(`(() => {
+      const d = window.__tablet.draft();
+      return { color: d.color, curved: d.curvedText, extra: d.extraWindow,
+        trackStyle: d.trackStyle, trackSize: d.trackSize, markerSize: d.markerSize,
+        indexHeight: d.indexHeight, layers: d.printLayers.length,
+        firstLayer: d.printLayers[0], methods: d.elementMethods, spec: window.__tablet.spec() };
+    })()`);
+    await evaluate(`(() => { document.getElementById('tpresetremove').click(); return true; })()`);
+    await sleep(200);
+    const tabletPresetRemoved = await evaluate(`(() => {
+      const raw = JSON.parse(localStorage.getItem('watch-studio-tablet-dial-v2') || '{}');
+      return { presets: window.__tablet.presets().length,
+        saved: Array.isArray(raw.presets) ? raw.presets.length : -1 };
+    })()`);
+    check('the tablet saves, applies and removes full-look presets on this device',
+      tabletPresetSaved.presets === 1 && tabletPresetSaved.saved === 1 &&
+        tabletPresetSaved.name === 'Tablet night' && !!tabletPresetSaved.pick &&
+        tabletPresetSaved.look && tabletPresetSaved.look.name === undefined &&
+        tabletPresetSaved.look.logo === undefined &&         tabletPresetSaved.look.curvedText === true &&
+        tabletPresetSaved.look.extraWindow === 'moonphase' &&
+        tabletPresetSaved.look.printLayers && tabletPresetSaved.look.printLayers.length === 10 &&
+        tabletPresetSaved.look.printLayers[0] === 'text' &&
+        tabletPresetSaved.storedLayers === 10 &&
+        tabletPresetSaved.storedMethods && tabletPresetSaved.storedMethods.numerals === 'engraving' &&
+        tabletPresetSaved.storedMethods.decorations === 'applied' &&
+        tabletPresetApplied.color === '#7a1f1c' && tabletPresetApplied.curved === true &&
+        tabletPresetApplied.layers === 10 && tabletPresetApplied.firstLayer === 'text' &&
+        tabletPresetApplied.methods && tabletPresetApplied.methods.numerals === 'engraving' &&
+        tabletPresetApplied.methods.logo === 'decal' &&
+        tabletPresetApplied.extra === 'moonphase' && tabletPresetApplied.trackStyle === 'subminute' &&
+        tabletPresetApplied.trackSize === 150 && tabletPresetApplied.markerSize === 125 &&
+        tabletPresetApplied.indexHeight === 0.75 &&
+        /^Text layout.*Curved along the dial/m.test(tabletPresetApplied.spec) &&
+        /^Extra window.*Moon phase at 6 o'clock/m.test(tabletPresetApplied.spec) &&
+        tabletPresetRemoved.presets === 0 && tabletPresetRemoved.saved === 0,
+      JSON.stringify({ saved: tabletPresetSaved, applied: tabletPresetApplied, removed: tabletPresetRemoved }));
   } finally {
     if (cdp) cdp.close();
     stop(child);

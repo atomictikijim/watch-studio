@@ -43,7 +43,8 @@
     seedId: '',         // the catalogue dial the design was started from, or ''
     draft: null,
     activeId: '',       // the shelf entry being edited
-    shelf: []           // saved designs on this device
+    shelf: [],          // saved designs on this device
+    presets: []         // saved full-look presets on this device
   };
   var toastTimer = null;
   var saveTimer = null;
@@ -52,6 +53,7 @@
   var pendingShelfRestore = null;
   var storageWarned = false;
   var onWatchView = false;
+  var lumeView = false;
   var draftHistory = dialHistory(30, 800);
 
   /* ---------------- small helpers ---------------- */
@@ -139,6 +141,9 @@
     if (!isHex(d.colorRef)) d.colorRef = null;
     if (d.subColor && !isHex(d.subColor)) d.subColor = null;
     d.ink = dialInkHex(d.ink);
+    d.indexFinish = dialIndexFinish(d);
+    d.artFinish = dialArtFinish(d);
+    d.artMetal = dialInkHex(d.artMetal);
     if (!isHex(d.metal)) d.metal = '#dfe6ee';
     if (d.font !== 'sans' && d.font !== 'serif') d.font = 'sans';
     d.numberSize = dialSizeValue(d.numberSize);
@@ -146,8 +151,18 @@
     if (!(d.logo && typeof d.logo === 'object' && typeof d.logo.data === 'string' && /^data:image\//.test(d.logo.data))) d.logo = null;
     if (!(d.face && typeof d.face === 'object' && typeof d.face.data === 'string' && /^data:image\//.test(d.face.data))) d.face = null;
     d.name = String(d.name || 'Custom dial').slice(0, 40);
+    if (Array.isArray(d.textLines)) {
+      d.textLines = dialTextLines({ textLines: d.textLines, font: d.font, textSize: d.textSize });
+      dialTextSyncLegacy(d);
+    }
     d.brand = String(d.brand || '').slice(0, 30);
     d.sub = String(d.sub || '').slice(0, 30);
+    d.curvedText = d.curvedText === true;
+    d.extraWindow = dialExtraWindow(d);
+    d.sector = dialSector(d);
+    d.sectorNumerals = dialSectorNumerals(d);
+    d.printLayers = dialPrintLayers(d);
+    d.elementMethods = dialSavedElementMethods(d.elementMethods);
     return d;
   }
 
@@ -554,11 +569,30 @@
 
   /* ---------------- keeping the shelf on this device ---------------- */
 
+  function newPresetId() {
+    var id = 'tp_' + Date.now().toString(36) + '_' + Math.floor(Math.random() * 1e9).toString(36);
+    while (t.presets.some(function (p) { return p.id === id; })) id += 'x';
+    return id;
+  }
+
+  function readPresets(saved) {
+    t.presets = [];
+    var arr = saved && Array.isArray(saved.presets) ? saved.presets : [];
+    arr.forEach(function (p) {
+      if (t.presets.length >= DIAL_PRESETS_MAX) return;
+      var clean = dialPresetClean(p);
+      if (!clean) return;
+      if (!clean.id || t.presets.some(function (x) { return x.id === clean.id; })) clean.id = newPresetId();
+      t.presets.push(clean);
+    });
+  }
+
   function load() {
     var raw = null;
     try { raw = localStorage.getItem(STORE_KEY); } catch (err) { raw = null; }
     var saved = null;
     if (raw) { try { saved = JSON.parse(raw); } catch (err) { saved = null; } }
+    readPresets(saved);
     if (saved && Array.isArray(saved.designs) && saved.designs.length) {
       var entries = [];
       var seen = {};
@@ -581,6 +615,7 @@
     try { raw = localStorage.getItem(LEGACY_KEY); } catch (err) { raw = null; }
     saved = null;
     if (raw) { try { saved = JSON.parse(raw); } catch (err) { saved = null; } }
+    readPresets(saved);
     if (!saved || typeof saved !== 'object' || !saved.draft || typeof saved.draft !== 'object') return false;
     t.shelf = [makeShelfEntry({ movementId: saved.movementId, opening: saved.opening,
       seedId: saved.seedId, draft: saved.draft })];
@@ -594,7 +629,8 @@
       localStorage.setItem(STORE_KEY, JSON.stringify({
         v: 2,
         activeId: t.activeId,
-        designs: t.shelf
+        designs: t.shelf,
+        presets: t.presets
       }));
       storageWarned = false;
       return true;
@@ -693,9 +729,26 @@
     btn.title = onWatchView ? 'Show the flat dial alone' : 'Show sample hands and a case ring over the dial';
   }
 
+  function syncLumeToggle() {
+    var btn = document.getElementById('tlumeview');
+    if (!btn) return;
+    btn.setAttribute('aria-pressed', lumeView ? 'true' : 'false');
+    btn.title = lumeView ? 'Show the daylight preview' : 'Show the dial in a dark room with the lume glowing';
+  }
+
   function toggleWatchView() {
     onWatchView = !onWatchView;
+    if (onWatchView) lumeView = false;
     syncWatchToggle();
+    syncLumeToggle();
+    updatePreview();
+  }
+
+  function toggleLumeView() {
+    lumeView = !lumeView;
+    if (lumeView) onWatchView = false;
+    syncWatchToggle();
+    syncLumeToggle();
     updatePreview();
   }
 
@@ -729,7 +782,10 @@
     updateLayout(part);
     var span = part.dia + 12;
     var viewBox = (-span / 2) + ' ' + (-span / 2) + ' ' + span + ' ' + span;
-    el.preview.innerHTML = onWatchView
+    el.preview.innerHTML = lumeView
+      ? '<svg class="designsvg" viewBox="' + viewBox + '" role="img" aria-label="Dial preview in a dark room with glowing lume">' +
+        dialLumeSvg(part, mv) + '</svg>'
+      : onWatchView
       ? '<svg class="designsvg" viewBox="' + viewBox + '" role="img" aria-label="Dial preview on a watch with sample hands">' +
         dialOnWatchSvg(part, mv) + '</svg>'
       : '<svg class="designsvg" viewBox="' + viewBox + '" role="img" aria-label="Dial preview">' +
@@ -743,7 +799,8 @@
     el.meta.textContent = dialFitNote(mv) +
       (part.shape === 'square' ? ' · cut as a ' + part.dia.toFixed(1) + ' mm square' : '') +
       (part.subdials ? ' · ' + dialLayoutLabel(part.subdials) + ' registers' : ' · no registers') +
-      (onWatchView ? ' · sample hands at 10:10:30' : '');
+      (onWatchView ? ' · sample hands at 10:10:30' : '') +
+      (lumeView ? ' · lume preview: ' + dialLumeViewLabel(part) : '');
     var fitLine;
     if (part.shape === 'square') {
       fitLine = 'Square dial ' + part.dia.toFixed(1) + ' mm for a ' + opening.toFixed(1) + ' mm case opening';
@@ -781,7 +838,7 @@
       toast('Could not save ' + name + '.');
       return;
     }
-    toast('Saved ' + name + ' to Downloads.');
+    toast('Saved ' + name + ' to Downloads/Watch Studio.');
   }
 
   function saveSpec() {
@@ -790,7 +847,7 @@
       toast('Could not save ' + name + '.');
       return;
     }
-    toast('Saved ' + name + ' to Downloads.');
+    toast('Saved ' + name + ' to Downloads/Watch Studio.');
   }
 
   /* A saved dial the desktop app can import: the same `.watchlib` every desktop library export
@@ -1102,6 +1159,43 @@
     html += '<div class="dgroup"><label class="dlabel" for="tname">Design name</label>' +
       '<input class="dinput" id="tname" data-field="name" maxlength="24" value="' + esc(d.name) + '"></div>';
 
+    var lookPresets = t.presets || [];
+    html += '<div class="dgroup full"><label class="dlabel">Full-look presets ' +
+      '<span class="dval">' + lookPresets.length + ' of ' + DIAL_PRESETS_MAX + '</span></label>' +
+      '<div class="dpair"><select class="dinput" id="tpresetpick" aria-label="Saved full-look preset"' +
+        (lookPresets.length ? '' : ' disabled') + '>' +
+        (lookPresets.length
+          ? lookPresets.map(function (p) {
+            return '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>';
+          }).join('')
+          : '<option value="">No saved presets</option>') + '</select>' +
+      '<input class="dinput" id="tpresetname" maxlength="24" placeholder="Preset name"></div>' +
+      '<div class="dbtnrow"><button class="ghost tiny" id="tpresetsave" type="button">Save current look</button>' +
+      '<button class="ghost tiny" id="tpresetapply" type="button"' + (lookPresets.length ? '' : ' disabled') + '>Apply preset</button>' +
+      '<button class="ghost tiny" id="tpresetremove" type="button"' + (lookPresets.length ? '' : ' disabled') + '>Remove preset</button></div>' +
+      '<p class="dnote">A preset keeps colour, finish, pattern, markers, tracks, text, sizes, decorations, ' +
+      'curved text, extra window and the print-layer order. Logo, face image, name and ' +
+      'dial cut stay as they are.</p></div>';
+
+    var pLayers = dialPrintLayers(d);
+    html += '<div class="dgroup full"><label class="dlabel">Print layers ' +
+      '<span class="dval">' + pLayers.length + ' · top row prints in front</span></label>';
+    pLayers.forEach(function (pl, pi) {
+      var plDisplay = dialPrintLayerDisplay(pl);
+      html += '<div class="dlayer" data-layer-row="' + esc(pl) + '">' +
+        '<div class="dlayername">' + esc(plDisplay) + '</div>' +
+        '<div class="dlayerbtns">' +
+        '<button class="ghost tiny" type="button" data-layer-up="' + esc(pl) + '"' +
+          (pi === 0 ? ' disabled' : '') + ' aria-label="Move ' + esc(plDisplay) + ' up"' +
+          ' title="Move up, toward the front">Up</button>' +
+        '<button class="ghost tiny" type="button" data-layer-down="' + esc(pl) + '"' +
+          (pi === pLayers.length - 1 ? ' disabled' : '') + ' aria-label="Move ' + esc(plDisplay) + ' down"' +
+          ' title="Move down, toward the back">Down</button>' +
+        '</div></div>';
+    });
+    html += '<p class="dnote">Top rows print over the rows below. Up and Down change the ' +
+      'order on the dial, in the spec and in the exported SVG.</p></div>';
+
     var preset = makerPreset(d.maker);
     html += '<div class="dgroup full"><label class="dlabel" for="tmaker">Maker preset</label>' +
       '<select class="dinput" id="tmaker" data-field="maker">' +
@@ -1111,8 +1205,44 @@
     if (presetNotes.length) {
       html += '<p class="dnote full presetwarn">' + esc(presetNotes.join(' ')) + '</p>';
     }
+    var methods = dialElementMethods(d);
+    html += '<div class="dgroup full"><label class="dlabel">Production methods</label><div class="dmethods">' +
+      DIAL_PRODUCTION_ELEMENTS.map(function (el) {
+        return '<label class="dmethod"><span>' + esc(el.label) + '</span>' +
+          '<select class="dinput" data-element-method="' + esc(el.key) + '" aria-label="' + esc(el.label) +
+          ' production method">' + optionList(DIAL_PRODUCTION_METHODS, methods[el.key]) + '</select></label>';
+      }).join('') +
+      '</div><p class="dnote">Choose how the maker produces each element: pad-print, engraving, ' +
+      'decal or applied work. The spec and build sheet record each choice.</p></div>';
+    var raisedArtOptions = [{ v: '', label: 'Follow index colour' }].concat(DIAL_METALS);
+    html += '<div class="dgroup full"><label class="dlabel">Raised indices and artwork</label><div class="dmethods">' +
+      '<label class="dmethod"><span>Index finish</span><select class="dinput" id="tindexfinish" data-field="indexFinish" aria-label="Raised index finish">' +
+        optionList(DIAL_RAISED_FINISHES, dialIndexFinish(d)) + '</select></label>' +
+      '<label class="dmethod"><span>Artwork colour</span><select class="dinput" id="tartmetal" data-field="artMetal" aria-label="Raised artwork colour">' +
+        optionList(raisedArtOptions, dialInkHex(d.artMetal) || '') + '</select></label>' +
+      '<label class="dmethod"><span>Artwork finish</span><select class="dinput" id="tartfinish" data-field="artFinish" aria-label="Raised artwork finish">' +
+        optionList(DIAL_RAISED_FINISHES, dialArtFinish(d)) + '</select></label>' +
+      '</div><p class="dnote">Applied markers take the Index colour and this finish. Raised artwork takes its own colour and finish ' +
+      'when an element in Production methods is set to Applied: numerals, logo, text, minute track or decorations. ' +
+      'An applied logo takes one colour.</p></div>';
     html += '<div id="treadability" class="dnote dgroup full readabilitywarn" role="status" aria-live="polite" hidden></div>';
     html += '<div id="tlayoutcheck" class="dnote dgroup full layoutwarn" role="status" aria-live="polite" hidden></div>';
+
+    var fit = DIAL_FIT[mv.family] || {};
+    var holeDefault = fit.hole == null ? null : Number(fit.hole);
+    var holeValue = d.centreHole == null ? holeDefault : d.centreHole;
+    html += '<div class="dgroup"><label class="dlabel" for="thole">Centre hole (mm)</label>' +
+      '<input class="dinput" id="thole" type="number" inputmode="decimal" min="0" max="5" step="0.01" value="' +
+        (holeValue == null ? '' : Number(holeValue).toFixed(2)) + '" placeholder="per maker">' +
+      '<button class="ghost tiny" id="tholeuse" type="button"' + (d.centreHole == null ? ' disabled' : '') +
+        '>Use movement value</button></div>';
+    html += '<div class="dgroup full"><p class="dnote" id="tholenote">' + esc(dialHoleNote(mv, d)) + '</p></div>';
+
+    html += '<div class="dgroup full"><label class="dlabel">Quick markers</label><div class="dbtnrow">' +
+      '<button class="ghost tiny" type="button" data-dial-preset="minutes">Hour and minute marks</button>' +
+      '<button class="ghost tiny" type="button" data-dial-preset="hours">Hour marks only</button>' +
+      '<button class="ghost tiny" type="button" data-dial-preset="blank">Blank dial</button>' +
+      '</div><p class="dnote">Changes markers, numerals and tracks only; colour and finish stay.</p></div>';
 
     html += '<div class="dgroup"><label class="dlabel" for="tfont">Font</label>' +
       '<select class="dinput" id="tfont" data-field="font">' + optionList(DIAL_FONTS, d.font) + '</select>' +
@@ -1127,7 +1257,7 @@
       '<label class="dlabel" for="dtextsize">Text size <span class="dval" id="dtextsizeval">' + textSizePct + '%</span></label>' +
       '<input class="dinput" id="dtextsize" type="range" min="' + DIAL_SIZE_MIN + '" max="' + DIAL_SIZE_MAX +
       '" step="5" value="' + textSizePct + '">' +
-      '<p class="dnote">Scales the hour numerals and the text at 12 and 6. 100% is the standard size; ' +
+      '<p class="dnote">Scales the hour numerals, sector numerals and the text at 12 and 6. 100% is the standard size; ' +
       'markers, date window and tracks stay the same.</p></div>';
 
     html += '<div class="dgroup"><label class="dlabel">Base colour <span class="dval" id="dcolval">' +
@@ -1189,6 +1319,15 @@
     html += '<div class="dgroup"><label class="dlabel" for="tfinish">Finish</label>' +
       '<select class="dinput" id="tfinish" data-field="finish">' + optionList(DIAL_FINISHES, d.finish) + '</select></div>';
 
+    var matNotes = dialMaterialNotes(d);
+    html += '<div class="dgroup full"><label class="dlabel">Dial material and colour finish</label><div class="dmethods">' +
+      '<label class="dmethod"><span>Material</span><select class="dinput" id="tmaterial" data-field="material" aria-label="Dial material">' +
+        optionList(DIAL_MATERIALS, dialMaterialId(d)) + '</select></label>' +
+      '<label class="dmethod"><span>Colour finish</span><select class="dinput" id="tcolourfinish" data-field="colourFinish" aria-label="Colour finish">' +
+        optionList(DIAL_COLOUR_FINISHES, dialColourFinishId(d)) + '</select></label>' +
+      '</div><p class="dnote">' + esc(dialMaterialLabel(d)) + ' · ' + esc(dialMaterialPriceLine(d)) + '</p>' +
+      (matNotes.length ? '<p class="dnote presetwarn">' + esc(matNotes.join(' ')) + '</p>' : '') + '</div>';
+
     html += '<div class="dgroup"><label class="dlabel" for="tpattern">Pattern</label>' +
       '<select class="dinput" id="tpattern" data-field="pattern">' + optionList(DIAL_PATTERNS, d.pattern || 'none') + '</select></div>';
 
@@ -1202,6 +1341,16 @@
         '<input class="dinput" id="dpatdepth" type="range" min="20" max="90" step="5" value="' + contrast + '">' +
         '<p class="dnote">The field is cut to the dial circle and sits under the track, markers and text.</p>' +
         '</div>';
+    }
+
+    html += '<div class="dgroup"><label class="dlabel" for="tsector">Sector dial</label>' +
+      '<select class="dinput" id="tsector" data-field="sector">' + optionList(DIAL_SECTORS, dialSector(d)) + '</select></div>';
+    if (dialSector(d) !== 'none') {
+      html += '<div class="dgroup full dchecks"><label class="dcheck">' +
+        '<input type="checkbox" id="tsectornumerals" data-field="sectorNumerals"' +
+        (dialSectorNumerals(d) ? ' checked' : '') + '> Sector numerals</label>' +
+        '<p class="dnote">Two printed circles divide the dial. The crosshair adds a cross in the ' +
+        'inner circle. Sector numerals print 12, 3, 6 and 9 in the band between the circles.</p></div>';
     }
 
     html += '<div class="dgroup"><label class="dlabel" for="tshape">Dial shape</label>' +
@@ -1218,17 +1367,182 @@
     html += '<div class="dgroup"><label class="dlabel" for="tlayout">Number layout</label>' +
       '<select class="dinput" id="tlayout" data-field="layout">' + optionList(DIAL_LAYOUTS, d.layout || 'full') + '</select></div>';
 
+    var visHours = dialVisibleHours(d);
+    var visCount = visHours.filter(function (on) { return on; }).length;
+    html += '<div class="dgroup full"><label class="dlabel">Hours with a marker ' +
+      '<span class="dval" id="thoursval">' + (visCount === 12 ? 'All 12' : visCount + ' of 12') + '</span></label>' +
+      '<div class="dhours">' + visHours.map(function (on, i) {
+        return '<label class="dhour"><input type="checkbox" data-hour="' + i + '"' +
+          (on ? ' checked' : '') + ' aria-label="Hour ' + dialHourLabel(i) + '"><span>' +
+          dialHourLabel(i) + '</span></label>';
+      }).join('') + '</div>' +
+      '<p class="dnote">Unchecked hours keep the minute track but get no marker or numeral.</p></div>';
+
+    var markerSize = dialMarkerSizePct(d);
+    var markerSpread = dialMarkerSpread(d);
+    html += '<div class="dgroup full dfonttune">' +
+      '<label class="dlabel" for="tmarkersize">Marker size <span class="dval" id="tmarkersizeval">' +
+      markerSize + '%</span></label>' +
+      '<input class="dinput drange" id="tmarkersize" type="range" min="' + DIAL_MARKER_SIZE_MIN +
+      '" max="' + DIAL_MARKER_SIZE_MAX + '" step="5" value="' + markerSize + '">' +
+      '<label class="dlabel" for="tmarkerspread">Marker spread <span class="dval" id="tmarkerspreadval">' +
+      markerSpread.toFixed(1) + ' mm</span></label>' +
+      '<input class="dinput drange" id="tmarkerspread" type="range" min="0" max="4" step="0.1" value="' +
+      markerSpread + '">' +
+      '<p class="dnote">Size scales the batons, dots and triangle. Spread moves the markers and ' +
+      'numerals in from the dial edge, in millimetres.</p></div>';
+
+    var idxHeight = dialIndexHeight(d);
+    html += '<div class="dgroup"><label class="dlabel" for="tindexheight">Applied index height (mm)</label>' +
+      '<input class="dinput" id="tindexheight" type="number" inputmode="decimal" min="' + DIAL_INDEX_HEIGHT_MIN +
+      '" max="' + DIAL_INDEX_HEIGHT_MAX + '" step="0.05" value="' + idxHeight.toFixed(2) + '"></div>';
+    html += '<p class="dnote full">Used only when the face draws applied markers. It is subtracted ' +
+      'from the hand clearance check and written into the spec.</p>';
+
+    var groups = dialMarkerGroups(d);
+    var groupHours = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+    function metalOptions(current, matchLabel) {
+      return '<option value=""' + (!current ? ' selected' : '') + '>' + matchLabel + '</option>' +
+        DIAL_METALS.map(function (m) {
+          return '<option value="' + m.v + '"' +
+            (current && current === String(m.v).toLowerCase() ? ' selected' : '') + '>' + esc(m.label) + '</option>';
+        }).join('');
+    }
+    html += '<div class="dgroup full"><label class="dlabel">Extra marker groups ' +
+      '<span class="dval">' + groups.length + ' of ' + DIAL_MAX_GROUPS + '</span></label>';
+    if (!groups.length) {
+      html += '<p class="dnote">None. Add a group to put a triangle, baton or dot at chosen hours ' +
+        'over the base markers.</p>';
+    }
+    groups.forEach(function (g, gi) {
+      html += '<div class="dmg">' +
+        '<div class="dmghead">' +
+        '<select class="dinput" data-mg-field="type" data-mg="' + gi + '" aria-label="Marker group ' + (gi + 1) + ' type">' +
+        optionList(DIAL_MARKER_GROUP_TYPES, g.type) + '</select>' +
+        '<select class="dinput" data-mg-field="metal" data-mg="' + gi + '" aria-label="Marker group ' + (gi + 1) + ' colour">' +
+        metalOptions(g.metal, 'Match index colour') + '</select>' +
+        '<button class="ghost tiny" type="button" data-mg-remove="' + gi + '" title="Remove this marker group">Remove</button>' +
+        '</div><div class="dhours">' + groupHours.map(function (i) {
+          var on = g.hours.indexOf(i) !== -1;
+          return '<label class="dhour"><input type="checkbox" data-mg-hour="' + gi + ':' + i + '"' +
+            (on ? ' checked' : '') + ' aria-label="Group ' + (gi + 1) + ' hour ' + dialHourLabel(i) +
+            '"><span>' + dialHourLabel(i) + '</span></label>';
+        }).join('') + '</div></div>';
+    });
+    html += '<button class="ghost tiny" id="tmgadd" type="button"' +
+      (groups.length >= DIAL_MAX_GROUPS ? ' disabled' : '') + '>Add marker group</button>' +
+      '<p class="dnote">Extra groups draw over the base markers and follow the marker size and ' +
+      'spread sliders. Uncheck an hour above to remove the base marker there.</p></div>';
+
+    var decos = dialDecorations(d);
+    function decoRange(di, prop, label, min, max, step, value, text) {
+      var id = 'tdeco' + di + prop;
+      return '<label class="dlabel" for="' + id + '">' + label +
+        ' <span class="dval" id="' + id + 'val">' + text + '</span></label>' +
+        '<input class="dinput drange" id="' + id + '" type="range" min="' + min + '" max="' + max +
+        '" step="' + step + '" value="' + value + '" data-deco-num="' + prop + '" data-deco="' + di + '">';
+    }
+    html += '<div class="dgroup full"><label class="dlabel">Decoration rings, lines and scales ' +
+      '<span class="dval">' + decos.length + ' of ' + DIAL_MAX_DECORATIONS + '</span></label>';
+    if (!decos.length) {
+      html += '<p class="dnote">None. A ring, straight line or radial scale prints in the print ink ' +
+        'unless a colour is picked.</p>';
+    }
+    decos.forEach(function (dc, di) {
+      html += '<div class="dmg"><div class="dmghead">' +
+        '<select class="dinput" data-deco-field="kind" data-deco="' + di + '" aria-label="Decoration ' + (di + 1) + ' type">' +
+        optionList(DIAL_DECORATION_TYPES, dc.kind) + '</select>' +
+        '<select class="dinput" data-deco-field="metal" data-deco="' + di + '" aria-label="Decoration ' + (di + 1) + ' colour">' +
+        metalOptions(dc.metal, 'Match print ink') + '</select>' +
+        '<button class="ghost tiny" type="button" data-deco-remove="' + di + '" title="Remove this decoration">Remove</button>' +
+        '</div>';
+      if (dc.kind === 'ring') {
+        html += decoRange(di, 'dia', 'Diameter', 4, 26, 0.5, dc.dia, dc.dia.toFixed(1) + ' mm') +
+          decoRange(di, 'thickness', 'Thickness', 0.1, 1.5, 0.05, dc.thickness, dc.thickness.toFixed(2) + ' mm');
+      } else if (dc.kind === 'line') {
+        html += decoRange(di, 'len', 'Length', 1, 16, 0.5, dc.len, dc.len.toFixed(1) + ' mm') +
+          decoRange(di, 'thickness', 'Thickness', 0.1, 1.5, 0.05, dc.thickness, dc.thickness.toFixed(2) + ' mm') +
+          decoRange(di, 'dist', 'Distance from centre', 1, 12, 0.5, dc.dist, dc.dist.toFixed(1) + ' mm') +
+          decoRange(di, 'angle', 'Angle', 0, 355, 5, dc.angle, Math.round(dc.angle) + '°');
+      } else {
+        html += decoRange(di, 'dia', 'Scale diameter', 8, 26, 0.5, dc.dia, dc.dia.toFixed(1) + ' mm') +
+          decoRange(di, 'thickness', 'Thickness', 0.1, 1.5, 0.05, dc.thickness, dc.thickness.toFixed(2) + ' mm');
+      }
+      html += '</div>';
+    });
+    html += '<button class="ghost tiny" id="tdecadd" type="button"' +
+      (decos.length >= DIAL_MAX_DECORATIONS ? ' disabled' : '') + '>Add decoration</button>' +
+      '<p class="dnote">Rings sit at the dial centre. Lines sit at a distance from the centre ' +
+      'and turn from 12 o\'clock: 0° is 12, 90° is 3, 180° is 6 and 270° is 9. Scales print a ' +
+      'tick circle with numbers inside it; the telemeter scale uses kilometres.</p></div>';
+
     html += '<div class="dgroup"><label class="dlabel" for="tmetal">Index colour</label>' +
       '<select class="dinput" id="tmetal" data-field="metal">' + optionList(DIAL_METALS, d.metal) + '</select></div>';
 
     html += '<div class="dgroup"><label class="dlabel" for="tlume">Lume</label>' +
       '<select class="dinput" id="tlume" data-field="lume">' + optionList(DIAL_LUME, d.lume) + '</select></div>';
 
-    html += '<div class="dgroup"><label class="dlabel" for="tbrand">Text at 12</label>' +
-      '<input class="dinput" id="tbrand" data-field="brand" maxlength="14" value="' + esc(d.brand) + '"></div>';
+    var textRows = dialTextLines(d);
+    var textAliases = { '12': false, '6': false };
+    var lineInkOptions = [{ v: '', label: 'Follow print ink' }].concat(DIAL_PRINT_INKS);
+    var lineFontOptions = function (current) {
+      var list = optionList(DIAL_FONTS, current);
+      if (current !== 'sans' && current !== 'serif') {
+        list = '<option value="' + esc(current) + '" selected>' + esc(current) + '</option>' + list;
+      }
+      return list;
+    };
+    html += '<div class="dgroup full"><label class="dlabel">Text lines</label>' +
+      '<div class="dtextlines">' + textRows.map(function (line, li) {
+        var alias = '';
+        var aliasId = '';
+        if (!textAliases[line.pos]) {
+          aliasId = line.pos === '12' ? ' id="tbrand"' : ' id="tsub"';
+          alias = line.pos === '12' ? ' data-field="brand"' : ' data-field="sub"';
+          textAliases[line.pos] = true;
+        }
+        return '<div class="dtextline" data-line-row="' + li + '">' +
+          '<label class="dmethod"><span>Position</span><select class="dinput" data-line="' + li +
+            '" data-line-field="pos" aria-label="Text line ' + (li + 1) + ' position">' +
+            optionList(DIAL_TEXT_POSITIONS, line.pos) + '</select></label>' +
+          '<label class="dmethod"><span>Text</span><input class="dinput" data-line="' + li +
+            '" data-line-field="text"' + alias + aliasId + ' maxlength="30" value="' + esc(line.text) + '"></label>' +
+          '<label class="dmethod"><span>Font</span><select class="dinput" data-line="' + li +
+            '" data-line-field="font" aria-label="Text line ' + (li + 1) + ' font">' +
+            lineFontOptions(line.font) + '</select></label>' +
+          '<label class="dmethod"><span>Size</span><input class="dinput" type="number" data-line="' + li +
+            '" data-line-field="size" min="' + DIAL_SIZE_MIN + '" max="' + DIAL_SIZE_MAX +
+            '" step="5" value="' + line.size + '" aria-label="Text line ' + (li + 1) + ' size percent"></label>' +
+          '<label class="dmethod"><span>Colour</span><select class="dinput" data-line="' + li +
+            '" data-line-field="ink" aria-label="Text line ' + (li + 1) + ' colour">' +
+            optionList(lineInkOptions, line.ink || '') + '</select></label>' +
+          '<label class="dmethod"><span>Gap below</span><input class="dinput" type="number" data-line="' + li +
+            '" data-line-field="spacing" min="0" max="4" step="0.1" value="' + line.spacing.toFixed(1) +
+            '" aria-label="Text line ' + (li + 1) + ' spacing mm"></label>' +
+          '<div class="dlinefoot"><label class="dcheck"><input type="checkbox" data-line="' + li +
+            '" data-line-field="bold"' + (line.bold ? ' checked' : '') + '> Bold</label>' +
+          '<label class="dcheck"><input type="checkbox" data-line="' + li +
+            '" data-line-field="italic"' + (line.italic ? ' checked' : '') + '> Italic</label>' +
+          '<button class="ghost tiny" type="button" data-line-remove="' + li + '">Remove</button></div></div>';
+      }).join('') + '</div>' +
+      '<div class="dtextlineadd">' +
+      '<button class="ghost tiny" id="tlineadd12" type="button"' +
+        (textRows.length >= DIAL_TEXT_LINES_MAX ? ' disabled' : '') + '>Add line at 12</button>' +
+      '<button class="ghost tiny" id="tlineadd6" type="button"' +
+        (textRows.length >= DIAL_TEXT_LINES_MAX ? ' disabled' : '') + '>Add line at 6</button></div>' +
+      '<p class="dnote">Each line has its own font, size, colour, gap below and bold or italic. ' +
+      'Lines stack down from the 12 and 6 anchors. Empty lines are not printed.</p></div>';
 
-    html += '<div class="dgroup"><label class="dlabel" for="tsub">Text at 6</label>' +
-      '<input class="dinput" id="tsub" data-field="sub" maxlength="18" value="' + esc(d.sub) + '"></div>';
+    html += '<div class="dgroup full dchecks"><label class="dcheck">' +
+      '<input type="checkbox" data-field="curvedText"' + (d.curvedText ? ' checked' : '') + '> ' +
+      'Curve text along the dial</label>' +
+      '<p class="dnote">Letters follow the top and bottom arcs instead of straight lines at 12 and 6.</p></div>';
+
+    html += '<div class="dgroup full"><label class="dlabel" for="textrawindow">Extra complication window</label>' +
+      '<select class="dinput" id="textrawindow" data-field="extraWindow">' +
+      optionList(DIAL_EXTRA_WINDOWS, dialExtraWindow(d)) + '</select>' +
+      '<p class="dnote">Sits at 6 o\'clock and takes the hour marker there. The layout check warns ' +
+      'when the date window or a register also sits at 6.</p></div>';
 
     if (mv.date === 'date3' && d.dateHidden !== true) {
       var windowAt6 = !dialHasRegisterAt(mv.subdials, 180);
@@ -1326,6 +1640,39 @@
     }
     html += '</div>';
 
+    var tStyle = dialTrackStyle(d);
+    var tTicks = dialTrackTicks(d);
+    var tSize = dialTrackSizePct(d);
+    html += '<div class="dgroup full"><label class="dlabel" for="ttrackstyle">Minute track style</label>' +
+      '<select class="dinput" id="ttrackstyle" data-field="trackStyle">' + optionList(DIAL_TRACK_STYLES, tStyle) + '</select></div>';
+    var trackInset = dialTrackInset(d);
+    html += '<div class="dgroup full dfonttune">' +
+      '<label class="dlabel" for="ttracksize">Track size <span class="dval" id="ttracksizeval">' +
+      tSize + '%</span></label>' +
+      '<input class="dinput drange" id="ttracksize" type="range" min="50" max="200" step="5" value="' + tSize + '">' +
+      (tStyle === 'subminute' ? '<label class="dlabel" for="ttrackticks">Ticks per minute ' +
+        '<span class="dval" id="ttrackticksval">' + tTicks + '</span></label>' +
+        '<input class="dinput drange" id="ttrackticks" type="range" min="1" max="4" step="1" value="' +
+        tTicks + '">' : '') +
+      '<label class="dlabel" for="ttrackinset">Track inset ' +
+      '<span class="dval" id="ttrackinsetval">' + trackInset.toFixed(2) + ' mm</span></label>' +
+      '<input class="dinput drange" id="ttrackinset" type="range" min="0.5" max="5" step="0.05" value="' +
+      trackInset + '"><p class="dnote">Line ticks, dots or sub-minute ticks all sit at the rim. ' +
+      'Track inset moves them in from the dial edge, and a square wave rail keeps its own place.</p></div>';
+
+    var skipHours = dialSkipTickHours(d);
+    var skipCount = skipHours.length;
+    html += '<div class="dgroup full"><label class="dlabel">Hours with no minute-track tick ' +
+      '<span class="dval" id="ttickhoursval">' +
+      (skipCount === 0 ? 'None' : skipCount === 12 ? 'All 12' : skipCount + ' of 12') + '</span></label>' +
+      '<div class="dhours">' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(function (i) {
+        var off = skipHours.indexOf(i) !== -1;
+        return '<label class="dhour"><input type="checkbox" data-tick-hour="' + i + '"' +
+          (off ? ' checked' : '') + ' aria-label="No minute-track tick at hour ' + dialHourLabel(i) +
+          '"><span>' + dialHourLabel(i) + '</span></label>';
+      }).join('') + '</div>' +
+      '<p class="dnote">A tick is left off only at checked hours. Markers and numerals stay.</p></div>';
+
     el.controls.innerHTML = html;
   }
 
@@ -1334,6 +1681,91 @@
   el.controls.addEventListener('change', function (e) {
     if (e.target.id === 'dlogoinput') handleLogoFile(e.target.files && e.target.files[0]);
     if (e.target.id === 'dfaceinput') handleFaceFile(e.target.files && e.target.files[0]);
+    if (e.target.getAttribute && e.target.getAttribute('data-tick-hour') != null && t.draft) {
+      var tickHour = Number(e.target.getAttribute('data-tick-hour'));
+      var skipList = dialSkipTickHours(t.draft);
+      var skipAt = skipList.indexOf(tickHour);
+      if (e.target.checked && skipAt < 0) skipList.push(tickHour);
+      if (!e.target.checked && skipAt >= 0) skipList.splice(skipAt, 1);
+      skipList.sort(function (a, b) { return a - b; });
+      remember();
+      t.draft.skipTickHours = skipList.length ? skipList : null;
+      var tval = document.getElementById('ttickhoursval');
+      if (tval) tval.textContent = skipList.length === 0 ? 'None' :
+        skipList.length === 12 ? 'All 12' : skipList.length + ' of 12';
+      updatePreview();
+      return;
+    }
+    if (e.target.getAttribute && e.target.getAttribute('data-hour') != null && t.draft) {
+      var hourIndex = Number(e.target.getAttribute('data-hour'));
+      var shownHours = dialVisibleHours(t.draft);
+      shownHours[hourIndex] = e.target.checked;
+      var hourList = [];
+      for (var hi = 0; hi < 12; hi++) if (shownHours[hi]) hourList.push(hi);
+      remember();
+      t.draft.visibleHours = hourList.length === 12 ? null : hourList;
+      var hval = document.getElementById('thoursval');
+      if (hval) hval.textContent = hourList.length === 12 ? 'All 12' : hourList.length + ' of 12';
+      updatePreview();
+      return;
+    }
+    var mgHour = e.target.getAttribute && e.target.getAttribute('data-mg-hour');
+    if (mgHour != null && t.draft) {
+      var mgParts = String(mgHour).split(':');
+      var mgIndex = Number(mgParts[0]), mgH = Number(mgParts[1]);
+      var mgList = JSON.parse(JSON.stringify(dialMarkerGroups(t.draft)));
+      if (!mgList[mgIndex]) return;
+      var mgPos = mgList[mgIndex].hours.indexOf(mgH);
+      if (e.target.checked && mgPos < 0) mgList[mgIndex].hours.push(mgH);
+      if (!e.target.checked && mgPos >= 0) mgList[mgIndex].hours.splice(mgPos, 1);
+      mgList[mgIndex].hours.sort(function (a, b) { return a - b; });
+      remember();
+      t.draft.markerGroups = mgList;
+      updatePreview();
+      return;
+    }
+    var mgField = e.target.getAttribute && e.target.getAttribute('data-mg-field');
+    if (mgField && t.draft) {
+      var mgI = Number(e.target.getAttribute('data-mg'));
+      var mgs = JSON.parse(JSON.stringify(dialMarkerGroups(t.draft)));
+      if (!mgs[mgI]) return;
+      remember();
+      if (mgField === 'type') mgs[mgI].type = e.target.value;
+      else mgs[mgI].metal = dialInkHex(e.target.value);
+      t.draft.markerGroups = mgs;
+      updatePreview();
+      return;
+    }
+    var decoField = e.target.getAttribute && e.target.getAttribute('data-deco-field');
+    if (decoField && t.draft) {
+      var decoI = Number(e.target.getAttribute('data-deco'));
+      var decosDraft = JSON.parse(JSON.stringify(dialDecorations(t.draft)));
+      if (!decosDraft[decoI]) return;
+      remember();
+      if (decoField === 'kind') {
+        decosDraft[decoI].kind = e.target.value;
+        t.draft.decorations = decosDraft;
+        renderControls();
+        updatePreview();
+        refocus('[data-deco-field="kind"][data-deco="' + decoI + '"]');
+        return;
+      }
+      decosDraft[decoI].metal = dialInkHex(e.target.value);
+      t.draft.decorations = decosDraft;
+      updatePreview();
+      return;
+    }
+    if (e.target.id === 'tindexheight' && t.draft) {
+      t.draft.indexHeight = dialIndexHeight(t.draft);
+      e.target.value = t.draft.indexHeight.toFixed(2);
+      return;
+    }
+    if (e.target.id === 'thole' && t.draft) {
+      var hfit = DIAL_FIT[movement().family] || {};
+      var shownHole = t.draft.centreHole == null ? hfit.hole : t.draft.centreHole;
+      e.target.value = shownHole == null ? '' : Number(shownHole).toFixed(2);
+      return;
+    }
     if (e.target.id === 'tmovement') {
       remember();
       t.movementId = e.target.value;
@@ -1383,6 +1815,107 @@
 
   el.controls.addEventListener('input', function (e) {
     if (!t.draft) return;
+    var lineField = e.target.getAttribute && e.target.getAttribute('data-line-field');
+    if (lineField && t.draft) {
+      var lineIndex = Number(e.target.getAttribute('data-line'));
+      var lineList = JSON.parse(JSON.stringify(dialTextLines(t.draft)));
+      if (!lineList[lineIndex]) return;
+      remember('textline:' + lineIndex + ':' + lineField);
+      var lineVal = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+      if (lineField === 'text') lineList[lineIndex].text = String(lineVal || '').replace(/\s+/g, ' ').slice(0, 30);
+      else if (lineField === 'pos') lineList[lineIndex].pos = lineVal === '6' ? '6' : '12';
+      else if (lineField === 'font') lineList[lineIndex].font = String(lineVal || 'sans');
+      else if (lineField === 'size') lineList[lineIndex].size = dialSizeValue(lineVal);
+      else if (lineField === 'ink') lineList[lineIndex].ink = dialInkHex(lineVal);
+      else if (lineField === 'spacing') lineList[lineIndex].spacing = dialTextSpacing(lineVal);
+      else if (lineField === 'bold' || lineField === 'italic') lineList[lineIndex][lineField] = !!lineVal;
+      t.draft.textLines = lineList;
+      dialTextSyncLegacy(t.draft);
+      updatePreview();
+      return;
+    }
+    var elMethod = e.target.getAttribute && e.target.getAttribute('data-element-method');
+    if (elMethod && t.draft) {
+      remember();
+      var savedMethods = dialSavedElementMethods(t.draft.elementMethods);
+      savedMethods[elMethod] = e.target.value;
+      t.draft.elementMethods = dialSavedElementMethods(savedMethods);
+      updatePreview();
+      return;
+    }
+    if (e.target.id === 'thole') {
+      remember('hole');
+      t.draft.centreHole = dialHoleValue(e.target.value);
+      var thn = document.getElementById('tholenote');
+      if (thn) thn.textContent = dialHoleNote(movement(), t.draft);
+      var thb = document.getElementById('tholeuse');
+      if (thb) thb.disabled = t.draft.centreHole == null;
+      updatePreview();
+      return;
+    }
+    var decoNum = e.target.getAttribute && e.target.getAttribute('data-deco-num');
+    if (decoNum && t.draft) {
+      var tdI = Number(e.target.getAttribute('data-deco'));
+      var tdList = JSON.parse(JSON.stringify(dialDecorations(t.draft)));
+      if (!tdList[tdI]) return;
+      remember('deco:' + tdI + ':' + decoNum);
+      tdList[tdI][decoNum] = parseFloat(e.target.value) || 0;
+      t.draft.decorations = tdList;
+      var tdVal = dialDecorations({ decorations: [tdList[tdI]] })[0];
+      var tdSpan = document.getElementById('tdeco' + tdI + decoNum + 'val');
+      if (tdSpan && tdVal) {
+        tdSpan.textContent = decoNum === 'thickness' ? tdVal.thickness.toFixed(2) + ' mm'
+          : decoNum === 'angle' ? Math.round(tdVal.angle) + '°' : tdVal[decoNum].toFixed(1) + ' mm';
+      }
+      updatePreview();
+      return;
+    }
+    if (e.target.id === 'tindexheight') {
+      remember('index:height');
+      t.draft.indexHeight = dialIndexHeight({ indexHeight: parseFloat(e.target.value) });
+      updatePreview();
+      return;
+    }
+    if (e.target.id === 'tmarkersize') {
+      remember('marker:size');
+      t.draft.markerSize = dialMarkerSizePct({ markerSize: parseFloat(e.target.value) });
+      var tmsv = document.getElementById('tmarkersizeval');
+      if (tmsv) tmsv.textContent = t.draft.markerSize + '%';
+      updatePreview();
+      return;
+    }
+    if (e.target.id === 'tmarkerspread') {
+      remember('marker:spread');
+      t.draft.markerSpread = dialMarkerSpread({ markerSpread: parseFloat(e.target.value) });
+      var tmpv = document.getElementById('tmarkerspreadval');
+      if (tmpv) tmpv.textContent = t.draft.markerSpread.toFixed(1) + ' mm';
+      updatePreview();
+      return;
+    }
+    if (e.target.id === 'ttracksize') {
+      remember('track:size');
+      t.draft.trackSize = dialTrackSizePct({ trackSize: parseFloat(e.target.value) });
+      var ttsv = document.getElementById('ttracksizeval');
+      if (ttsv) ttsv.textContent = t.draft.trackSize + '%';
+      updatePreview();
+      return;
+    }
+    if (e.target.id === 'ttrackticks') {
+      remember('track:ticks');
+      t.draft.trackTicks = dialTrackTicks({ trackTicks: parseFloat(e.target.value) });
+      var tttv = document.getElementById('ttrackticksval');
+      if (tttv) tttv.textContent = String(t.draft.trackTicks);
+      updatePreview();
+      return;
+    }
+    if (e.target.id === 'ttrackinset') {
+      remember('track:inset');
+      t.draft.trackInset = dialTrackInset({ trackInset: parseFloat(e.target.value) });
+      var ttiv = document.getElementById('ttrackinsetval');
+      if (ttiv) ttiv.textContent = t.draft.trackInset.toFixed(2) + ' mm';
+      updatePreview();
+      return;
+    }
     if (e.target.id === 'dlgosize' && t.draft.logo) {
       remember('logo:size');
       t.draft.logo.size = parseFloat(e.target.value) || 6;
@@ -1474,6 +2007,11 @@
     if (e.target.id === 'dtextsize') {
       remember('text:size');
       t.draft.textSize = dialSizeValue(e.target.value);
+      if (Array.isArray(t.draft.textLines)) {
+        var sizedLines = JSON.parse(JSON.stringify(dialTextLines(t.draft)));
+        sizedLines.forEach(function (ln) { ln.size = t.draft.textSize; });
+        t.draft.textLines = sizedLines;
+      }
       var tsv = document.getElementById('dtextsizeval');
       if (tsv) tsv.textContent = t.draft.textSize + '%';
       updatePreview();
@@ -1483,17 +2021,24 @@
     if (!f) return;
     var fieldKey = e.target.tagName === 'SELECT' || e.target.type === 'checkbox' ? null : 'field:' + f;
     remember(fieldKey);
-    t.draft[f] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+    if (f === 'artMetal') t.draft.artMetal = e.target.value || null;
+    else t.draft[f] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+    if (f === 'font' && Array.isArray(t.draft.textLines)) {
+      var fontLines = JSON.parse(JSON.stringify(dialTextLines(t.draft)));
+      fontLines.forEach(function (ln) { ln.font = t.draft.font; });
+      t.draft.textLines = fontLines;
+    }
     if (f === 'pattern') {
       renderControls();
       updatePreview();
       refocus('#tpattern');
       return;
     }
-    if (f === 'maker' || f === 'indices') {
+    if (f === 'maker' || f === 'indices' || f === 'trackStyle' || f === 'material' || f === 'colourFinish' || f === 'sector') {
       renderControls();
       updatePreview();
-      refocus('#t' + f);
+      refocus(f === 'trackStyle' ? '#ttrackstyle' : f === 'material' ? '#tmaterial' :
+        f === 'colourFinish' ? '#tcolourfinish' : '#t' + f);
       return;
     }
     if (f === 'color') {
@@ -1529,6 +2074,172 @@
       renderControls();
       updatePreview();
       toast('Logo removed.');
+      return;
+    }
+    var layerUp = e.target.closest('[data-layer-up]');
+    if (layerUp && t.draft) {
+      var upId = layerUp.getAttribute('data-layer-up');
+      var beforeUp = JSON.stringify(dialPrintLayers(t.draft));
+      var movedUp = dialLayerMoved(t.draft, upId, -1);
+      if (JSON.stringify(movedUp) === beforeUp) return;
+      remember();
+      t.draft.printLayers = movedUp;
+      renderControls();
+      updatePreview();
+      refocus('[data-layer-row="' + upId + '"] button:not([disabled])');
+      return;
+    }
+    var layerDown = e.target.closest('[data-layer-down]');
+    if (layerDown && t.draft) {
+      var downId = layerDown.getAttribute('data-layer-down');
+      var beforeDown = JSON.stringify(dialPrintLayers(t.draft));
+      var movedDown = dialLayerMoved(t.draft, downId, 1);
+      if (JSON.stringify(movedDown) === beforeDown) return;
+      remember();
+      t.draft.printLayers = movedDown;
+      renderControls();
+      updatePreview();
+      refocus('[data-layer-row="' + downId + '"] button:not([disabled])');
+      return;
+    }
+    if (e.target.closest('#tpresetsave') && t.draft) {
+      var nameBox = document.getElementById('tpresetname');
+      var result = dialSavePreset(t.presets, t.draft, nameBox && nameBox.value, newPresetId());
+      if (!result.saved) {
+        toast('The preset list holds ' + DIAL_PRESETS_MAX + ' — remove one first.');
+        return;
+      }
+      t.presets = result.presets;
+      saveNow();
+      renderControls();
+      toast('Look saved as ' + result.name + '.');
+      return;
+    }
+    if (e.target.closest('#tpresetapply') && t.draft) {
+      var pickBox = document.getElementById('tpresetpick');
+      var pickId = pickBox ? pickBox.value : '';
+      var chosen = (t.presets || []).filter(function (p) { return p.id === pickId; })[0];
+      if (!chosen) return;
+      remember('look preset');
+      dialApplyLook(t.draft, chosen.look);
+      renderControls();
+      updatePreview();
+      toast('Applied ' + chosen.name + '.');
+      return;
+    }
+    if (e.target.closest('#tpresetremove')) {
+      var rmBox = document.getElementById('tpresetpick');
+      var rmId = rmBox ? rmBox.value : '';
+      var before = (t.presets || []).filter(function (p) { return p.id !== rmId; });
+      if (before.length === (t.presets || []).length) return;
+      t.presets = before;
+      saveNow();
+      renderControls();
+      toast('Preset removed.');
+      return;
+    }
+    if (e.target.closest('#tholeuse') && t.draft) {
+      if (t.draft.centreHole == null) return;
+      remember('hole');
+      t.draft.centreHole = null;
+      renderControls();
+      updatePreview();
+      refocus('#thole');
+      return;
+    }
+    var quickBtn = e.target.closest('[data-dial-preset]');
+    if (quickBtn && t.draft) {
+      var pk = quickBtn.getAttribute('data-dial-preset');
+      remember('preset');
+      if (pk === 'blank') {
+        t.draft.indices = 'none';
+        t.draft.numerals = 'none';
+        t.draft.track = false;
+      } else {
+        t.draft.indices = 'printed';
+        t.draft.numerals = 'none';
+        t.draft.layout = 'full';
+        t.draft.track = pk === 'minutes';
+      }
+      renderControls();
+      updatePreview();
+      return;
+    }
+    var lineAdd = e.target.closest('#tlineadd12') || e.target.closest('#tlineadd6');
+    if (lineAdd && t.draft) {
+      var lineAddPos = lineAdd.id === 'tlineadd6' ? '6' : '12';
+      var addLines = JSON.parse(JSON.stringify(dialTextLines(t.draft)));
+      if (addLines.length >= DIAL_TEXT_LINES_MAX) return;
+      remember();
+      addLines.push(dialTextLine({ pos: lineAddPos, text: 'NEW TEXT', font: t.draft.font || 'sans',
+        size: dialSizeValue(t.draft.textSize), spacing: DIAL_TEXT_SPACING }));
+      t.draft.textLines = addLines;
+      dialTextSyncLegacy(t.draft);
+      renderControls();
+      updatePreview();
+      refocus('#' + lineAdd.id);
+      return;
+    }
+    var lineRemove = e.target.closest('[data-line-remove]');
+    if (lineRemove && t.draft) {
+      var removeLineI = Number(lineRemove.getAttribute('data-line-remove'));
+      var keepLines = JSON.parse(JSON.stringify(dialTextLines(t.draft)));
+      if (!keepLines[removeLineI]) return;
+      remember();
+      keepLines.splice(removeLineI, 1);
+      t.draft.textLines = keepLines;
+      dialTextSyncLegacy(t.draft);
+      renderControls();
+      updatePreview();
+      refocus('#tlineadd12');
+      return;
+    }
+    if (e.target.closest('#tmgadd') && t.draft) {
+      var addGroups = JSON.parse(JSON.stringify(dialMarkerGroups(t.draft)));
+      if (addGroups.length >= DIAL_MAX_GROUPS) return;
+      remember();
+      addGroups.push({ type: 'triangle', metal: null, hours: [0] });
+      t.draft.markerGroups = addGroups;
+      renderControls();
+      updatePreview();
+      refocus('#tmgadd');
+      return;
+    }
+    var mgRemove = e.target.closest('[data-mg-remove]');
+    if (mgRemove && t.draft) {
+      var rmI = Number(mgRemove.getAttribute('data-mg-remove'));
+      var keepGroups = JSON.parse(JSON.stringify(dialMarkerGroups(t.draft)));
+      if (!keepGroups[rmI]) return;
+      remember();
+      keepGroups.splice(rmI, 1);
+      t.draft.markerGroups = keepGroups;
+      renderControls();
+      updatePreview();
+      refocus('#tmgadd');
+      return;
+    }
+    if (e.target.closest('#tdecadd') && t.draft) {
+      var addDecos = JSON.parse(JSON.stringify(dialDecorations(t.draft)));
+      if (addDecos.length >= DIAL_MAX_DECORATIONS) return;
+      remember();
+      addDecos.push({ kind: 'ring', metal: null, dia: 24, thickness: 0.3, len: 6, dist: 6, angle: 180 });
+      t.draft.decorations = addDecos;
+      renderControls();
+      updatePreview();
+      refocus('#tdecadd');
+      return;
+    }
+    var decoRemove = e.target.closest('[data-deco-remove]');
+    if (decoRemove && t.draft) {
+      var drI = Number(decoRemove.getAttribute('data-deco-remove'));
+      var keepDecos = JSON.parse(JSON.stringify(dialDecorations(t.draft)));
+      if (!keepDecos[drI]) return;
+      remember();
+      keepDecos.splice(drI, 1);
+      t.draft.decorations = keepDecos;
+      renderControls();
+      updatePreview();
+      refocus('#tdecadd');
       return;
     }
     var inkSw = e.target.closest('.dinkswatch');
@@ -1615,6 +2326,7 @@
   document.getElementById('tundo').addEventListener('click', function () { undoDesigner(); });
   document.getElementById('tredo').addEventListener('click', function () { redoDesigner(); });
   document.getElementById('twatchview').addEventListener('click', toggleWatchView);
+  document.getElementById('tlumeview').addEventListener('click', toggleLumeView);
   document.addEventListener('keydown', function (e) {
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     var key = String(e.key || '').toLowerCase();
@@ -1638,6 +2350,7 @@
     canUndo: function () { return draftHistory.canUndo(); },
     canRedo: function () { return draftHistory.canRedo(); },
     shelf: function () { return t.shelf; },
+    presets: function () { return t.presets; },
     activeId: function () { return t.activeId; },
     openShelf: openShelf,
     newShelf: newShelfDesign,

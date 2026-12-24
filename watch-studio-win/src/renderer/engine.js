@@ -4,6 +4,7 @@
 
 var KEY = {
   movement: 'movements',
+  adapter: 'adapters',
   case: 'cases',
   dial: 'dials',
   chapter: 'chapters',
@@ -16,6 +17,7 @@ var KEY = {
 
 var CATEGORIES = [
   { key: 'movement', label: 'Movement', required: true,  hint: 'Pick a style above first — it decides which movements are offered.' },
+  { key: 'adapter',  label: 'Spacer adapter', required: false, hint: 'Optional — seats a VH31 or Ronda 515 in an NH35 / NH34 case; the VH31 adapter gives NH35 dial feet, the Ronda spacer keeps Ronda feet.' },
   { key: 'case',     label: 'Case',     required: true,  hint: 'Must take this movement footprint (and its pushers).' },
   { key: 'dial',     label: 'Dial',     required: true,  hint: 'Feet, centre hole, date window and subdial openings must match.' },
   { key: 'chapter',  label: 'Chapter ring', required: false, hint: 'Sits in the crystal seat between dial and glass — outside must meet the seat, inside must leave the dial readable.' },
@@ -99,6 +101,27 @@ function partOf(state, cat) {
   return null;
 }
 
+/* A spacer adapter seats one movement family in another's case mount, and may give it the
+ * mount's dial feet (`to`) or name the dial feet family it keeps (`dial`). It only applies
+ * while that movement is on the bench. */
+function adapterFor(mv, ad) {
+  return mv && ad && ad.from === mv.family && ad.to ? ad : null;
+}
+
+function adapterDialFamily(ad) {
+  return ad ? (ad.dial || ad.to) : null;
+}
+
+/* The movement a dial is cut to. With an adapter it keeps its date window, registers and
+ * GMT hand; its family becomes the dial feet the spacer gives it, and its mount becomes the
+ * case footprint the spacer seats it in. */
+function dialMovementFor(mv, ad) {
+  if (!mv) return null;
+  var a = adapterFor(mv, ad);
+  if (!a) return mv;
+  return Object.assign({}, mv, { family: adapterDialFamily(a), mount: a.to, name: mv.name + ' on ' + a.name });
+}
+
 /* What a movement can do is already in its catalogue entry: a fourth GMT pinion, or a
  * chronograph. Everything else is a plain three-hand calibre. */
 var FUNC_LABEL = { three: 'three-hand', gmt: 'GMT', chrono: 'chronograph' };
@@ -158,15 +181,41 @@ function warn(msg) { return { level: 'warn', msg: msg }; }
 function compat(cat, p, state) {
   if (!p) return ok();
   var mv = partOf(state, 'movement');
+  var ad = partOf(state, 'adapter');
   var cs = partOf(state, 'case');
   var dl = partOf(state, 'dial');
   var i, d, worst, which, keys, k;
 
   if (cat === 'movement') return ok();
 
+  if (cat === 'adapter') {
+    if (!mv) {
+      return block('Choose the movement first — this spacer only fits the ' + familyLabel(p.from) + '.');
+    }
+    if (mv.family !== p.from) {
+      return block('This spacer clips onto the ' + familyLabel(p.from) + '; the ' + mv.name +
+        ' mounts without it.');
+    }
+    return ok();
+  }
+
   if (cat === 'case') {
-    var mount = mv ? (mv.mount || mv.family) : null;
+    var adCase = adapterFor(mv, ad);
+    var mount = mv ? (adCase ? adCase.to : (mv.mount || mv.family)) : null;
     if (mv && p.family !== mount) {
+      if (adCase) {
+        return block('With the ' + adCase.name + ' the ' + mv.name + ' mounts as ' +
+          mountLabel(mount) + '; this case is cut for the ' + mountLabel(p.family) + '.');
+      }
+      var adapterList = CATALOG.adapters || [];
+      var needed = null;
+      for (i = 0; i < adapterList.length; i++) {
+        if (adapterList[i].from === mv.family && adapterList[i].to === p.family) { needed = adapterList[i]; break; }
+      }
+      if (needed) {
+        return block('The ' + mv.name + ' does not mount in this case directly. Fit the ' +
+          needed.name + ' to seat it, or pick a case cut for the ' + mountLabel(mount) + '.');
+      }
       return block('Case is cut for the ' + mountLabel(p.family) + '; the ' + mv.name + ' mounts as ' +
         mountLabel(mount) + '.');
     }
@@ -192,7 +241,25 @@ function compat(cat, p, state) {
         ? 'A square dial will not drop into a round opening — its corners have nowhere to go.'
         : 'This case is square: a round dial leaves its corners open, so it takes a square one.');
     }
-    if (mv && p.family !== mv.family) {
+    var adDial = adapterFor(mv, ad);
+    var dialFam = mv ? (adDial ? adapterDialFamily(adDial) : mv.family) : null;
+    if (mv && p.family !== dialFam) {
+      if (adDial) {
+        return block('Dial feet are cut for ' + familyLabel(p.family) + '; with the ' + adDial.name +
+          (dialFam === mv.family ? ' the dial stays on ' + familyLabel(dialFam) + ' feet.'
+            : ' the dial sits on ' + familyLabel(dialFam) + ' feet.'));
+      }
+      if (mv.family) {
+        var dialAdapters = CATALOG.adapters || [];
+        var neededDial = null;
+        for (i = 0; i < dialAdapters.length; i++) {
+          if (dialAdapters[i].from === mv.family && dialAdapters[i].to === p.family) { neededDial = dialAdapters[i]; break; }
+        }
+        if (neededDial) {
+          return block('Dial feet are cut for ' + familyLabel(p.family) + '; the ' + mv.name +
+            ' sits on its own feet. Fit the ' + neededDial.name + ' to mount this dial.');
+        }
+      }
       if (mv.gmt) {
         return block('Dial is cut for ' + familyLabel(p.family) + '; the NH34 pinion stack needs a 2.7–2.88 mm centre hole.');
       }
@@ -431,29 +498,14 @@ function strapDetail(p) {
   return bits.join(' · ');
 }
 
-/* Where a case's crown sits, as an angle clockwise from 12: 90° is 3 o'clock and the
- * default, 120° is 4 o'clock. An asymmetric case is one whose crown is not at 3 — the
- * orientation is a property of the case, so the drawing, the parts list and the dial's
- * foot pair all read it from here. */
-function crownAngleOf(p) {
-  var a = Number(p && p.crownAngle);
-  return a > 0 && a < 360 ? a : 90;
-}
-
-function crownHourOf(p) {
-  return Math.round(crownAngleOf(p) / 30) || 12;
-}
-
 /* The case's own headline figures for the parts list. A shape only shows when it is not the
- * round default, so the sheet does not repeat "round" on thirty cases, and the crown
- * position only when the crown is not at 3. */
+ * round default, so the sheet does not repeat "round" on thirty cases. */
 function caseDetail(p) {
   if (!p) return '';
   var bits = [];
   if (p.dia) bits.push('Ø' + p.dia + ' mm');
   if (p.height) bits.push(Number(p.height).toFixed(1) + ' mm thick');
   if (p.shape && p.shape !== 'round') bits.push(p.shape);
-  if (crownHourOf(p) !== 3) bits.push('crown at ' + crownHourOf(p));
   return bits.join(' · ');
 }
 
@@ -504,6 +556,12 @@ function bezelDetail(p) {
  * line names what each one does — the sheet and the card read the same words. */
 function dialDetail(p) {
   return p && p.spec ? p.spec : '';
+}
+
+/* What a spacer adapter bridges, in the words the parts list uses. */
+function adapterDetail(p) {
+  if (!p) return '';
+  return (p.from && p.to) ? familyLabel(p.from) + ' to ' + familyLabel(p.to) : '';
 }
 
 /* The fit check as one sentence, for a screen reader. The panel's notes are redrawn on every
@@ -604,7 +662,7 @@ function pricedList(state, includeTools) {
         quote: !!p.quote, url: p.url || '', checked: checked, rechecked: !!p.rechecked,
         detail: c.key === 'strap' ? strapDetail(p) : c.key === 'bezel' ? bezelDetail(p) :
           c.key === 'crown' ? crownDetail(p) : c.key === 'case' ? caseDetail(p) :
-            c.key === 'dial' ? dialDetail(p) : '' });
+            c.key === 'dial' ? dialDetail(p) : c.key === 'adapter' ? adapterDetail(p) : '' });
       total += p.price;
     } else {
       lines.push({ cat: c.key, label: c.label, name: null, missing: c.required });
@@ -646,8 +704,11 @@ function crystalSeat(cr) {
  * case, a movement, a hand set and a crystal to measure. This is a warning and never a
  * block: the maker's figures are nominal, and a domed crystal buys a little room.
  *
- *   clearance = case height − caseback floor − movement height − dial − published hand stack
- *               − crystal seat
+ *   clearance = case height − caseback floor − movement height − dial − applied index height
+ *               − published hand stack − crystal seat
+ *
+ * The dial carries `indexHeight` only when it draws applied markers (customDialPart sets it
+ * to 0 otherwise), so printed dials and catalogue dials keep their old clearance.
  *
  * The hand stack is the movement's own, from the maker drawings (2.267 mm for the NH35 / 36
  * / 38, 2.667 mm for the NH34's fourth pinion, 2.10 for the Miyota 9015), not a figure per
@@ -660,7 +721,9 @@ function handClearance(state) {
   var cr = partOf(state, 'crystal');
   if (!cs || !mv || !hd || !cr) return null;
   var stack = (mv.stack == null ? (mv.gmt ? 2.67 : 2.27) : mv.stack);
-  var room = cs.height - CASEBACK_FLOOR - mv.height - DIAL_THICKNESS - stack - crystalSeat(cr);
+  var dp = partOf(state, 'dial');
+  var appliedHeight = dp && isFinite(Number(dp.indexHeight)) ? Math.max(0, Number(dp.indexHeight)) : 0;
+  var room = cs.height - CASEBACK_FLOOR - mv.height - DIAL_THICKNESS - appliedHeight - stack - crystalSeat(cr);
   room = Math.round(room * 100) / 100;
   return {
     mm: room,

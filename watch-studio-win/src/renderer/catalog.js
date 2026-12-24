@@ -84,12 +84,14 @@ var CATALOG = {
     {
       id: 'nh35', name: 'Seiko NH35A', family: 'nh35', mount: 'nh35', dia: 27.4, height: 5.32, stack: 2.27,
       handBores: { h: 1.50, m: 0.90, s: 0.20 }, date: 'date3',
+      drawing: 'https://timemodule.com/upload/category/24/spec_sheet/NH35_SS.pdf',
       price: 34.00, supplier: 'AliExpress',
       spec: 'Ø27.40 · 5.32 mm · 21,600 vph · date at 3'
     },
     {
       id: 'nh36', name: 'Seiko NH36A', family: 'nh35', mount: 'nh35', dia: 27.4, height: 5.32, stack: 2.27,
       handBores: { h: 1.50, m: 0.90, s: 0.20 }, date: 'daydate3',
+      drawing: 'https://timemodule.com/upload/category/25/spec_sheet/NH36_SS.pdf',
       price: 41.00, supplier: 'AliExpress',
       spec: 'Ø27.40 · 5.32 mm · 21,600 vph · day-date at 3'
     },
@@ -102,12 +104,14 @@ var CATALOG = {
     {
       id: 'nh34', name: 'Seiko NH34A GMT', family: 'nh34', mount: 'nh35', dia: 27.4, height: 5.32, stack: 2.67,
       gmt: true, handBores: { h: 1.50, m: 0.88, s: 0.20, gmt: 2.20 }, date: 'date3',
+      drawing: 'https://timemodule.com/upload/category/23/spec_sheet/NH34_SS.pdf',
       price: 59.00, supplier: 'AliExpress',
       spec: 'Ø27.40 · 5.32 mm · 4 hands · GMT 2.20 bore · 2.7–2.88 mm dial hole'
     },
     {
       id: 'm9015', name: 'Miyota 9015', family: 'miyota9015', mount: 'miyota9015', dia: 26.0, height: 3.90, stack: 2.10,
       handBores: { h: 1.52, m: 1.00, s: 0.17 }, date: 'date3',
+      drawing: 'https://miyotamovement.com/uploads/product/product_GRZasplzcESHFnDKI0.pdf',
       price: 52.00, supplier: 'AliExpress',
       spec: 'Ø26.00 · 3.90 mm · 28,800 vph · date at 3'
     },
@@ -115,6 +119,7 @@ var CATALOG = {
       id: 'vk63', name: 'TMI VK63 meca-quartz', family: 'vk63', mount: 'vk63', dia: 30.8, height: 5.10, stack: 1.50,
       chrono: true, subdials: '369', pushers: 2, date: 'date430',
       handBores: { h: 1.50, m: 0.90, s: 0.32, chrono: 0.20, sub: 0.32 },
+      drawing: 'https://timemodule.com/upload/category/33/spec_sheet/VK63_SS.pdf',
       price: 27.00, supplier: 'AliExpress',
       spec: 'Ø30.80 × 5.10 mm · 3-6-9 registers · date at 4:30'
     },
@@ -122,6 +127,7 @@ var CATALOG = {
       id: 'vk64', name: 'TMI VK64 meca-quartz', family: 'vk64', mount: 'vk63', dia: 30.8, height: 5.10, stack: 1.50,
       chrono: true, subdials: '39vk', pushers: 2, date: 'date6',
       handBores: { h: 1.50, m: 0.90, chrono: 0.20, sub: 0.32 },
+      drawing: 'https://timemodule.com/upload/category/34/spec_sheet/VK64_SS.pdf',
       price: 32.00, supplier: 'AliExpress',
       spec: 'Ø30.80 × 5.10 mm · 24-hour at 3 · 60-minute at 9 · date at 6'
     },
@@ -136,6 +142,7 @@ var CATALOG = {
       id: 'm7750', name: 'ETA 7750 chronograph (clone)', family: 'v7750', mount: 'v7750', dia: 30.0, height: 7.9, stack: 2.6,
       chrono: true, subdials: '6912', pushers: 2, date: 'date3',
       handBores: { h: 2.00, m: 1.20, s: 0.25, chrono: 0.25, sub: 0.20 },
+      drawing: 'https://www.cousinsuk.com/pdf/products/9910_eta%207750%202006%20version.pdf',
       price: 128.00, supplier: 'Esslinger',
       spec: 'Ø30.0 × 7.9 mm · automatic · 30-min at 12, small sec at 9, 12-hour at 6'
     },
@@ -156,6 +163,26 @@ var CATALOG = {
       gmt: true, handBores: { h: 1.20, m: 0.70, s: 0.20, gmt: 0.20 }, date: 'date3',
       price: 26.00, supplier: 'Cousins UK',
       spec: 'Ø25.60 · 3.10 mm · 4 hands · GMT 0.20 bore · quartz'
+    }
+  ],
+
+  /* Spacer adapters bridge a movement to a case and dial it was not cut for. `to` is the case
+   * mount; `dial` names the dial feet family when the spacer only seats the movement and keeps
+   * its own dial feet, and defaults to `to`. The VH31 clip gives NH35 case mount and dial feet
+   * holes, as used in the VH31 Santos-style build. The Ronda 515 ring seats the 515 / 515.24H
+   * in an NH35 / NH34 case and leaves the Ronda dial on its own feet. */
+  adapters: [
+    {
+      id: 'a_vh31_nh35', name: 'VH31-to-NH35 spacer adapter',
+      from: 'vh31', to: 'nh35',
+      price: 3.00, supplier: 'AliExpress', checked: '2026-12-23',
+      spec: 'Clips onto the VH31 · NH35 case mount · NH35 dial feet holes'
+    },
+    {
+      id: 'a_r515_nh35', name: 'Ronda 515-to-NH35 movement spacer',
+      from: 'ronda515', to: 'nh35', dial: 'ronda515',
+      price: 1.09, supplier: 'AliExpress', checked: '2026-12-24',
+      spec: 'Seats Ronda 515 / 515.24H in an NH35 / NH34 case · Ø28.7 outside · Ø25.6 inside · 5 mm deep · Ronda dial feet · check dial height'
     }
   ],
 
@@ -285,13 +312,6 @@ var CATALOG = {
       bezelRecess: null, crownThread: 'sii-dt', crownTube: 'screw', shape: 'square',
       price: 58.10, supplier: 'AliExpress', checked: '2026-12-17',
       spec: '38 mm square · lug 21 · 27.0 mm square dial · 31.0 square crystal'
-    },
-    {
-      id: 'c40asym', name: '40 mm asymmetric case, crown at 4', family: 'nh35', finish: 'steel',
-      dia: 40, height: 11.2, lugWidth: 20, crystalDia: 31.5, dialOpening: 30.0,
-      bezelRecess: null, crownThread: 'sii-dt', crownTube: 'screw', crownAngle: 120,
-      price: 128.00, supplier: 'Namoki Mods',
-      spec: 'Ø40 · lug 20 · 31.5 crystal · crown at 4 · screwed exhibition back'
     },
     {
       id: 'c40titanium', name: '40 mm titanium diver case', family: 'nh35', finish: 'titanium',
@@ -952,7 +972,8 @@ var CATALOG = {
     },
     {
       id: 'd_exp_369', name: 'Explorer 3-6-9 dial', family: 'nh35', dia: 28.5,
-      date: 'none', hideDate: true, color: '#101317', accent: '#e3dcc4', texture: 'matte', indices: 'arabic',
+      date: 'none', hideDate: true, color: '#101317', accent: '#e3dcc4', texture: 'matte',
+      indices: 'printed', numerals: 'arabic', layout: 'explorer',
       lume: 'C3', price: 38.00, supplier: 'Namoki Mods', checked: '2026-12-10',
       spec: 'Ø28.5 · no window · 3-6-9 numerals, batons between'
     },
