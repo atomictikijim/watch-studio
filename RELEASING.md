@@ -64,6 +64,13 @@ When a beta has proved good, do not mark that beta Latest: cut the stable from i
 
 ## Changelog
 
+### 0.35.0-beta.1 — print at 100% actual size
+
+- **Native printing with a scale check.** **Print at 100%…** buttons sit beside the build sheet and dial template controls, and File adds **Print build sheet at 100%…** and **Print dial template at 100%…**. A confirmation names the rule: set the printer to 100% / Actual size, not “Fit to page”, and measure the 50 mm bar to confirm. After **Continue to print**, a hidden window sends the sheet or template to the native Windows print dialog on A4 at 100% with no headers or footers.
+- **Safety and failure paths.** Print payloads must carry `@page` rules and a 50 mm bar. Cancel leaves without printing, and load or print errors show a message box. The page also shows the scale warning beside the print buttons. Existing Save PDF paths are unchanged.
+- **Tests.** 8 new main checks cover sheet validation, warning text, options, success, cancel, failure and wiring; 2 new window checks cover the visible warning and the print payloads. Main: 111 checks pass. Window: 477 checks pass.
+- **Not checked live:** printing to a physical printer or the native Windows dialog; printer-driver scaling is outside the app's control, which is why the dialog and 50 mm bar are shown.
+
 ### 0.34.0-beta.1 — custom dial size and shape
 
 - **Both dial designers can cut a dial to a non-standard size and shape.** A new **Dial size** field (mm, 18–45 mm, 0.1 mm steps, blank follows the movement) and **Dial shape** select (Automatic, Round, Square) sit with the dial cut controls, with **Use automatic cut** to clear the override. Defaults are unchanged when no override is set: a blank size follows the movement's `DIAL_FIT`, and a square automatic cut is still 0.4 mm under the case opening.

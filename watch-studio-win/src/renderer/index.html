@@ -103,9 +103,11 @@
       <label class="toolkit"><input type="checkbox" id="tools"> Add starter toolkit</label>
       <button class="ghost" id="pdfcopy" title="Write the sheet into the export folder and open it there">Copy build sheet</button>
       <button class="ghost" id="pdf">Build sheet PDF…</button>
+      <button class="ghost" id="printsheet" title="Print the build sheet now at 100% actual size — set the printer scale to 100% and measure the 50 mm bar">Print at 100%…</button>
       <button class="ghost" id="copy">Copy list</button>
     </div>
   </div>
+  <p class="hint printnote" id="printnote">Print at 100% / actual size — turn off “Fit to page”, then measure the 50 mm bar after printing. It must be 50 mm.</p>
   <div id="bombody" class="bombody"></div>
   <div class="bomfoot">
     <div id="suppliers" class="suppliers"></div>
@@ -144,12 +146,13 @@
       <div class="dcontrols" id="dcontrols"></div>
     </div>
     <div class="dfoot">
-      <p class="dnote">The SVG is 1 unit = 1 mm, a complete circle, with dashed cut guides. The spec lists the movement hole, feet, apertures and Pantone/RAL references. Both save wherever you choose, and Print template saves the dial alone with a 50 mm scale bar.</p>
+      <p class="dnote">The SVG is 1 unit = 1 mm, a complete circle, with dashed cut guides. The spec lists the movement hole, feet, apertures and Pantone/RAL references. Both save wherever you choose, and Print template saves the dial alone with a 50 mm scale bar. Print at 100%… sends the same template to the printer — set the printer to 100% / actual size, turn off “Fit to page”, and measure the 50 mm bar after printing.</p>
       <div class="dactions">
         <button class="ghost" id="dcopy">Copy spec</button>
         <button class="ghost" id="dspec">Save spec…</button>
         <button class="ghost" id="dsvg">Save SVG…</button>
         <button class="ghost" id="dprint">Print template…</button>
+        <button class="ghost" id="dprintlive" title="Print the dial template now at 100% actual size — set the printer scale to 100% and measure the 50 mm bar">Print at 100%…</button>
         <button class="ghost" id="dsaveas">Save as new</button>
         <button class="primary" id="dapply">Use this dial</button>
       </div>

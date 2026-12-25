@@ -16,6 +16,7 @@ const { execFileSync, spawn } = require('node:child_process');
 const { subsetFace } = require('./font-subset');
 const { channelOf, channelNote } = require('./channel');
 const { lookupPrices, searchUrl, itemUrl } = require('./aliexpress');
+const { checkPrintSheet, printWarningBox, printDocument } = require('./print');
 const {
   fetchLatestRelease, runAutoCheck, downloadInstaller, createUpdateSettings
 } = require('./update-check');
@@ -358,6 +359,8 @@ function buildMenu() {
         { type: 'separator' },
         { label: 'Export build sheet (PDF)…', accelerator: 'CmdOrCtrl+P', click: () => sendMenu('export-pdf') },
         { label: 'Copy build sheet to export folder', accelerator: 'CmdOrCtrl+Shift+P', click: () => sendMenu('copy-pdf') },
+        { label: 'Print build sheet at 100%…', click: () => sendMenu('print-build-sheet') },
+        { label: 'Print dial template at 100%…', click: () => sendMenu('print-template') },
         { label: 'Choose export folder…', click: () => sendMenu('choose-folder') },
         { type: 'separator' },
         { label: 'Save a picture of the watch…', click: () => sendMenu('save-picture') },
@@ -1086,6 +1089,54 @@ async function printSheet(html) {
     try { fs.rmSync(temp, { force: true }); } catch (err) { /* the OS sweeps its own temp */ }
   }
 }
+
+/* ---------------- true-size printing ---------------- */
+
+/* Unlike the PDF path, this opens the native print dialog from a hidden window. The user
+ * confirms the 100% scale warning first; the sheet is the same A4 HTML with its 50 mm bar.
+ * A check run records the last job instead of opening a dialog or reaching a printer. */
+let lastPrint = null;
+
+async function printHiddenSheet(html) {
+  const temp = path.join(app.getPath('temp'), `ws-print-${process.pid}-${Date.now()}.html`);
+  return printDocument(html, {
+    tempPath: temp,
+    writeFile: (file, data) => fsp.writeFile(file, data, 'utf8'),
+    removeFile: (file) => fsp.rm(file, { force: true }),
+    makeWindow: () => new BrowserWindow({
+      show: false,
+      webPreferences: { javascript: false, contextIsolation: true, nodeIntegration: false, sandbox: true }
+    })
+  });
+}
+
+ipcMain.handle('print:sheet', async (event, payload) => {
+  const sheet = checkPrintSheet(payload);
+  if (!sheet.ok) return { printed: false, canceled: false, error: sheet.error };
+  const owner = BrowserWindow.fromWebContents(event.sender) || mainWindow;
+  if (TEST_MODE) {
+    lastPrint = { title: sheet.title, design: sheet.design, html: sheet.html };
+    return { printed: true, canceled: false, test: true };
+  }
+  const ask = owner ? await dialog.showMessageBox(owner, printWarningBox(sheet.title))
+    : await dialog.showMessageBox(printWarningBox(sheet.title));
+  if (!ask || ask.response !== 0) return { printed: false, canceled: true };
+  const result = await printHiddenSheet(sheet.html);
+  if (!result.printed && !result.canceled) {
+    const options = {
+      type: 'error', title: 'Could not print', message: sheet.title + ' was not printed.',
+      detail: result.detail || result.error || 'The printer did not accept the job.', buttons: ['OK']
+    };
+    if (owner) await dialog.showMessageBox(owner, options);
+    else await dialog.showMessageBox(options);
+  } else if (result.printed) {
+    lastPrint = { title: sheet.title, design: sheet.design, html: sheet.html };
+  }
+  return result;
+});
+
+/* A check run only: what the last print button sent, so the window suite can read the sheet. */
+ipcMain.handle('print:last', () => (TEST_MODE ? lastPrint : null));
 
 /* Date and time of the copy, in local time (UTC would stamp an evening copy with
  * tomorrow), so two copies of one design on one day are two sheets and a folder of

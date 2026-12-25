@@ -843,7 +843,90 @@ async function main() {
       noInstaller.ok === false && /no Windows installer/.test(noInstaller.error),
     [sumDown.error, exeDown.error, noInstaller.error].join(' | '));
 
+  /* ---------------- true-size printing ---------------- */
+  const { checkPrintSheet, printWarningBox, printOptions, printDocument } = require('../src/main/print');
+  const sampleSheet = '<!DOCTYPE html><html><head><style>@page { size: A4; margin: 14mm; } ' +
+    '.bar { width: 50mm; }</style></head><body><span>50 mm</span></body></html>';
+  const checkedPrint = checkPrintSheet({ html: sampleSheet, title: 'Dial template', design: 'Aurora' });
+  check('a true-size print sheet needs an @page rule and a 50 mm bar',
+    checkedPrint.ok === true && checkedPrint.title === 'Dial template' && checkedPrint.design === 'Aurora' &&
+      checkPrintSheet({ html: '<p>hi</p>' }).ok === false &&
+      checkPrintSheet({ html: '<style>@page { size: A4; }</style>' }).ok === false &&
+      checkPrintSheet({ html: ' ' }).ok === false,
+    checkedPrint.ok ? checkedPrint.title : checkedPrint.error);
+  const printWarn = printWarningBox('Dial template');
+  check('the print warning names 100%, Actual size, Fit to page and the 50 mm bar',
+    /100%/.test(printWarn.detail) && /Actual size/.test(printWarn.detail) &&
+      /Fit to page/.test(printWarn.detail) && /50 mm/.test(printWarn.detail) &&
+      /Dial template/.test(printWarn.detail) && printWarn.type === 'warning' &&
+      printWarn.buttons[0] === 'Continue to print' && printWarn.buttons[1] === 'Cancel' && printWarn.cancelId === 1,
+    printWarn.message);
+  const printOpts = printOptions();
+  check('the native print options ask for A4 at 100% with backgrounds',
+    printOpts.silent === false && printOpts.printBackground === true && printOpts.scaleFactor === 100 &&
+      printOpts.pageSize === 'A4' && printOpts.landscape === false &&
+      printOpts.margins && printOpts.margins.marginType === 'default',
+    JSON.stringify(printOpts));
+
+  const printDir = folder('print');
+  const printTemp = path.join(printDir, 'sheet.html');
+  let printSeen = null;
+  let printLoaded = '';
+  let printDestroyed = false;
+  let printWindow = null;
+  const printIo = (success, reason) => ({
+    tempPath: printTemp,
+    writeFile: (file, data) => fs.promises.writeFile(file, data, 'utf8'),
+    removeFile: (file) => fs.promises.rm(file, { force: true }),
+    makeWindow: () => {
+      printDestroyed = false;
+      printWindow = {
+        loadFile: async (file) => { printLoaded = fs.readFileSync(file, 'utf8'); },
+        isDestroyed: () => printDestroyed,
+        destroy: () => { printDestroyed = true; },
+        webContents: { print: (options, done) => { printSeen = options; done(success, reason); } }
+      };
+      return printWindow;
+    }
+  });
+  const goodPrint = await printDocument(sampleSheet, printIo(true, ''));
+  check('printing loads the hidden sheet and opens the native dialog at 100%',
+    goodPrint.printed === true && goodPrint.canceled === false && printLoaded === sampleSheet &&
+      printSeen && printSeen.scaleFactor === 100 && printSeen.pageSize === 'A4' &&
+      printSeen.printBackground === true && printDestroyed && !fs.existsSync(printTemp),
+    JSON.stringify({ printed: goodPrint.printed, loaded: printLoaded.length, destroyed: printDestroyed }));
+  const cancelPrint = await printDocument(sampleSheet, printIo(false, 'cancelled'));
+  check('a cancelled native print comes back as cancelled, not an error',
+    cancelPrint.printed === false && cancelPrint.canceled === true && cancelPrint.error === 'cancelled' &&
+      printDestroyed && !fs.existsSync(printTemp), JSON.stringify(cancelPrint));
+  const failPrint = await printDocument(sampleSheet, printIo(false, 'printer offline'));
+  check('a failed native print reports the printer reason',
+    failPrint.printed === false && failPrint.canceled === false && failPrint.error === 'print failed' &&
+      failPrint.detail === 'printer offline' && !fs.existsSync(printTemp), JSON.stringify(failPrint));
+  let loadDestroyed = false;
+  const loadFailPrint = await printDocument(sampleSheet, {
+    tempPath: printTemp,
+    writeFile: (file, data) => fs.promises.writeFile(file, data, 'utf8'),
+    removeFile: (file) => fs.promises.rm(file, { force: true }),
+    makeWindow: () => ({
+      loadFile: async () => { throw new Error('load failed'); },
+      isDestroyed: () => loadDestroyed,
+      destroy: () => { loadDestroyed = true; },
+      webContents: { print: () => { throw new Error('should not print'); } }
+    })
+  });
+  check('a sheet that will not load is reported and the hidden window is cleaned up',
+    loadFailPrint.printed === false && loadFailPrint.canceled === false &&
+      /load failed/.test(loadFailPrint.detail) && loadDestroyed && !fs.existsSync(printTemp),
+    JSON.stringify(loadFailPrint));
+
   const mainSrc = fs.readFileSync(path.join(APP_DIR, 'src', 'main', 'main.js'), 'utf8');
+  const preloadSrc = fs.readFileSync(path.join(APP_DIR, 'src', 'main', 'preload.js'), 'utf8');
+  check('the File menu and bridge offer true-size printing for the build sheet and dial template',
+    /Print build sheet at 100%…/.test(mainSrc) && /Print dial template at 100%…/.test(mainSrc) &&
+      /ipcMain\.handle\('print:sheet'/.test(mainSrc) && /printWarningBox\(sheet\.title\)/.test(mainSrc) &&
+      /ipcMain\.handle\('print:last'/.test(mainSrc) && /printSheet: \(payload\) => ipcRenderer\.invoke\('print:sheet'/.test(preloadSrc) &&
+      /lastPrint: process\.env\.WS_USER_DATA/.test(preloadSrc));
   check('the Help menu has the opt-in checkbox and the manual check, and startup checks only when opted in',
     /Check for updates automatically/.test(mainSrc) && /Check for updates now…/.test(mainSrc) &&
       /if \(updateSettings\.autoCheck\(\)\)/.test(mainSrc) &&

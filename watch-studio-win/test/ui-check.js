@@ -639,6 +639,19 @@ async function run(cdp, profile) {
   check('the designer footer has Print template and the header has Reset',
     /Print template/.test(dialFields.print) && dialFields.reset && dialFields.guides,
     dialFields.print.trim());
+  const livePrintBtn = await evaluate(`(() => ({ button: (document.getElementById('dprintlive') || {}).textContent || '',
+    note: (document.querySelector('#designer .dfoot .dnote') || {}).textContent || '' }))()`);
+  await click('#dprintlive');
+  await sleep(250);
+  const printedDial = await evaluate(`window.desktop.lastPrint()`);
+  const dialPrintToast = await evaluate(`document.getElementById('toast').textContent`);
+  check('the designer prints the dial template at 100% with the scale warning',
+    /Print at 100%/.test(livePrintBtn.button) && /100%/.test(livePrintBtn.note) &&
+      /Fit to page/.test(livePrintBtn.note) && /50 mm/.test(livePrintBtn.note) &&
+      printedDial && printedDial.title === 'Dial template' && /<title>[^<]*dial template<\/title>/.test(printedDial.html) &&
+      /@page/.test(printedDial.html) && /width: 50mm/.test(printedDial.html) &&
+      /Dial template sent to the printer/.test(dialPrintToast),
+    JSON.stringify({ title: printedDial && printedDial.title, toast: dialPrintToast }));
   const templateHtml = await evaluate(`window.__dialTemplateHtml()`);
   const tplMatch = templateHtml.match(/viewBox="(-?[0-9.]+) (-?[0-9.]+) ([0-9.]+) ([0-9.]+)" width="([0-9.]+)mm" height="([0-9.]+)mm"/);
   const tplTrue = !!tplMatch && Number(tplMatch[3]) === Number(tplMatch[5]) &&
@@ -2729,6 +2742,23 @@ async function run(cdp, profile) {
   check('the sheet draws the watch', /<svg/.test(sheet));
   check('the sheet draws the dial artwork at true scale',
     /class="dialart"/.test(sheet) && /<svg[^>]*width="30\.50mm"[^>]*height="30\.50mm"/.test(sheet));
+
+  /* Native true-size printing: the page warns beside the button, then sends the same A4 sheet
+   * with its 50 mm bar through the print bridge. The check run records the job instead of
+   * opening a dialog or reaching a printer. */
+  const printUi = await evaluate(`(() => ({ note: (document.getElementById('printnote') || {}).textContent || '',
+    button: (document.getElementById('printsheet') || {}).textContent || '' }))()`);
+  await click('#printsheet');
+  await sleep(250);
+  const printedSheet = await evaluate(`window.desktop.lastPrint()`);
+  const printToast = await evaluate(`document.getElementById('toast').textContent`);
+  check('Print at 100% warns about the scale and sends the build sheet with its 50 mm bar',
+    /Print at 100%/.test(printUi.button) && /100%/.test(printUi.note) &&
+      /Fit to page/.test(printUi.note) && /50 mm/.test(printUi.note) &&
+      printedSheet && printedSheet.title === 'Build sheet' && /Watch build sheet/.test(printedSheet.html) &&
+      /@page/.test(printedSheet.html) && /width: 50mm/.test(printedSheet.html) &&
+      /sent to the printer/.test(printToast) && /50 mm bar/.test(printToast),
+    JSON.stringify({ title: printedSheet && printedSheet.title, toast: printToast }));
 
   /* "Fit to page" breaks true scale and says nothing about it, so the sheet carries a bar of
    * known length. It is measured in a frame: a width in the markup is not a width on paper. */

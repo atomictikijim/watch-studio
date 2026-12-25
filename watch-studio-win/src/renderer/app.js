@@ -3301,6 +3301,29 @@
       }, function () { toast('The build sheet could not be copied.'); });
   }
 
+  /* Native printing: the main process shows the 100% scale warning, then opens the Windows
+   * print dialog with the same A4 sheet and its 50 mm calibration bar. */
+  function printSheetAtTrueSize(payload, what) {
+    if (!(window.desktop && typeof window.desktop.printSheet === 'function')) {
+      toast('Printing needs the desktop app.');
+      return Promise.resolve(null);
+    }
+    toast('Opening the print dialog…');
+    return window.desktop.printSheet(payload).then(function (res) {
+      if (res && res.printed) toast(what + ' sent to the printer. Check that the 50 mm bar measures 50 mm.');
+      else if (res && res.canceled) toast('Printing cancelled.');
+      else toast(what + ' could not be printed.');
+      return res || null;
+    }, function () {
+      toast(what + ' could not be printed.');
+      return null;
+    });
+  }
+
+  function printBuildSheet() {
+    return printSheetAtTrueSize({ design: designName(), title: 'Build sheet', content: buildSheetHtml() }, 'Build sheet');
+  }
+
   function chooseExportFolder() {
     window.desktop.chooseExportFolder().then(function (res) {
       if (res && res.chosen) toast('Build sheets now copy to ' + res.folder);
@@ -3312,6 +3335,8 @@
   if (window.desktop.testMode) {
     window.__buildSheet = buildSheetHtml;
     window.__dialTemplateHtml = dialTemplateHtml;
+    window.__printBuildSheet = printBuildSheet;
+    window.__printDialTemplate = printDialTemplateNative;
     window.__proof = function () { return proofText(designName(), state.proof, new Date()); };
     window.__spec = function () { return currentSpec(); };
     window.__proofState = function () { return JSON.parse(JSON.stringify(state.proof)); };
@@ -3434,6 +3459,7 @@
   });
   document.getElementById('pdfcopy').addEventListener('click', copyBuildSheet);
   document.getElementById('pdf').addEventListener('click', exportBuildSheet);
+  document.getElementById('printsheet').addEventListener('click', printBuildSheet);
   if (el.proof) {
     el.proof.addEventListener('change', function (e) {
       var box = e.target.closest('[data-proof]');
@@ -4072,6 +4098,16 @@
       if (res && res.saved) toast('Dial template saved.');
       else if (res && res.error) toast('The dial template could not be saved.');
     }, function () { toast('The dial template could not be saved.'); });
+  }
+
+  /* Same template, straight to the native print dialog rather than saved as a PDF. */
+  function printDialTemplateNative() {
+    if (!draft) return Promise.resolve(null);
+    var html = dialTemplateHtml();
+    if (!html) return Promise.resolve(null);
+    return printSheetAtTrueSize({
+      design: draft.name, title: 'Dial template', content: html
+    }, 'Dial template');
   }
 
   function renderDesignerControls() {
@@ -5864,6 +5900,7 @@
     document.getElementById('dlumeview').addEventListener('click', toggleLumeView);
     document.getElementById('dguides').addEventListener('click', toggleGuides);
     document.getElementById('dprint').addEventListener('click', printDialTemplate);
+    document.getElementById('dprintlive').addEventListener('click', printDialTemplateNative);
     document.getElementById('dapply').addEventListener('click', function () { applyDesign(false); });
     document.getElementById('dsaveas').addEventListener('click', function () { applyDesign(true); });
 
@@ -5922,6 +5959,11 @@
       else if (action === 'restore-backup') restoreFromBackup();
       else if (action === 'export-pdf') exportBuildSheet();
       else if (action === 'copy-pdf') copyBuildSheet();
+      else if (action === 'print-build-sheet') printBuildSheet();
+      else if (action === 'print-template') {
+        if (!el.designer.hidden) printDialTemplateNative();
+        else { openDesigner(); if (draft) printDialTemplateNative(); }
+      }
       else if (action === 'choose-folder') chooseExportFolder();
       else if (action === 'export-spec') exportFromMenu('dspec');
       else if (action === 'export-svg') exportFromMenu('dsvg');

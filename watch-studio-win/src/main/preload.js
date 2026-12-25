@@ -22,6 +22,16 @@ contextBridge.exposeInMainWorld('desktop', {
     content: payload && payload.content
   }),
 
+  /** Print a finished sheet or template at true size through the native print dialog. */
+  printSheet: (payload) => ipcRenderer.invoke('print:sheet', {
+    html: payload && payload.content,
+    title: payload && payload.title,
+    design: payload && payload.design
+  }),
+
+  /** A check run only: read the last true-size print job the page sent. */
+  lastPrint: process.env.WS_USER_DATA ? () => ipcRenderer.invoke('print:last') : undefined,
+
   /** Print a finished sheet or template to PDF, with the save dialog. */
   exportPdf: (payload) => ipcRenderer.invoke('file:pdf', {
     design: payload && payload.design,
@@ -187,7 +197,8 @@ contextBridge.exposeInMainWorld('desktop', {
 
   /** Menu items forward here: 'open-build' | 'save-build' | 'save-build-as' | 'maker-bundle' |
    *  'export-library' | 'import-library' | 'restore-backup' | 'export-pdf' | 'copy-pdf' |
-   *  'choose-folder' | 'save-picture' | 'export-spec' | 'export-svg'. (Help → Copy a report is handled in the
+   *  'choose-folder' | 'save-picture' | 'export-spec' | 'export-svg' | 'print-build-sheet' |
+   *  'print-template'. (Help → Copy a report is handled in the
    *  main process, not here.) */
   onMenu: (handler) => {
     if (typeof handler !== 'function') return;
