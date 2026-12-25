@@ -3341,6 +3341,23 @@ const androidAppOk = androidManifest.length > 0 &&
   /'Watch-Studio-Tablet-Dial-' \+ VERSION \+ '\.apk'/.test(androidBuildScript) &&
   /'--version-name'/.test(androidBuildScript) && /'--version-code'/.test(androidBuildScript) &&
   /build-android\.js/.test(releaseWorkflow) && /Watch-Studio-Tablet-Dial-\*\.apk/.test(releaseWorkflow);
+const versionCodeMatch = /function versionCodeFor\(version\) \{[\s\S]*?\r?\n\}/.exec(androidBuildScript);
+const versionCodeFor = versionCodeMatch ? vm.runInNewContext('(' + versionCodeMatch[0] + ')') : null;
+const versionCodeRejects = (version) => {
+  try { versionCodeFor(version); return false; } catch (error) { return true; }
+};
+check('the Android version code keeps every beta below its stable version and refuses too-large ones',
+  versionCodeFor !== null &&
+    versionCodeFor('0.29.0-beta.1') === 2900001 &&
+    versionCodeFor('0.29.0') === 2900999 &&
+    versionCodeFor('0.30.0') === 3000999 &&
+    versionCodeFor('0.36.0-beta.1') === 3600001 &&
+    versionCodeFor('0.99.99') > versionCodeFor('0.99.99-beta.998') &&
+    versionCodeFor('0.99.99-beta.998') > versionCodeFor('0.99.99-beta.1') &&
+    versionCodeFor('99.99.99') === 999999999 &&
+    versionCodeRejects('0.99.99-beta.999') &&
+    versionCodeRejects('0.100.0') &&
+    versionCodeRejects('0.30'));
 const buildScript = fs.readFileSync(path.join(TABLET, 'build-site.js'), 'utf8');
 check('the hosted build stamps a new offline cache from its version and files',
   /require\('node:crypto'\)/.test(buildScript) && /createHash\('sha256'\)/.test(buildScript) &&

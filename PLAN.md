@@ -18,7 +18,7 @@ Deliberately **not** in v1: accounts, cloud sync, a parts shop, native printing,
 
 ## Stack: Electron + electron-builder
 
-The prototype is plain HTML, CSS, SVG and JavaScript with no build step and no dependencies. Electron wraps exactly that in Chromium, so the renderer runs unchanged: the 577 fit checks load its `catalog.js` and `engine.js` directly, and the 484 window checks drive the same renderer inside Electron (`npm test` adds the 113 main-process checks and the 24 tablet UI checks). Downloads come from the **electron-builder** config as an NSIS installer.
+The prototype is plain HTML, CSS, SVG and JavaScript with no build step and no dependencies. Electron wraps exactly that in Chromium, so the renderer runs unchanged: the 578 fit checks load its `catalog.js` and `engine.js` directly, and the 484 window checks drive the same renderer inside Electron (`npm test` adds the 113 main-process checks and the 24 tablet UI checks). Downloads come from the **electron-builder** config as an NSIS installer.
 
 Alternatives considered and why not now:
 
