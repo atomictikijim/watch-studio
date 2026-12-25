@@ -1523,8 +1523,8 @@
             : 'Colour, finish, indices and text — export a maker-ready sheet') +
         '</div>' +
         '<div class="pfoot"><span class="chip">Custom maker</span><span class="fit ok">design</span></div>' +
-        (gate.ok ? '' : '<div class="preason">Choose ' + gate.missing.join(' and ') +
-          ' first — the dial is cut to fit them.</div>') + '</button>';
+        (gate.ok ? '' : '<div class="preason">' + (gate.reason || 'Choose ' + gate.missing.join(' and ') +
+          ' first — the dial is cut to fit them.') + '</div>') + '</button>';
     }
 
     if (cat === 'bezel' || cat === 'crown' || cat === 'chapter' || cat === 'adapter') {
@@ -3405,7 +3405,7 @@
     { v: 'miyota9015', label: 'Miyota 9015 footprint' },
     { v: 'vk63', label: 'VK63 / VK64 footprint' },
     { v: 'st1901', label: 'ST1901 footprint' },
-    { v: 'qt25', label: 'VH31 / Ronda quartz footprint' }
+    { v: 'qt25', label: 'VH / SP28 / Ronda quartz footprint' }
   ];
 
   var STRAP_TYPES = [
@@ -4734,9 +4734,14 @@
    * build, so all three have to be on the bench before the designer opens. */
   function designGate() {
     var missing = [];
+    var mv = partOf(state, 'movement');
     if (!styleBuild(state)) missing.push('a style');
-    if (!partOf(state, 'movement')) missing.push('a movement');
+    if (!mv) missing.push('a movement');
     if (!partOf(state, 'case')) missing.push('a case');
+    if (mv && (typeof DIAL_FIT === 'undefined' || !DIAL_FIT[mv.family])) {
+      return { ok: false, missing: missing, reason: 'No dial cut is listed for the ' + mv.name +
+        ' yet — the designer cuts to a movement it knows.' };
+    }
     return { ok: missing.length === 0, missing: missing };
   }
 
@@ -4810,7 +4815,7 @@
   function openDesigner() {
     var gate = designGate();
     if (!gate.ok) {
-      toast('Choose ' + gate.missing.join(' and ') + ' before designing a dial — the dial is cut to fit them.');
+      toast(gate.reason || 'Choose ' + gate.missing.join(' and ') + ' before designing a dial — the dial is cut to fit them.');
       return;
     }
     var mv = benchDialMovement();

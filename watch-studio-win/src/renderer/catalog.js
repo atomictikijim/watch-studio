@@ -29,7 +29,16 @@ var SUPPLIER_SITES = {
   'AliExpress':  { site: 'https://www.aliexpress.com/',  search: 'https://www.aliexpress.com/wholesale?SearchText=' },
   'Cousins UK':  { site: 'https://www.cousinsuk.com/',   search: 'https://www.cousinsuk.com/search?searchTerm=' },
   'Esslinger':   { site: 'https://www.esslinger.com/',   search: 'https://www.esslinger.com/search.php?search_query=' },
-  'Namoki Mods': { site: 'https://www.namokimods.com/',  search: 'https://www.namokimods.com/search?q=' }
+  'Namoki Mods': { site: 'https://www.namokimods.com/',  search: 'https://www.namokimods.com/search?q=' },
+  'eBay':         { site: 'https://www.ebay.com/',         search: 'https://www.ebay.com/sch/i.html?_nkw=' },
+  'Allwatchparts': { site: 'https://allwatchparts.com/',   search: 'https://allwatchparts.com/search.asp?keyword=' },
+  'Hps1source':  { site: 'https://www.hps1source.com/',   search: 'https://www.hps1source.com/search?q=' },
+  'GESMART':     { site: 'https://gewatchparts.com/',     search: 'https://gewatchparts.com/search?q=' },
+  'ST Supply':   { site: 'https://stsupply.com/',         search: 'https://stsupply.com/catalogsearch/result/?q=' },
+  'Sofly':       { site: 'https://www.soflypart.com/',    search: 'https://www.soflypart.com/?s=' },
+  'Watch-Modz':  { site: 'https://watch-modz.com/',        search: 'https://watch-modz.com/search?q=' },
+  'Weezmods':    { site: 'https://weezmods.com/',          search: 'https://weezmods.com/en-us/search?q=' },
+  'Tandorio':    { site: 'https://tandoriowatch.com/',    search: 'https://tandoriowatch.com/search?q=' }
 };
 
 /* The day the prices below were read off the suppliers. The parts list, the copy-out and the
@@ -163,6 +172,120 @@ var CATALOG = {
       gmt: true, handBores: { h: 1.20, m: 0.70, s: 0.20, gmt: 0.20 }, date: 'date3',
       price: 26.00, supplier: 'Cousins UK',
       spec: 'Ø25.60 · 3.10 mm · 4 hands · GMT 0.20 bore · quartz'
+    },
+    /* The VH60–VH65 share the VH31 casing and hand sizes, so the qt25 cases take them.
+     * SP28 is Sunon's 23.7 mm quartz with the same 1.20 / 0.70 / 0.17 hands. Prices and
+     * suppliers are from the movement list checked 2026-12-24. */
+    {
+      id: 'vh60', name: 'Seiko VH60 quartz', family: 'vh60', mount: 'qt25', dia: 23.7, height: 3.45, stack: 1.50,
+      handBores: { h: 1.20, m: 0.70, s: 0.17, sub: 0.20 }, date: 'none', subdials: '6',
+      drawing: 'https://timemodule.com/upload/category/57/spec_sheet/VH60_SS.pdf',
+      price: 15.00, supplier: 'Allwatchparts', checked: '2026-12-24',
+      spec: 'Ø23.70 · 3.45 mm · sweep seconds · 24-hour at 6 · no date'
+    },
+    {
+      id: 'vh61', name: 'Seiko VH61 quartz', family: 'vh61', mount: 'qt25', dia: 23.7, height: 3.45, stack: 1.50,
+      handBores: { h: 1.20, m: 0.70, s: 0.17, sub: 0.20 }, date: 'none', subdials: '12-6',
+      drawing: 'https://timemodule.com/upload/category/59/spec_sheet/VH61_SS.pdf',
+      price: 12.95, supplier: 'Allwatchparts', checked: '2026-12-24',
+      spec: 'Ø23.70 · 3.45 mm · sweep seconds · date at 12 · 24-hour at 6'
+    },
+    {
+      id: 'vh63', name: 'Seiko VH63 quartz', family: 'vh63', mount: 'qt25', dia: 23.7, height: 3.45, stack: 1.50,
+      handBores: { h: 1.20, m: 0.70, s: 0.17, sub: 0.20 }, date: 'none', subdials: '3-6-9',
+      drawing: 'https://timemodule.com/upload/category/61/spec_sheet/VH63_SS.pdf',
+      price: 15.50, supplier: 'Hps1source', checked: '2026-12-24',
+      spec: 'Ø23.70 · 3.45 mm · sweep seconds · date at 3 · 24-hour at 6 · day at 9'
+    },
+    {
+      id: 'vh64', name: 'Seiko VH64 quartz', family: 'vh64', mount: 'qt25', dia: 23.7, height: 3.45, stack: 1.50,
+      handBores: { h: 1.20, m: 0.70, s: 0.17, sub: 0.20 }, date: 'none', subdials: '3-9',
+      drawing: 'https://timemodule.com/upload/category/60/spec_sheet/VH64_SS.pdf',
+      price: 17.50, supplier: 'Hps1source', checked: '2026-12-24',
+      spec: 'Ø23.70 · 3.45 mm · sweep seconds · date at 3 · day at 9'
+    },
+    {
+      id: 'vh65', name: 'Seiko VH65 quartz', family: 'vh65', mount: 'qt25', dia: 23.7, height: 3.45, stack: 1.50,
+      handBores: { h: 1.20, m: 0.70, s: 0.17, sub: 0.20 }, date: 'none', subdials: '3',
+      drawing: 'https://timemodule.com/upload/category/58/spec_sheet/VH65_SS.pdf',
+      price: 11.95, supplier: 'Allwatchparts', checked: '2026-12-24',
+      spec: 'Ø23.70 · 3.45 mm · sweep seconds · date at 3'
+    },
+    {
+      id: 'sp28', name: 'Sunon SP28 quartz', family: 'sp28', mount: 'qt25', dia: 23.7, height: 4.15, stack: 1.50,
+      handBores: { h: 1.20, m: 0.70, s: 0.17 }, date: 'date3',
+      price: 16.00, supplier: 'GESMART', checked: '2026-12-24',
+      spec: 'Ø23.70 · 4.15 mm · sweep seconds · date at 3, 6 or 7 by version'
+    },
+    {
+      id: 'm6s21', name: 'Miyota 6S21 quartz chrono', family: 'miyota6s21', mount: 'miyota6s21', dia: 34.6, height: 4.90, stack: 2.50,
+      chrono: true, subdials: '39c', pushers: 2, date: 'date430',
+      handBores: { h: 1.20, m: 0.70, s: 0.26, chrono: 0.17, sub: 0.26 },
+      drawing: 'https://miyotamovement.com/uploads/product/product_KonyZRhTlt08gUE75f.pdf',
+      price: 28.50, supplier: 'Hps1source', checked: '2026-12-24',
+      spec: 'Ø34.60 · 4.90 mm · chrono · small sec at 3 · 60-min at 9 · date at 4:30',
+      note: 'No case, dial or hands in the catalogue are cut for the Miyota 6S21 yet.'
+    },
+    {
+      id: 'vh68', name: 'Seiko VH68 quartz', family: 'vh68', mount: 'qt25', dia: 23.7, height: 3.45, stack: 1.50,
+      handBores: { h: 1.20, m: 0.70, s: 0.17, sub: 0.20 }, date: 'none', subdials: '2-6-10',
+      price: 8.00, supplier: 'Sofly', checked: '2026-12-25',
+      spec: 'Ø23.70 · 3.45 mm · sweep seconds · date at 2 · 24-hour at 6 · day at 10',
+      note: 'No dial or hands in the catalogue are cut for the Seiko VH68 yet.'
+    },
+    {
+      id: 'm6s10', name: 'Miyota 6S10 quartz chrono', family: 'miyota6s10', mount: 'miyota6s21', dia: 34.6, height: 4.90, stack: 2.50,
+      chrono: true, subdials: '6912', pushers: 2, date: 'date3',
+      handBores: { h: 1.20, m: 0.70, s: 0.26, chrono: 0.17, sub: 0.26 },
+      price: 21.00, supplier: 'Hps1source', checked: '2026-12-25',
+      spec: 'Ø34.60 · 4.90 mm · chrono · 1/20 sec at 12 · small sec at 6 · 60-min at 9 · date at 3',
+      note: 'No case, dial or hands in the catalogue are cut for the Miyota 6S10 yet.'
+    },
+    {
+      id: '1f21', name: 'Seiko 1F21 quartz', family: '1f21', mount: '1f21', dia: 12.5, height: 2.40, stack: 1.07,
+      handBores: { h: 0.90, m: 0.45, s: 0.20 }, date: 'none',
+      price: 94.80, supplier: 'ST Supply', checked: '2026-12-24',
+      spec: '10.0 × 12.5 mm · 2.4 mm thick · sweep seconds · no date · ladies',
+      note: 'No case, dial or hands in the catalogue are cut for the Seiko 1F21 yet.'
+    },
+    /* Listed for reference only: the movement list has no build with these fitted, or they
+     * are sold only inside watches. They stay in the tray so the list is complete, and every
+     * case, dial and hand set is blocked for them with a note that says why. */
+    {
+      id: '5s21', name: 'Seiko 5S21 quartz (vintage)', reference: true,
+      price: 120.00, supplier: 'eBay', checked: '2026-12-24',
+      spec: 'Ø24.0 mm · 2.3 mm · true smooth sweep · no date · used watches only',
+      note: 'Reference only: vintage rebuild, out of production and sold in used watches. No case, dial or hands are listed for it.'
+    },
+    {
+      id: '5s42', name: 'Seiko 5S42 quartz (vintage)', reference: true,
+      price: 120.00, supplier: 'eBay', checked: '2026-12-24',
+      spec: 'Ø24.0 mm · true smooth sweep · date at 3 · used watches only',
+      note: 'Reference only: vintage rebuild, out of production and sold in used watches. No case, dial or hands are listed for it.'
+    },
+    {
+      id: 'beta21', name: 'Swiss Beta 21 (vintage)', reference: true,
+      price: 500.00, supplier: 'eBay', checked: '2026-12-24',
+      spec: '30.9 × 26.5 mm · true smooth sweep · used watches only',
+      note: 'Reference only: rare 1970s rebuild, sold inside complete vintage watches. No case, dial or hands are listed for it.'
+    },
+    {
+      id: 'nm10', name: 'Bulova Precisionist NM10 (262 kHz)', reference: true,
+      price: 500.00, supplier: 'eBay', checked: '2026-12-24',
+      spec: '262 kHz · 16 ticks a second · date · in watches only',
+      note: 'Reference only: not sold loose; it comes in Bulova Precisionist watches. No case, dial or hands are listed for it.'
+    },
+    {
+      id: 'accutron2', name: 'Bulova Accutron II (262 kHz)', reference: true,
+      price: 150.00, supplier: 'eBay', checked: '2026-12-24',
+      spec: '262 kHz · 16 ticks a second · used watches only',
+      note: 'Reference only: out of production and sold in used watches. No case, dial or hands are listed for it.'
+    },
+    {
+      id: 'accutron_es', name: 'Accutron electrostatic (current)', reference: true,
+      price: 3000.00, supplier: 'eBay', checked: '2026-12-24',
+      spec: 'sweeps smoothly · current model · not a build option',
+      note: 'Reference only: a current Accutron watch, not a build option. No case, dial or hands are listed for it.'
     }
   ],
 
@@ -1280,6 +1403,18 @@ var CATALOG = {
       date: 'none', hideDate: true, color: '#545b62', accent: '#e6e9ec', texture: 'sunray', indices: 'printed',
       price: 21.00, supplier: 'Esslinger', checked: '2026-12-10',
       spec: 'Ø27.5 · date hidden · printed track'
+    },
+    {
+      id: 'd_weez_gold_radial', name: 'Brushed gold radial date dial', family: 'nh35', dia: 28.5,
+      date: 'date3', color: '#c8a24a', accent: '#f1e8cf', texture: 'sunray', indices: 'applied',
+      price: 25.00, supplier: 'Weezmods', checked: '2026-12-25',
+      spec: 'Ø28.5 · date at 3 · radial brushed gold · no lume'
+    },
+    {
+      id: 'd_weez_silver_daydate', name: 'Brushed silver radial day-date dial', family: 'nh35', dia: 28.5,
+      date: 'daydate3', color: '#c9ccd0', accent: '#2a2e33', texture: 'sunray', indices: 'applied',
+      price: 25.00, supplier: 'Weezmods', checked: '2026-12-25',
+      spec: 'Ø28.5 · day-date at 3 · radial brushed silver · no lume · NH36 / 4R36 only'
     }
   ],
 
@@ -1727,6 +1862,13 @@ var CATALOG = {
       len: { h: 8.0, m: 11.2, s: 11.0, gmt: 10.2 },
       price: 28.00, supplier: 'Esslinger', checked: '2026-12-10',
       spec: 'Bores 1.20/0.70/0.20 + 0.20 GMT · Ronda 515.24H · red centre hand'
+    },
+    {
+      id: 'h_tandorio_cocktail', name: 'Cocktail hands, blue', family: 'nh35',
+      bores: { h: 1.50, m: 0.90, s: 0.20 },
+      style: 'baton', color: '#30508a', len: { h: 8.5, m: 12.5, s: 12.5 },
+      price: 6.09, supplier: 'Tandorio', checked: '2026-12-25',
+      spec: 'Bores 1.50/0.90/0.20 · cocktail, blue · no lume · fits NH35 / 36 / 38'
     }
   ],
 
@@ -1778,6 +1920,18 @@ var CATALOG = {
       face: '#11151a', accent: '#e8ebe6',
       price: 26.00, supplier: 'AliExpress',
       spec: 'Ø38.0 · tachymeter · ceramic'
+    },
+    {
+      id: 'b_wm_skx_flat_black', name: 'SKX007 insert, flat black ceramic', outer: 38.0, opening: 31.5, profile: 'flat', material: 'ceramic', scale: 'dive',
+      face: '#0b0e12', accent: '#f0f2f4',
+      price: 29.99, supplier: 'Watch-Modz', checked: '2026-12-25',
+      spec: 'Ø38.0 · opening 31.5 · flat · 60-minute dive scale · no lume pip'
+    },
+    {
+      id: 'b_wm_hydro_slope_black', name: 'HydroConquest insert, sloped black ceramic', outer: 38.0, opening: 30.6, profile: 'slope', material: 'ceramic', scale: 'dive',
+      face: '#0b0e12', accent: '#f0f2f4',
+      price: 29.99, supplier: 'Watch-Modz', checked: '2026-12-25',
+      spec: 'Ø38.0 · opening 30.6 · sloped · 60-minute dive scale'
     }
   ],
 
@@ -2063,7 +2217,10 @@ var CATALOG = {
     { id: 't_tweezers', name: 'Fine tweezers (Dumont style)', price: 9.00, supplier: 'AliExpress' },
     { id: 't_holder', name: 'Movement holder', price: 11.00, supplier: 'Cousins UK' },
     { id: 't_rodico', name: 'Rodico cleaning putty', price: 6.00, supplier: 'Cousins UK' },
-    { id: 't_blower', name: 'Air blower + loupe', price: 8.00, supplier: 'AliExpress' }
+    { id: 't_blower', name: 'Air blower + loupe', price: 8.00, supplier: 'AliExpress' },
+    { id: 't_caspress', name: 'Case press with 12 circular plastic dies', price: 35.00, supplier: 'Allwatchparts' },
+    { id: 't_glasspress', name: 'Glass and case-back fitting press, 28 sizes', price: 49.95, supplier: 'Hps1source' },
+    { id: 't_presto', name: 'Bergeon Presto #2 hand and cannon pinion puller', price: 122.40, supplier: 'ST Supply' }
   ]
 };
 

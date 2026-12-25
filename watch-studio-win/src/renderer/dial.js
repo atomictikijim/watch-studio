@@ -135,6 +135,66 @@ var DIAL_FIT = {
       note: 'Two feet; positions come from the Ronda 515 dial drawing — confirm before cutting. Dial dots are the fallback.',
       positions: []
     }
+  },
+  /* The VH31 and the VH60–VH65 share one 23.7 mm platform: the catalogued quartz dials are
+   * Ø27.5, which is the blank the quartz cases take. The dials carry legs that drop into
+   * holes in the main plate, so the positions come from the SII drawing. */
+  vh31: {
+    dia: 27.5, hole: null, holeNote: 'per maker cutout — confirm',
+    feetSet: {
+      count: 2, size: 'per the SII VH31 dial drawing',
+      note: 'Two dial legs into holes on the movement; positions come from the SII VH31 dial drawing — confirm before cutting. Dial dots are the fallback.',
+      positions: []
+    }
+  },
+  vh60: {
+    dia: 27.5, hole: null, holeNote: 'per maker cutout — confirm',
+    feetSet: {
+      count: 2, size: 'per the SII VH60 dial drawing',
+      note: 'Two dial legs into holes on the movement; positions come from the SII VH60 dial drawing — confirm before cutting. Dial dots are the fallback.',
+      positions: []
+    }
+  },
+  vh61: {
+    dia: 27.5, hole: null, holeNote: 'per maker cutout — confirm',
+    feetSet: {
+      count: 2, size: 'per the SII VH61 dial drawing',
+      note: 'Two dial legs into holes on the movement; positions come from the SII VH61 dial drawing — confirm before cutting. Dial dots are the fallback.',
+      positions: []
+    }
+  },
+  vh63: {
+    dia: 27.5, hole: null, holeNote: 'per maker cutout — confirm',
+    feetSet: {
+      count: 2, size: 'per the SII VH63 dial drawing',
+      note: 'Two dial legs into holes on the movement; positions come from the SII VH63 dial drawing — confirm before cutting. Dial dots are the fallback.',
+      positions: []
+    }
+  },
+  vh64: {
+    dia: 27.5, hole: null, holeNote: 'per maker cutout — confirm',
+    feetSet: {
+      count: 2, size: 'per the SII VH64 dial drawing',
+      note: 'Two dial legs into holes on the movement; positions come from the SII VH64 dial drawing — confirm before cutting. Dial dots are the fallback.',
+      positions: []
+    }
+  },
+  vh65: {
+    dia: 27.5, hole: null, holeNote: 'per maker cutout — confirm',
+    feetSet: {
+      count: 2, size: 'per the SII VH65 dial drawing',
+      note: 'Two dial legs into holes on the movement; positions come from the SII VH65 dial drawing — confirm before cutting. Dial dots are the fallback.',
+      positions: []
+    }
+  },
+  /* Sunon SP28D: Ø23.70 mm, Ø1.70 mm centre hole and Ø0.70 mm holes for the dial legs. */
+  sp28: {
+    dia: 27.5, hole: 1.70, holeNote: 'Sunon SP28D drawing',
+    feetSet: {
+      count: 2, size: 'dial legs into Ø0.70 mm holes (Sunon SP28D drawing)',
+      note: 'Two dial legs seat in Ø0.70 mm holes on the movement; positions come from the Sunon SP28D dial drawing — confirm before cutting. Dial dots are the fallback.',
+      positions: []
+    }
   }
 };
 
@@ -1272,7 +1332,18 @@ function labelOf(list, value) {
 }
 
 function dialLayoutLabel(layout) {
-  return layout === '369' ? '3-6-9' : (layout === '39' || layout === '39vk') ? '3 and 9' : layout === '6912' ? '6, 9 and 12' : layout;
+  return layout === '369' || layout === '3-6-9' ? '3-6-9'
+    : (layout === '39' || layout === '39vk' || layout === '39c' || layout === '3-9') ? '3 and 9'
+      : layout === '6912' ? '6, 9 and 12'
+        : layout === '12-6' ? '12 and 6'
+          : layout === '2-6-10' ? '2, 6 and 10' : layout;
+}
+
+/* The movements the dial designer can cut for: the ones with a DIAL_FIT entry (a blank
+ * diameter and feet). Reference-only movements, and movements with no dial cut listed,
+ * stay in the bench tray only. */
+function dialMovements() {
+  return CATALOG.movements.filter(function (m) { return !!DIAL_FIT[m.family]; });
 }
 
 function dialEsc(s) {
@@ -1454,9 +1525,13 @@ function dialLumeColor(v) {
  * (30-minute counter at 12, small seconds at 9, 12-hour counter at 6, as ETA and every
  * reference for the calibre has it); angles are clockwise from 12. */
 function dialRegisterAngles(subdials) {
-  return subdials === '369' ? [90, 180, 270]
-    : subdials === '6912' ? [0, 180, 270]
-      : [90, 270];
+  if (subdials === '369' || subdials === '3-6-9') return [90, 180, 270];
+  if (subdials === '6912') return [0, 180, 270];
+  if (subdials === '12-6') return [0, 180];
+  if (subdials === '6') return [180];
+  if (subdials === '3-9' || subdials === '39c') return [90, 270];
+  if (subdials === '3') return [90];
+  return [90, 270];
 }
 
 /* The registers are measured from the movement, not scaled with the blank: the hand posts do
@@ -1474,7 +1549,14 @@ var DIAL_REGISTERS = {
   '369': { dist: 7.50, r: 4.06, note: 'SII VK63A specification' },
   '39': { dist: 7.81, r: 4.20, note: 'measured on an ST1901 dial' },
   '39vk': { dist: 7.50, r: 4.06, note: 'SII VK64A specification' },
-  '6912': { dist: 5.85, r: 2.55, note: 'drawing figure' }
+  '6912': { dist: 5.85, r: 2.55, note: 'drawing figure' },
+  /* Seiko VH60–VH65: SII puts the small hands 6.90 mm from the centre. The 5.2 mm disc
+   * is a drawing choice, like the 8.1 mm eye the chronographs draw at 4.06 mm. */
+  '6': { dist: 6.90, r: 2.60, note: 'SII VH60 specification' },
+  '12-6': { dist: 6.90, r: 2.60, note: 'SII VH61 specification' },
+  '3-6-9': { dist: 6.90, r: 2.60, note: 'SII VH63 specification' },
+  '3-9': { dist: 6.90, r: 2.60, note: 'SII VH64 specification' },
+  '3': { dist: 6.90, r: 2.60, note: 'SII VH65 specification' }
 };
 
 /* True when a register sits on that angle — 180 is 6 o'clock, where a date window would have
@@ -1534,6 +1616,23 @@ function dialSubHandsSvg(h, dl, time, gmtOffset) {
     s += needle(at(0), 0, h.chronoColor || '#c0392b');                      // 30-min counter at 12
     s += needle(at(270), secs, h.color);                                    // small seconds at 9
     s += needle(at(180), ((time.h % 12) + time.m / 60) * 30, h.color);      // 12-hour register at 6
+  } else if (dl.subdials === '6') {
+    s += needle(at(180), (((time.h + gmt) % 24) + time.m / 60) * 15, h.color); // 24 h at 6
+  } else if (dl.subdials === '12-6') {
+    s += needle(at(0), (10 / 31) * 360, h.color);                           // date at 12 (sample day 10)
+    s += needle(at(180), (((time.h + gmt) % 24) + time.m / 60) * 15, h.color); // 24 h at 6
+  } else if (dl.subdials === '3-6-9') {
+    s += needle(at(90), (10 / 31) * 360, h.color);                          // date at 3 (sample day 10)
+    s += needle(at(180), (((time.h + gmt) % 24) + time.m / 60) * 15, h.color); // 24 h at 6
+    s += needle(at(270), (3 / 7) * 360, h.color);                           // day at 9 (sample Wed)
+  } else if (dl.subdials === '3-9') {
+    s += needle(at(90), (10 / 31) * 360, h.color);                          // date at 3
+    s += needle(at(270), (3 / 7) * 360, h.color);                           // day at 9
+  } else if (dl.subdials === '3') {
+    s += needle(at(90), (10 / 31) * 360, h.color);                          // date at 3
+  } else if (dl.subdials === '39c') {
+    s += needle(at(90), secs, h.color);                                     // small seconds at 3
+    s += needle(at(270), 0, h.chronoColor || '#c0392b');                    // 60-min counter at 9
   } else {
     s += needle(at(270), secs, h.color);                                    // small seconds at 9
     s += needle(at(90), 0, h.chronoColor || '#c0392b');                     // 30-min counter at 3
@@ -3868,7 +3967,12 @@ function dialSpecText(part, mv, state) {
   row('Extra window', dialExtraWindowSpec(part));
       row('Registers', part.subdials ? dialLayoutLabel(part.subdials) + ' (per movement)' +
       (part.subdials === '6912' ? ' · 30-minute at 12, small seconds at 9, 12-hour at 6' :
-        part.subdials === '39vk' ? ' · 24-hour at 3, 60-minute at 9' : '') +
+        part.subdials === '39vk' ? ' · 24-hour at 3, 60-minute at 9' :
+        part.subdials === '6' ? ' · 24-hour at 6' :
+        part.subdials === '12-6' ? ' · date at 12, 24-hour at 6' :
+        part.subdials === '3-6-9' ? ' · date at 3, day at 9, 24-hour at 6' :
+        part.subdials === '3-9' ? ' · date at 3, day at 9' :
+        part.subdials === '3' ? ' · date at 3' : '') +
       ' · centres ' + (DIAL_REGISTERS[part.subdials] || { dist: 0 }).dist.toFixed(2) + ' mm out'
       : 'None');
   if (part.subdials) {

@@ -44,6 +44,16 @@ function familyLabel(f) {
   if (f === 'vk64') return 'VK64';
   if (f === 'st1901') return 'ST1901';
   if (f === 'vh31') return 'VH31 quartz';
+  if (f === 'vh60') return 'VH60 quartz';
+  if (f === 'vh61') return 'VH61 quartz';
+  if (f === 'vh63') return 'VH63 quartz';
+  if (f === 'vh64') return 'VH64 quartz';
+  if (f === 'vh65') return 'VH65 quartz';
+  if (f === 'vh68') return 'VH68 quartz';
+  if (f === 'sp28') return 'SP28 quartz';
+  if (f === '1f21') return '1F21 quartz';
+  if (f === 'miyota6s21') return 'Miyota 6S21';
+  if (f === 'miyota6s10') return 'Miyota 6S10';
   if (f === 'ronda515') return 'Ronda 515 quartz';
   return f;
 }
@@ -54,12 +64,17 @@ function mountLabel(m) {
   if (m === 'vk63') return 'VK63 / VK64 footprint';
   if (m === 'st1901') return 'ST1901 footprint';
   if (m === 'v7750') return '7750 footprint';
-  if (m === 'qt25') return 'VH31 / Ronda quartz footprint';
+  if (m === 'qt25') return 'VH / SP28 / Ronda quartz footprint';
+  if (m === '1f21') return '1F21 footprint';
+  if (m === 'miyota6s21') return 'Miyota 6S10 / 6S21 footprint';
   return m;
 }
 
 function layoutLabel(s) {
-  return s === '369' ? '3-6-9' : (s === '39' || s === '39vk') ? '3 and 9' : s === '6912' ? '6, 9 and 12' : s;
+  return s === '369' || s === '3-6-9' ? '3-6-9'
+    : (s === '39' || s === '39vk' || s === '39c' || s === '3-9') ? '3 and 9'
+      : s === '6912' ? '6, 9 and 12'
+        : s === '12-6' ? '12 and 6' : s === '2-6-10' ? '2, 6 and 10' : s;
 }
 
 function dateLabel(d) {
@@ -186,11 +201,18 @@ function compat(cat, p, state) {
   var dl = partOf(state, 'dial');
   var i, d, worst, which, keys, k;
 
-  if (cat === 'movement') return ok();
+  if (cat === 'movement') {
+    if (p.reference) return warn(p.note || 'Listed for reference only — no case, dial or hands are listed for it.');
+    if (p.note) return warn(p.note);
+    return ok();
+  }
 
   if (cat === 'adapter') {
     if (!mv) {
       return block('Choose the movement first — this spacer only fits the ' + familyLabel(p.from) + '.');
+    }
+    if (mv.reference) {
+      return block('The ' + mv.name + ' is reference only — no spacer adapter is listed for it.');
     }
     if (mv.family !== p.from) {
       return block('This spacer clips onto the ' + familyLabel(p.from) + '; the ' + mv.name +
@@ -200,6 +222,9 @@ function compat(cat, p, state) {
   }
 
   if (cat === 'case') {
+    if (mv && mv.reference) {
+      return block('The ' + mv.name + ' is reference only — no case is listed for it.');
+    }
     var adCase = adapterFor(mv, ad);
     var mount = mv ? (adCase ? adCase.to : (mv.mount || mv.family)) : null;
     if (mv && p.family !== mount) {
@@ -235,6 +260,9 @@ function compat(cat, p, state) {
   }
 
   if (cat === 'dial') {
+    if (mv && mv.reference) {
+      return block('The ' + mv.name + ' is reference only — no dial is listed for it.');
+    }
     /* A square dial is cut to a square opening; the two shapes do not interchange. */
     if (cs && (cs.shape === 'square') !== (p.shape === 'square')) {
       return block(p.shape === 'square'
@@ -270,13 +298,15 @@ function compat(cat, p, state) {
     }
     if (mv && mv.subdials && p.subdials !== mv.subdials) {
       if (!p.subdials) {
-        return block('No subdial openings — this chronograph needs registers cut at ' + layoutLabel(mv.subdials) + '.');
+        return block(mv.chrono
+          ? 'No subdial openings — this chronograph needs registers cut at ' + layoutLabel(mv.subdials) + '.'
+          : 'No subdial openings — this movement drives subdials cut at ' + layoutLabel(mv.subdials) + '.');
       }
       return block('Registers are cut at ' + layoutLabel(p.subdials) + '; this movement drives ' +
         layoutLabel(mv.subdials) + '.');
     }
     if (mv && !mv.subdials && p.subdials) {
-      return block('Dial has chronograph registers, but this movement has no chronograph.');
+      return block('Dial has subdial openings, but this movement has no subdials.');
     }
     /* A dial cut at 6 needs a date-wheel overlay: the movement's own disc sits at 3. That is a
      * real part a dial maker supplies, so it warns rather than blocks. */
@@ -342,9 +372,15 @@ function compat(cat, p, state) {
 
   if (cat === 'hands') {
     if (mv) {
+      if (mv.reference) {
+        return block('The ' + mv.name + ' is reference only — no hands are listed for it.');
+      }
       if (p.family && p.family !== mv.family) {
         return block('Hands are bored for the ' + familyLabel(p.family) + ' pinions — the ' +
           mv.name + ' needs its own set.');
+      }
+      if (!mv.handBores) {
+        return block('No pinion sizes are listed for the ' + mv.name + ' — no hands are listed for it.');
       }
       /* One pass: a pinion with no hand blocks, and the worst bore is kept for the
        * checks below so the same keys are not walked twice. */

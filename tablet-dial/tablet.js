@@ -1133,7 +1133,7 @@
      * under the movement list show which complications the dial has to clear. */
     html += '<div class="dgroup full"><label class="dlabel" for="tmovement">Movement</label>' +
       '<select class="dinput" id="tmovement">' +
-      optionList(CATALOG.movements.map(function (m) { return { v: m.id, label: m.name }; }), mv.id) +
+      optionList(dialMovements().map(function (m) { return { v: m.id, label: m.name }; }), mv.id) +
       '</select>' +
       '<div class="tfeatures" id="tfeatures" aria-label="Movement features">' +
       movementFeatures(mv).map(function (f) { return '<span class="tchip">' + esc(f) + '</span>'; }).join('') +
