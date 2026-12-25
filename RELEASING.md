@@ -64,6 +64,12 @@ When a beta has proved good, do not mark that beta Latest: cut the stable from i
 
 ## Changelog
 
+### 0.36.0-beta.1 — custom marker artwork and a lower logo
+
+- **Both dial designers take custom marker artwork.** A **Marker artwork** upload sits with the logo controls. The image replaces the drawn hour markers (numeral slots stay) and turns with each hour; clearing **Turn with each hour** keeps it upright. The base marker box is 2.6 × 2.2 mm scaled by the marker size, and the preview, SVG, spec and saved dial carry it.
+- **A lower logo sits at 6 o'clock beside the upper logo.** A **Lower logo** upload is fixed at 6 o'clock with its own width slider (proportional), a **Remove** button and its own spec lines. The upper logo, lower logo and marker artwork all flow through the preview, the SVG artwork (embedded as images), the saved dial, `.watchlib` and the maker bundle (`logo-<name>.*`, `logo-lower-<name>.*`, `marker-<name>.*`). The maker bundle file cap is raised to 10 files in a request and 12 files in the store.
+- **Tests.** 9 new fit checks, 2 new main checks, 7 new window checks and 5 new tablet UI checks. Fit: 577 checks pass. Main: 113 checks pass. Window: 484 checks pass. Tablet UI: 24 checks pass.
+
 ### 0.35.0-beta.1 — print at 100% actual size
 
 - **Native printing with a scale check.** **Print at 100%…** buttons sit beside the build sheet and dial template controls, and File adds **Print build sheet at 100%…** and **Print dial template at 100%…**. A confirmation names the rule: set the printer to 100% / Actual size, not “Fit to page”, and measure the 50 mm bar to confirm. After **Continue to print**, a hidden window sends the sheet or template to the native Windows print dialog on A4 at 100% with no headers or footers.

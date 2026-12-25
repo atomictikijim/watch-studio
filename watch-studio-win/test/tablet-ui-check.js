@@ -428,6 +428,52 @@ async function main() {
       })()`);
     };
 
+    /* ---------------- custom marker artwork and a lower logo ---------------- */
+
+    const uploadExtra = async (selector, field, name, svg) => {
+      await evaluate(`(() => { const input = document.querySelector(${JSON.stringify(selector)});
+        if (!input) return false;
+        const dt = new DataTransfer();
+        dt.items.add(new File([${JSON.stringify(svg)}], ${JSON.stringify(name)}, { type: 'image/svg+xml' }));
+        input.files = dt.files; input.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+      for (let attempt = 0; attempt < 40; attempt++) {
+        await sleep(100);
+        if (await evaluate(`!!(window.__tablet.draft().${field} && window.__tablet.draft().${field}.name === ${JSON.stringify(name)})`)) return true;
+      }
+      return false;
+    };
+    const tabMarkerSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="20"><rect width="10" height="20" fill="#c33"/></svg>';
+    const tabLowerSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="30" height="10"><rect width="30" height="10" fill="#36c"/></svg>';
+    const tabMarkerUp = await uploadExtra('#dmarkerartinput', 'markerArt', 't-marker.svg', tabMarkerSvg);
+    const tabMarkerSvgNow = await evaluate(`window.__tablet.svg()`);
+    const tabMarkerSpec = await evaluate(`window.__tablet.spec()`);
+    check('the tablet uploads marker artwork and draws it in the preview, SVG and spec',
+      tabMarkerUp && /data-marker-art="1"/.test(tabMarkerSvgNow) &&
+        /^Marker artwork \.+ t-marker\.svg$/m.test(tabMarkerSpec) &&
+        /^Marker art layout \.+ Replaces hour markers · turns with each hour/m.test(tabMarkerSpec),
+      (tabMarkerSvgNow.match(/data-marker-art="1"/g) || []).length + ' images');
+    await evaluate(`(() => { const box = document.getElementById('dmarkerartturn');
+      box.checked = false; box.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+    await sleep(160);
+    const tabMarkerUprightSpec = await evaluate(`window.__tablet.spec()`);
+    check('the tablet marker artwork toggle keeps it upright', /kept upright/.test(tabMarkerUprightSpec));
+    const tabLowerUp = await uploadExtra('#dlogo2input', 'logo2', 't-lower.svg', tabLowerSvg);
+    const tabBothSvg = await evaluate(`window.__tablet.svg()`);
+    const tabBothSpec = await evaluate(`window.__tablet.spec()`);
+    check('the tablet uploads a lower logo and embeds both logos in SVG and spec',
+      tabLowerUp && (tabBothSvg.match(/data-logo="lower"/g) || []).length === 1 &&
+        /^Lower logo \.+ t-lower\.svg$/m.test(tabBothSpec) &&
+        /lower logo is embedded as an image/.test(tabBothSpec),
+      (tabBothSvg.match(/data-logo="lower"/g) || []).length + ' lower logo');
+    const tabWideLower = await evaluate(`(() => { const s = document.getElementById('dlogo2size');
+      s.value = '5'; s.dispatchEvent(new Event('input', { bubbles: true })); return window.__tablet.spec(); })()`);
+    check('the tablet lower logo width slider reaches the spec',
+      /^Lower width \.+ 5\.0 mm \(proportional\)$/m.test(tabWideLower));
+    await click('#dlogo2remove');
+    await click('#dmarkerartremove');
+    check('the tablet remove buttons clear the lower logo and marker artwork',
+      (await evaluate(`!window.__tablet.draft().logo2 && !window.__tablet.draft().markerArt`)) === true);
+
     const svgFile = await readDownload('#tsvg');
     const specFile = await readDownload('#tspec');
     const libFile = await readDownload('#twatchlib');

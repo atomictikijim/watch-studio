@@ -356,7 +356,9 @@ function makerFileNote(name) {
   }
   if (/^dial-.*\.svg$/.test(leaf)) return 'The dial artwork at 1:1, as a vector. One unit is one millimetre.';
   if (/^dial-spec-.*\.txt$/.test(leaf)) return 'The dial maker\'s spec: colours, feet, centre hole, apertures, print.';
+  if (/^logo-lower-.*\.(svg|png|jpg|jpeg)$/.test(leaf)) return 'The lower logo on its own, at its own size, for the printer.';
   if (/^logo-.*\.(svg|png|jpg|jpeg)$/.test(leaf)) return 'The logo on its own, at its own size, for the printer.';
+  if (/^marker-.*\.(svg|png|jpg|jpeg)$/.test(leaf)) return 'The custom marker artwork on its own, for the printer.';
   return 'From the build folder.';
 }
 
@@ -453,7 +455,7 @@ function zipEntries(entries, at) {
  * it names every file that is really there, and the zip beside the folder is one attachment a
  * maker can be sent. */
 async function writeMakerBundle(root, name, files) {
-  const list = Array.isArray(files) ? files.slice(0, 8) : [];
+  const list = Array.isArray(files) ? files.slice(0, 12) : [];
   if (!list.length) return { saved: false, error: 'empty bundle' };
   const folder = freeBundleFolder(root, safeStem(name));
   const written = [];

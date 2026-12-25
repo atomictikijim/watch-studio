@@ -707,6 +707,10 @@ function defaultDialDesign() {
     /* Explicit making method per element; missing keys follow the drawing. */
     elementMethods: {},
     logo: null,
+    /* Lower logo at 6 o'clock, and custom marker artwork that replaces the drawn hour markers. */
+    logo2: null,
+    markerArt: null,
+    markerArtTurn: true,
     numerals: 'none',
     layout: 'full',
     datePos: '3',
@@ -755,6 +759,19 @@ function dialMarkerSpread(dl) {
 }
 function dialRound3(v) {
   return Math.round(Number(v) * 1000) / 1000;
+}
+
+/* Uploaded images travel as data URLs. Marker artwork and the lower logo use the same
+ * checks as the logo and dial-face image, so a hand-edited save cannot point them at a
+ * non-image string. */
+function dialImageValid(v) {
+  return !!(v && typeof v === 'object' && typeof v.data === 'string' && /^data:image\//.test(v.data));
+}
+function dialMarkerArt(dl) {
+  return dl && dialImageValid(dl.markerArt) ? dl.markerArt : null;
+}
+function dialMarkerArtTurn(dl) {
+  return !(dl && dl.markerArtTurn === false);
 }
 
 /* Applied index height is 0–1.5 mm above the dial face. */
@@ -1578,6 +1595,20 @@ function customDialPart(design, mv, id, opening) {
       x: d.logo.x || 0,
       y: d.logo.y || 0
     } : null,
+    logo2: dialImageValid(d.logo2) ? {
+      data: d.logo2.data,
+      name: d.logo2.name || 'lower logo',
+      w: d.logo2.w || 1,
+      h: d.logo2.h || 1,
+      size: Math.max(2, Math.min(Number(d.logo2.size) || 4, dia * 0.35))
+    } : null,
+    markerArt: dialMarkerArt(d) ? {
+      data: d.markerArt.data,
+      name: d.markerArt.name || 'marker art',
+      w: d.markerArt.w || 1,
+      h: d.markerArt.h || 1
+    } : null,
+    markerArtTurn: dialMarkerArtTurn(d),
     price: 0,
     quote: true,
     supplier: 'Custom maker',
@@ -1880,9 +1911,10 @@ function dialMarkersLabel(dl) {
   var st = dialMarkerStyle(dl);
   var layout = dl.layout || 'full';
   var cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
-  var baseName = st.base === 'dots' ? 'printed dots'
-    : st.base === 'applied' ? 'applied batons'
-      : st.base === 'printed' ? 'printed batons' : '';
+  var baseName = dialMarkerArt(dl) ? 'custom marker artwork'
+    : st.base === 'dots' ? 'printed dots'
+      : st.base === 'applied' ? 'applied batons'
+        : st.base === 'printed' ? 'printed batons' : '';
   var label;
   if (layout === 'none') {
     label = baseName ? cap(baseName) + ' · no numerals' : 'None';
@@ -2052,12 +2084,20 @@ function dialIndexRim(dl, rr) {
  * sits. Returns null when the position carries the date window or no marker. The marker radii,
  * widths and shapes live here and nowhere else, so the three cannot drift apart. */
 function dialIndexShapeKind(dl, i, rim, kind, st) {
-  if (!kind || kind === 'none') return null;
   if (st && st.hours && !st.hours[i]) return null;
   var deg = i * 30;
   var mScale = dialMarkerScale(dl);
   var mSpread = dialMarkerSpread(dl);
   var r3 = dialRound3;
+  /* Custom marker artwork replaces the marker at every visible marker hour, whatever the
+   * index style is set to (None included). Numeral slots and the California triangle keep
+   * their drawn shape. */
+  var slotKind = st && st.slots ? st.slots[i] : null;
+  if (dialMarkerArt(dl) && slotKind !== 'roman' && slotKind !== 'arabic' &&
+      kind !== 'roman' && kind !== 'arabic' && kind !== 'triangle') {
+    return dialMarkerArtShape(dl, i, rim, kind, deg, mScale, mSpread);
+  }
+  if (!kind || kind === 'none') return null;
   function rotated(pts) {
     return pts.map(function (pt) { return dialRotatePoint(pt[0], pt[1], deg); });
   }
@@ -2251,7 +2291,40 @@ function dialIndexHidden(dl) {
   return hidden;
 }
 
+/* Custom marker artwork: an uploaded SVG or raster image fitted into the marker's radial
+ * box, turned with its hour (default) or kept upright. The box is a polygon so the register
+ * and layout checks measure the same shape the artwork draws. */
+function dialMarkerArtShape(dl, i, rim, kind, deg, mScale, mSpread) {
+  var a = dialMarkerArt(dl);
+  if (!a) return null;
+  var turn = dialMarkerArtTurn(dl);
+  var maxLen = 2.6 * mScale;
+  var maxW = 2.2 * mScale;
+  var w = Number(a.w) > 0 ? Number(a.w) : 1;
+  var h = Number(a.h) > 0 ? Number(a.h) : 1;
+  var ratio = h / w;
+  var ih = maxLen;
+  var iw = ih / ratio;
+  if (iw > maxW) { iw = maxW; ih = iw * ratio; }
+  var baseY = -(rim - 1.5) + mSpread;
+  var localCy = baseY - maxLen / 2;
+  var p = dialRotatePoint(0, localCy, deg);
+  var local = [[-iw / 2, localCy - ih / 2], [iw / 2, localCy - ih / 2],
+    [iw / 2, localCy + ih / 2], [-iw / 2, localCy + ih / 2]];
+  var pts = local.map(function (pt) { return dialRotatePoint(pt[0], pt[1], deg); });
+  return { kind: 'markerart', shape: 'poly', deg: deg, points: pts,
+    art: { data: a.data, w: iw, h: ih, x: turn ? 0 : p.x, y: turn ? localCy : p.y, turn: turn } };
+}
+
 function dialIndexMarkerSvg(marker, dl, accent, ink, lume) {
+  if (marker.kind === 'markerart' && marker.art) {
+    var ma = marker.art;
+    var img = '<image x="' + (Number(ma.x) - ma.w / 2).toFixed(2) + '" y="' +
+      (Number(ma.y) - ma.h / 2).toFixed(2) + '" width="' + ma.w.toFixed(2) + '" height="' + ma.h.toFixed(2) +
+      '" preserveAspectRatio="xMidYMid meet" href="' + dialEsc(ma.data) + '" xlink:href="' +
+      dialEsc(ma.data) + '" data-marker-art="1"/>';
+    return ma.turn ? '<g transform="rotate(' + marker.deg + ')">' + img + '</g>' : img;
+  }
   if (marker.kind === 'dots') {
     return '<g transform="rotate(' + marker.deg + ')">' +
       '<circle cy="' + marker.dot.cy + '" r="' + marker.dot.r + '" fill="' + ink + '"/>' +
@@ -2743,17 +2816,27 @@ function dialLayoutDateBox(part) {
   return null;
 }
 
-function dialLayoutLogoBox(part) {
-  var l = part.logo;
+/* The lower logo sits at 6 o'clock; on a 6-9-12 face that band belongs to the 6 register,
+ * so it moves just below the centre, inside the clear disc. */
+function dialLogo2Placement(subdials) {
+  return subdials === '6912' ? 'center' : 'bottom';
+}
+function dialLogo2Y(dl, rr) {
+  return dl.subdials === '6912' ? rr * 0.18 : rr * 0.72;
+}
+
+function dialLayoutLogoBox(part, lower) {
+  var l = lower ? part.logo2 : part.logo;
   if (!l || !l.data) return null;
   var rr = part.dia / 2;
-  var w = dialLogoWidth(l, part);
+  var pos = lower ? dialLogo2Placement(part.subdials) : dialLogoPlacement(l.pos, part.subdials);
+  var w = lower ? dialLogoWidth({ size: l.size || 4, pos: pos, w: l.w, h: l.h }, part) : dialLogoWidth(l, part);
   var ratio = (l.w && l.h) ? l.h / l.w : 1;
   var h = w * ratio;
   var cx = 0, cy = 0;
-  var pos = dialLogoPlacement(l.pos, part.subdials);
   if (pos === 'top') cy = -(rr * 0.72);
-  else if (pos === 'bottom') cy = rr * 0.72;
+  else if (pos === 'bottom') cy = lower ? dialLogo2Y(part, rr) : rr * 0.72;
+  else if (pos === 'center') cy = lower && part.subdials === '6912' ? rr * 0.18 : 0;
   else if (pos === 'custom') { cx = Number(l.x) || 0; cy = Number(l.y) || 0; }
   return { left: cx - w / 2, right: cx + w / 2, top: cy - h / 2, bottom: cy + h / 2 };
 }
@@ -2777,6 +2860,7 @@ function dialLayoutNotes(part) {
   var extraBox = dialLayoutExtraBox(part);
   var extraId = dialExtraWindow(part);
   var logoBox = dialLayoutLogoBox(part);
+  var logo2Box = dialLayoutLogoBox(part, true);
   var decorations = dialDecorations(part);
   function joinList(list) {
     if (list.length <= 1) return list[0] || '';
@@ -2849,6 +2933,7 @@ function dialLayoutNotes(part) {
       add('the ' + labelOf(DIAL_EXTRA_WINDOWS, extraId).toLowerCase() + ' window');
     }
     if (logoBox && dialBoxesOverlap(box, logoBox)) add('the logo');
+    if (logo2Box && dialBoxesOverlap(box, logo2Box)) add('the lower logo');
     return hits;
   }
 
@@ -3152,22 +3237,22 @@ function dialLogoWidth(l, dl) {
   return Math.min(w, Math.max(2, Math.floor(widest * 100) / 100));
 }
 
-function dialLogoSvg(dl) {
-  var l = dl.logo;
+function dialLogoOneSvg(dl, l, lower) {
   if (!l || !l.data) return '';
   var rr = dl.dia / 2;
-  var w = dialLogoWidth(l, dl);
+  var pos = lower ? dialLogo2Placement(dl.subdials) : dialLogoPlacement(l.pos, dl.subdials);
+  var w = lower ? dialLogoWidth({ size: l.size || 4, pos: pos, w: l.w, h: l.h }, dl) : dialLogoWidth(l, dl);
   var ratio = (l.w && l.h) ? l.h / l.w : 1;
   var h = w * ratio;
   var cx = 0, cy = 0;
-  var pos = dialLogoPlacement(l.pos, dl.subdials);
   if (pos === 'top') cy = -(rr * 0.72);
-  else if (pos === 'bottom') cy = rr * 0.72;
+  else if (pos === 'bottom') cy = lower ? dialLogo2Y(dl, rr) : rr * 0.72;
+  else if (pos === 'center') cy = lower && dl.subdials === '6912' ? rr * 0.18 : 0;
   else if (pos === 'custom') { cx = Number(l.x) || 0; cy = Number(l.y) || 0; }
   var attrs = ' x="' + (cx - w / 2).toFixed(2) + '" y="' + (cy - h / 2).toFixed(2) +
     '" width="' + w.toFixed(2) + '" height="' + h.toFixed(2) +
     '" preserveAspectRatio="xMidYMid meet" href="' + dialEsc(l.data) +
-    '" xlink:href="' + dialEsc(l.data) + '"';
+    '" xlink:href="' + dialEsc(l.data) + '"' + (lower ? ' data-logo="lower"' : '');
   if (dialProductionMethod(dl, 'logo') !== 'applied') return '<image' + attrs + '/>';
   var finish = dialArtFinish(dl);
   var paint = dialArtPaint(dl);
@@ -3177,6 +3262,10 @@ function dialLogoSvg(dl) {
     '<feComposite in="tone" in2="SourceAlpha" operator="in"/></filter></defs>' +
     '<g data-raised-art="1" data-raised-finish="' + finish + '"><image' + attrs +
     ' filter="url(#' + fid + ')"/></g>';
+}
+
+function dialLogoSvg(dl) {
+  return dialLogoOneSvg(dl, dl.logo, false) + dialLogoOneSvg(dl, dl.logo2, true);
 }
 
 /* ---------------- engraved fields ----------------
@@ -4004,6 +4093,14 @@ function dialSpecText(part, mv, state) {
   row('Markers', dialMarkersLabel(part));
   row('Extra markers', dialMarkerGroupsLabel(part) || 'None');
   row('Marker size', dialMarkerSizeSpec(part));
+  if (part.markerArt && part.markerArt.data) {
+    row('Marker artwork', part.markerArt.name || 'marker art');
+    row('Marker art format', /^data:image\/svg/i.test(part.markerArt.data)
+      ? 'vector (SVG), embedded' : 'raster (PNG), embedded');
+    row('Marker art layout', 'Replaces hour markers · ' +
+      (part.markerArtTurn === false ? 'kept upright' : 'turns with each hour') +
+      ' · marker size and spread apply');
+  }
   row('Applied index height', dialIndexHeightSpec(part));
   row('Raised index finish', dialRaisedIndexSpec(part));
   row('Decorations', dialDecorationsLabel(part) || 'None');
@@ -4123,6 +4220,14 @@ function dialSpecText(part, mv, state) {
   } else {
     row('Logo', 'None');
   }
+  if (part.logo2 && part.logo2.data) {
+    var lg2 = part.logo2;
+    row('Lower logo', lg2.name || 'lower logo');
+    row('Lower format', /^data:image\/svg/i.test(lg2.data) ? 'vector (SVG), embedded' : 'raster (PNG), embedded');
+    row('Lower placement', 'Below the text at 6');
+    row('Lower width', Number(lg2.size || 4).toFixed(1) + ' mm (proportional)');
+    row('Lower colour', dialLogoColourSpec(part));
+  }
   lines.push('');
   lines.push('FIT — ' + mv.name);
   row('Dial size', part.shape === 'square'
@@ -4189,6 +4294,12 @@ function dialSpecText(part, mv, state) {
   lines.push('No holes are cut in the artwork: the maker cuts them.');
   if (part.logo && part.logo.data) {
     lines.push('The logo is embedded as an image; send the original logo file too.');
+  }
+  if (part.logo2 && part.logo2.data) {
+    lines.push('The lower logo is embedded as an image; send the original lower logo file too.');
+  }
+  if (part.markerArt && part.markerArt.data) {
+    lines.push('The marker artwork is embedded as an image; send the original marker artwork file too.');
   }
   if (part.face && part.face.data) {
     lines.push(dialFaceFrame(part).zoom < 1

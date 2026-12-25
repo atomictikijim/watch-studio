@@ -500,6 +500,10 @@ async function main() {
   check('the readme names the proof checklist',
     /proof checklist/i.test(makerFileNote('proof-diver-v1.txt')),
     makerFileNote('proof-diver-v1.txt'));
+  check('the readme words the lower logo and custom marker artwork files',
+    /lower logo on its own/i.test(makerFileNote('logo-lower-diver-v1.svg')) &&
+      /custom marker artwork on its own/i.test(makerFileNote('marker-diver-v1.png')),
+    makerFileNote('logo-lower-diver-v1.svg') + ' | ' + makerFileNote('marker-diver-v1.png'));
 
   const zip = fs.readFileSync(bundle.zip);
   check('a zip is written beside the folder, holding the files and the readme',

@@ -1013,7 +1013,7 @@ function incomingFromArgs(argv) {
 
 ipcMain.handle('maker:bundle', async (event, payload) => {
   const data = payload || {};
-  const files = Array.isArray(data.files) ? data.files.slice(0, 7) : [];
+  const files = Array.isArray(data.files) ? data.files.slice(0, 10) : [];
   if (!files.length) return { saved: false, error: 'empty bundle' };
 
   /* A sheet that will not print is worth less than a folder without one, so it is added only

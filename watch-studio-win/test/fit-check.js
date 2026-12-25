@@ -1835,6 +1835,91 @@ check('a centred logo on a 3-and-9 face is cut back to its clear disc', (() => {
 check('the centre cap leaves a top or bottom logo alone', (() => {
   return [vk63, st1901, NH35].every((mv) => wideMark(mv, 1, 1, 'top').logo.size === 14);
 })(), JSON.stringify([vk63, st1901, NH35].map((mv) => wideMark(mv, 1, 1, 'top').logo.size)));
+/* ---------------- custom marker artwork and a second logo ---------------- */
+
+const MARKER_ART = { data: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMCIgaGVpZ2h0PSIyMCI+PHJlY3Qgd2lkdGg9IjEwIiBoZWlnaHQ9IjIwIiBmaWxsPSIjYzM5Ii8+PC9zdmc+', name: 'marker.svg', w: 10, h: 20 };
+const SECOND_LOGO = { data: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMCIgaGVpZ2h0PSIxMCI+PHJlY3Qgd2lkdGg9IjIwIiBoZWlnaHQ9IjEwIiBmaWxsPSIjMzY5Ii8+PC9zdmc+', name: 'lower.svg', w: 20, h: 10 };
+const markerArtPart = context.customDialPart(Object.assign({}, context.defaultDialDesign(), {
+  markerArt: MARKER_ART, markerArtTurn: true, indices: 'applied'
+}), NH35, null);
+const markerArtSvg = context.dialFaceSvg(markerArtPart);
+const markerArtCount = (markerArtSvg.match(/data-marker-art="1"/g) || []).length;
+check('custom marker artwork replaces the drawn markers at every visible hour',
+  markerArtPart.markerArt && markerArtPart.markerArt.data === MARKER_ART.data &&
+    markerArtPart.markerArtTurn === true && markerArtCount === 11 &&
+    /<g transform="rotate\([0-9]+\)"><image [^>]*data-marker-art="1"\/>/.test(markerArtSvg) &&
+    !/data-raised-index/.test(markerArtSvg) && !/NaN|undefined/.test(markerArtSvg),
+  markerArtCount + ' images');
+const markerArtUpright = context.dialFaceSvg(context.customDialPart(Object.assign({}, context.defaultDialDesign(), {
+  markerArt: MARKER_ART, markerArtTurn: false, indices: 'applied'
+}), NH35, null));
+check('marker artwork can stay upright instead of turning with the hour',
+  /<image [^>]*data-marker-art="1"\/>/.test(markerArtUpright) &&
+    !/<g transform="rotate\([0-9]+\)"><image [^>]*data-marker-art/.test(markerArtUpright));
+const markerArtFew = context.dialFaceSvg(context.customDialPart(Object.assign({}, context.defaultDialDesign(), {
+  markerArt: MARKER_ART, visibleHours: [0, 1, 2], indices: 'applied'
+}), NH35, null));
+const markerArtChrono = context.dialFaceSvg(context.customDialPart(Object.assign({}, context.defaultDialDesign(), {
+  markerArt: MARKER_ART, indices: 'applied', markerSpread: 4
+}), vk63, null));
+const markerArtChronoCount = (markerArtChrono.match(/data-marker-art="1"/g) || []).length;
+const markerArtHidden = context.dialIndexHidden({ dia: 28.5, subdials: '369', markerArt: MARKER_ART, markerSpread: 4, indices: 'applied' });
+check('marker artwork follows the visible-hours checkboxes and leaves register hours clear',
+  (markerArtFew.match(/data-marker-art="1"/g) || []).length === 3 &&
+    markerArtChronoCount < markerArtCount && markerArtHidden[3] && markerArtHidden[6] && markerArtHidden[9],
+  [(markerArtFew.match(/data-marker-art="1"/g) || []).length, markerArtChronoCount,
+    markerArtHidden.map((h) => h ? 1 : 0).join('')].join(' / '));
+const markerArtSpec = context.dialSpecText(markerArtPart, NH35, null);
+check('the maker spec records the marker artwork, format and orientation',
+  /^Marker artwork \.+ marker\.svg$/m.test(markerArtSpec) &&
+    /^Marker art format \.+ vector \(SVG\), embedded$/m.test(markerArtSpec) &&
+    /^Marker art layout \.+ Replaces hour markers · turns with each hour · marker size and spread apply$/m.test(markerArtSpec) &&
+    /marker artwork is embedded as an image/.test(markerArtSpec) &&
+    /Markers \.+ Custom marker artwork|Markers \.+ custom marker artwork/.test(markerArtSpec), (markerArtSpec.match(/^Marker art.*$/gm) || []).join(' | '));
+check('custom marker artwork survives a movement re-cut and a library round trip',
+  context.dialDesignForMovement({ markerArt: MARKER_ART, markerArtTurn: false }).markerArt.data === MARKER_ART.data &&
+    context.dialDesignForMovement({ markerArt: MARKER_ART, markerArtTurn: false }).markerArtTurn === false &&
+    JSON.parse(context.dialLibraryFileText({ markerArt: MARKER_ART, markerArtTurn: true }, 'cd_m')).library[0].design.markerArt.data === MARKER_ART.data);
+const bothLogosPart = context.customDialPart(Object.assign({}, context.defaultDialDesign(), {
+  logo: { data: IMAGE_FACE.data, name: 'upper.svg', w: 10, h: 5, size: 6, pos: 'top' },
+  logo2: SECOND_LOGO
+}), NH35, null);
+const bothLogosSvg = context.dialFaceSvg(bothLogosPart);
+const bothLogoBoxes = [...bothLogosSvg.matchAll(/<image x="(-?[\d.]+)" y="(-?[\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*?(data-logo="lower")?\/>/g)]
+  .map((m) => ({ x: Number(m[1]), y: Number(m[2]), w: Number(m[3]), h: Number(m[4]), lower: !!m[5] }));
+const lowerBox = bothLogoBoxes.find((b) => b.lower);
+check('a second logo draws at 6 o\'clock beside the upper logo',
+  bothLogosPart.logo2 && bothLogosPart.logo2.name === 'lower.svg' && bothLogosPart.logo2.size === 4 &&
+    bothLogoBoxes.length === 2 && !!lowerBox &&
+    Math.abs(lowerBox.y + lowerBox.h / 2 - (bothLogosPart.dia / 2) * 0.72) < 0.01 &&
+    Math.abs(lowerBox.w - 4) < 0.01,
+  JSON.stringify(bothLogoBoxes));
+const bothLogosSpec = context.dialSpecText(bothLogosPart, NH35, null);
+const singleLogoSpec = context.dialSpecText(logoPart('top', NH35), NH35, null);
+check('the spec names both logos and leaves a single-logo spec unchanged',
+  /^Lower logo \.+ lower\.svg$/m.test(bothLogosSpec) && /^Lower format \.+ vector \(SVG\), embedded$/m.test(bothLogosSpec) &&
+    /^Lower placement \.+ Below the text at 6$/m.test(bothLogosSpec) &&
+    /^Lower width \.+ 4\.0 mm \(proportional\)$/m.test(bothLogosSpec) &&
+    /lower logo is embedded as an image/.test(bothLogosSpec) &&
+    !/Lower logo/.test(singleLogoSpec) && /^File \.+ mark\.png$/m.test(singleLogoSpec),
+  (bothLogosSpec.match(/^Lower.*$/gm) || []).join(' | '));
+const lowerFull = context.customDialPart(Object.assign({}, context.defaultDialDesign(), {
+  logo: null, logo2: SECOND_LOGO
+}), NH35, null);
+check('a lower logo alone draws and clears the 6-9-12 registers',
+  /data-logo="lower"/.test(context.dialFaceSvg(lowerFull)) &&
+    context.dialSpecText(lowerFull, NH35, null).indexOf('Lower logo') !== -1 &&
+    context.dialLayoutLogoBox(context.customDialPart({ logo2: SECOND_LOGO }, mv7750, null), true).top > 0 &&
+    context.dialImageValid(SECOND_LOGO) && !context.dialImageValid({ data: 'not-an-image' }) &&
+    !context.customDialPart({ logo2: { data: 'nope', name: 'bad' }, markerArt: { data: 'nope' } }, NH35, null).logo2 &&
+    !context.customDialPart({ markerArt: { data: 'nope' } }, NH35, null).markerArt);
+const maExport = context.dialExportSvg(markerArtPart, NH35);
+const bothExport = context.dialExportSvg(bothLogosPart, NH35);
+check('the exported SVG embeds the marker artwork and both logos',
+  /data-marker-art="1"/.test(maExport) && /marker\.svg|PHN2Zy/.test(maExport) &&
+    (bothExport.match(/data-logo="lower"/g) || []).length === 1 &&
+    bothExport.indexOf('data-logo="lower"') > bothExport.indexOf('<image '));
+
 /* Printed ink follows the base: an ivory field with the light accent that suits its markers used
  * to leave the brand and sub lines all but invisible. */
 const inkOf = (part) => {

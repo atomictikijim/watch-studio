@@ -149,6 +149,9 @@
     d.numberSize = dialSizeValue(d.numberSize);
     d.textSize = dialSizeValue(d.textSize);
     if (!(d.logo && typeof d.logo === 'object' && typeof d.logo.data === 'string' && /^data:image\//.test(d.logo.data))) d.logo = null;
+    if (!(d.logo2 && typeof d.logo2 === 'object' && typeof d.logo2.data === 'string' && /^data:image\//.test(d.logo2.data))) d.logo2 = null;
+    if (!(d.markerArt && typeof d.markerArt === 'object' && typeof d.markerArt.data === 'string' && /^data:image\//.test(d.markerArt.data))) d.markerArt = null;
+    d.markerArtTurn = d.markerArtTurn !== false;
     if (!(d.face && typeof d.face === 'object' && typeof d.face.data === 'string' && /^data:image\//.test(d.face.data))) d.face = null;
     d.name = String(d.name || 'Custom dial').slice(0, 40);
     if (Array.isArray(d.textLines)) {
@@ -1128,6 +1131,101 @@
     reader.readAsDataURL(file);
   }
 
+  function finishLogo2() {
+    if (!t.draft || !t.draft.logo2) return;
+    t.draft.logo2.size = t.draft.logo2.size || 4;
+    renderControls();
+    updatePreview();
+    toast('Lower logo added — ' + t.draft.logo2.name + '.');
+  }
+
+  function handleLogo2File(file) {
+    if (!file || !t.draft) return;
+    var isSvg = /svg/i.test(file.type || '') || /\.svg$/i.test(file.name || '');
+    var limit = isSvg ? 800 * 1024 : 1200 * 1024;
+    if (file.size > limit) {
+      toast('That file is too big — keep it under ' + (isSvg ? '800 KB' : '1.2 MB') + '.');
+      return;
+    }
+    var reader = new FileReader();
+    reader.onerror = function () { toast('That file could not be read.'); };
+    reader.onload = function () {
+      var data = String(reader.result || '');
+      if (isSvg) {
+        var dims = svgRatio(data);
+        remember();
+        t.draft.logo2 = { data: data, name: file.name, w: dims.w, h: dims.h, size: 4 };
+        finishLogo2();
+        return;
+      }
+      var img = new Image();
+      img.onerror = function () { toast('That image could not be read.'); };
+      img.onload = function () {
+        var max = 720;
+        var scale = Math.min(1, max / Math.max(img.width, img.height));
+        var w = Math.max(1, Math.round(img.width * scale));
+        var h = Math.max(1, Math.round(img.height * scale));
+        var canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        remember();
+        t.draft.logo2 = { data: canvas.toDataURL('image/png'), name: file.name, w: w, h: h, size: 4 };
+        finishLogo2();
+      };
+      img.src = data;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function finishMarkerArt() {
+    if (!t.draft || !t.draft.markerArt) return;
+    renderControls();
+    updatePreview();
+    toast('Marker artwork added — ' + t.draft.markerArt.name + '.');
+  }
+
+  function handleMarkerArtFile(file) {
+    if (!file || !t.draft) return;
+    var isSvg = /svg/i.test(file.type || '') || /\.svg$/i.test(file.name || '');
+    var limit = isSvg ? 800 * 1024 : 1200 * 1024;
+    if (file.size > limit) {
+      toast('That file is too big — keep it under ' + (isSvg ? '800 KB' : '1.2 MB') + '.');
+      return;
+    }
+    var reader = new FileReader();
+    reader.onerror = function () { toast('That file could not be read.'); };
+    reader.onload = function () {
+      var data = String(reader.result || '');
+      if (isSvg) {
+        var dims = svgRatio(data);
+        remember();
+        t.draft.markerArt = { data: data, name: file.name, w: dims.w, h: dims.h };
+        t.draft.markerArtTurn = true;
+        finishMarkerArt();
+        return;
+      }
+      var img = new Image();
+      img.onerror = function () { toast('That image could not be read.'); };
+      img.onload = function () {
+        var max = 360;
+        var scale = Math.min(1, max / Math.max(img.width, img.height));
+        var w = Math.max(1, Math.round(img.width * scale));
+        var h = Math.max(1, Math.round(img.height * scale));
+        var canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        remember();
+        t.draft.markerArt = { data: faceImageUrl(canvas), name: file.name, w: w, h: h };
+        t.draft.markerArtTurn = true;
+        finishMarkerArt();
+      };
+      img.src = data;
+    };
+    reader.readAsDataURL(file);
+  }
+
   /* ---------------- the controls ---------------- */
 
   function renderControls() {
@@ -1577,6 +1675,24 @@
         '</div>';
     }
 
+    var ma = dialImageValid(d.markerArt) ? d.markerArt : null;
+    html += '<div class="dgroup full dlogo dmarkerart"><label class="dlabel">Marker artwork (hour indices)</label>' +
+      '<div class="dlogorow"><label class="dfile">' + (ma ? 'Replace marker artwork' : 'Upload marker artwork') +
+      '<input type="file" id="dmarkerartinput" accept="image/svg+xml,image/png,image/jpeg,image/webp"></label>' +
+      (ma ? '<span class="dlogoname" title="' + esc(ma.name) + '">' + esc(ma.name) + '</span>' +
+        '<button class="ghost tiny" id="dmarkerartremove" type="button">Remove</button>'
+        : '<span class="dlogohint">SVG, PNG or JPG · max 800 KB</span>') +
+      '</div>';
+    if (ma) {
+      html += '<div class="dlogoedit"><div class="dlogopreview"><img src="' + esc(ma.data) + '" alt="Marker artwork"></div>' +
+        '<div class="dlogofields">' +
+        '<label class="dcheck"><input type="checkbox" id="dmarkerartturn"' +
+        (dialMarkerArtTurn(d) ? ' checked' : '') + '> Turn with the hour</label>' +
+        '<p class="dnote">Drawn at every visible hour marker in place of the baton or dot. ' +
+        'Marker size and spread set its size and position. Uncheck to keep it upright.</p></div></div>';
+    }
+    html += '</div>';
+
     var lg = d.logo;
     html += '<div class="dgroup full dlogo"><label class="dlabel">Logo</label>' +
       '<div class="dlogorow"><label class="dfile">' + (lg ? 'Replace logo' : 'Upload logo') +
@@ -1615,6 +1731,29 @@
           '<input class="dinput" id="dlgoy" type="range" min="-13" max="13" step="0.5" value="' + Number(lg.y || 0) + '"></div>'
           : '') +
         '</div></div>';
+    }
+    html += '</div>';
+
+    var lg2 = dialImageValid(d.logo2) ? d.logo2 : null;
+    html += '<div class="dgroup full dlogo dlogo2"><label class="dlabel">Lower logo (6 o\'clock)</label>' +
+      '<div class="dlogorow"><label class="dfile">' + (lg2 ? 'Replace lower logo' : 'Upload lower logo') +
+      '<input type="file" id="dlogo2input" accept="image/svg+xml,image/png,image/jpeg,image/webp"></label>' +
+      (lg2 ? '<span class="dlogoname" title="' + esc(lg2.name) + '">' + esc(lg2.name) + '</span>' +
+        '<button class="ghost tiny" id="dlogo2remove" type="button">Remove</button>'
+        : '<span class="dlogohint">SVG, PNG or JPG · max 800 KB</span>') +
+      '</div>';
+    if (lg2) {
+      var l2part = customDialPart(d, mv, null, openingValue());
+      var l2cap = Math.min(14, Math.round((l2part.dia || 28.5) * 0.35 * 10) / 10);
+      var l2w = Math.max(2, Math.min(Number(lg2.size || 4), l2cap));
+      html += '<div class="dlogoedit"><div class="dlogopreview"><img src="' + esc(lg2.data) + '" alt="Lower logo"></div>' +
+        '<div class="dlogofields">' +
+        '<label class="dlabel" for="dlogo2size">Width <span class="dval" id="dlogo2sizeval">' +
+        l2w.toFixed(1) + ' mm</span></label>' +
+        '<input class="dinput" id="dlogo2size" type="range" min="2" max="' + l2cap.toFixed(1) +
+        '" step="0.5" value="' + l2w.toFixed(1) + '">' +
+        '<p class="dnote">Sits at 6 o\'clock, below the sub text. It uses the same colour ' +
+        'rule as the upper logo.</p></div></div>';
     }
     html += '</div>';
 
@@ -1701,6 +1840,14 @@
 
   el.controls.addEventListener('change', function (e) {
     if (e.target.id === 'dlogoinput') handleLogoFile(e.target.files && e.target.files[0]);
+    if (e.target.id === 'dlogo2input') handleLogo2File(e.target.files && e.target.files[0]);
+    if (e.target.id === 'dmarkerartinput') handleMarkerArtFile(e.target.files && e.target.files[0]);
+    if (e.target.id === 'dmarkerartturn' && t.draft) {
+      remember();
+      t.draft.markerArtTurn = !!e.target.checked;
+      updatePreview();
+      return;
+    }
     if (e.target.id === 'dfaceinput') handleFaceFile(e.target.files && e.target.files[0]);
     if (e.target.getAttribute && e.target.getAttribute('data-tick-hour') != null && t.draft) {
       var tickHour = Number(e.target.getAttribute('data-tick-hour'));
@@ -1964,6 +2111,14 @@
       updatePreview();
       return;
     }
+    if (e.target.id === 'dlogo2size' && t.draft.logo2) {
+      remember('logo2:size');
+      t.draft.logo2.size = parseFloat(e.target.value) || 4;
+      var l2v = document.getElementById('dlogo2sizeval');
+      if (l2v) l2v.textContent = t.draft.logo2.size.toFixed(1) + ' mm';
+      updatePreview();
+      return;
+    }
     if (e.target.id === 'dlgox' && t.draft.logo) {
       remember('logo:x');
       t.draft.logo.x = parseFloat(e.target.value) || 0;
@@ -2114,6 +2269,20 @@
       renderControls();
       updatePreview();
       toast('Logo removed.');
+      return;
+    }
+    if (e.target.closest('#dlogo2remove')) {
+      if (t.draft && t.draft.logo2) { remember(); t.draft.logo2 = null; }
+      renderControls();
+      updatePreview();
+      toast('Lower logo removed.');
+      return;
+    }
+    if (e.target.closest('#dmarkerartremove')) {
+      if (t.draft && t.draft.markerArt) { remember(); t.draft.markerArt = null; }
+      renderControls();
+      updatePreview();
+      toast('Marker artwork removed.');
       return;
     }
     var layerUp = e.target.closest('[data-layer-up]');

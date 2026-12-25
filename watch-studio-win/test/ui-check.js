@@ -2193,6 +2193,59 @@ async function run(cdp, profile) {
     (await evaluate(`(() => { const n = document.querySelector('#dcontrols .dlogo .dlogoname');
       return n ? n.textContent : ''; })()`)) === 'undo-mark.svg');
 
+  /* ---------------- custom marker artwork and a lower logo ---------------- */
+
+  const extraUpload = async (selector, field, name, svg) => {
+    await evaluate(`(() => { const input = document.querySelector(${JSON.stringify(selector)});
+      if (!input) return false;
+      const dt = new DataTransfer();
+      dt.items.add(new File([${JSON.stringify(svg)}], ${JSON.stringify(name)}, { type: 'image/svg+xml' }));
+      input.files = dt.files; input.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+    for (let attempt = 0; attempt < 40; attempt++) {
+      await sleep(100);
+      const ok = await evaluate(`(() => { const n = document.querySelector('#dcontrols .${field} .dlogoname');
+        return !!(n && n.textContent === ${JSON.stringify(name)}); })()`);
+      if (ok) return true;
+    }
+    return false;
+  };
+  const markerSvgArt = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="20"><rect width="10" height="20" fill="#c33"/></svg>';
+  const lowerSvgArt = '<svg xmlns="http://www.w3.org/2000/svg" width="30" height="10"><rect width="30" height="10" fill="#36c"/></svg>';
+  const markerUploaded = await extraUpload('#dmarkerartinput', 'dmarkerart', 'marker-test.svg', markerSvgArt);
+  const markerPreview = await evaluate(`document.querySelectorAll('#dpreview [data-marker-art]').length`);
+  const markerSpec = await evaluate(`window.__spec()`);
+  check('custom marker artwork uploads into the designer, preview and spec',
+    markerUploaded && markerPreview > 0 && /^Marker artwork \.+ marker-test\.svg$/m.test(markerSpec) &&
+      /^Marker art layout \.+ Replaces hour markers · turns with each hour/m.test(markerSpec),
+    markerPreview + ' images');
+  await evaluate(`(() => { const box = document.getElementById('dmarkerartturn');
+    box.checked = false; box.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+  await sleep(180);
+  const markerUprightSpec = await evaluate(`window.__spec()`);
+  const markerUprightHelper = await evaluate(`(() => { const imgs = [...document.querySelectorAll('#dpreview [data-marker-art]')];
+    return imgs.length > 0 && imgs.every((img) => { const p = img.parentNode;
+      const t = p && p.getAttribute ? (p.getAttribute('transform') || '') : '';
+      return !t.startsWith('rotate('); }); })()`);
+  check('the marker artwork turn checkbox keeps the artwork upright',
+    markerUprightHelper && /kept upright/.test(markerUprightSpec));
+  const lowerUploaded = await extraUpload('#dlogo2input', 'dlogo2', 'lower-test.svg', lowerSvgArt);
+  const lowerPreview = await evaluate(`document.querySelectorAll('#dpreview [data-logo="lower"]').length`);
+  const lowerSpec = await evaluate(`window.__spec()`);
+  check('the lower logo uploads and draws at 6 o\'clock beside the upper logo',
+    lowerUploaded && lowerPreview === 1 && /^Lower logo \.+ lower-test\.svg$/m.test(lowerSpec) &&
+      /^Lower width \.+ 4\.0 mm \(proportional\)$/m.test(lowerSpec), lowerPreview + ' lower logo');
+  await evaluate(`(() => { const s = document.getElementById('dlogo2size');
+    s.value = '5'; s.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+  await sleep(180);
+  const lowerWideSpec = await evaluate(`window.__spec()`);
+  check('the lower logo width slider reaches the spec',
+    /^Lower width \.+ 5\.0 mm \(proportional\)$/m.test(lowerWideSpec));
+  await click('#dlogo2remove');
+  await click('#dmarkerartremove');
+  check('the remove buttons clear the lower logo and marker artwork',
+    (await evaluate(`!document.querySelector('#dcontrols .dlogo2 .dlogoname') &&
+      !document.querySelector('#dcontrols .dmarkerart .dlogoname')`)) === true);
+
   const colorNowUndo = await evaluate(`document.querySelector('#dcontrols .dcolor').value`);
   const differentColor = ['#132a45', '#16342a', '#7a1f1c', '#c88f74']
     .find((c) => c.toLowerCase() !== colorNowUndo.toLowerCase());
@@ -2200,7 +2253,37 @@ async function run(cdp, profile) {
   check('a new change after Undo clears Redo',
     (await evaluate(`document.getElementById('dredo').disabled`)) === true);
 
-  await click('#dclose');
+  /* The maker bundle copies the artwork of the dial saved to the bench: a draft still in
+   * the designer has no dial artwork to send. Save a fresh design with both images, read
+   * the bundle, then delete the saved row so the rest of the flow starts with an empty tray. */
+  await click('#dreset');
+  await sleep(220);
+  const upperLogoSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><rect width="20" height="20" fill="#3a6"/></svg>';
+  await evaluate(`(() => { const input = document.getElementById('dlogoinput');
+    const dt = new DataTransfer();
+    dt.items.add(new File([${JSON.stringify(upperLogoSvg)}], 'upper-test.svg', { type: 'image/svg+xml' }));
+    input.files = dt.files; input.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+  for (let attempt = 0; attempt < 40; attempt++) {
+    await sleep(100);
+    const ok = await evaluate(`(() => { const n = document.querySelector('#dcontrols .dlogo .dlogoname');
+      return !!(n && n.textContent === 'upper-test.svg'); })()`);
+    if (ok) break;
+  }
+  await extraUpload('#dmarkerartinput', 'dmarkerart', 'marker-test.svg', markerSvgArt);
+  await extraUpload('#dlogo2input', 'dlogo2', 'lower-test.svg', lowerSvgArt);
+  await click('#dapply');
+  const extraNames = await evaluate(`window.__makerFiles().then((files) => files.map((f) => f.name))`);
+  check('the maker bundle carries the marker artwork and the lower logo beside the upper logo',
+    extraNames.some((n) => n.indexOf('marker-') === 0) &&
+      extraNames.some((n) => n.indexOf('logo-lower-') === 0) &&
+      extraNames.some((n) => n.indexOf('logo-') === 0 && n.indexOf('logo-lower-') !== 0),
+    extraNames.join(','));
+  await click('.tab[data-tab="dial"]');
+  await click('.libstrip .librow button');
+  await click('.libstrip .librow button');
+  check('deleting the saved artwork dial empties the dial tray',
+    ((await library()) || []).length === 0, dialCap());
+
   await click('#cards .card[data-action="design"]');
   const reopenedHist = await histButtons();
   check('reopening the designer starts a fresh history',

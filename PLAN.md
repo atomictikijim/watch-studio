@@ -18,7 +18,7 @@ Deliberately **not** in v1: accounts, cloud sync, a parts shop, native printing,
 
 ## Stack: Electron + electron-builder
 
-The prototype is plain HTML, CSS, SVG and JavaScript with no build step and no dependencies. Electron wraps exactly that in Chromium, so the renderer runs unchanged: the 552 fit checks load its `catalog.js` and `engine.js` directly, and the 465 window checks drive the same renderer inside Electron (`npm test` adds the 91 main-process checks). Downloads come from the **electron-builder** config as an NSIS installer.
+The prototype is plain HTML, CSS, SVG and JavaScript with no build step and no dependencies. Electron wraps exactly that in Chromium, so the renderer runs unchanged: the 577 fit checks load its `catalog.js` and `engine.js` directly, and the 484 window checks drive the same renderer inside Electron (`npm test` adds the 113 main-process checks and the 24 tablet UI checks). Downloads come from the **electron-builder** config as an NSIS installer.
 
 Alternatives considered and why not now:
 
@@ -49,7 +49,7 @@ Saved state is written by the main process to `%APPDATA%\Watch Studio\build-stat
 
 ## Windows details that matter
 
-- **Installer**: NSIS, per-user (`perMachine: false`), choose-install-folder allowed, desktop shortcut optional, `appId studio.watch.app`. Builds `Watch-Studio-Setup-<version>.exe` — `Watch-Studio-Setup-0.29.0-beta.1.exe` at this version, and the installer claims `.watchbuild` and `.watchlib` so Explorer can open a build or merge a whole library. The channel comes from the version: a `-beta.N` version is published as a prerelease and never becomes the Releases page's Latest, and a version with no suffix is published as Latest (`src/main/channel.js`, read by `scripts/channel.js` in `release.yml`), the same rule **Help → About** and the `Channel:` line in a report print; see `RELEASING.md`.
+- **Installer**: NSIS, per-user (`perMachine: false`), choose-install-folder allowed, desktop shortcut optional, `appId studio.watch.app`. Builds `Watch-Studio-Setup-<version>.exe` — `Watch-Studio-Setup-0.36.0-beta.1.exe` at this version, and the installer claims `.watchbuild` and `.watchlib` so Explorer can open a build or merge a whole library. The channel comes from the version: a `-beta.N` version is published as a prerelease and never becomes the Releases page's Latest, and a version with no suffix is published as Latest (`src/main/channel.js`, read by `scripts/channel.js` in `release.yml`), the same rule **Help → About** and the `Channel:` line in a report print; see `RELEASING.md`.
 - **Architecture**: x64 first; arm64 is one config line and adds a second artefact.
 - **SmartScreen**: an unsigned installer shows "Windows protected your PC" until it earns reputation. Options: (a) accept it and document "More info → Run anyway", (b) buy an OV/EV code-signing certificate, (c) publish through the Microsoft Store. Signing needs a certificate the project does not have yet.
 - **Offline first**: everything (catalogue, dial engine, fonts fall back to system) ships in the package. No network calls at runtime.
@@ -192,7 +192,7 @@ The installer is built: `watch-studio-win\dist\Watch-Studio-Setup-0.25.0-beta.22
 1. Extract this bundle to a folder you can find again, e.g. `Documents\Watch Studio`. Extract the inner `watch-studio-win` folder too — it already contains the project.
 2. Install **Node.js LTS**: open https://nodejs.org, download the LTS Windows installer (`.msi`), run it and accept the defaults. Do not tick any extra build tools. *(Not needed if you already have the built installer.)*
 3. Open the `watch-studio-win` folder and double-click **SETUP-WINDOWS.bat**. A black window runs two steps (downloading tools, then building the installer) and opens the `dist` folder when it finishes. First run takes a few minutes.
-4. In `dist`, double-click **Watch-Studio-Setup-0.30.0.exe**. Windows may show "Windows protected your PC" because the installer is unsigned: click **More info → Run anyway**.
+4. In `dist`, double-click **Watch-Studio-Setup-0.36.0-beta.1.exe**. Windows may show "Windows protected your PC" because the installer is unsigned: click **More info → Run anyway**.
 5. In the wizard: choose **Only for me**, keep or change the folder, tick **Create a desktop shortcut**, then **Install**. Launch it from the desktop shortcut or Start menu → **Watch Studio**.
 
 **Part B — what to check the first time it opens**
@@ -213,7 +213,7 @@ The installer is built: `watch-studio-win\dist\Watch-Studio-Setup-0.25.0-beta.22
 14. Close the window and reopen from the shortcut: the same build, the dial and the library are still there, and the window returns at the size you left it. After ten minutes of work `%APPDATA%\Watch Studio\backups` holds the newest twelve copies of the saved file, and File → **Restore a backup…** lists them by date — restoring one is how a bad save is undone, and a restore copies the save it replaces first so the same menu undoes the restore. If `build-state.json` is damaged, the app says so on a line under the top bar, keeps the file as `…-broken.json`, and offers **Restore a backup…** instead of opening a fresh bench in silence.
 15. Press **Ctrl+E**: the File menu's spec export fires (opening the designer first if it was closed) and asks where to save.
 16. **Help → Copy a report**, then paste into Notepad: one block of text names the version, the Windows build, Electron and Chromium, the saved build, the parts on the bench with their prices, the last error if there was one, and where the log is (`%APPDATA%\Watch Studio\crash.log`). It carries no picture and no supplier link.
-17. Start Watch Studio a second time while it is open: the existing window comes to the front instead of a second one opening. **Help → About** shows version 0.30.0.
+17. Start Watch Studio a second time while it is open: the existing window comes to the front instead of a second one opening. **Help → About** shows version 0.36.0-beta.1.
 
 **If something goes wrong**
 

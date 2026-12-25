@@ -737,7 +737,7 @@ h1, h2, p { margin: 0; }
 .xresultrow .ghost.tiny { padding: 1px 7px; font-size: 10.5px; }
 .addcard .pspec { min-height: 30px; }
 
-.dlogo { border: 1px dashed var(--line2); border-radius: 9px; padding: 8px; }
+.dlogo, .dmarkerart { border: 1px dashed var(--line2); border-radius: 9px; padding: 8px; }
 .dlogorow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .dfile {
   position: relative;
