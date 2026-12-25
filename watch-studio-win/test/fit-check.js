@@ -3944,6 +3944,65 @@ check('an applied logo words its raised tint in the spec and a printed logo stay
     /^Colour.*As supplied — confirm single-colour print or full colour$/m.test(raisedTextLogoSpec),
   [raisedLogoSpec, raisedLogoPlainSpec].map((s) => (s.match(/^Colour .*$/m) || [''])[0]).join(' || '));
 
+/* ---------------- bench undo and redo history ---------------- */
+
+let benchHistNow = 1000;
+const benchHist = context.createBenchHistory({ limit: 3, mergeMs: 800, now: () => benchHistNow });
+const histA = { parts: { hands: 'h_dauphine' } };
+const histB = { parts: { hands: 'h_pencil' } };
+check('a fresh bench history can neither undo nor redo',
+  benchHist.canUndo() === false && benchHist.canRedo() === false &&
+    benchHist.undo(histA) === null && benchHist.redo(histA) === null);
+const histC = { parts: { hands: 'h_snow' } };
+benchHist.record(histA, 'first change');
+benchHist.record(histB, 'changing the hands');
+const histUndone = benchHist.undo(histC);
+const redoReady = benchHist.canRedo();
+const histRedone = benchHist.redo(histB);
+check('bench history undoes and redoes in order and keeps the step label',
+  histUndone && histUndone.state.parts.hands === 'h_pencil' &&
+    histUndone.label === 'changing the hands' && redoReady === true &&
+    histRedone && histRedone.state.parts.hands === 'h_snow' && benchHist.canUndo(),
+  JSON.stringify([histUndone, histRedone]));
+benchHist.clear();
+benchHistNow = 2000;
+for (let i = 1; i <= 5; i++) { benchHistNow += 1000; benchHist.record({ n: i }, 'step ' + i); }
+const histSizeBefore = benchHist.size();
+const stepBack = [benchHist.undo({ n: 6 }), benchHist.undo({ n: 5 }), benchHist.undo({ n: 4 })];
+check('bench history keeps the newest three steps and drops older ones',
+  histSizeBefore === 3 && stepBack.every(Boolean) &&
+    stepBack.map((s) => s.state.n).join(',') === '5,4,3' && benchHist.undo({ n: 3 }) === null,
+  histSizeBefore + ' kept · ' + stepBack.map((s) => s && s.state.n).join(','));
+benchHist.clear();
+benchHistNow = 10000;
+benchHist.record({ n: 1 }, 'one');
+benchHist.record({ n: 2 }, 'two');
+benchHist.undo({ n: 3 });
+benchHist.record({ n: 4 }, 'four');
+check('a new bench step clears Redo', benchHist.canRedo() === false && benchHist.canUndo() === true);
+benchHist.clear();
+benchHistNow = 20000;
+const groupedFirst = benchHist.record({ n: 1 }, 'moving the hands', 'bench-time');
+benchHistNow = 20500;
+const groupedMerge = benchHist.record({ n: 2 }, 'moving the hands', 'bench-time');
+benchHistNow = 21000;
+const groupedNext = benchHist.record({ n: 3 }, 'moving the hands', 'bench-time');
+check('a grouped drag stays one bench step and starts a new step after the merge window',
+  groupedFirst === true && groupedMerge === false && benchHist.size() === 1 && groupedNext === false,
+  benchHist.size() + ' steps');
+benchHistNow = 30000;
+benchHist.clear();
+const dedupeFirst = benchHist.record({ n: 7 }, 'seven');
+const dedupeSame = benchHist.record({ n: 7 }, 'seven');
+check('bench history drops a step identical to the one before it',
+  dedupeFirst === true && dedupeSame === false && benchHist.size() === 1, benchHist.size() + ' steps');
+const originalSnap = { parts: { hands: 'h_baton' } };
+benchHist.record(originalSnap, 'copy');
+originalSnap.parts.hands = 'mutated';
+const copiedBack = benchHist.undo({ parts: { hands: 'h_pencil' } });
+check('bench history keeps its own copy of every snapshot',
+  copiedBack && copiedBack.state.parts.hands === 'h_baton', JSON.stringify(copiedBack));
+
 /* The main process cuts the face down to those characters; a face that will not cut
  * down (or no characters named) comes back whole so the lettering never breaks. */
 const { subsetFace } = require('../src/main/font-subset');

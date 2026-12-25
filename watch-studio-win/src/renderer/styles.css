@@ -914,6 +914,7 @@ h1, h2, p { margin: 0; }
 .designfiles { display: flex; gap: 6px; margin-bottom: 8px; }
 .libraryfiles { margin-bottom: 10px; }
 .designfiles .tiny { flex: 1 1 auto; white-space: nowrap; padding-left: 4px; padding-right: 4px; }
+.benchhistory .tiny { flex: 0 0 auto; padding-left: 12px; padding-right: 12px; }
 
 /* A .watchbuild dragged over the window: the whole page is the target. */
 body.dropping { outline: 2px dashed var(--gold); outline-offset: -6px; }

@@ -3522,6 +3522,52 @@ async function run(cdp, profile) {
     (await evaluate(`window.__benchFile()`)) === '',
     'bench file: ' + (await evaluate(`window.__benchFile()`) || 'none'));
 
+  /* ---------------- bench undo and redo for part changes ---------------- */
+
+  const benchBtns = () => evaluate(`({ undo: document.getElementById('benchundo').disabled,
+    redo: document.getElementById('benchredo').disabled, ut: document.getElementById('benchundo').title,
+    rt: document.getElementById('benchredo').title })`);
+  await pickStyle('diver');
+  await click('.tab[data-tab="hands"]');
+  const handsStart = await evaluate(`window.__wsState.hands`);
+  await click('#cards .card[data-id="h_dauphine"]');
+  const handsNew = await evaluate(`window.__wsState.hands`);
+  const partBtns = await benchBtns();
+  check('changing a part enables bench Undo and keeps Redo off',
+    handsNew === 'h_dauphine' && partBtns.undo === false && partBtns.redo === true &&
+      /Undo: changing the hands/.test(partBtns.ut),
+    handsStart + ' -> ' + handsNew + ' · ' + JSON.stringify(partBtns));
+  await click('#benchundo');
+  const undoneHands = await evaluate(`window.__wsState.hands`);
+  const undoBtns = await benchBtns();
+  check('bench Undo puts the old hand set back, enables Redo and keeps older steps undoable',
+    undoneHands === handsStart && undoBtns.redo === false && undoBtns.undo === false &&
+      /Redo: changing the hands/.test(undoBtns.rt),
+    undoneHands + ' · ' + JSON.stringify(undoBtns));
+  await click('#benchredo');
+  check('bench Redo puts the new hand set back',
+    (await evaluate(`window.__wsState.hands`)) === 'h_dauphine' &&
+      (await benchBtns()).redo === true,
+    await evaluate(`window.__wsState.hands`));
+
+  await click('#cards .card[data-id="h_pencil"]');
+  await evaluate(`(() => { if (document.activeElement) document.activeElement.blur(); return true; })()`);
+  await press('z', 'KeyZ', 90, { modifiers: 2, text: 'z' });
+  check('Ctrl+Z undoes a part change on the bench',
+    (await evaluate(`window.__wsState.hands`)) === 'h_dauphine',
+    await evaluate(`window.__wsState.hands`));
+  await press('y', 'KeyY', 89, { modifiers: 2, text: 'y' });
+  check('Ctrl+Y redoes a part change on the bench',
+    (await evaluate(`window.__wsState.hands`)) === 'h_pencil',
+    await evaluate(`window.__wsState.hands`));
+  await typeInto('#designname', 'Bench undo guard');
+  await press('z', 'KeyZ', 90, { modifiers: 2, text: 'z' });
+  check('Ctrl+Z in a text field leaves the bench alone',
+    (await evaluate(`window.__wsState.hands`)) === 'h_pencil',
+    await evaluate(`window.__wsState.hands`));
+  await evaluate(`(() => { const i = document.getElementById('designname');
+    i.value = ''; i.blur(); return true; })()`);
+
   /* ---------------- a build whose parts have left the catalogue ---------------- */
 
   /* A part this copy of the app no longer knows is dropped when a build opens, so the bench never

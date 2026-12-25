@@ -780,3 +780,77 @@ function buildHeight(state) {
   if (cr && cr.style === 'box') h += 1.1;
   return Math.round(h * 10) / 10;
 }
+
+/* Undo and redo history for the build bench. Snapshots are opaque to this module: the app
+ * passes a copy of the saved state before a change, and `undo(current)` returns the snapshot
+ * to restore while putting `current` on the redo stack (and the other way round for `redo`).
+ * The past is capped at `limit` entries (30 by default). A change carrying the same `group`
+ * key within `mergeMs` joins the step before it, so a drag or a run of typing is one undo. */
+function createBenchHistory(options) {
+  var opt = options || {};
+  var limit = Math.max(1, Math.floor(Number(opt.limit) || 30));
+  var mergeMs = Math.max(0, Number(opt.mergeMs == null ? 800 : opt.mergeMs));
+  var clock = typeof opt.now === 'function' ? opt.now : function () { return Date.now(); };
+  var past = [];
+  var future = [];
+  var lastGroup = null;
+  var lastAt = -Infinity;
+
+  function copy(v) { return v === undefined ? undefined : JSON.parse(JSON.stringify(v)); }
+  function same(a, b) {
+    try { return JSON.stringify(a) === JSON.stringify(b); } catch (e) { return false; }
+  }
+  function clear() {
+    past = [];
+    future = [];
+    lastGroup = null;
+    lastAt = -Infinity;
+  }
+  function record(snapshot, label, group) {
+    var now = clock();
+    var key = group == null ? null : String(group);
+    if (key !== null && lastGroup === key && lastAt !== -Infinity && now - lastAt <= mergeMs) {
+      lastAt = now;
+      return false;
+    }
+    if (past.length && same(past[past.length - 1].snapshot, snapshot)) {
+      lastGroup = key;
+      lastAt = now;
+      return false;
+    }
+    past.push({ snapshot: copy(snapshot), label: String(label || 'the last change') });
+    if (past.length > limit) past.shift();
+    future = [];
+    lastGroup = key;
+    lastAt = now;
+    return true;
+  }
+  function undo(current) {
+    if (!past.length) return null;
+    var entry = past.pop();
+    future.push({ snapshot: copy(current), label: entry.label });
+    lastGroup = null;
+    lastAt = -Infinity;
+    return { state: copy(entry.snapshot), label: entry.label };
+  }
+  function redo(current) {
+    if (!future.length) return null;
+    var entry = future.pop();
+    past.push({ snapshot: copy(current), label: entry.label });
+    if (past.length > limit) past.shift();
+    lastGroup = null;
+    lastAt = -Infinity;
+    return { state: copy(entry.snapshot), label: entry.label };
+  }
+  return {
+    record: record,
+    undo: undo,
+    redo: redo,
+    clear: clear,
+    canUndo: function () { return past.length > 0; },
+    canRedo: function () { return future.length > 0; },
+    undoLabel: function () { return past.length ? past[past.length - 1].label : ''; },
+    redoLabel: function () { return future.length ? future[future.length - 1].label : ''; },
+    size: function () { return past.length; }
+  };
+}

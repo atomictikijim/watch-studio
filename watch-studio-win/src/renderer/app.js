@@ -279,26 +279,41 @@
       .then(function (ok) { return ok === true; }, function () { return false; });
   }
 
-  /* One step back from an action that replaces the whole bench: a style, a library build, an
-   * opened file. The dial designer keeps a draft until it is applied, but each of these takes
-   * every part at once, and the bench it took was kept nowhere. The snapshot is the saved state
-   * as it stood, so the way back is adoptState — the validation a save read at startup gets —
-   * and nothing extra has to be kept in step. It lives as long as the toast that offers it, so
-   * Ctrl+Z cannot reach back past the action just taken. */
-  var undoBench = null;   // { label, state }
-  var toastHide = null;   // what leaving the toast on screen ends (the undo step)
+  /* Undo and redo for the whole bench: every part change, whole-bench replacement, dial fit,
+   * proof tick or toolkit toggle takes a snapshot of the saved state first. The snapshot is
+   * restored through adoptState — the same validation a save read at startup gets — so the
+   * parts list, preview, fit check, total, library line and saved file all follow one step. */
+  var benchHistory = createBenchHistory({ limit: 30, mergeMs: 800 });
+  var toastHide = null;   // what leaving the toast on screen ends
 
-  function rememberBench(label) {
+  function benchSnapshot() {
     /* The file goes with the snapshot: a step back from an open must not leave Ctrl+S pointed
      * at the file that open brought in. */
-    undoBench = { label: label, state: JSON.parse(JSON.stringify(state)), file: benchFileName };
+    return { state: JSON.parse(JSON.stringify(state)), file: benchFileName };
   }
 
-  function undoBenchChange() {
-    var back = undoBench;
-    undoBench = null;
-    if (!back) return false;
-    if (!adoptState(back.state)) return false;
+  function syncBenchHistoryButtons() {
+    var u = document.getElementById('benchundo');
+    var r = document.getElementById('benchredo');
+    if (u) {
+      u.disabled = !benchHistory.canUndo();
+      u.title = benchHistory.canUndo() ? 'Undo: ' + benchHistory.undoLabel() + ' (Ctrl+Z)' : 'Nothing to undo';
+    }
+    if (r) {
+      r.disabled = !benchHistory.canRedo();
+      r.title = benchHistory.canRedo() ? 'Redo: ' + benchHistory.redoLabel() + ' (Ctrl+Y)' : 'Nothing to redo';
+    }
+  }
+
+  function rememberBench(label, group) {
+    var pushed = benchHistory.record(benchSnapshot(), label, group);
+    syncBenchHistoryButtons();
+    return pushed;
+  }
+
+  function adoptBenchHistory(snap) {
+    if (!snap || !snap.state) return false;
+    if (!adoptState(snap.state)) return false;
     syncCustomParts();
     syncLibraryDials();
     el.tools.checked = !!state.tools;
@@ -307,10 +322,35 @@
     /* The bench comes back, not the file: an action that changed which file the bench came from
      * — an opened build — leaves that file where it is, so the next save asks instead of writing
      * the older bench over the newer file. */
-    if (back.file !== benchFileName) rememberFile('');
+    if ((snap.file || '') !== benchFileName) rememberFile('');
     save();
-    toast('Back to the bench from before ' + back.label + '.');
+    syncBenchHistoryButtons();
     return true;
+  }
+
+  function undoBenchChange() {
+    var step = benchHistory.undo(benchSnapshot());
+    if (!step) { syncBenchHistoryButtons(); toast('Nothing to undo on the bench.'); return false; }
+    if (!adoptBenchHistory(step.state)) { syncBenchHistoryButtons(); return false; }
+    toast('Back to the bench from before ' + step.label + '.');
+    return true;
+  }
+
+  function redoBenchChange() {
+    var step = benchHistory.redo(benchSnapshot());
+    if (!step) { syncBenchHistoryButtons(); toast('Nothing to redo on the bench.'); return false; }
+    if (!adoptBenchHistory(step.state)) { syncBenchHistoryButtons(); return false; }
+    toast('Reapplied ' + step.label + '.');
+    return true;
+  }
+
+  function anyDialogOpen() {
+    var ids = ['designer', 'partadd', 'pricecheck', 'dialreplace', 'compare'];
+    for (var i = 0; i < ids.length; i++) {
+      var d = document.getElementById(ids[i]);
+      if (d && !d.hidden) return true;
+    }
+    return false;
   }
 
   function hideToast() {
@@ -358,16 +398,11 @@
   }
 
   /* The toast for an action that replaced the bench: it says what happened and offers the way
-   * back, and the snapshot goes when the toast does. */
+   * back. The step also stays on the bench Undo stack after the toast goes. */
   function undoable(msg, extra) {
-    /* The step this toast offers is the one rememberBench just took, and only that one: showing
-     * it ends the toast before it, and that toast's expiry must not cancel this step. */
-    var mine = undoBench;
     var actions = [{ label: 'Undo', run: undoBenchChange }];
     if (extra && extra.label) actions.push(extra);
-    toast(msg, actions, function () {
-      if (undoBench === mine) undoBench = null;
-    });
+    toast(msg, actions);
   }
 
   function esc(s) {
@@ -1376,8 +1411,13 @@
       if (ang < 0) ang += 360;
       var mins = Math.round(ang / 360 * 720);
       if (mins >= 720) mins = 0;
-      state.time.h = Math.floor(mins / 60) % 12;
-      state.time.m = mins % 60;
+      var nextH = Math.floor(mins / 60) % 12;
+      var nextM = mins % 60;
+      if (nextH === state.time.h && nextM === state.time.m) return;
+      /* One drag is one undo step: moves within 800 ms share the `bench-time` group. */
+      rememberBench('moving the hands', 'bench-time');
+      state.time.h = nextH;
+      state.time.m = nextM;
       if (!renderHands()) renderCanvas();
       renderClock();
       save();
@@ -1676,9 +1716,11 @@
     } else {
       delete p[id];
     }
+    rememberBench(on ? 'ticking the proof checklist' : 'unticking the proof checklist');
     state.proof = p;
     renderProof();
     save();
+    syncBenchHistoryButtons();
   }
 
   /* ---------------- watch designs ---------------- */
@@ -2796,6 +2838,7 @@
     renderCanvas();
     renderBOM();
     renderClock();
+    syncBenchHistoryButtons();
   }
 
   function applyChange(skipCat) {
@@ -2825,7 +2868,10 @@
         return;
       }
     }
-    state[cat] = id || null;
+    var nextId = id || null;
+    if (state[cat] === nextId) return;
+    rememberBench('changing the ' + cat);
+    state[cat] = nextId;
     if (cat === 'movement' || cat === 'adapter') syncLibraryDials();
     applyChange(cat);
   }
@@ -2895,18 +2941,23 @@
   });
 
   el.tools.addEventListener('change', function () {
+    rememberBench(el.tools.checked ? 'adding the starter toolkit' : 'removing the starter toolkit');
     state.tools = el.tools.checked;
     save();
     renderBOM();
+    syncBenchHistoryButtons();
     if (state.tools) toast('Starter toolkit added — ' + money(CATALOG.tools.reduce(function (a, t) { return a + t.price; }, 0)) + ' of bench tools.');
   });
 
   document.getElementById('preset').addEventListener('click', function () {
+    if (state.time.h === 10 && state.time.m === 10) return;
+    rememberBench('setting the hands to 10:10');
     state.time.h = 10;
     state.time.m = 10;
     renderCanvas();
     renderClock();
     save();
+    syncBenchHistoryButtons();
   });
 
   document.getElementById('reset').addEventListener('click', function () {
@@ -3335,20 +3386,34 @@
     if (item) loadWatchDesign(item.getAttribute('data-design'));
   });
 
-  /* Ctrl+Z (Cmd+Z) takes the one step back the toast is offering, and only that: the app has
-   * no other undo, so this never reaches past the action just taken. A field being typed in
-   * keeps its own keys, and a dialog owns them while it is open. */
+  /* Ctrl+Z / Cmd+Z undoes the last bench step and Ctrl+Y / Ctrl+Shift+Z redoes it. A field
+   * being typed in keeps its own keys, and a dialog owns them while it is open (the dial
+   * designer has its own history). */
   document.addEventListener('keydown', function (e) {
-    if (!undoBench) return;
-    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
-    if (String(e.key || '').toLowerCase() !== 'z') return;
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    var key = String(e.key || '').toLowerCase();
+    var isUndo = key === 'z' && !e.shiftKey;
+    var isRedo = key === 'y' || (key === 'z' && e.shiftKey);
+    if (!isUndo && !isRedo) return;
     var target = e.target || {};
     var tag = target.tagName || '';
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable) return;
-    if ((el.designer && !el.designer.hidden) || (el.partadd && !el.partadd.hidden)) return;
-    e.preventDefault();
-    undoBenchChange();
+    if (anyDialogOpen()) return;
+    if (isUndo) {
+      if (!benchHistory.canUndo()) return;
+      e.preventDefault();
+      undoBenchChange();
+    } else {
+      if (!benchHistory.canRedo()) return;
+      e.preventDefault();
+      redoBenchChange();
+    }
   });
+
+  var benchUndoBtn = document.getElementById('benchundo');
+  if (benchUndoBtn) benchUndoBtn.addEventListener('click', undoBenchChange);
+  var benchRedoBtn = document.getElementById('benchredo');
+  if (benchRedoBtn) benchRedoBtn.addEventListener('click', redoBenchChange);
 
   /* Ctrl+S (Cmd+S) writes the build back to the file it came from; the menu keeps Save build
    * as… for a new file. A text field being typed in keeps its own keys, as with the undo step. */
@@ -3491,6 +3556,7 @@
   function deleteCustomPart(id) {
     var entry = customPart(id);
     if (!entry) return;
+    rememberBench('removing “' + entry.name + '” from the tray');
     state.customParts = state.customParts.filter(function (p) { return p.id !== id; });
     CATEGORIES.forEach(function (c) { if (state[c.key] === id) state[c.key] = null; });
     armedCustom = null;
@@ -3750,6 +3816,7 @@
       part.spec = part.lugWidth + ' mm · ' + part.type + ' · your link';
     }
 
+    rememberBench('adding “' + part.name + '” from ' + part.supplier);
     state.customParts.push(part);
     syncCustomParts();
     if (cat === 'dial') syncLibraryDials();
@@ -3839,6 +3906,7 @@
    * the bench the build is left without one rather than pointing at a missing part. */
   function deleteLibraryDial(id) {
     if (!libraryEntry(id)) return;
+    rememberBench('deleting a saved dial');
     var wasFitted = state.dial === id;
     state.library = state.library.filter(function (e) { return e.id !== id; });
     if (wasFitted) state.dial = null;
@@ -4891,11 +4959,12 @@
     /* The dialog is modal, so the dial on the bench cannot change while a draft is open:
      * the entry the draft came from is still whatever is fitted. */
     var entry = fork ? null : libraryEntry(state.dial);
+    if (!entry && state.library.length >= LIB_MAX) {
+      toast('The dial library holds ' + LIB_MAX + ' designs — delete one before saving another.');
+      return;
+    }
+    rememberBench(fork ? 'saving the dial as a new design' : 'saving and fitting the dial');
     if (!entry) {
-      if (state.library.length >= LIB_MAX) {
-        toast('The dial library holds ' + LIB_MAX + ' designs — delete one before saving another.');
-        return;
-      }
       entry = { id: newLibraryId(), design: null };
       state.library.push(entry);
     }

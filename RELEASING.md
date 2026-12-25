@@ -64,6 +64,13 @@ When a beta has proved good, do not mark that beta Latest: cut the stable from i
 
 ## Changelog
 
+### 0.33.0-beta.1 — undo and redo on the build bench
+
+- **The build bench keeps a history.** Part picks, style picks, saved-build loads, opened `.watchbuild` files, linked-part adds and deletes, dial fitting and removal, proof ticks, the toolkit switch and hand-time changes can now be undone and redone. **Undo** and **Redo** buttons sit in the Build library panel (`#benchundo`, `#benchredo`) and show the step they will take; they are disabled when there is nothing to take back or bring forward. `Ctrl+Z`, `Ctrl+Y` and `Ctrl+Shift+Z` work on the bench when the dial designer and other dialogs are closed and focus is not in a text field. The dial designer keeps its own history.
+- **History rules.** `createBenchHistory` in `engine.js` keeps up to 30 steps, merges changes made within 800 ms, skips duplicate snapshots, deep-copies each snapshot, and clears redo when a new change lands. Loading the app starts a clean history.
+- **Not recorded:** backup restore and library import; a long hand drag with pauses may split into more than one step.
+- **Tests.** 7 new fit checks hold the history rules and 6 new window checks drive the buttons, shortcuts and text-field guard. Fit: 559 checks pass. Window: 471 checks pass.
+
 ### 0.32.0-beta.1 — real UI checks for the tablet designer
 
 - **The tablet designer now has its own window suite.** `test/tablet-ui-check.js` opens `tablet-dial/index.html` in the Electron renderer on a throwaway profile and drives it with real DevTools mouse and key events. Its 15 checks cover the movement list from `dialMovements()`, colour swatch and finish/indices edits, undo and redo, movement change re-cut and look kept, **On the watch** and **Lume glow**, design name typing, preset save/apply/remove, **New dial** and shelf persistence across reload, two-step remove, and Save SVG, Save spec and Save dial with downloads stubbed so no files are written.
