@@ -38,8 +38,9 @@ function versionCodeFor(version) {
   const major = Number(match[1]);
   const minor = Number(match[2]);
   const patch = Number(match[3]);
+  /* A stable build takes 999 so it sits above every beta of the same version; betas run 1–998. */
   const beta = match[4] ? Number(match[4]) : 999;
-  if (major > 99 || minor > 99 || patch > 99 || beta > 998) {
+  if (major > 99 || minor > 99 || patch > 99 || (match[4] && beta > 998)) {
     throw new Error('Package version is too large for the Android version code: ' + version);
   }
   return major * 10000000 + minor * 100000 + patch * 1000 + beta;
