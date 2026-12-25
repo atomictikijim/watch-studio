@@ -3715,7 +3715,7 @@ async function run(cdp, profile) {
   const report = (await evaluate(`window.__report()`)) || {};
   const text = report.text || '';
   check('Help → Copy a report carries the version, the PC and the runtime',
-    /^Watch Studio report$/m.test(text) && /^Version: \d+\.\d+\.\d+-beta\.\d+$/m.test(text) &&
+    /^Watch Studio report$/m.test(text) && /^Version: \d+\.\d+\.\d+(?:-beta\.\d+)?$/m.test(text) &&
       /^Windows: /m.test(text) && /^Runtime: Electron 45\./m.test(text),
     text.split('\n').slice(0, 3).join(' | ') || 'no report');
   check('the report names the parts on the bench and the error just logged',

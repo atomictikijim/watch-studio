@@ -29,8 +29,8 @@ sample-dial-exports/
 ## Run it
 
 Quick look without installing: in `watch-studio-win`, run `npm install` once, then `npm start`.
-Installed app: double-click `SETUP-WINDOWS.bat`, then run `dist\Watch-Studio-Setup-0.30.0-beta.1.exe`.
-Testers: download the current beta installer (and Android tablet APK) from the repo's [Releases](https://github.com/atomictikijim/watch-studio/releases) page — `Watch-Studio-Setup-0.30.0-beta.1.exe` and `Watch-Studio-Tablet-Dial-0.30.0-beta.1.apk` today. The build marked **Latest** on that page is the stable one; a beta is newer and may still change. Version numbers and the steps for cutting a release are in `RELEASING.md`.
+Installed app: double-click `SETUP-WINDOWS.bat`, then run `dist\Watch-Studio-Setup-0.30.0.exe`.
+Testers: download the current installer (and Android tablet APK) from the repo's [Releases](https://github.com/atomictikijim/watch-studio/releases) page — `Watch-Studio-Setup-0.30.0.exe` and `Watch-Studio-Tablet-Dial-0.30.0.apk` today. The build marked **Latest** on that page is the stable one; a beta is newer and may still change. Version numbers and the steps for cutting a release are in `RELEASING.md`.
 
 Step-by-step instructions and the first-run checklist are in `PLAN.md` under "Installing on your PC — first run".
 

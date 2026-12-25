@@ -64,6 +64,12 @@ When a beta has proved good, do not mark that beta Latest: cut the stable from i
 
 ## Changelog
 
+### 0.30.0 — the stable build of the movement list and vendor parts
+
+- **This is the stable release of 0.30.0-beta.1.** The movement tray carries the quartz and reference movements from the movement list, the vendor pass adds the VH68 and Miyota 6S10 movements, two Watch-Modz inserts, two Weezmods dials, Tandorio cocktail hands, three tools and four shops, and the desktop dial designer refuses a movement with no dial cut. A stable version has no `-beta` suffix, so the Releases page marks it **Latest**.
+- **Release acceptance.** The full suite passes on this build (552 fit + main + window checks) and the first-run checklist in `PLAN.md` is updated to this version. The installer is still unsigned, so SmartScreen warns on first run; the standard-user install check remains the one acceptance item not run, because the Windows Sandbox account is an administrator.
+- **Checks.** `npm run catalogue:check` passes with 323 parts, 9 tools and 13 suppliers.
+
 ### 0.30.0-beta.1 — the movement list on the bench, and parts from its vendor links
 
 - **The movement tray lists the quartz and reference movements from the movement list.** 14 rows checked 24 December 2026 join the catalogue: Seiko VH60, VH61, VH63, VH64 and VH65 (Ø23.70 mm, 3.45 mm, sweep seconds, 0.20 mm subdial hand), Sunon SP28 (Ø23.70 mm, 4.15 mm, date at 3 by version) and Seiko 1F21 (10.0 × 12.5 mm, no date), plus Miyota 6S21 (Ø34.60 mm chronograph, small seconds at 3, 60-minute at 9, date at 4:30, two pushers). VH60–VH65 and SP28 share the `qt25` mount; 1F21 has its own footprint. 6S21 and 1F21 warn that no case, dial or hands are cut for them yet. The 5S21, 5S42, Beta 21, Precisionist NM10, Accutron II and Accutron electrostatic carry `reference: true`: they can be chosen in the tray with a note, and every case, dial and hand set is blocked for them. The dial designer lists only movements with a `DIAL_FIT` cut, draws the VH layouts at 6.90 mm with reading needles and spec roles, and labels them in the spec.
