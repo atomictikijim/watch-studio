@@ -538,6 +538,104 @@ async function run(cdp, profile) {
       !/custom override/.test(holeReset.spec),
     holeReset.note + ' · value "' + holeReset.value + '"');
 
+  /* ---------------- dial designer: custom dial size and shape ---------------- */
+
+  const cutFields = await evaluate(`(() => {
+    const dia = document.getElementById('dcutdia');
+    const shape = document.getElementById('dcutshape');
+    return {
+      dia: dia && { min: dia.min, max: dia.max, step: dia.step, value: dia.value, placeholder: dia.placeholder },
+      shape: shape && { value: shape.value, options: [...shape.options].map((o) => o.value) },
+      autoDisabled: document.getElementById('dcutauto').disabled,
+      note: document.getElementById('dcutnote').textContent,
+      context: document.getElementById('dcontext').textContent
+    };
+  })()`);
+  check('the designer has custom dial size and shape controls with automatic defaults',
+    !!cutFields.dia && cutFields.dia.min === '18' && cutFields.dia.max === '45' &&
+      cutFields.dia.step === '0.1' && cutFields.dia.value === '' && cutFields.dia.placeholder === 'automatic' &&
+      cutFields.shape && cutFields.shape.value === 'auto' &&
+      cutFields.shape.options.join(',') === 'auto,round,square' && cutFields.autoDisabled === true &&
+      /^Automatic cut:/.test(cutFields.note),
+    JSON.stringify({ dia: cutFields.dia, shape: cutFields.shape, note: cutFields.note }));
+  const openingNow = Number((cutFields.context.match(/Ø([0-9.]+) mm opening/) || [])[1] || 30);
+  const autoNote = cutFields.note.match(/^Automatic cut: Ø([0-9.]+) mm from the (.+)\.$/);
+  const autoDia = Number(autoNote && autoNote[1]);
+  const autoName = autoNote && autoNote[2];
+  const bigDia = Math.min(45, openingNow + 4);
+  await evaluate(`(() => { const d = document.getElementById('dcutdia');
+    d.value = '${bigDia.toFixed(1)}'; d.dispatchEvent(new Event('input', { bubbles: true }));
+    d.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+  await sleep(220);
+  const biggerCut = await evaluate(`(() => ({
+    dia: document.getElementById('dcutdia').value,
+    autoDisabled: document.getElementById('dcutauto').disabled,
+    note: document.getElementById('dcutnote').textContent,
+    meta: document.getElementById('dmeta').textContent,
+    context: document.getElementById('dcontext').textContent,
+    spec: window.__spec(),
+    template: window.__dialTemplateHtml(),
+    preview: document.querySelector('#dpreview svg').innerHTML
+  }))()`);
+  check('a custom dial diameter resizes the cut, warns against a smaller case and reaches spec and template',
+    biggerCut.dia === bigDia.toFixed(1) && biggerCut.autoDisabled === false &&
+      biggerCut.note.indexOf('Custom cut: Ø' + bigDia.toFixed(2) + ' mm — automatic is Ø' + autoDia.toFixed(2) +
+        ' mm from the ' + autoName) !== -1 &&
+      biggerCut.note.indexOf('Larger than the ' + openingNow.toFixed(2) + ' mm case opening — it will not fit.') !== -1 &&
+      biggerCut.note.indexOf('Feet stay at the movement positions') !== -1 &&
+      biggerCut.meta.indexOf('Dial Ø' + bigDia.toFixed(2) + ' mm (custom cut)') !== -1 &&
+      /will not pass/.test(biggerCut.context) &&
+      new RegExp('^Dial size \\..+ Ø' + bigDia.toFixed(2) + ' mm$', 'm').test(biggerCut.spec) &&
+      new RegExp('^Dial cut \\..+ Custom — automatic cut is Ø' + autoDia.toFixed(2) + ' mm$', 'm').test(biggerCut.spec) &&
+      biggerCut.template.indexOf('(custom cut)') !== -1 &&
+      biggerCut.preview.indexOf('r="' + (bigDia / 2) + '"') !== -1,
+    JSON.stringify({ dia: biggerCut.dia, note: biggerCut.note.slice(0, 90), auto: autoDia,
+      context: biggerCut.context.slice(-40) }));
+  const shapeCut = await evaluate(`(() => { const s = document.getElementById('dcutshape');
+    s.value = 'square'; s.dispatchEvent(new Event('change', { bubbles: true }));
+    const svg = document.querySelector('#dpreview svg');
+    return { shape: document.getElementById('dcutshape').value,
+      autoDisabled: document.getElementById('dcutauto').disabled,
+      note: document.getElementById('dcutnote').textContent,
+      meta: document.getElementById('dmeta').textContent,
+      context: document.getElementById('dcontext').textContent,
+      spec: window.__spec(), rects: svg.querySelectorAll('rect').length }; })()`);
+  check('a custom dial shape resizes the cut to a square and names a shape mismatch with the case',
+    shapeCut.shape === 'square' && shapeCut.autoDisabled === false &&
+      shapeCut.note.indexOf('Custom cut: ' + bigDia.toFixed(2) + ' mm square — automatic is Ø' +
+        autoDia.toFixed(2) + ' mm') !== -1 &&
+      /This case is round and takes a round dial\./.test(shapeCut.note) &&
+      shapeCut.meta.indexOf(bigDia.toFixed(2) + ' mm square (custom cut)') !== -1 &&
+      /will not pass/.test(shapeCut.context) && /^Dial size \.+ .+ mm square$/m.test(shapeCut.spec) &&
+      new RegExp('^Dial cut \\..+ Custom — automatic cut is Ø' + autoDia.toFixed(2) + ' mm$', 'm').test(shapeCut.spec) &&
+      shapeCut.rects >= 1,
+    JSON.stringify({ shape: shapeCut.shape, note: shapeCut.note.slice(0, 100), rects: shapeCut.rects }));
+  await evaluate(`(() => { const d = document.getElementById('dcutdia');
+    d.value = '99'; d.dispatchEvent(new Event('input', { bubbles: true }));
+    d.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+  await sleep(200);
+  const clampedCut = await evaluate(`(() => ({ dia: document.getElementById('dcutdia').value,
+    meta: document.getElementById('dmeta').textContent }))()`);
+  await click('#dcutauto');
+  await sleep(220);
+  const autoCut = await evaluate(`(() => ({
+    dia: document.getElementById('dcutdia').value,
+    shape: document.getElementById('dcutshape').value,
+    autoDisabled: document.getElementById('dcutauto').disabled,
+    note: document.getElementById('dcutnote').textContent,
+    meta: document.getElementById('dmeta').textContent,
+    context: document.getElementById('dcontext').textContent,
+    spec: window.__spec()
+  }))()`);
+  check('custom dial size clamps to 45 mm and Use automatic cut restores the movement cut',
+    clampedCut.dia === '45.0' && /mm square \(custom cut\)/.test(clampedCut.meta) &&
+      autoCut.dia === '' && autoCut.shape === 'auto' && autoCut.autoDisabled === true &&
+      /^Automatic cut:/.test(autoCut.note) && !/\(custom cut\)/.test(autoCut.meta) &&
+      !/will not pass/.test(autoCut.context) &&
+      !/^Dial cut /m.test(autoCut.spec) &&
+      new RegExp('^Dial size \\..+ Ø' + autoDia.toFixed(2) + ' mm$', 'm').test(autoCut.spec),
+    JSON.stringify({ clamped: clampedCut, auto: { dia: autoCut.dia, shape: autoCut.shape, note: autoCut.note } }));
+
   check('the designer footer has Print template and the header has Reset',
     /Print template/.test(dialFields.print) && dialFields.reset && dialFields.guides,
     dialFields.print.trim());

@@ -1249,6 +1249,88 @@ check('a square dial keeps its markers on a ring inside its flats',
   squareArt.indexOf('y="-13.25"') > 0 &&
     context.dialFaceSvg(Object.assign({}, FONT_DIAL)).indexOf('y="-15.35"') > 0,
   (squareArt.match(/<rect[^>]*y="-[0-9.]+/) || [''])[0]);
+
+/* ---------------- custom dial cut: size and shape entry ---------------- */
+
+check('a custom dial diameter takes 18–45 mm in 0.1 mm steps and clamps bad values',
+  context.dialCustomDia('') === null && context.dialCustomDia('abc') === null &&
+    context.dialCustomDia(10) === 18 && context.dialCustomDia(90) === 45 &&
+    context.dialCustomDia(31.14) === 31.1 && context.dialCustomDia('29.0') === 29,
+  [10, 90, 31.14, '29.0'].map((v) => v + '=' + context.dialCustomDia(v)).join(' '));
+check('a custom dial shape takes round, square or automatic only',
+  context.dialCustomShape('round') === 'round' && context.dialCustomShape('square') === 'square' &&
+    context.dialCustomShape('auto') === null && context.dialCustomShape('cushion') === null);
+const CUT_ROUND = Object.assign({}, context.defaultDialDesign(), { customDia: 31.5 });
+const cutRoundPart = context.customDialPart(CUT_ROUND, NH35, null, 30);
+check('a custom round dial takes its own diameter and keeps the automatic cut as reference',
+  cutRoundPart.dia === 31.5 && cutRoundPart.shape === 'round' && cutRoundPart.cutCustom === true &&
+    cutRoundPart.customDia === 31.5 && cutRoundPart.autoDia === 28.5 && cutRoundPart.autoShape === 'round',
+  cutRoundPart.dia + ' / auto ' + cutRoundPart.autoDia);
+const cutRoundSpec = context.dialSpecText(cutRoundPart, NH35, null);
+const cutRoundArt = context.dialExportSvg(cutRoundPart, NH35);
+check('the custom round cut reaches the spec, the fit note and the SVG',
+  /^Dial size \.+ Ø31\.50 mm$/m.test(cutRoundSpec) &&
+    /^Dial cut \.+ Custom — automatic cut is Ø28\.50 mm$/m.test(cutRoundSpec) &&
+    /^  Custom cut: Ø31\.50 mm — confirm the feet sit inside the dial and clear the case\.$/m.test(cutRoundSpec) &&
+    /Dial Ø31\.50 mm \(custom cut\)/.test(context.dialFitNote(NH35, CUT_ROUND, 30)) &&
+    /^Dial Ø28\.50 mm · 0\.40 mm thick/.test(context.dialFitNote(NH35)) &&
+    /Ø31\.50 mm \(custom cut\)/.test(cutRoundArt) && /r="15\.75"/.test(cutRoundArt) &&
+    !/Dial cut \.+ Custom/.test(context.dialSpecText(squarePart, NH35, null)),
+  (cutRoundSpec.match(/^Dial cut .*$/m) || [''])[0]);
+const CUT_SQ = Object.assign({}, context.defaultDialDesign(), { customDia: 31.2, customShape: 'square' });
+const cutSqPart = context.customDialPart(CUT_SQ, NH35, null, 32);
+const cutSqSpec = context.dialSpecText(cutSqPart, NH35, null);
+const cutSqArt = context.dialExportSvg(cutSqPart, NH35);
+check('a custom square dial can take its own size and shape',
+  cutSqPart.shape === 'square' && cutSqPart.dia === 31.2 && cutSqPart.cutCustom === true &&
+    cutSqPart.customShape === 'square' && cutSqPart.autoShape === 'round' &&
+    /^Dial size \.+ 31\.20 mm square$/m.test(cutSqSpec) &&
+    /^Dial cut \.+ Custom — automatic cut is Ø28\.50 mm$/m.test(cutSqSpec) &&
+    /31\.20 mm square \(custom cut\)/.test(cutSqArt) &&
+    /<rect x="-15\.6" y="-15\.6" width="31\.2" height="31\.2"/.test(cutSqArt),
+  cutSqPart.dia + ' mm ' + cutSqPart.shape);
+const CUT_SQ_AUTO = Object.assign({}, context.defaultDialDesign(), { customShape: 'square' });
+const cutSqAuto = context.customDialPart(CUT_SQ_AUTO, NH35, null, 27.4);
+check('choosing square with no diameter follows the square opening rule',
+  cutSqAuto.shape === 'square' && cutSqAuto.dia === 27 && cutSqAuto.cutCustom === true &&
+    cutSqAuto.customDia === null && cutSqAuto.autoDia === 28.5 &&
+    /Custom cut: 27\.00 mm square — automatic is Ø28\.50 mm/.test(context.dialCutNote(CUT_SQ_AUTO, NH35, 27.4)),
+  cutSqAuto.dia + ' mm square / auto ' + cutSqAuto.autoDia);
+const CUT_BIG = Object.assign({}, context.defaultDialDesign(), { customDia: 34 });
+const cutBigCase = CATALOG.cases.find((c) => c.id === 'c40diver');
+const cutBigCompat = compat('dial', cutRoundPart, stateFor({ movement: 'nh35', case: 'c40diver' }));
+const cutBigNote = context.dialCutNote(CUT_BIG, NH35, cutBigCase.dialOpening, cutBigCase);
+check('a custom dial larger than the chosen case opening blocks and explains why',
+  cutBigCompat.level === 'block' && /will not pass a 30 mm case opening/.test(cutBigCompat.msg) &&
+    /Larger than the 30\.00 mm case opening — it will not fit/.test(cutBigNote) &&
+    /Feet stay at the movement positions/.test(cutBigNote) &&
+    /Automatic cut: Ø28\.50 mm from the Seiko NH35A\./.test(context.dialCutNote(context.defaultDialDesign(), NH35, 30, cutBigCase)),
+  cutBigCompat.msg);
+const cutSqOnRound = compat('dial', cutSqPart, stateFor({ movement: 'nh35', case: 'c40diver' }));
+const cutRoundOnSquare = compat('dial', cutRoundPart, stateFor({ movement: 'nh35', case: 'c38square' }));
+check('a custom shape that does not match the case blocks and is named in the cut note',
+  cutSqOnRound.level === 'block' && /square dial/.test(cutSqOnRound.msg) &&
+    cutRoundOnSquare.level === 'block' && /square/.test(cutRoundOnSquare.msg) &&
+    /This case is round and takes a round dial\./.test(context.dialCutNote(CUT_SQ, NH35, 32, cutBigCase)) &&
+    /This case is square and takes a square dial\./.test(context.dialCutNote(CUT_ROUND, NH35, 30, squareCase)),
+  cutSqOnRound.msg + ' / ' + cutRoundOnSquare.msg);
+const savedCutText = JSON.stringify(CUT_SQ);
+const savedCutPart = context.customDialPart(Object.assign(context.defaultDialDesign(), JSON.parse(savedCutText)), NH35, null, 32);
+const movedCutPart = context.customDialPart(context.dialDesignForMovement(JSON.parse(savedCutText)),
+  CATALOG.movements.find((m) => m.id === 'nh36'), null, 32);
+const cutLibDoc = context.readLibraryFile(context.dialLibraryFileText(CUT_SQ, 'cd_cut_test',
+  new Date(Date.UTC(2026, 11, 25, 12, 0, 0))));
+const cutMerged = context.mergeLibrary({ designs: [], library: [], customParts: [], priceChecks: {} },
+  cutLibDoc.data, 8);
+const cutLibPart = context.customDialPart(Object.assign(context.defaultDialDesign(),
+  cutMerged.library[0].design), NH35, null, 32);
+check('a custom cut survives saving, loading, a movement change and a .watchlib trip',
+  savedCutPart.dia === 31.2 && savedCutPart.shape === 'square' && savedCutPart.cutCustom === true &&
+    movedCutPart.dia === 31.2 && movedCutPart.shape === 'square' && movedCutPart.cutCustom === true &&
+    cutLibDoc.ok && cutMerged.library.length === 1 && cutLibPart.dia === 31.2 &&
+    cutLibPart.shape === 'square' && cutLibPart.cutCustom === true &&
+    context.defaultDialDesign().customDia === null && context.defaultDialDesign().customShape === null,
+  cutLibPart.dia + ' mm ' + cutLibPart.shape + ' custom=' + cutLibPart.cutCustom);
 function squareRomanPartFor(over) {
   return context.customDialPart(Object.assign({}, context.defaultDialDesign(), {
     shape: 'square', indices: 'none', numerals: 'roman', layout: 'full', numberSize: 120, dateHidden: true

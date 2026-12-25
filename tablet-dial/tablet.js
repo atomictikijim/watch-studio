@@ -163,6 +163,9 @@
     d.sectorNumerals = dialSectorNumerals(d);
     d.printLayers = dialPrintLayers(d);
     d.elementMethods = dialSavedElementMethods(d.elementMethods);
+    d.shape = dialShapeOf(d);
+    d.customDia = dialCustomDia(d.customDia);
+    d.customShape = dialCustomShape(d.customShape);
     return d;
   }
 
@@ -796,20 +799,24 @@
         dialOutlineSvg(part,
           'fill="none" stroke="#8c97a2" stroke-width="0.09" stroke-dasharray="0.6 0.5" stroke-opacity=".8"') +
         '</svg>';
-    el.meta.textContent = dialFitNote(mv) +
-      (part.shape === 'square' ? ' · cut as a ' + part.dia.toFixed(1) + ' mm square' : '') +
+    el.meta.textContent = dialFitNote(mv, t.draft, opening) +
       (part.subdials ? ' · ' + dialLayoutLabel(part.subdials) + ' registers' : ' · no registers') +
       (onWatchView ? ' · sample hands at 10:10:30' : '') +
       (lumeView ? ' · lume preview: ' + dialLumeViewLabel(part) : '');
     var fitLine;
-    if (part.shape === 'square') {
+    if (part.dia > opening + 0.3) {
+      fitLine = (part.shape === 'square' ? 'Square dial ' : 'Dial Ø') + part.dia.toFixed(1) +
+        ' mm will not pass the ' + opening.toFixed(1) + ' mm case opening';
+    } else if (part.shape === 'square') {
       fitLine = 'Square dial ' + part.dia.toFixed(1) + ' mm for a ' + opening.toFixed(1) + ' mm case opening';
-    } else if (part.dia <= opening + 0.3) {
-      fitLine = 'Dial Ø' + part.dia.toFixed(1) + ' mm passes the ' + opening.toFixed(1) + ' mm case opening';
     } else {
-      fitLine = 'Dial Ø' + part.dia.toFixed(1) + ' mm will not pass the ' + opening.toFixed(1) + ' mm case opening';
+      fitLine = 'Dial Ø' + part.dia.toFixed(1) + ' mm passes the ' + opening.toFixed(1) + ' mm case opening';
     }
     el.context.textContent = mv.name + ' · ' + fitLine;
+    var cutNoteEl = document.getElementById('tcutnote');
+    if (cutNoteEl) cutNoteEl.textContent = dialCutNote(t.draft, mv, opening);
+    var cutAutoBtn = document.getElementById('tcutauto');
+    if (cutAutoBtn) cutAutoBtn.disabled = !t.draft || (t.draft.customDia == null && t.draft.customShape == null);
     if (armedShelfDelete) { armedShelfDelete = null; syncShelfRemoveButton(); }
     syncActiveEntry();
     updateActiveShelfName();
@@ -1158,6 +1165,20 @@
 
     html += '<div class="dgroup"><label class="dlabel" for="tname">Design name</label>' +
       '<input class="dinput" id="tname" data-field="name" maxlength="24" value="' + esc(d.name) + '"></div>';
+
+    var cutOpening = openingValue();
+    var cut = dialCutFor(d, mv, cutOpening);
+    html += '<div class="dgroup"><label class="dlabel" for="tcutdia">Dial size (mm)</label>' +
+      '<input class="dinput" id="tcutdia" type="number" inputmode="decimal" min="' + DIAL_CUSTOM_DIA_MIN +
+      '" max="' + DIAL_CUSTOM_DIA_MAX + '" step="0.1" value="' +
+      (cut.customDia == null ? '' : cut.customDia.toFixed(1)) + '" placeholder="automatic"></div>' +
+      '<div class="dgroup"><label class="dlabel" for="tcutshape">Dial shape</label>' +
+      '<select class="dinput" id="tcutshape">' + optionList([
+        { v: 'auto', label: 'Automatic' }, { v: 'round', label: 'Round' }, { v: 'square', label: 'Square' }
+      ], cut.customShape || 'auto') + '</select></div>' +
+      '<div class="dgroup full"><div class="dbtnrow"><button class="ghost tiny" id="tcutauto" type="button"' +
+      (!cut.isCustom ? ' disabled' : '') + '>Use automatic cut</button></div>' +
+      '<p class="dnote" id="tcutnote">' + esc(dialCutNote(d, mv, cutOpening)) + '</p></div>';
 
     var lookPresets = t.presets || [];
     html += '<div class="dgroup full"><label class="dlabel">Full-look presets ' +
@@ -1786,6 +1807,19 @@
       updatePreview();
       return;
     }
+    if (e.target.id === 'tcutdia' && t.draft) {
+      remember('cut:dia');
+      t.draft.customDia = dialCustomDia(e.target.value);
+      e.target.value = t.draft.customDia == null ? '' : t.draft.customDia.toFixed(1);
+      updatePreview();
+      return;
+    }
+    if (e.target.id === 'tcutshape' && t.draft) {
+      remember('cut:shape');
+      t.draft.customShape = dialCustomShape(e.target.value);
+      updatePreview();
+      return;
+    }
     if (e.target.id === 'dsubmatch') {
       if (!t.draft) return;
       remember();
@@ -1850,6 +1884,12 @@
       if (thn) thn.textContent = dialHoleNote(movement(), t.draft);
       var thb = document.getElementById('tholeuse');
       if (thb) thb.disabled = t.draft.centreHole == null;
+      updatePreview();
+      return;
+    }
+    if (e.target.id === 'tcutdia') {
+      remember('cut:dia');
+      t.draft.customDia = dialCustomDia(e.target.value);
       updatePreview();
       return;
     }
@@ -2145,6 +2185,16 @@
       renderControls();
       updatePreview();
       refocus('#thole');
+      return;
+    }
+    if (e.target.closest('#tcutauto') && t.draft) {
+      if (t.draft.customDia == null && t.draft.customShape == null) return;
+      remember('cut:auto');
+      t.draft.customDia = null;
+      t.draft.customShape = null;
+      renderControls();
+      updatePreview();
+      refocus('#tcutdia');
       return;
     }
     var quickBtn = e.target.closest('[data-dial-preset]');

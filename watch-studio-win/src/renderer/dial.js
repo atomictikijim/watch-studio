@@ -718,6 +718,11 @@ function defaultDialDesign() {
     sector: 'none',
     sectorNumerals: false,
     shape: 'round',
+    /* Optional custom dial cut for a non-standard case: a diameter in millimetres
+     * (null follows the movement or square case opening) and a shape override
+     * (null/'' follows the design's shape, 'round' or 'square'). */
+    customDia: null,
+    customShape: null,
     face: null,
     /* How the dial gets made: an id from DIAL_MAKER_PRESETS. */
     maker: 'made'
@@ -1388,9 +1393,84 @@ function dialOutlineSvg(dl, attrs) {
   return '<circle r="' + half + '"' + tag + '/>';
 }
 
-function dialFitNote(mv) {
+/* Custom dial cut for non-standard cases. The renderer draws two outlines: round and square
+ * (if cushion or tonneau outlines are added to dialOutlineSvg later, add them here too).
+ * The diameter runs 18–45 mm and is kept to 0.1 mm; null follows the movement cut. */
+var DIAL_CUSTOM_DIA_MIN = 18;
+var DIAL_CUSTOM_DIA_MAX = 45;
+
+function dialCustomDia(v) {
+  if (v == null || v === '') return null;
+  var n = Number(v);
+  if (!isFinite(n)) return null;
+  return Math.round(Math.min(DIAL_CUSTOM_DIA_MAX, Math.max(DIAL_CUSTOM_DIA_MIN, n)) * 10) / 10;
+}
+
+function dialCustomShape(v) {
+  if (v === 'round') return 'round';
+  if (v === 'square') return 'square';
+  return null;
+}
+
+/* What the design cuts the dial to: shape and diameter, plus the automatic cut it would
+ * have had without the override. A square automatic cut is 0.4 mm under the case opening. */
+function dialCutFor(design, mv, opening) {
+  var d = design || {};
+  var fit = DIAL_FIT[mv && mv.family] || { dia: 28.5, hole: null };
+  var open = Number(opening) > 0 ? Number(opening) : 0;
+  function autoSquareDia() {
+    return open > 0 ? Math.round((open - 0.4) * 10) / 10 : fit.dia;
+  }
+  var autoShape = dialShapeOf(d);
+  var autoDia = autoShape === 'square' ? autoSquareDia() : fit.dia;
+  var customShape = dialCustomShape(d.customShape);
+  var customDia = dialCustomDia(d.customDia);
+  var shape = customShape != null ? customShape : autoShape;
+  var dia = customDia != null ? customDia
+    : (shape === 'square' ? autoSquareDia() : fit.dia);
+  return { shape: shape === 'square' ? 'square' : 'round', dia: dia,
+    customShape: customShape, customDia: customDia,
+    autoShape: autoShape, autoDia: autoDia,
+    isCustom: customDia != null || (customShape != null && customShape !== autoShape) };
+}
+
+function dialCutSizeText(shape, dia) {
+  return shape === 'square' ? Number(dia).toFixed(2) + ' mm square' : 'Ø' + Number(dia).toFixed(2) + ' mm';
+}
+
+/* The short note under the dial-cut controls, shared with the tablet page. `casePart` is
+ * optional: when it is passed, a size or shape that cannot sit in it is named. */
+function dialCutNote(design, mv, opening, casePart) {
+  var cut = dialCutFor(design, mv, opening);
+  var open = Number(opening) > 0 ? Number(opening)
+    : (casePart && Number(casePart.dialOpening) > 0 ? Number(casePart.dialOpening) : 0);
+  var autoText = cut.autoShape === 'square'
+    ? cut.autoDia.toFixed(2) + ' mm square'
+    : 'Ø' + cut.autoDia.toFixed(2) + ' mm';
+  if (cut.autoShape === 'square' && open > 0) autoText += ' from the ' + open.toFixed(2) + ' mm opening';
+  else if (cut.autoShape !== 'square') autoText += ' from the ' + mv.name;
+  var s = !cut.isCustom
+    ? 'Automatic cut: ' + autoText + '.'
+    : 'Custom cut: ' + dialCutSizeText(cut.shape, cut.dia) + ' — automatic is ' + autoText + '.';
+  if (open > 0 && cut.dia > open + 0.3) {
+    s += ' Larger than the ' + open.toFixed(2) + ' mm case opening — it will not fit.';
+  }
+  if (casePart && (casePart.shape === 'square') !== (cut.shape === 'square')) {
+    s += casePart.shape === 'square'
+      ? ' This case is square and takes a square dial.'
+      : ' This case is round and takes a round dial.';
+  }
+  if (cut.isCustom) s += ' Feet stay at the movement positions — confirm they clear the case.';
+  return s;
+}
+
+function dialFitNote(mv, design, opening) {
   var fit = DIAL_FIT[mv.family] || { dia: 28.5, hole: null };
-  return 'Dial Ø' + fit.dia.toFixed(2) + ' mm · 0.40 mm thick · centre hole ' +
+  var cut = design ? dialCutFor(design, mv, opening) : null;
+  var dia = cut ? cut.dia : fit.dia;
+  var square = cut && cut.shape === 'square';
+  return (square ? 'Dial ' + dia.toFixed(2) + ' mm square' : 'Dial Ø' + dia.toFixed(2) + ' mm') +
+    (cut && cut.isCustom ? ' (custom cut)' : '') + ' · 0.40 mm thick · centre hole ' +
     (fit.hole ? 'Ø' + fit.hole.toFixed(2) + ' mm' : 'per maker cutout');
 }
 
@@ -1407,13 +1487,13 @@ function customDialPart(design, mv, id, opening) {
       ? 'date6' : mv.date);
   /* A round dial is cut to the movement's blank diameter. A square one is cut to the case
    * opening it has to sit in, 0.4 mm under it, because a round blank says nothing about a
-   * square cut; without a case opening the blank diameter is the best figure there is. */
-  var shape = d.shape === 'square' ? 'square' : 'round';
-  var dia = shape === 'square'
-    ? (Number(opening) > 0 ? Math.round((Number(opening) - 0.4) * 10) / 10 : fit.dia)
-    : fit.dia;
-  var spec = 'One-off custom · ' + (shape === 'square' ? dia.toFixed(2) + ' mm square' : 'Ø' + fit.dia.toFixed(2)) + ' · ' +
-    labelOf(DIAL_FINISHES, d.finish).toLowerCase() + ' · ' +
+   * square cut; without a case opening the blank diameter is the best figure there is. A
+   * custom diameter or shape overrides that automatic cut. */
+  var cut = dialCutFor(d, mv, opening);
+  var shape = cut.shape;
+  var dia = cut.dia;
+  var spec = 'One-off custom · ' + dialCutSizeText(shape, dia) +
+    (cut.isCustom ? ' · custom cut' : '') + ' · ' + labelOf(DIAL_FINISHES, d.finish).toLowerCase() + ' · ' +
     labelOf(DIAL_INDICES, d.indices).toLowerCase();
   var hasTextLines = Array.isArray(d.textLines);
   var textLines = dialTextLines(d);
@@ -1503,6 +1583,13 @@ function customDialPart(design, mv, id, opening) {
     supplier: 'Custom maker',
     spec: spec
   };
+  if (cut.isCustom) {
+    out.cutCustom = true;
+    out.customDia = cut.customDia;
+    out.customShape = cut.customShape;
+    out.autoDia = cut.autoDia;
+    out.autoShape = cut.autoShape;
+  }
   if (hasTextLines) out.textLines = textLines;
   out.indexHeight = dialHasAppliedMarkers(out) ? out.indexHeight : 0;
   return out;
@@ -4041,6 +4128,12 @@ function dialSpecText(part, mv, state) {
   row('Dial size', part.shape === 'square'
     ? Number(part.dia).toFixed(2) + ' mm square'
     : 'Ø' + Number(part.dia || fit.dia).toFixed(2) + ' mm');
+  if (part.cutCustom) {
+    row('Dial cut', 'Custom — automatic cut is ' +
+      (part.autoShape === 'square'
+        ? Number(part.autoDia || 0).toFixed(2) + ' mm square'
+        : 'Ø' + Number(part.autoDia || 0).toFixed(2) + ' mm'));
+  }
   row('Thickness', '0.40 mm');
   row('Centre hole', dialHoleSpec(part, mv));
   row('Date aperture', part.date === 'none' ? 'None' :
@@ -4068,6 +4161,10 @@ function dialSpecText(part, mv, state) {
     lines.push('  ' + fs.note);
   } else {
     row('Feet', 'confirm with the maker');
+  }
+  if (part.cutCustom) {
+    lines.push('  Custom cut: ' + dialCutSizeText(part.shape, part.dia) +
+      ' — confirm the feet sit inside the dial and clear the case.');
   }
   lines.push('');
   lines.push('BUILD CONTEXT');
@@ -4111,6 +4208,10 @@ function dialSpecText(part, mv, state) {
   lines.push('- Centre hole, feet positions and date aperture against the maker\'s movement holder.');
   lines.push('- Base and print colours by physical Pantone/RAL swatch (hex is a screen reference).');
   lines.push('- Applied index height and hand clearance under the crystal.');
+  if (part.cutCustom) {
+    lines.push('- Custom cut: confirm the ' + (part.shape === 'square' ? 'square ' : '') +
+      'diameter, shape and feet position against the case.');
+  }
   lines.push('- Artwork proof and a physical sample signed off before the run.');
   return lines.join('\n');
 }
@@ -4207,6 +4308,7 @@ function dialExportSvg(part, mv, embedded) {
   }
   s += '<desc>' + dialEsc('True-scale dial artwork for ' + mv.name + '. 1 unit = 1 mm. ' +
     (square ? part.dia.toFixed(2) + ' mm square' : 'Dial Ø' + part.dia.toFixed(2) + ' mm') +
+    (part.cutCustom ? ' (custom cut)' : '') +
     ', 0.40 mm thick. Complete ' + (square ? 'square' : 'circle') + '; dashed guides mark the cuts.' +
     (isSystemFont(part.font)
       ? ' Lettering is set in ' + part.font + (embedded && embedded.data ? ', embedded in this file.' : ', which the maker will need supplied as a font file.')

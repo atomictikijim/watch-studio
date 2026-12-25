@@ -64,6 +64,13 @@ When a beta has proved good, do not mark that beta Latest: cut the stable from i
 
 ## Changelog
 
+### 0.34.0-beta.1 — custom dial size and shape
+
+- **Both dial designers can cut a dial to a non-standard size and shape.** A new **Dial size** field (mm, 18–45 mm, 0.1 mm steps, blank follows the movement) and **Dial shape** select (Automatic, Round, Square) sit with the dial cut controls, with **Use automatic cut** to clear the override. Defaults are unchanged when no override is set: a blank size follows the movement's `DIAL_FIT`, and a square automatic cut is still 0.4 mm under the case opening.
+- **The override travels with the dial.** The custom cut flows through the live true-scale preview, trim and centre-hole guides, SVG export, spec text, maker preset wording, saved dialect library and `.watchlib`. Feet stay at the movement positions and the cut note asks the maker to confirm they clear the case. Only round and square are offered because the dial renderer and outline export support those two outlines.
+- **Conflicts are shown, never hidden.** If a selected case opening is smaller than the custom dial, or a square case gets a round cut, the designer shows a warning and the fit check blocks. The tablet knows the case opening but not the case shape, so it warns on size only.
+- **Tests.** 9 new fit checks, 4 new desktop window checks and 4 new tablet UI checks. Fit: 568 checks pass. Window: 475 checks pass. Tablet UI: 19 checks pass.
+
 ### 0.33.0-beta.1 — undo and redo on the build bench
 
 - **The build bench keeps a history.** Part picks, style picks, saved-build loads, opened `.watchbuild` files, linked-part adds and deletes, dial fitting and removal, proof ticks, the toolkit switch and hand-time changes can now be undone and redone. **Undo** and **Redo** buttons sit in the Build library panel (`#benchundo`, `#benchredo`) and show the step they will take; they are disabled when there is nothing to take back or bring forward. `Ctrl+Z`, `Ctrl+Y` and `Ctrl+Shift+Z` work on the bench when the dial designer and other dialogs are closed and focus is not in a text field. The dial designer keeps its own history.

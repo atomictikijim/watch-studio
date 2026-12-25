@@ -205,6 +205,110 @@ async function main() {
         /Re-cut for Seiko NH36A/.test(moved.toast),
       picked + ' / ' + moved.date + ' / ' + moved.context);
 
+    /* ---------------- custom dial size and shape ---------------- */
+
+    const cutControls = await evaluate(`(() => {
+      const dia = document.getElementById('tcutdia');
+      const shape = document.getElementById('tcutshape');
+      return {
+        dia: dia && { min: dia.min, max: dia.max, step: dia.step, value: dia.value, placeholder: dia.placeholder },
+        shape: shape && { value: shape.value, options: [...shape.options].map((o) => o.value) },
+        autoDisabled: document.getElementById('tcutauto').disabled,
+        note: document.getElementById('tcutnote').textContent,
+        meta: document.getElementById('tmeta').textContent
+      };
+    })()`);
+    check('the tablet has custom dial size and shape controls with automatic defaults',
+      !!cutControls.dia && cutControls.dia.min === '18' && cutControls.dia.max === '45' &&
+        cutControls.dia.step === '0.1' && cutControls.dia.value === '' &&
+        cutControls.dia.placeholder === 'automatic' && cutControls.shape &&
+        cutControls.shape.value === 'auto' && cutControls.shape.options.join(',') === 'auto,round,square' &&
+        cutControls.autoDisabled === true && /^Automatic cut:/.test(cutControls.note) &&
+        /Dial Ø28\.50 mm/.test(cutControls.meta),
+      JSON.stringify(cutControls));
+    await evaluate(`(() => { const d = document.getElementById('tcutdia');
+      d.value = '33'; d.dispatchEvent(new Event('input', { bubbles: true }));
+      d.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+    await sleep(220);
+    const tabletBigger = await evaluate(`(() => ({
+      draftDia: window.__tablet.draft().customDia,
+      part: { dia: window.__tablet.part().dia, shape: window.__tablet.part().shape,
+        cutCustom: window.__tablet.part().cutCustom },
+      value: document.getElementById('tcutdia').value,
+      autoDisabled: document.getElementById('tcutauto').disabled,
+      note: document.getElementById('tcutnote').textContent,
+      meta: document.getElementById('tmeta').textContent,
+      context: document.getElementById('tcontext').textContent,
+      spec: window.__tablet.spec(),
+      svg: window.__tablet.svg(),
+      preview: document.getElementById('tpreview').innerHTML
+    }))()`);
+    check('a custom tablet dial diameter resizes the cut and warns against the case opening',
+      tabletBigger.draftDia === 33 && tabletBigger.part.dia === 33 && tabletBigger.part.shape === 'round' &&
+        tabletBigger.part.cutCustom === true && tabletBigger.value === '33.0' &&
+        tabletBigger.autoDisabled === false &&
+        /Custom cut: Ø33\.00 mm — automatic is Ø28\.50 mm .*Seiko NH36A/.test(tabletBigger.note) &&
+        /Larger than the 30\.00 mm case opening — it will not fit\./.test(tabletBigger.note) &&
+        /Dial Ø33\.00 mm \(custom cut\)/.test(tabletBigger.meta) &&
+        /will not pass the 30\.0 mm case opening/.test(tabletBigger.context) &&
+        /^Dial size \.+ Ø33\.00 mm$/m.test(tabletBigger.spec) &&
+        /^Dial cut \.+ Custom — automatic cut is Ø28\.50 mm$/m.test(tabletBigger.spec) &&
+        /Ø33\.00 mm \(custom cut\)/.test(tabletBigger.svg) &&
+        tabletBigger.preview.indexOf('r="16.5"') !== -1,
+      JSON.stringify({ part: tabletBigger.part, value: tabletBigger.value, context: tabletBigger.context }));
+    await choose('#tcutshape', 'square');
+    await sleep(220);
+    const tabletSquare = await evaluate(`(() => ({
+      part: { dia: window.__tablet.part().dia, shape: window.__tablet.part().shape,
+        cutCustom: window.__tablet.part().cutCustom },
+      shape: document.getElementById('tcutshape').value,
+      note: document.getElementById('tcutnote').textContent,
+      meta: document.getElementById('tmeta').textContent,
+      context: document.getElementById('tcontext').textContent,
+      spec: window.__tablet.spec(),
+      svg: window.__tablet.svg(),
+      rects: document.querySelector('#tpreview svg').querySelectorAll('rect').length
+    }))()`);
+    check('a custom tablet dial shape cuts a square and reaches the spec and SVG',
+      tabletSquare.part.dia === 33 && tabletSquare.part.shape === 'square' &&
+        tabletSquare.part.cutCustom === true && tabletSquare.shape === 'square' &&
+        /Custom cut: 33\.00 mm square — automatic is Ø28\.50 mm/.test(tabletSquare.note) &&
+        /Dial 33\.00 mm square \(custom cut\)/.test(tabletSquare.meta) &&
+        /Square dial 33\.0 mm will not pass the 30\.0 mm case opening/.test(tabletSquare.context) &&
+        /^Dial size \.+ 33\.00 mm square$/m.test(tabletSquare.spec) &&
+        /^Dial cut \.+ Custom — automatic cut is Ø28\.50 mm$/m.test(tabletSquare.spec) &&
+        /33\.00 mm square \(custom cut\)/.test(tabletSquare.svg) && tabletSquare.rects >= 1,
+      JSON.stringify({ part: tabletSquare.part, context: tabletSquare.context, rects: tabletSquare.rects }));
+    await evaluate(`(() => { const d = document.getElementById('tcutdia');
+      d.value = '99'; d.dispatchEvent(new Event('input', { bubbles: true }));
+      d.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+    await sleep(200);
+    const tabletClamped = await evaluate(`(() => ({ value: document.getElementById('tcutdia').value,
+      want: window.__tablet.draft().customDia }))()`);
+    await click('#tcutauto');
+    await sleep(220);
+    const tabletAuto = await evaluate(`(() => ({
+      diaValue: document.getElementById('tcutdia').value,
+      shape: document.getElementById('tcutshape').value,
+      autoDisabled: document.getElementById('tcutauto').disabled,
+      part: { dia: window.__tablet.part().dia, shape: window.__tablet.part().shape,
+        cutCustom: window.__tablet.part().cutCustom || false },
+      note: document.getElementById('tcutnote').textContent,
+      meta: document.getElementById('tmeta').textContent,
+      context: document.getElementById('tcontext').textContent,
+      spec: window.__tablet.spec()
+    }))()`);
+    check('tablet custom dial size clamps at 45 mm and Use automatic cut restores the cut',
+      tabletClamped.value === '45.0' && tabletClamped.want === 45 &&
+        tabletAuto.diaValue === '' && tabletAuto.shape === 'auto' && tabletAuto.autoDisabled === true &&
+        tabletAuto.part.dia === 28.5 && tabletAuto.part.shape === 'round' &&
+        tabletAuto.part.cutCustom === false && /^Automatic cut:/.test(tabletAuto.note) &&
+        !/\(custom cut\)/.test(tabletAuto.meta) &&
+        !/will not pass/.test(tabletAuto.context) &&
+        !/^Dial cut /m.test(tabletAuto.spec) && /^Dial size \.+ Ø28\.50 mm$/m.test(tabletAuto.spec),
+      JSON.stringify({ clamped: tabletClamped, auto: { shape: tabletAuto.shape, part: tabletAuto.part,
+        note: tabletAuto.note.slice(0, 80) } }));
+
     /* ---------------- on-watch and lume toggles by mouse ---------------- */
 
     await click('#twatchview');
