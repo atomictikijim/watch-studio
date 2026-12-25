@@ -30,6 +30,10 @@ const {
 
 const { measure: measureSave, verdict: saveVerdict, BUDGET: SAVE_BUDGET } = require('../scripts/save-measure');
 const { searchUrl, itemUrl, parseListings, lookupPrices } = require('../src/main/aliexpress');
+const {
+  installerName, parseVersion, compareVersions, pickUpdate, fetchLatestRelease, runAutoCheck,
+  parseSha256, downloadInstaller, updateStatePath, createUpdateSettings, releasesUrl
+} = require('../src/main/update-check');
 
 let failed = 0;
 function check(name, ok, detail) {
@@ -657,6 +661,193 @@ async function main() {
       aliEmpty.ok === false && /No dollar-priced listings/.test(aliEmpty.error) &&
       aliBlank.ok === false && /Name the part/.test(aliBlank.error) && aliCalls === 1,
     [aliDown.error, aliStatus.error, aliEmpty.error].join(' | '));
+
+  /* ---------------- automatic update checks ---------------- */
+
+  const verOrder = ['1.0.0-alpha', '1.0.0-alpha.1', '1.0.0-alpha.beta', '1.0.0-beta', '1.0.0-beta.2',
+    '1.0.0-beta.11', '1.0.0-rc.1', '1.0.0'];
+  check('versions compare in semver order, including prereleases',
+    verOrder.every((v, i) => i === 0 || compareVersions(verOrder[i - 1], v) < 0) &&
+      compareVersions('0.30.0-beta.1', '0.30.0') < 0 && compareVersions('0.30.0-beta.10', '0.30.0-beta.2') > 0 &&
+      compareVersions('v0.31.0', '0.30.9') === 1 && compareVersions('1.0.0+a', '1.0.0+b') === 0 &&
+      compareVersions('not-a-version', '1.0.0') === null && parseVersion('1.2') === null &&
+      parseVersion('v0.30.0-beta.1') && parseVersion('v0.30.0-beta.1').prerelease.join('.') === 'beta.1',
+    verOrder.join(' < '));
+
+  function fakeRelease(version, extra) {
+    const id = 'v' + version;
+    const base = 'https://github.com/atomictikijim/watch-studio/releases/download/' + id + '/';
+    const exe = installerName(version);
+    return Object.assign({
+      tag_name: id, draft: false, prerelease: /-/.test(version), body: 'Changes in ' + version,
+      html_url: 'https://github.com/atomictikijim/watch-studio/releases/tag/' + id,
+      assets: [
+        { name: exe, browser_download_url: base + exe },
+        { name: exe + '.sha256', browser_download_url: base + exe + '.sha256' }
+      ]
+    }, extra || {});
+  }
+
+  const stablePick = pickUpdate([fakeRelease('0.31.0-beta.1'), fakeRelease('0.30.1')], '0.30.0', 'stable');
+  const betaPick = pickUpdate([fakeRelease('0.30.0-beta.2'), fakeRelease('0.30.0')], '0.30.0-beta.1', 'beta');
+  check('the update picker ignores prereleases on stable, takes a newer beta on beta, and returns nothing when current',
+    stablePick && stablePick.version === '0.30.1' && betaPick && betaPick.version === '0.30.0' &&
+      pickUpdate([fakeRelease('0.30.0')], '0.30.0', 'stable') === null &&
+      pickUpdate([fakeRelease('0.31.0-beta.1')], '0.30.0', 'stable') === null &&
+      pickUpdate([fakeRelease('0.29.9')], '0.30.0', 'stable') === null &&
+      pickUpdate([fakeRelease('0.30.0-beta.1')], '0.30.0-beta.1', 'beta') === null &&
+      pickUpdate([fakeRelease('0.31.0', { draft: true })], '0.30.0', 'stable') === null,
+    stablePick ? stablePick.version : 'none');
+
+  const forged = fakeRelease('0.31.0');
+  forged.assets[0].browser_download_url = 'http://github.com/atomictikijim/watch-studio/releases/download/v0.31.0/' + installerName('0.31.0');
+  const otherRepo = fakeRelease('0.31.0');
+  otherRepo.assets[0].browser_download_url = 'https://github.com/someone/other/releases/download/v0.31.0/' + installerName('0.31.0');
+  const wrongName = fakeRelease('0.31.0');
+  wrongName.assets[0].browser_download_url = 'https://github.com/atomictikijim/watch-studio/releases/download/v0.31.0/Evil-Setup-0.31.0.exe';
+  const onlyExe = fakeRelease('0.31.0');
+  onlyExe.assets = [onlyExe.assets[0]];
+  check('an installer is offered only from the Watch Studio repository over https, with its checksum',
+    pickUpdate([forged], '0.30.0', 'stable').installer === null &&
+      pickUpdate([otherRepo], '0.30.0', 'stable').installer === null &&
+      pickUpdate([wrongName], '0.30.0', 'stable').installer === null &&
+      pickUpdate([onlyExe], '0.30.0', 'stable').installer === null &&
+      pickUpdate([fakeRelease('0.31.0')], '0.30.0', 'stable').installer.name === 'Watch-Studio-Setup-0.31.0.exe' &&
+      releasesUrl().startsWith('https://api.github.com/repos/atomictikijim/watch-studio/releases'));
+
+  const prefDir = folder('update-pref');
+  const prefs = createUpdateSettings({ userData: prefDir });
+  const prefDefault = prefs.autoCheck();
+  prefs.setAutoCheck(true);
+  const prefOn = createUpdateSettings({ userData: prefDir }).autoCheck();
+  prefs.setAutoCheck(false);
+  const prefOff = createUpdateSettings({ userData: prefDir }).autoCheck();
+  fs.writeFileSync(updateStatePath(prefDir), '{damaged', 'utf8');
+  const prefDamaged = createUpdateSettings({ userData: prefDir }).autoCheck();
+  check('automatic update checks are off by default, saved in app data, and a damaged file reads as off',
+    prefDefault === false && prefOn === true && prefOff === false && prefDamaged === false &&
+      prefDir !== prefDir + path.sep && fs.existsSync(path.join(prefDir, 'update-state.json')),
+    'default=' + prefDefault + ' on=' + prefOn + ' off=' + prefOff + ' damaged=' + prefDamaged);
+
+  let autoCalls = 0;
+  const autoOff = await runAutoCheck({
+    enabled: prefs.autoCheck(), currentVersion: '0.30.0', channel: 'stable',
+    fetchImpl: async () => { autoCalls++; return { ok: true, status: 200, json: async () => [] }; }
+  });
+  check('no update request is made when automatic checks are off',
+    autoOff.skipped === 'off' && autoOff.update === null && autoCalls === 0,
+    autoCalls + ' request(s)');
+
+  const releaseList = [fakeRelease('0.31.0-beta.1'), fakeRelease('0.30.1')];
+  const seenApi = [];
+  const found = await fetchLatestRelease({
+    currentVersion: '0.30.0', channel: 'stable',
+    fetchImpl: async (url) => {
+      seenApi.push(url);
+      return { ok: true, status: 200, json: async () => releaseList };
+    }
+  });
+  check('a manual check fetches the GitHub releases API and returns the newer release',
+    found.ok === true && found.update && found.update.version === '0.30.1' &&
+      found.update.installer.name === 'Watch-Studio-Setup-0.30.1.exe' &&
+      seenApi.length === 1 && /^https:\/\/api\.github\.com\//.test(seenApi[0]),
+    seenApi[0] || 'no request');
+
+  const stableNoBeta = await fetchLatestRelease({
+    currentVersion: '0.30.0', channel: 'stable',
+    fetchImpl: async () => ({ ok: true, status: 200, json: async () => [fakeRelease('0.31.0-beta.2')] })
+  });
+  check('a stable build does not take a newer beta from the API',
+    stableNoBeta.ok === true && stableNoBeta.update === null,
+    stableNoBeta.update ? stableNoBeta.update.version : 'none');
+
+  const netDown = await fetchLatestRelease({
+    currentVersion: '0.30.0', channel: 'stable',
+    fetchImpl: async () => { throw new Error('offline'); }
+  });
+  const httpDown = await fetchLatestRelease({
+    currentVersion: '0.30.0', channel: 'stable',
+    fetchImpl: async () => ({ ok: false, status: 503, json: async () => ({}) })
+  });
+  const badJson = await fetchLatestRelease({
+    currentVersion: '0.30.0', channel: 'stable',
+    fetchImpl: async () => ({ ok: true, status: 200, json: async () => { throw new Error('bad json'); } })
+  });
+  const notList = await fetchLatestRelease({
+    currentVersion: '0.30.0', channel: 'stable',
+    fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ message: 'API rate limit exceeded' }) })
+  });
+  check('update check failures report a clear reason and never throw',
+    netDown.ok === false && /offline/.test(netDown.error) &&
+      httpDown.ok === false && /503/.test(httpDown.error) &&
+      badJson.ok === false && /could not check/i.test(badJson.error) &&
+      notList.ok === false && /could not be read/.test(notList.error),
+    [netDown.error, httpDown.error, notList.error].join(' | '));
+
+  /* The SHA-256 file the release workflow writes is "<hash>  <file name>\n". */
+  const goodBytes = Buffer.from('MZ fake Watch Studio installer bytes');
+  const goodHash = require('node:crypto').createHash('sha256').update(goodBytes).digest('hex');
+  check('a sha256 file is read for its hash, and a different file name is refused',
+    parseSha256(goodHash + '  Watch-Studio-Setup-0.31.0.exe\n', 'Watch-Studio-Setup-0.31.0.exe') === goodHash &&
+      parseSha256(goodHash + '\n', 'Watch-Studio-Setup-0.31.0.exe') === goodHash &&
+      parseSha256(goodHash + '  Another-Setup.exe\n', 'Watch-Studio-Setup-0.31.0.exe') === '' &&
+      parseSha256('nonsense', 'Watch-Studio-Setup-0.31.0.exe') === '');
+
+  const update = pickUpdate([fakeRelease('0.31.0')], '0.30.0', 'stable');
+  const dlDir = folder('update-dl');
+  const bytesOf = (buf) => buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+  const dlFake = async (url) => {
+    if (url === update.installer.url) return { ok: true, status: 200, arrayBuffer: async () => bytesOf(goodBytes) };
+    if (url === update.installer.sha256Url) {
+      return { ok: true, status: 200, text: async () => goodHash + '  ' + update.installer.name + '\n' };
+    }
+    return { ok: false, status: 404, text: async () => '' };
+  };
+  const goodDl = await downloadInstaller(update, { dir: dlDir, fetchImpl: dlFake });
+  check('a matching installer downloads to a file and its SHA-256 is verified',
+    goodDl.ok === true && goodDl.verified === true && goodDl.sha256 === goodHash &&
+      fs.existsSync(goodDl.file) && fs.readFileSync(goodDl.file).equals(goodBytes) &&
+      fs.readdirSync(dlDir).join(',') === update.installer.name,
+    goodDl.ok ? path.basename(goodDl.file) + ' ' + goodDl.bytes + ' bytes' : goodDl.error);
+
+  const badDir = folder('update-bad');
+  const mismatch = await downloadInstaller(update, {
+    dir: badDir,
+    fetchImpl: async (url) => {
+      if (url === update.installer.url) return { ok: true, status: 200, arrayBuffer: async () => bytesOf(goodBytes) };
+      return { ok: true, status: 200, text: async () => '0'.repeat(64) + '  ' + update.installer.name };
+    }
+  });
+  check('a checksum mismatch deletes the download and does not keep it',
+    mismatch.ok === false && /SHA-256/.test(mismatch.error) && fs.readdirSync(badDir).length === 0,
+    mismatch.error);
+
+  const sumDir = folder('update-sum-down');
+  const sumDown = await downloadInstaller(update, {
+    dir: sumDir,
+    fetchImpl: async (url) => {
+      if (url === update.installer.url) return { ok: true, status: 200, arrayBuffer: async () => bytesOf(goodBytes) };
+      throw new Error('offline');
+    }
+  });
+  const exeDownDir = folder('update-exe-down');
+  const exeDown = await downloadInstaller(update, {
+    dir: exeDownDir,
+    fetchImpl: async () => ({ ok: false, status: 404, text: async () => '' })
+  });
+  const noInstaller = await downloadInstaller(pickUpdate([onlyExe], '0.30.0', 'stable'),
+    { dir: folder('update-none'), fetchImpl: dlFake });
+  check('download failures leave no file behind and say what went wrong',
+    sumDown.ok === false && /checksum/.test(sumDown.error) && fs.readdirSync(sumDir).length === 0 &&
+      exeDown.ok === false && /404/.test(exeDown.error) && fs.readdirSync(exeDownDir).length === 0 &&
+      noInstaller.ok === false && /no Windows installer/.test(noInstaller.error),
+    [sumDown.error, exeDown.error, noInstaller.error].join(' | '));
+
+  const mainSrc = fs.readFileSync(path.join(APP_DIR, 'src', 'main', 'main.js'), 'utf8');
+  check('the Help menu has the opt-in checkbox and the manual check, and startup checks only when opted in',
+    /Check for updates automatically/.test(mainSrc) && /Check for updates now…/.test(mainSrc) &&
+      /if \(updateSettings\.autoCheck\(\)\)/.test(mainSrc) &&
+      /runAutoCheck\(\{ enabled: updateSettings\.autoCheck\(\)/.test(mainSrc));
 
   for (const dir of roots) {
     try { fs.rmSync(dir, { recursive: true, force: true }); } catch (err) { /* Windows may hold a file */ }

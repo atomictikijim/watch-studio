@@ -12,10 +12,13 @@ const fs = require('node:fs');
 const fsp = fs.promises;
 const os = require('node:os');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
+const { execFileSync, spawn } = require('node:child_process');
 const { subsetFace } = require('./font-subset');
-const { channelNote } = require('./channel');
+const { channelOf, channelNote } = require('./channel');
 const { lookupPrices, searchUrl, itemUrl } = require('./aliexpress');
+const {
+  fetchLatestRelease, runAutoCheck, downloadInstaller, createUpdateSettings
+} = require('./update-check');
 const {
   BUILD_EXT, BUILD_MAX_BYTES, MAX_BUILD_BYTES, LIBRARY_EXT, LIBRARY_MAX_BYTES,
   backupLabel, buildFileName, buildPathFromArgs, crashBox, createBuildStore, createCrashLog,
@@ -54,6 +57,10 @@ const store = createBuildStore({ userData: app.getPath('userData') });
  * build, and Help → Copy a report carries the newest one with the versions and the parts, so a
  * report can be pasted into a message instead of a DevTools console nobody opens. */
 const crashLog = createCrashLog({ userData: app.getPath('userData') });
+
+/* The opt-in update preference lives beside the saved build as update-state.json and is off
+ * until the user ticks Help → Check for updates automatically. */
+const updateSettings = createUpdateSettings({ userData: app.getPath('userData') });
 
 /* One box at a time: a failure inside an error box would otherwise stack boxes. */
 let crashBoxOpen = false;
@@ -241,6 +248,98 @@ function showAbout() {
   });
 }
 
+/* ---------------- updates ---------------- */
+
+/* Nothing here runs at startup unless the opt-in checkbox is ticked. A check that fails in
+ * the background is silent (the app works offline); a manual check always says what happened.
+ * The installer is downloaded only after the user agrees, checked against the release's
+ * SHA-256, and run only with consent: now, or when the app quits. */
+let pendingInstaller = null;
+let updateCheckRunning = false;
+let updateInstallerStarted = false;
+
+function updateBox(options) {
+  const owner = mainWindow && !mainWindow.isDestroyed() ? mainWindow : null;
+  return owner ? dialog.showMessageBox(owner, options) : dialog.showMessageBox(options);
+}
+
+async function checkForUpdates(options) {
+  const userInitiated = !!(options && options.userInitiated);
+  if (updateCheckRunning) return;
+  updateCheckRunning = true;
+  try {
+    const version = app.getVersion();
+    const channel = channelOf(version);
+    const result = userInitiated
+      ? await fetchLatestRelease({ currentVersion: version, channel: channel })
+      : await runAutoCheck({ enabled: updateSettings.autoCheck(), currentVersion: version, channel: channel });
+    if (!result || result.skipped) return;
+    if (!result.ok) {
+      if (userInitiated) {
+        await updateBox({
+          type: 'warning', title: 'Update check', message: 'Could not check for updates',
+          detail: result.error, buttons: ['OK']
+        });
+      }
+      return;
+    }
+    const update = result.update;
+    if (!update) {
+      if (userInitiated) {
+        await updateBox({
+          type: 'info', title: 'Update check', message: 'Watch Studio ' + version + ' is up to date',
+          detail: 'You have the newest version for this channel.', buttons: ['OK']
+        });
+      }
+      return;
+    }
+    if (!update.installer) {
+      const answer = await updateBox({
+        type: 'info', title: 'Update available', message: 'Watch Studio ' + update.version + ' is available',
+        detail: 'You have ' + version + '.\n\nThis release has no Windows installer attached. Open the release page to get it.',
+        buttons: ['Open release page', 'Not now'], defaultId: 1, cancelId: 1
+      });
+      if (answer && answer.response === 0 && update.url) {
+        try { await shell.openExternal(update.url); } catch (err) { /* ignore */ }
+      }
+      return;
+    }
+    const ask = await updateBox({
+      type: 'info', title: 'Update available', message: 'Watch Studio ' + update.version + ' is available',
+      detail: 'You have ' + version + '.\n\nDownload the Windows installer and check it against the release checksum?',
+      buttons: ['Download and install', 'Not now'], defaultId: 0, cancelId: 1
+    });
+    if (!ask || ask.response !== 0) return;
+    const dir = path.join(app.getPath('temp'), 'watch-studio-update');
+    const got = await downloadInstaller(update, { dir: dir });
+    if (!got.ok) {
+      await updateBox({
+        type: 'error', title: 'Update download', message: 'The update was not installed',
+        detail: got.error, buttons: ['OK']
+      });
+      return;
+    }
+    pendingInstaller = got.file;
+    const install = await updateBox({
+      type: 'info', title: 'Update ready', message: 'Watch Studio ' + update.version + ' is ready to install',
+      detail: 'The installer was downloaded and its SHA-256 checksum matched.\n\n' +
+        'Install it now, or it will run when you quit Watch Studio.',
+      buttons: ['Install now', 'Install when I quit'], defaultId: 0, cancelId: 1
+    });
+    if (install && install.response === 0) app.quit();
+  } catch (err) {
+    logCrash('update', err);
+    if (userInitiated) {
+      await updateBox({
+        type: 'warning', title: 'Update check', message: 'Could not check for updates',
+        detail: 'Something went wrong while checking. Try again later.', buttons: ['OK']
+      });
+    }
+  } finally {
+    updateCheckRunning = false;
+  }
+}
+
 function buildMenu() {
   const template = [
     {
@@ -289,6 +388,10 @@ function buildMenu() {
         /* Answered here rather than by the page: the report is wanted most when the window is
          * blank, and a page that has stopped cannot answer anything. */
         { label: 'Copy a report', click: () => copyReportFromMenu() },
+        { type: 'separator' },
+        { label: 'Check for updates automatically', type: 'checkbox', checked: updateSettings.autoCheck(),
+          click: (item) => { updateSettings.setAutoCheck(!!(item && item.checked)); } },
+        { label: 'Check for updates now…', click: () => { checkForUpdates({ userInitiated: true }); } },
         { type: 'separator' },
         { label: 'About ' + APP_NAME, click: showAbout }
       ]
@@ -1445,6 +1548,12 @@ if (!gotLock) {
     openIncomingFile(incomingFromArgs(process.argv));
     createWindow();
 
+    /* Offline by default: the only startup check is the one the user opted into. */
+    if (updateSettings.autoCheck()) {
+      const timer = setTimeout(() => { checkForUpdates({ userInitiated: false }); }, 4000);
+      if (timer && typeof timer.unref === 'function') timer.unref();
+    }
+
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
     });
@@ -1452,5 +1561,18 @@ if (!gotLock) {
 
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit();
+  });
+
+  /* A downloaded installer that the user agreed to install on quit runs here. The check
+   * run never launches it, so a test profile cannot start an installer by accident. */
+  app.on('will-quit', () => {
+    if (!pendingInstaller || updateInstallerStarted || TEST_MODE) return;
+    updateInstallerStarted = true;
+    try {
+      const child = spawn(pendingInstaller, ['/S'], { detached: true, stdio: 'ignore' });
+      if (child && typeof child.unref === 'function') child.unref();
+    } catch (err) {
+      logCrash('update', err);
+    }
   });
 }

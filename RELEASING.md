@@ -64,6 +64,13 @@ When a beta has proved good, do not mark that beta Latest: cut the stable from i
 
 ## Changelog
 
+### 0.31.0-beta.1 — optional automatic update checks
+
+- **Watch Studio can check for a newer release and install it.** Help now carries **Check for updates automatically** (off by default, saved in `update-state.json`) and **Check for updates now…**. With automatic checks on, the app asks GitHub for the newest release 4 seconds after startup; when it is off, no network request is made. Stable builds ignore prereleases and beta builds accept newer betas.
+- **Updates need consent and a checksum.** A newer release shows its version in a dialog. When the release carries the `Watch-Studio-Setup-<version>.exe` and its `.sha256` file, the app downloads the installer to a temp folder, checks the SHA-256, and asks whether to install now or when the app quits (silent `/S`). A checksum mismatch deletes the file and stops. A release with no installer offers the release page instead. Offline or failed checks show a clear message on a manual check and stay silent in the background.
+- **Tests.** `test/main-check.js` covers version ordering, channel filtering, forged asset URLs, the opt-in store, no request when off, download and checksum match and mismatch, error paths and the menu wiring. `npm run test:main` passes.
+- **Not checked live:** the real Electron dialogs, opening the release page in a browser, and running a downloaded installer on quit.
+
 ### 0.30.0 — the stable build of the movement list and vendor parts
 
 - **This is the stable release of 0.30.0-beta.1.** The movement tray carries the quartz and reference movements from the movement list, the vendor pass adds the VH68 and Miyota 6S10 movements, two Watch-Modz inserts, two Weezmods dials, Tandorio cocktail hands, three tools and four shops, and the desktop dial designer refuses a movement with no dial cut. A stable version has no `-beta` suffix, so the Releases page marks it **Latest**.
