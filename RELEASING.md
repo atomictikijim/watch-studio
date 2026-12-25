@@ -64,6 +64,11 @@ When a beta has proved good, do not mark that beta Latest: cut the stable from i
 
 ## Changelog
 
+### 0.32.0-beta.1 — real UI checks for the tablet designer
+
+- **The tablet designer now has its own window suite.** `test/tablet-ui-check.js` opens `tablet-dial/index.html` in the Electron renderer on a throwaway profile and drives it with real DevTools mouse and key events. Its 15 checks cover the movement list from `dialMovements()`, colour swatch and finish/indices edits, undo and redo, movement change re-cut and look kept, **On the watch** and **Lume glow**, design name typing, preset save/apply/remove, **New dial** and shelf persistence across reload, two-step remove, and Save SVG, Save spec and Save dial with downloads stubbed so no files are written.
+- **Wired into the suite.** `npm test` now runs fit, main, window and tablet UI checks, and `npm run test:tablet` runs the tablet suite alone. The tablet UI suite takes about 11 seconds and passes.
+
 ### 0.31.0-beta.1 — optional automatic update checks
 
 - **Watch Studio can check for a newer release and install it.** Help now carries **Check for updates automatically** (off by default, saved in `update-state.json`) and **Check for updates now…**. With automatic checks on, the app asks GitHub for the newest release 4 seconds after startup; when it is off, no network request is made. Stable builds ignore prereleases and beta builds accept newer betas.
