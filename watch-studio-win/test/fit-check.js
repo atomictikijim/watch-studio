@@ -3340,7 +3340,13 @@ const androidAppOk = androidManifest.length > 0 &&
   /'watch-studio-win', 'package\.json'/.test(androidBuildScript) &&
   /'Watch-Studio-Tablet-Dial-' \+ VERSION \+ '\.apk'/.test(androidBuildScript) &&
   /'--version-name'/.test(androidBuildScript) && /'--version-code'/.test(androidBuildScript) &&
-  /build-android\.js/.test(releaseWorkflow) && /Watch-Studio-Tablet-Dial-\*\.apk/.test(releaseWorkflow);
+      /build-android\.js/.test(releaseWorkflow) && /Watch-Studio-Tablet-Dial-\*\.apk/.test(releaseWorkflow);
+check('the release workflow keeps the published notes on a re-run and only fills an empty body',
+  /gh release view "\$env:TAG" --json body \| ConvertFrom-Json\)\.body/.test(releaseWorkflow) &&
+    releaseWorkflow.indexOf('keeping the published release notes') !== -1 &&
+    /gh release edit "\$env:TAG" --latest --prerelease=false\r?\n/.test(releaseWorkflow) &&
+    /gh release edit "\$env:TAG" --latest=false\r?\n/.test(releaseWorkflow) &&
+    /gh release edit "\$env:TAG" --notes-file "\$env:NOTES" --latest=false\r?\n/.test(releaseWorkflow));
 const versionCodeMatch = /function versionCodeFor\(version\) \{[\s\S]*?\r?\n\}/.exec(androidBuildScript);
 const versionCodeFor = versionCodeMatch ? vm.runInNewContext('(' + versionCodeMatch[0] + ')') : null;
 const versionCodeRejects = (version) => {

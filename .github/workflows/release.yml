@@ -76,11 +76,12 @@ jobs:
           }
           Write-Host "building $env:VERSION for ${{ github.ref_name }}"
 
-      # The release notes are this version's changelog entry, taken straight out of
-      # RELEASING.md by scripts/changelog-entry.js — the same lookup ci.yml runs on every push,
-      # so the notes on the tag and the changelog are one text and cannot drift. A version with
-      # no entry stops the run here, before the build spends minutes on a release that would
-      # have nothing to say.
+      # A new release takes its notes from this version's changelog entry, read out of
+      # RELEASING.md by scripts/changelog-entry.js — the same lookup ci.yml runs on every push.
+      # A release that already has notes keeps them on a re-run, so the published notes can be
+      # corrected by hand without the changelog putting the old text back. A version with no
+      # entry stops the run here, before the build spends minutes on a release that would have
+      # nothing to say.
       - name: Take the release notes from the changelog
         if: startsWith(github.ref, 'refs/tags/')
         id: notes
@@ -142,7 +143,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish the changelog notes and attach the installer and Android APK
+      - name: Publish the release notes and attach the installer and Android APK
         if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -164,13 +165,27 @@ jobs:
               gh release create "$env:TAG" --verify-tag --prerelease --latest=false --title "Watch Studio $env:VERSION" --notes-file "$env:NOTES"
             }
           } else {
-            # It exists (cut by hand, or this is a re-run): the notes still come from the changelog,
-            # so editing that entry and re-running the tag is enough to fix published notes. The
-            # channel is set again, so a beta can never take the Latest badge.
-            if ($env:CHANNEL -eq 'stable') {
-              gh release edit "$env:TAG" --notes-file "$env:NOTES" --latest --prerelease=false
+            # It exists (cut by hand, or this is a re-run): keep the notes already published, so a
+            # re-run cannot put the changelog text back over corrected notes. Only a release with
+            # no notes at all is filled from the changelog. The channel is set again, so a beta
+            # can never take the Latest badge.
+            $body = (gh release view "$env:TAG" --json body | ConvertFrom-Json).body
+            if ($LASTEXITCODE -ne 0) { throw "could not read the published notes for $env:TAG" }
+            if (-not [string]::IsNullOrWhiteSpace($body)) {
+              Write-Host "keeping the published release notes for $env:TAG"
+              Add-Content $env:GITHUB_STEP_SUMMARY "Published release notes for $env:TAG kept; the changelog did not replace them."
+              if ($env:CHANNEL -eq 'stable') {
+                gh release edit "$env:TAG" --latest --prerelease=false
+              } else {
+                gh release edit "$env:TAG" --latest=false
+              }
             } else {
-              gh release edit "$env:TAG" --notes-file "$env:NOTES" --latest=false
+              Write-Host "release $env:TAG has no notes; taking them from the changelog"
+              if ($env:CHANNEL -eq 'stable') {
+                gh release edit "$env:TAG" --notes-file "$env:NOTES" --latest --prerelease=false
+              } else {
+                gh release edit "$env:TAG" --notes-file "$env:NOTES" --latest=false
+              }
             }
           }
           if ($LASTEXITCODE -ne 0) { throw "could not publish the release notes for $env:TAG" }

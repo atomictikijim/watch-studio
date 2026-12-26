@@ -7,9 +7,9 @@
  *   node scripts/changelog-entry.js                          print it
  *
  * ci.yml runs the check on every push, so a version bump with no entry fails there rather than
- * at tag time; release.yml writes the same text out and uses it as the release notes, so the
- * two copies cannot say different things. Exits 1, with the reason on stderr, when the entry
- * is missing or has nothing under it.
+ * at tag time; release.yml writes the same text out and uses it as the release notes for a new
+ * release. A release that already has notes keeps them on a re-run. Exits 1, with the reason on
+ * stderr, when the entry is missing or has nothing under it.
  */
 
 const fs = require('node:fs');
