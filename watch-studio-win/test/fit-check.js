@@ -3347,6 +3347,17 @@ check('the release workflow keeps the published notes on a re-run and only fills
     /gh release edit "\$env:TAG" --latest --prerelease=false\r?\n/.test(releaseWorkflow) &&
     /gh release edit "\$env:TAG" --latest=false\r?\n/.test(releaseWorkflow) &&
     /gh release edit "\$env:TAG" --notes-file "\$env:NOTES" --latest=false\r?\n/.test(releaseWorkflow));
+const { tagMatches } = require('../scripts/tag-check');
+check('the release tag is exactly v plus the version, so an extra leading v fails',
+  /node scripts\/tag-check\.js "\$env:TAG"/.test(releaseWorkflow) &&
+    !/TrimStart\(/i.test(releaseWorkflow) &&
+    tagMatches('v0.36.0-beta.1', '0.36.0-beta.1') &&
+    !tagMatches('vv0.36.0-beta.1', '0.36.0-beta.1') &&
+    !tagMatches('0.36.0-beta.1', '0.36.0-beta.1') &&
+    !tagMatches('V0.36.0-beta.1', '0.36.0-beta.1') &&
+    !tagMatches('v0.36.0-beta.10', '0.36.0-beta.1') &&
+    !tagMatches('v0.36.0-beta.1', '0.36.0-beta.10') &&
+    !tagMatches('', '0.36.0-beta.1'));
 const versionCodeMatch = /function versionCodeFor\(version\) \{[\s\S]*?\r?\n\}/.exec(androidBuildScript);
 const versionCodeFor = versionCodeMatch ? vm.runInNewContext('(' + versionCodeMatch[0] + ')') : null;
 const versionCodeRejects = (version) => {

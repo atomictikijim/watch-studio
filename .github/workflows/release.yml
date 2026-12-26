@@ -64,17 +64,13 @@ jobs:
 
       # The tag and package.json have to be the same number: the installer's file name, Help ->
       # About and the release all read package.json, so a mismatch would ship a build the tag
-      # does not name. A manual run has no tag to check.
+      # does not name. The tag is exactly `v` plus the version, so an extra leading `v`
+      # fails too. A manual run has no tag to check.
       - name: The tag matches package.json
         if: startsWith(github.ref, 'refs/tags/')
         env:
-          VERSION: ${{ steps.meta.outputs.version }}
-        run: |
-          $tag = "${{ github.ref_name }}".TrimStart('v')
-          if ($tag -ne $env:VERSION) {
-            throw "tag v$tag does not match package.json $env:VERSION"
-          }
-          Write-Host "building $env:VERSION for ${{ github.ref_name }}"
+          TAG: ${{ github.ref_name }}
+        run: node scripts/tag-check.js "$env:TAG"
 
       # A new release takes its notes from this version's changelog entry, read out of
       # RELEASING.md by scripts/changelog-entry.js — the same lookup ci.yml runs on every push.
