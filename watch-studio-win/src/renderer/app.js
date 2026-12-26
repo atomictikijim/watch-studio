@@ -3147,7 +3147,15 @@
         row('Chapter ring', chapter ? chapter.name + ' · Ø' + chapter.od + ' / ' + chapter.inner + ' mm' : 'None') +
         row('Registers', part.subdials ? dialLayoutLabel(part.subdials) + ' (per movement)' +
           (part.subdials === '6912' ? ' · 30-minute at 12, small seconds at 9, 12-hour at 6' :
-            part.subdials === '39vk' ? ' · 24-hour at 3, 60-minute at 9' : '') : 'None') +
+            part.subdials === '39vk' ? ' · 24-hour at 3, 60-minute at 9' :
+            part.subdials === '39c' ? ' · small seconds at 3, 60-minute at 9' :
+            part.subdials === '6s10' ? ' · 1/20-second at 12, small seconds at 6, 60-minute at 9' :
+            part.subdials === '6' ? ' · 24-hour at 6' :
+            part.subdials === '12-6' ? ' · date at 12, 24-hour at 6' :
+            part.subdials === '3-6-9' ? ' · date at 3, day at 9, 24-hour at 6' :
+            part.subdials === '3-9' ? ' · date at 3, day at 9' :
+            part.subdials === '2-6-10' ? ' · date at 2, 24-hour at 6, day at 10' :
+            part.subdials === '3' ? ' · date at 3' : '') : 'None') +
         (part.subdials ? row('Register colour', part.subColor
           ? String(part.subColor).toUpperCase() + ' — separate from the field'
           : 'Same as the base colour') : '') +

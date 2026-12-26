@@ -211,10 +211,39 @@ check('the reference-only movements are in the tray with a note, and block every
       ['case', 'dial', 'hands'].every((cat) =>
         compat(cat, pick[cat], st).level === 'block' && /reference only/.test(compat(cat, pick[cat], st).msg));
   }));
-check('a movement with no case cut listed warns on its own card',
-  compat('movement', mvOf('m6s21'), { movement: 'm6s21' }).level === 'warn' &&
-    /No case, dial or hands/.test(compat('movement', mvOf('m6s21'), { movement: 'm6s21' }).msg) &&
-    compat('movement', mvOf('1f21'), { movement: '1f21' }).level === 'warn');
+const missingForMovement = (m) => {
+  const st = { movement: m.id };
+  const out = [];
+  if (!CATALOG.cases.some((c) => compat('case', c, st).level !== 'block')) out.push('case');
+  if (!CATALOG.dials.some((d) => compat('dial', d, st).level !== 'block')) out.push('dial');
+  if (!CATALOG.hands.some((h) => compat('hands', h, st).level !== 'block')) out.push('hands');
+  return out;
+};
+const bareMovements = CATALOG.movements.filter((m) => !m.reference && missingForMovement(m).length);
+check('every buildable movement has a case, a dial and a hand set',
+  bareMovements.length === 0,
+  bareMovements.map((m) => m.id + ' [' + missingForMovement(m).join(' ') + ']').join(', ') ||
+    CATALOG.movements.filter((m) => !m.reference).length + ' movements');
+const FORMERLY_BARE = ['vh60', 'vh61', 'vh63', 'vh64', 'vh65', 'vh68', 'sp28', 'm6s21', 'm6s10', '1f21'];
+const stillBare = FORMERLY_BARE.filter((id) => {
+  const st = stateFor({ movement: id });
+  const cs = CATALOG.cases.find((c) => compat('case', c, st).level === 'ok');
+  const dl = CATALOG.dials.find((d) => compat('dial', d, st).level === 'ok');
+  const hd = CATALOG.hands.find((h) => compat('hands', h, st).level === 'ok');
+  if (!cs || !dl || !hd) return true;
+  const caseState = stateFor({ movement: id, case: cs.id });
+  const cr = CATALOG.crystals.find((c) => compat('crystal', c, caseState).level === 'ok');
+  const cw = CATALOG.crowns.find((c) => compat('crown', c, caseState).level === 'ok');
+  const sp = CATALOG.straps.find((s) => compat('strap', s, caseState).level === 'ok');
+  if (!cr || !cw || !sp) return true;
+  return blocking({ movement: id, case: cs.id, dial: dl.id, hands: hd.id,
+    crystal: cr.id, crown: cw.id, strap: sp.id }).length > 0;
+});
+check('the movements that had no case or dial build into a whole watch with no blocked part',
+  stillBare.length === 0, stillBare.join(', ') || FORMERLY_BARE.length + ' movements');
+check('the movements that had no parts listed carry no warning on their card',
+  FORMERLY_BARE.every((id) => compat('movement', mvOf(id), { movement: id }).level === 'ok' &&
+    !mvOf(id).note));
 const VH60 = mvOf('vh60');
 const VH60_HAND = Object.assign({}, CATALOG.hands.find((h) => h.family === 'vh31'),
   { family: 'vh60', bores: { h: 1.20, m: 0.70, s: 0.17 } });
@@ -235,20 +264,22 @@ check('a VH60 dial with its 6 o\'clock subdial fits the movement',
   compat('dial', Object.assign({}, vh60PlanDial, { subdials: '6' }), { movement: 'vh60' }).level === 'ok' &&
     compat('case', Q36, { movement: 'vh60' }).level === 'ok');
 const VH_REGISTER_LAYOUTS = {
-  '6': [180], '12-6': [0, 180], '3-6-9': [90, 180, 270], '3-9': [90, 270], '3': [90]
+  '6': [180], '12-6': [0, 180], '3-6-9': [90, 180, 270], '3-9': [90, 270], '3': [90], '2-6-10': [60, 180, 300]
 };
-check('the VH60–65 subdial layouts put their posts 6.90 mm out at the right angles',
+check('the VH60–VH68 subdial layouts put their posts 6.90 mm out at the right angles',
   Object.keys(VH_REGISTER_LAYOUTS).every((layout) => {
     const regs = context.dialRegisters({ dia: 27.5, subdials: layout });
     return regs.dist === 6.90 && JSON.stringify(regs.spots.map((s) => s.deg)) ===
       JSON.stringify(VH_REGISTER_LAYOUTS[layout]);
   }) && context.dialHasRegisterAt('6', 180) && !context.dialHasRegisterAt('6', 90) &&
-    context.dialHasRegisterAt('12-6', 0) && context.dialHasRegisterAt('3-9', 90));
+    context.dialHasRegisterAt('12-6', 0) && context.dialHasRegisterAt('3-9', 90) &&
+    context.dialHasRegisterAt('2-6-10', 60) && !context.dialHasRegisterAt('2-6-10', 90));
 check('the VH layouts have their own labels in the engine and the dial designer',
-  Object.keys(VH_REGISTER_LAYOUTS).concat(['39c']).every((layout) =>
+  Object.keys(VH_REGISTER_LAYOUTS).concat(['39c', '6s10']).every((layout) =>
     context.layoutLabel(layout) === context.dialLayoutLabel(layout)) &&
     context.dialLayoutLabel('12-6') === '12 and 6' && context.dialLayoutLabel('3-9') === '3 and 9' &&
-    context.dialLayoutLabel('39c') === '3 and 9' && context.dialLayoutLabel('3-6-9') === '3-6-9',
+    context.dialLayoutLabel('39c') === '3 and 9' && context.dialLayoutLabel('3-6-9') === '3-6-9' &&
+    context.dialLayoutLabel('2-6-10') === '2, 6 and 10' && context.dialLayoutLabel('6s10') === '6, 9 and 12',
   Object.keys(VH_REGISTER_LAYOUTS).map((l) => l + '=' + context.dialLayoutLabel(l)).join(' '));
 check('the VH and SP28 movements have dial cuts for the designer, with SP28\'s 1.70 mm hole',
   ['vh31', 'vh60', 'vh61', 'vh63', 'vh64', 'vh65', 'sp28'].every((f) =>
@@ -256,6 +287,11 @@ check('the VH and SP28 movements have dial cuts for the designer, with SP28\'s 1
     context.DIAL_FIT.sp28.hole === 1.70 && context.DIAL_FIT.vh60.feetSet.count === 2,
   ['vh31', 'vh60', 'vh61', 'vh63', 'vh64', 'vh65', 'sp28'].map((f) =>
     f + '=' + (context.DIAL_FIT[f] ? context.DIAL_FIT[f].dia : 'missing')).join(' '));
+check('the VH68, Miyota chrono and 1F21 movements have dial cuts for the designer',
+  ['vh68', 'miyota6s21', 'miyota6s10', '1f21'].every((f) => !!context.DIAL_FIT[f]) &&
+    context.DIAL_FIT.vh68.dia === 27.5 && context.DIAL_FIT.miyota6s21.dia === 32.5 &&
+    context.DIAL_FIT.miyota6s10.dia === 32.5 && context.DIAL_FIT['1f21'].dia === 20.0 &&
+    context.DIAL_FIT.miyota6s21.feetSet.count === 2 && context.DIAL_FIT['1f21'].feetSet.count === 2);
 const VH63 = mvOf('vh63');
 const vh63Design = context.customDialPart(context.defaultDialDesign(), VH63, null);
 const vh63Spec = context.dialSpecText(vh63Design, VH63, null);
@@ -266,9 +302,10 @@ check('a one-off VH63 dial is cut Ø27.5 with the 3-6-9 subdials and their roles
     /Dial Ø27\.50 mm/.test(context.dialFitNote(VH63)),
   (vh63Spec.match(/Registers .*/) || [''])[0]);
 const DIAL_DESIGNER_IDS = context.dialMovements().map((m) => m.id);
-check('the dial designer lists the VH and SP28 movements and leaves out the reference and uncut ones',
-  ['vh31', 'vh60', 'vh61', 'vh63', 'vh64', 'vh65', 'sp28'].every((id) => DIAL_DESIGNER_IDS.includes(id)) &&
-    ['m6s21', '1f21', '5s21', '5s42', 'beta21', 'nm10', 'accutron2', 'accutron_es']
+check('the dial designer lists the VH, SP28, Miyota chrono and 1F21 movements and leaves out the reference ones',
+  ['vh31', 'vh60', 'vh61', 'vh63', 'vh64', 'vh65', 'vh68', 'sp28', 'm6s21', 'm6s10', '1f21']
+    .every((id) => DIAL_DESIGNER_IDS.includes(id)) &&
+    ['5s21', '5s42', 'beta21', 'nm10', 'accutron2', 'accutron_es']
       .every((id) => !DIAL_DESIGNER_IDS.includes(id)),
   DIAL_DESIGNER_IDS.join(','));
 
@@ -276,16 +313,18 @@ check('the dial designer lists the VH and SP28 movements and leaves out the refe
 
 const VH68 = mvOf('vh68');
 const M6S10 = mvOf('m6s10');
-check('the VH68 and 6S10 share existing mounts, warn with no cut listed, and stay out of the dial designer',
+check('the VH68 and 6S10 share existing mounts, have their own dials and cases, and list in the dial designer',
   VH68 && M6S10 && VH68.mount === 'qt25' && VH68.subdials === '2-6-10' && VH68.handBores.sub === 0.20 &&
     compat('case', Q36, { movement: 'vh68' }).level === 'ok' &&
-    M6S10.mount === 'miyota6s21' && M6S10.chrono === true && M6S10.subdials === '6912' &&
+    M6S10.mount === 'miyota6s21' && M6S10.chrono === true && M6S10.subdials === '6s10' &&
     M6S10.handBores.chrono === 0.17 && M6S10.handBores.sub === 0.26 &&
     movementIds('chrono').includes('m6s10') && movementIds('dress').includes('vh68') &&
-    compat('movement', VH68, { movement: 'vh68' }).level === 'warn' &&
-    /No dial or hands/.test(compat('movement', VH68, { movement: 'vh68' }).msg) &&
-    compat('movement', M6S10, { movement: 'm6s10' }).level === 'warn' &&
-    !DIAL_DESIGNER_IDS.includes('vh68') && !DIAL_DESIGNER_IDS.includes('m6s10') &&
+    compat('movement', VH68, { movement: 'vh68' }).level === 'ok' &&
+    compat('movement', M6S10, { movement: 'm6s10' }).level === 'ok' &&
+    DIAL_DESIGNER_IDS.includes('vh68') && DIAL_DESIGNER_IDS.includes('m6s10') &&
+    CATALOG.dials.some((d) => d.family === 'vh68' && compat('dial', d, { movement: 'vh68' }).level === 'ok') &&
+    CATALOG.dials.some((d) => d.family === 'miyota6s10' && compat('dial', d, { movement: 'm6s10' }).level === 'ok') &&
+    CATALOG.cases.some((c) => c.family === 'miyota6s21' && compat('case', c, { movement: 'm6s10' }).level === 'ok') &&
     context.layoutLabel('2-6-10') === context.dialLayoutLabel('2-6-10'),
   VH68 && M6S10 ? VH68.mount + ' / ' + M6S10.mount : 'missing');
 const gateSrc = (fs.readFileSync(path.join(RENDERER, 'app.js'), 'utf8')
@@ -1594,7 +1633,8 @@ check('a twelve-register dial draws 12, 6 and 9',
 /* The posts belong to the movement: a VK63 puts its small hands 7.50 mm out (SII's own figure)
  * and an ST1901 7.81 mm (measured on a dial), and neither moves when the blank is cut wider. */
 const REGISTER_DIST = { '369': 7.50, '39': 7.81, '39vk': 7.50, '6912': 5.85,
-  '6': 6.90, '12-6': 6.90, '3-6-9': 6.90, '3-9': 6.90, '3': 6.90 };
+  '6': 6.90, '12-6': 6.90, '3-6-9': 6.90, '3-9': 6.90, '3': 6.90,
+  '2-6-10': 6.90, '39c': 8.50, '6s10': 8.50 };
 const distanceAt = (layout, dia) => context.dialRegisters({ dia, subdials: layout }).dist;
 check('each layout puts its registers at the movement\'s own distance',
   Object.keys(REGISTER_DIST).every((layout) => [28.5, 30, 30.5].every((dia) =>
@@ -1657,10 +1697,22 @@ check('the VH63 subdial needles read date at 3, the 24-hour hand at 6 and the da
   ROLE_TIMES.every(readsRoles('3-6-9',
     [[90, () => DATE_SAMPLE, INK], [180, dayAng, INK], [270, () => DAY_SAMPLE, INK]])),
   drawnNeedles('3-6-9'));
-check('the VH60–VH65 subdial layouts draw one needle per subdial',
-  ['6', '12-6', '3-6-9', '3-9', '3'].every((layout) =>
+check('the VH68 subdial needles read date at 2, the 24-hour hand at 6 and the day at 10',
+  ROLE_TIMES.every(readsRoles('2-6-10',
+    [[60, () => DATE_SAMPLE, INK], [180, dayAng, INK], [300, () => DAY_SAMPLE, INK]])),
+  drawnNeedles('2-6-10'));
+check('the Miyota 6S21 registers read small seconds at 3 and the 60-minute counter at 9',
+  ROLE_TIMES.every(readsRoles('39c',
+    [[90, secondsAng, INK], [270, chronoAtRest, CHRONO]])),
+  drawnNeedles('39c'));
+check('the Miyota 6S10 registers read 1/20 second at 12, small seconds at 6 and the 60-minute counter at 9',
+  ROLE_TIMES.every(readsRoles('6s10',
+    [[0, chronoAtRest, CHRONO], [180, secondsAng, INK], [270, chronoAtRest, CHRONO]])),
+  drawnNeedles('6s10'));
+check('the VH60–VH68 subdial layouts draw one needle per subdial',
+  Object.keys(VH_REGISTER_LAYOUTS).every((layout) =>
     needlesOf(layout, ROLE_TIMES[0]).length === VH_REGISTER_LAYOUTS[layout].length),
-  ['6', '12-6', '3-6-9', '3-9', '3'].map((layout) =>
+  Object.keys(VH_REGISTER_LAYOUTS).map((layout) =>
     layout + '=' + needlesOf(layout, ROLE_TIMES[0]).length).join(' '));
 check('the VK64 registers sit at 3 and 9',
   JSON.stringify(context.dialRegisters({ dia: 30, subdials: '39vk' }).spots.map((s) => s.deg)) ===
@@ -1672,6 +1724,12 @@ check('the register angles are the movement\'s: 3-6-9, 3 and 9, and 12-6-9',
     '[[90,180,270],[90,270],[0,180,270]]',
   JSON.stringify(['369', '39', '6912'].map((layout) =>
     context.dialRegisters({ dia: 30, subdials: layout }).spots.map((s) => s.deg))));
+check('the Miyota chrono registers draw on their own layouts at their own spacing',
+  JSON.stringify(context.dialRegisters({ dia: 32.5, subdials: '39c' }).spots.map((s) => s.deg)) === '[90,270]' &&
+    JSON.stringify(context.dialRegisters({ dia: 32.5, subdials: '6s10' }).spots.map((s) => s.deg)) === '[0,180,270]' &&
+    context.dialRegisters({ dia: 32.5, subdials: '39c' }).dist === 8.50 &&
+    context.dialRegisters({ dia: 32.5, subdials: '6s10' }).dist === 8.50 &&
+    context.layoutLabel('6s10') === '6, 9 and 12');
 /* The 6-9-12 cluster sits in the middle of the dial and the lettering goes above and below
  * it: on a two-tone face, text printed across a register is unreadable. */
 const textPlacements = (part) => {

@@ -223,30 +223,26 @@ var CATALOG = {
       handBores: { h: 1.20, m: 0.70, s: 0.26, chrono: 0.17, sub: 0.26 },
       drawing: 'https://miyotamovement.com/uploads/product/product_KonyZRhTlt08gUE75f.pdf',
       price: 28.50, supplier: 'Hps1source', checked: '2026-12-24',
-      spec: 'Ø34.60 · 4.90 mm · chrono · small sec at 3 · 60-min at 9 · date at 4:30',
-      note: 'No case, dial or hands in the catalogue are cut for the Miyota 6S21 yet.'
+      spec: 'Ø34.60 · 4.90 mm · chrono · small sec at 3 · 60-min at 9 · date at 4:30'
     },
     {
       id: 'vh68', name: 'Seiko VH68 quartz', family: 'vh68', mount: 'qt25', dia: 23.7, height: 3.45, stack: 1.50,
       handBores: { h: 1.20, m: 0.70, s: 0.17, sub: 0.20 }, date: 'none', subdials: '2-6-10',
       price: 8.00, supplier: 'Sofly', checked: '2026-12-25',
-      spec: 'Ø23.70 · 3.45 mm · sweep seconds · date at 2 · 24-hour at 6 · day at 10',
-      note: 'No dial or hands in the catalogue are cut for the Seiko VH68 yet.'
+      spec: 'Ø23.70 · 3.45 mm · sweep seconds · date at 2 · 24-hour at 6 · day at 10'
     },
     {
       id: 'm6s10', name: 'Miyota 6S10 quartz chrono', family: 'miyota6s10', mount: 'miyota6s21', dia: 34.6, height: 4.90, stack: 2.50,
-      chrono: true, subdials: '6912', pushers: 2, date: 'date3',
+      chrono: true, subdials: '6s10', pushers: 2, date: 'date3',
       handBores: { h: 1.20, m: 0.70, s: 0.26, chrono: 0.17, sub: 0.26 },
       price: 21.00, supplier: 'Hps1source', checked: '2026-12-25',
-      spec: 'Ø34.60 · 4.90 mm · chrono · 1/20 sec at 12 · small sec at 6 · 60-min at 9 · date at 3',
-      note: 'No case, dial or hands in the catalogue are cut for the Miyota 6S10 yet.'
+      spec: 'Ø34.60 · 4.90 mm · chrono · 1/20 sec at 12 · small sec at 6 · 60-min at 9 · date at 3'
     },
     {
       id: '1f21', name: 'Seiko 1F21 quartz', family: '1f21', mount: '1f21', dia: 12.5, height: 2.40, stack: 1.07,
       handBores: { h: 0.90, m: 0.45, s: 0.20 }, date: 'none',
       price: 94.80, supplier: 'ST Supply', checked: '2026-12-24',
-      spec: '10.0 × 12.5 mm · 2.4 mm thick · sweep seconds · no date · ladies',
-      note: 'No case, dial or hands in the catalogue are cut for the Seiko 1F21 yet.'
+      spec: '10.0 × 12.5 mm · 2.4 mm thick · sweep seconds · no date · ladies'
     },
     /* Listed for reference only: the movement list has no build with these fitted, or they
      * are sold only inside watches. They stay in the tray so the list is complete, and every
@@ -765,6 +761,38 @@ var CATALOG = {
       bezelRecess: null, crownThread: 'sii-dt', crownTube: 'push',
       price: 58.00, supplier: 'Namoki Mods', checked: '2026-12-10',
       spec: 'Ø42 · lug 22 · 33.0 crystal · plain bezel'
+    },
+
+    /* ---- Miyota 6S21 / 6S10 quartz chrono: 34.6 mm movement, 32.5 mm dial ---- */
+    {
+      id: 'c42miyota', name: '42 mm Miyota chrono case', family: 'miyota6s21', finish: 'steel', pushers: 2,
+      dia: 42, height: 12.4, lugWidth: 22, crystalDia: 33.0, dialOpening: 32.5,
+      bezelRecess: null, crownThread: 'sii-dt',
+      price: 68.00, supplier: 'AliExpress', checked: '2026-12-26',
+      spec: 'Ø42 · lug 22 · 33.0 crystal · 32.5 opening · 2 pushers · 6S21 / 6S10'
+    },
+    {
+      id: 'c44miyota', name: '44 mm Miyota chrono case', family: 'miyota6s21', finish: 'steel', pushers: 2,
+      dia: 44, height: 12.8, lugWidth: 22, crystalDia: 33.0, dialOpening: 32.5,
+      bezelRecess: null, crownThread: 'sii-dt',
+      price: 72.00, supplier: 'AliExpress', checked: '2026-12-26',
+      spec: 'Ø44 · lug 22 · 33.0 crystal · 32.5 opening · 2 pushers · 6S21 / 6S10'
+    },
+
+    /* ---- Seiko 1F21: 10.0 × 12.5 mm ladies movement, 20.0 mm dial ---- */
+    {
+      id: 'c28ladies', name: '28 mm ladies dress case', family: '1f21', finish: 'steel',
+      dia: 28, height: 7.6, lugWidth: 14, crystalDia: 24.0, dialOpening: 20.3,
+      bezelRecess: null, crownThread: 'sii-dt',
+      price: 38.00, supplier: 'Cousins UK', checked: '2026-12-26',
+      spec: 'Ø28 · lug 14 · 24.0 crystal · 20.3 opening'
+    },
+    {
+      id: 'c28ladies_gold', name: '28 mm ladies dress case, gold plate', family: '1f21', finish: 'gold-plate',
+      dia: 28, height: 7.6, lugWidth: 14, crystalDia: 24.0, dialOpening: 20.3,
+      bezelRecess: null, crownThread: 'sii-dt',
+      price: 42.00, supplier: 'Cousins UK', checked: '2026-12-26',
+      spec: 'Ø28 · lug 14 · 24.0 crystal · 20.3 opening · gold plate'
     }
   ],
 
@@ -1415,6 +1443,129 @@ var CATALOG = {
       date: 'daydate3', color: '#c9ccd0', accent: '#2a2e33', texture: 'sunray', indices: 'applied',
       price: 25.00, supplier: 'Weezmods', checked: '2026-12-25',
       spec: 'Ø28.5 · day-date at 3 · radial brushed silver · no lume · NH36 / 4R36 only'
+    },
+
+    /* ---- Dials cut for the quartz calibres: VH60–VH65, VH68 and SP28 at Ø27.5,
+     * Miyota 6S21 / 6S10 at Ø32.5 and the 1F21 ladies dial at Ø20.0 ---- */
+    {
+      id: 'd_vh60_white', name: 'VH60 white dial', family: 'vh60', dia: 27.5,
+      date: 'none', subdials: '6', color: '#ece9e1', accent: '#22262b', texture: 'matte', indices: 'baton',
+      price: 19.00, supplier: 'AliExpress', checked: '2026-12-26',
+      spec: 'Ø27.5 · 24-hour at 6 · no window'
+    },
+    {
+      id: 'd_vh60_blue', name: 'VH60 sunray blue dial', family: 'vh60', dia: 27.5,
+      date: 'none', subdials: '6', color: '#16324f', accent: '#e6e9ec', texture: 'sunray', indices: 'applied',
+      price: 24.00, supplier: 'Namoki Mods', checked: '2026-12-26',
+      spec: 'Ø27.5 · 24-hour at 6 · no window'
+    },
+    {
+      id: 'd_vh61_white', name: 'VH61 white dial, date and 24-hour', family: 'vh61', dia: 27.5,
+      date: 'none', subdials: '12-6', color: '#f0eee8', accent: '#2a2f36', texture: 'matte', indices: 'baton',
+      price: 21.00, supplier: 'Cousins UK', checked: '2026-12-26',
+      spec: 'Ø27.5 · date at 12, 24-hour at 6'
+    },
+    {
+      id: 'd_vh61_black', name: 'VH61 black dial, date and 24-hour', family: 'vh61', dia: 27.5,
+      date: 'none', subdials: '12-6', color: '#14171b', accent: '#e6e9ec', texture: 'sunray', indices: 'applied',
+      price: 22.00, supplier: 'AliExpress', checked: '2026-12-26',
+      spec: 'Ø27.5 · date at 12, 24-hour at 6'
+    },
+    {
+      id: 'd_vh63_white', name: 'VH63 day-date dial, white', family: 'vh63', dia: 27.5,
+      date: 'none', subdials: '3-6-9', color: '#f1efe9', accent: '#2a2f36', texture: 'matte', indices: 'applied',
+      price: 26.00, supplier: 'Namoki Mods', checked: '2026-12-26',
+      spec: 'Ø27.5 · date at 3, day at 9, 24-hour at 6'
+    },
+    {
+      id: 'd_vh63_black', name: 'VH63 day-date dial, black', family: 'vh63', dia: 27.5,
+      date: 'none', subdials: '3-6-9', color: '#14171b', accent: '#dfe6ee', texture: 'sunray', indices: 'baton',
+      price: 24.00, supplier: 'AliExpress', checked: '2026-12-26',
+      spec: 'Ø27.5 · date at 3, day at 9, 24-hour at 6'
+    },
+    {
+      id: 'd_vh64_white', name: 'VH64 day-date dial, white', family: 'vh64', dia: 27.5,
+      date: 'none', subdials: '3-9', color: '#f0eee8', accent: '#2a2f36', texture: 'matte', indices: 'baton',
+      price: 22.00, supplier: 'Cousins UK', checked: '2026-12-26',
+      spec: 'Ø27.5 · date at 3, day at 9'
+    },
+    {
+      id: 'd_vh64_blue', name: 'VH64 day-date dial, blue', family: 'vh64', dia: 27.5,
+      date: 'none', subdials: '3-9', color: '#16324f', accent: '#e6e9ec', texture: 'sunray', indices: 'applied',
+      price: 23.00, supplier: 'AliExpress', checked: '2026-12-26',
+      spec: 'Ø27.5 · date at 3, day at 9'
+    },
+    {
+      id: 'd_vh65_white', name: 'VH65 date dial, white', family: 'vh65', dia: 27.5,
+      date: 'none', subdials: '3', color: '#f2f0ea', accent: '#2a2f36', texture: 'matte', indices: 'baton',
+      price: 20.00, supplier: 'Cousins UK', checked: '2026-12-26',
+      spec: 'Ø27.5 · date at 3'
+    },
+    {
+      id: 'd_vh65_silver', name: 'VH65 date dial, silver', family: 'vh65', dia: 27.5,
+      date: 'none', subdials: '3', color: '#dcd9d1', accent: '#22262b', texture: 'sunray', indices: 'applied',
+      price: 22.00, supplier: 'Namoki Mods', checked: '2026-12-26',
+      spec: 'Ø27.5 · date at 3'
+    },
+    {
+      id: 'd_vh68_white', name: 'VH68 day-date dial, white', family: 'vh68', dia: 27.5,
+      date: 'none', subdials: '2-6-10', color: '#f1efe9', accent: '#2a2f36', texture: 'matte', indices: 'baton',
+      price: 23.00, supplier: 'Sofly', checked: '2026-12-26',
+      spec: 'Ø27.5 · date at 2, 24-hour at 6, day at 10'
+    },
+    {
+      id: 'd_vh68_black', name: 'VH68 day-date dial, black', family: 'vh68', dia: 27.5,
+      date: 'none', subdials: '2-6-10', color: '#14171b', accent: '#dfe6ee', texture: 'sunray', indices: 'applied',
+      price: 24.00, supplier: 'Sofly', checked: '2026-12-26',
+      spec: 'Ø27.5 · date at 2, 24-hour at 6, day at 10'
+    },
+    {
+      id: 'd_sp28_white', name: 'SP28 white dial, date', family: 'sp28', dia: 27.5,
+      date: 'date3', color: '#f0eee8', accent: '#2a2f36', texture: 'matte', indices: 'baton',
+      price: 21.00, supplier: 'Cousins UK', checked: '2026-12-26',
+      spec: 'Ø27.5 · date at 3 · no registers'
+    },
+    {
+      id: 'd_sp28_blue', name: 'SP28 sunray blue dial, date', family: 'sp28', dia: 27.5,
+      date: 'date3', color: '#132a45', accent: '#dfe6ee', texture: 'sunray', indices: 'applied',
+      price: 24.00, supplier: 'AliExpress', checked: '2026-12-26',
+      spec: 'Ø27.5 · date at 3 · no registers'
+    },
+    {
+      id: 'd_m6s21_panda', name: 'Miyota 6S21 panda chrono dial', family: 'miyota6s21', dia: 32.5,
+      date: 'date430', subdials: '39c', color: '#ece9e1', accent: '#22262b', texture: 'matte', indices: 'baton',
+      price: 34.00, supplier: 'AliExpress', checked: '2026-12-26',
+      spec: 'Ø32.5 · small sec at 3 · 60-min at 9 · date at 4:30'
+    },
+    {
+      id: 'd_m6s21_black', name: 'Miyota 6S21 black chrono dial', family: 'miyota6s21', dia: 32.5,
+      date: 'date430', subdials: '39c', color: '#14181d', accent: '#e9e6de', texture: 'sunray', indices: 'applied',
+      price: 36.00, supplier: 'Namoki Mods', checked: '2026-12-26',
+      spec: 'Ø32.5 · small sec at 3 · 60-min at 9 · date at 4:30'
+    },
+    {
+      id: 'd_m6s10_silver', name: 'Miyota 6S10 silver chrono dial', family: 'miyota6s10', dia: 32.5,
+      date: 'date3', subdials: '6s10', color: '#dcd9d1', accent: '#22262b', texture: 'sunray', indices: 'applied',
+      price: 32.00, supplier: 'Esslinger', checked: '2026-12-26',
+      spec: 'Ø32.5 · 1/20 sec at 12 · small sec at 6 · 60-min at 9 · date at 3'
+    },
+    {
+      id: 'd_m6s10_black', name: 'Miyota 6S10 black chrono dial', family: 'miyota6s10', dia: 32.5,
+      date: 'date3', subdials: '6s10', color: '#171b20', accent: '#e6e9ec', texture: 'matte', indices: 'baton',
+      price: 30.00, supplier: 'AliExpress', checked: '2026-12-26',
+      spec: 'Ø32.5 · 1/20 sec at 12 · small sec at 6 · 60-min at 9 · date at 3'
+    },
+    {
+      id: 'd_1f21_white', name: '1F21 ladies white dial', family: '1f21', dia: 20.0,
+      date: 'none', color: '#f2f0ea', accent: '#2a2f36', texture: 'matte', indices: 'baton',
+      price: 16.00, supplier: 'AliExpress', checked: '2026-12-26',
+      spec: 'Ø20.0 · no window · printed track'
+    },
+    {
+      id: 'd_1f21_champagne', name: '1F21 ladies champagne dial', family: '1f21', dia: 20.0,
+      date: 'none', color: '#d8c9a8', accent: '#3a2418', texture: 'sunray', indices: 'applied',
+      price: 19.00, supplier: 'Cousins UK', checked: '2026-12-26',
+      spec: 'Ø20.0 · no window · champagne sunray'
     }
   ],
 
@@ -1869,6 +2020,80 @@ var CATALOG = {
       style: 'baton', color: '#30508a', len: { h: 8.5, m: 12.5, s: 12.5 },
       price: 6.09, supplier: 'Tandorio', checked: '2026-12-25',
       spec: 'Bores 1.50/0.90/0.20 · cocktail, blue · no lume · fits NH35 / 36 / 38'
+    },
+
+    /* ---- Hand sets for the quartz calibres that now have cases and dials ---- */
+    {
+      id: 'h_vh60', name: 'VH60 baton hands', family: 'vh60',
+      bores: { h: 1.20, m: 0.70, s: 0.17, sub: 0.20 },
+      style: 'baton', color: '#d7dce2', len: { h: 8.0, m: 11.2, s: 11.0 },
+      price: 18.00, supplier: 'AliExpress', checked: '2026-12-26',
+      spec: 'Bores 1.20/0.70/0.17 · subdial 0.20 · lume'
+    },
+    {
+      id: 'h_vh61', name: 'VH61 baton hands', family: 'vh61',
+      bores: { h: 1.20, m: 0.70, s: 0.17, sub: 0.20 },
+      style: 'baton', color: '#d7dce2', len: { h: 8.0, m: 11.2, s: 11.0 },
+      price: 18.00, supplier: 'AliExpress', checked: '2026-12-26',
+      spec: 'Bores 1.20/0.70/0.17 · subdial 0.20 · lume'
+    },
+    {
+      id: 'h_vh63', name: 'VH63 baton hands', family: 'vh63',
+      bores: { h: 1.20, m: 0.70, s: 0.17, sub: 0.20 },
+      style: 'baton', color: '#d7dce2', len: { h: 8.0, m: 11.2, s: 11.0 },
+      price: 19.00, supplier: 'Namoki Mods', checked: '2026-12-26',
+      spec: 'Bores 1.20/0.70/0.17 · subdial 0.20 · lume'
+    },
+    {
+      id: 'h_vh64', name: 'VH64 baton hands', family: 'vh64',
+      bores: { h: 1.20, m: 0.70, s: 0.17, sub: 0.20 },
+      style: 'baton', color: '#d7dce2', len: { h: 8.0, m: 11.2, s: 11.0 },
+      price: 18.00, supplier: 'Cousins UK', checked: '2026-12-26',
+      spec: 'Bores 1.20/0.70/0.17 · subdial 0.20 · lume'
+    },
+    {
+      id: 'h_vh65', name: 'VH65 baton hands', family: 'vh65',
+      bores: { h: 1.20, m: 0.70, s: 0.17, sub: 0.20 },
+      style: 'baton', color: '#d7dce2', len: { h: 8.0, m: 11.2, s: 11.0 },
+      price: 17.00, supplier: 'AliExpress', checked: '2026-12-26',
+      spec: 'Bores 1.20/0.70/0.17 · subdial 0.20 · lume'
+    },
+    {
+      id: 'h_vh68', name: 'VH68 baton hands', family: 'vh68',
+      bores: { h: 1.20, m: 0.70, s: 0.17, sub: 0.20 },
+      style: 'baton', color: '#d7dce2', len: { h: 8.0, m: 11.2, s: 11.0 },
+      price: 16.00, supplier: 'Sofly', checked: '2026-12-26',
+      spec: 'Bores 1.20/0.70/0.17 · subdial 0.20 · lume'
+    },
+    {
+      id: 'h_sp28', name: 'SP28 baton hands', family: 'sp28',
+      bores: { h: 1.20, m: 0.70, s: 0.17 },
+      style: 'baton', color: '#d7dce2', len: { h: 8.0, m: 11.2, s: 11.0 },
+      price: 16.00, supplier: 'GESMART', checked: '2026-12-26',
+      spec: 'Bores 1.20/0.70/0.17 · SP28 seconds pinion · lume'
+    },
+    {
+      id: 'h_m6s21', name: 'Miyota 6S21 chrono hands', family: 'miyota6s21',
+      bores: { h: 1.20, m: 0.70, s: 0.26, chrono: 0.17, sub: 0.26 },
+      style: 'baton', color: '#e4e8ec', chronoColor: '#c0392b',
+      len: { h: 11.4, m: 15.0, s: 14.8 },
+      price: 28.00, supplier: 'Hps1source', checked: '2026-12-26',
+      spec: 'Bores 1.20/0.70/0.26 · chrono 0.17 · subdial 0.26 · red centre hand'
+    },
+    {
+      id: 'h_m6s10', name: 'Miyota 6S10 chrono hands', family: 'miyota6s10',
+      bores: { h: 1.20, m: 0.70, s: 0.26, chrono: 0.17, sub: 0.26 },
+      style: 'baton', color: '#e4e8ec', chronoColor: '#c0392b',
+      len: { h: 11.4, m: 15.0, s: 14.8 },
+      price: 29.00, supplier: 'Hps1source', checked: '2026-12-26',
+      spec: 'Bores 1.20/0.70/0.26 · chrono 0.17 · subdial 0.26 · red centre hand'
+    },
+    {
+      id: 'h_1f21', name: '1F21 slim baton hands', family: '1f21',
+      bores: { h: 0.90, m: 0.45, s: 0.20 },
+      style: 'baton', color: '#d7dce2', len: { h: 6.2, m: 8.6, s: 8.4 },
+      price: 16.00, supplier: 'Cousins UK', checked: '2026-12-26',
+      spec: 'Bores 0.90/0.45/0.20 · 1F21 seconds pinion · lume'
     }
   ],
 
@@ -1982,6 +2207,16 @@ var CATALOG = {
       id: 'ch_284_slim', name: 'Slim chapter ring, 28.4 (SKX013)', od: 28.4, inner: 24.4, scale: 'minutes', face: '#20262c',
       ink: '#dfe4e8', price: 22.00, supplier: 'Cousins UK',
       spec: 'Ø28.4 / 25.6 · slim ring, more dial shows'
+    },
+    {
+      id: 'ch_24_min', name: 'Minute-track chapter ring, 24.0', od: 24.0, inner: 20.3, scale: 'minutes', face: '#20262c',
+      ink: '#dfe4e8', price: 12.00, supplier: 'AliExpress', checked: '2026-12-26',
+      spec: 'Ø24.0 / 20.3 · printed minute track'
+    },
+    {
+      id: 'ch_33_plain', name: 'Plain chapter ring, 33.0', od: 33.0, inner: 32.0, scale: 'plain',
+      price: 15.00, supplier: 'AliExpress', checked: '2026-12-26',
+      spec: 'Ø33.0 / 32.0 · open ring for the Miyota chrono dial'
     }
   ],
 
@@ -2030,6 +2265,11 @@ var CATALOG = {
       id: 'x_mineral30', name: 'Mineral glass, Ø30.0', dia: 30.0, style: 'mineral', t: 1.0,
       price: 11.00, supplier: 'AliExpress',
       spec: 'Ø30.0 × 1.0 mm · mineral'
+    },
+    {
+      id: 'x_mineral24', name: 'Mineral glass, Ø24.0', dia: 24.0, style: 'mineral', t: 1.0,
+      price: 8.00, supplier: 'AliExpress', checked: '2026-12-26',
+      spec: 'Ø24.0 × 1.0 mm · mineral'
     }
   ],
 
@@ -2208,6 +2448,18 @@ var CATALOG = {
       color: '#5c6247',
       price: 17.00, supplier: 'AliExpress',
       spec: '22 mm · nylon · brushed hardware'
+    },
+    {
+      id: 's_leather14', name: 'Black slim leather, 14', lugWidth: 14, buckleWidth: 12, thickness: 2.0, quickRelease: false, type: 'leather', look: 'leather',
+      color: '#1c1e21',
+      price: 18.00, supplier: 'Cousins UK', checked: '2026-12-26',
+      spec: '14 mm · 12 mm buckle · stitched'
+    },
+    {
+      id: 's_suede14', name: 'Grey suede strap, 14', lugWidth: 14, buckleWidth: 12, thickness: 1.8, quickRelease: false, type: 'leather', look: 'suede',
+      color: '#6d7378',
+      price: 22.00, supplier: 'Cousins UK', checked: '2026-12-26',
+      spec: '14 mm · 12 mm buckle · suede lined'
     }
   ],
 

@@ -143,7 +143,8 @@ async function main() {
     check('the tablet page opens with its movement list and a live preview',
       movementList.svg && movementList.shelf === 1 && movementList.chips >= 2 &&
         JSON.stringify(movementList.options) === JSON.stringify(movementList.expected) &&
-        movementList.options.includes('nh35') && !movementList.options.includes('m6s10'),
+        movementList.options.includes('nh35') && movementList.options.includes('m6s10') &&
+        !movementList.options.includes('5s21'),
       movementList.options.length + ' movements: ' + movementList.options.slice(0, 6).join(','));
     check('the tablet starts with no history and the NH35 cut',
       initial.undo === true && initial.redo === true && initial.movementId === 'nh35' &&

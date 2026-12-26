@@ -3399,10 +3399,17 @@ async function run(cdp, profile) {
   const strapRows = await evaluate(`CATALOG.straps.map((s) => ({ id: s.id, lug: s.lugWidth,
     buckle: s.buckleWidth, thick: s.thickness, quick: !!s.quickRelease,
     look: s.look || s.weave || s.type }))`);
-  const CASE_FOR_LUG = { 18: 'c36dress', 20: 'c40diver', 22: 'c42pilot' };
+  const CASE_FOR_LUG = { 14: 'c28ladies', 18: 'c36dress', 20: 'c40diver', 22: 'c42pilot' };
   const strapTags = {};
   const strapDrawn = {};
+  let strapMovement = null;
   for (const strap of strapRows) {
+    const needMovement = strap.lug === 14 ? '1f21' : 'nh35';
+    if (strapMovement !== needMovement) {
+      await click('.tab[data-tab="movement"]');
+      await click(`#cards .card[data-id="${needMovement}"]`);
+      strapMovement = needMovement;
+    }
     await click('.tab[data-tab="case"]');
     await click(`#cards .card[data-id="${CASE_FOR_LUG[strap.lug]}"]`);
     await click('.tab[data-tab="strap"]');
@@ -3445,6 +3452,8 @@ async function run(cdp, profile) {
     '20 mm leather ends at ' + (leatherBand && leatherBand.endWidth) +
       ' mm, 18 mm leather at ' + (slimBand && slimBand.endWidth) + ' mm');
 
+  await click('.tab[data-tab="movement"]');
+  await click('#cards .card[data-id="nh35"]');
   await click('.tab[data-tab="case"]');
   await click('#cards .card[data-id="c40diver"]');
   await click('.tab[data-tab="strap"]');

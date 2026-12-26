@@ -195,6 +195,43 @@ var DIAL_FIT = {
       note: 'Two dial legs seat in Ø0.70 mm holes on the movement; positions come from the Sunon SP28D dial drawing — confirm before cutting. Dial dots are the fallback.',
       positions: []
     }
+  },
+  /* Seiko VH68 is the same 23.7 mm platform as the VH60–VH65, with date at 2, 24-hour at 6
+   * and day at 10; the blank is Ø27.5 and the legs follow the SII VH68 drawing. */
+  vh68: {
+    dia: 27.5, hole: null, holeNote: 'per maker cutout — confirm',
+    feetSet: {
+      count: 2, size: 'per the SII VH68 dial drawing',
+      note: 'Two dial legs into holes on the movement; positions come from the SII VH68 dial drawing — confirm before cutting. Dial dots are the fallback.',
+      positions: []
+    }
+  },
+  /* Miyota 6S21 / 6S10: 34.6 mm movement (32.8 mm casing) and a Ø32.5 dial, feet per the
+   * Miyota drawing — confirm before cutting. */
+  miyota6s21: {
+    dia: 32.5, hole: null, holeNote: 'per maker cutout — confirm',
+    feetSet: {
+      count: 2, size: 'per the Miyota 6S21 dial drawing',
+      note: 'Two feet; positions come from the Miyota 6S21 dial drawing — confirm before cutting. Dial dots are the fallback.',
+      positions: []
+    }
+  },
+  miyota6s10: {
+    dia: 32.5, hole: null, holeNote: 'per maker cutout — confirm',
+    feetSet: {
+      count: 2, size: 'per the Miyota 6S10 dial drawing',
+      note: 'Two feet; positions come from the Miyota 6S10 dial drawing — confirm before cutting. Dial dots are the fallback.',
+      positions: []
+    }
+  },
+  /* Seiko 1F21: 10.0 × 12.5 mm ladies movement; the catalogue cases take a Ø20.0 dial. */
+  '1f21': {
+    dia: 20.0, hole: null, holeNote: 'per maker cutout — confirm',
+    feetSet: {
+      count: 2, size: 'per the Seiko 1F21 dial drawing',
+      note: 'Two dial legs; positions come from the Seiko 1F21 dial drawing — confirm before cutting. Dial dots are the fallback.',
+      positions: []
+    }
   }
 };
 
@@ -1356,7 +1393,7 @@ function labelOf(list, value) {
 function dialLayoutLabel(layout) {
   return layout === '369' || layout === '3-6-9' ? '3-6-9'
     : (layout === '39' || layout === '39vk' || layout === '39c' || layout === '3-9') ? '3 and 9'
-      : layout === '6912' ? '6, 9 and 12'
+      : layout === '6912' || layout === '6s10' ? '6, 9 and 12'
         : layout === '12-6' ? '12 and 6'
           : layout === '2-6-10' ? '2, 6 and 10' : layout;
 }
@@ -1648,6 +1685,8 @@ function dialRegisterAngles(subdials) {
   if (subdials === '12-6') return [0, 180];
   if (subdials === '6') return [180];
   if (subdials === '3-9' || subdials === '39c') return [90, 270];
+  if (subdials === '2-6-10') return [60, 180, 300];
+  if (subdials === '6s10') return [0, 180, 270];
   if (subdials === '3') return [90];
   return [90, 270];
 }
@@ -1674,7 +1713,12 @@ var DIAL_REGISTERS = {
   '12-6': { dist: 6.90, r: 2.60, note: 'SII VH61 specification' },
   '3-6-9': { dist: 6.90, r: 2.60, note: 'SII VH63 specification' },
   '3-9': { dist: 6.90, r: 2.60, note: 'SII VH64 specification' },
-  '3': { dist: 6.90, r: 2.60, note: 'SII VH65 specification' }
+  '3': { dist: 6.90, r: 2.60, note: 'SII VH65 specification' },
+  '2-6-10': { dist: 6.90, r: 2.60, note: 'SII VH68 specification' },
+  /* Miyota 6S21 / 6S10 put their small hands at 3 and 9, or 12, 6 and 9. The spacing is
+   * an estimate for the 15-ligne calibre until it is read off the Miyota drawing. */
+  '39c': { dist: 8.50, r: 2.80, note: 'estimated for the Miyota 6S21 — confirm on the drawing' },
+  '6s10': { dist: 8.50, r: 2.80, note: 'estimated for the Miyota 6S10 — confirm on the drawing' }
 };
 
 /* True when a register sits on that angle — 180 is 6 o'clock, where a date window would have
@@ -1748,9 +1792,17 @@ function dialSubHandsSvg(h, dl, time, gmtOffset) {
     s += needle(at(270), (3 / 7) * 360, h.color);                           // day at 9
   } else if (dl.subdials === '3') {
     s += needle(at(90), (10 / 31) * 360, h.color);                          // date at 3
+  } else if (dl.subdials === '2-6-10') {
+    s += needle(at(60), (10 / 31) * 360, h.color);                          // date at 2 (sample day 10)
+    s += needle(at(180), (((time.h + gmt) % 24) + time.m / 60) * 15, h.color); // 24 h at 6
+    s += needle(at(300), (3 / 7) * 360, h.color);                           // day at 10 (sample Wed)
   } else if (dl.subdials === '39c') {
     s += needle(at(90), secs, h.color);                                     // small seconds at 3
     s += needle(at(270), 0, h.chronoColor || '#c0392b');                    // 60-min counter at 9
+  } else if (dl.subdials === '6s10') {
+    s += needle(at(0), 0, h.chronoColor || '#c0392b');                      // 1/20-second counter at 12 (at rest)
+    s += needle(at(180), secs, h.color);                                    // small seconds at 6
+    s += needle(at(270), 0, h.chronoColor || '#c0392b');                    // 60-min counter at 9 (at rest)
   } else {
     s += needle(at(270), secs, h.color);                                    // small seconds at 9
     s += needle(at(90), 0, h.chronoColor || '#c0392b');                     // 30-min counter at 3
@@ -4156,7 +4208,10 @@ function dialSpecText(part, mv, state) {
         part.subdials === '12-6' ? ' · date at 12, 24-hour at 6' :
         part.subdials === '3-6-9' ? ' · date at 3, day at 9, 24-hour at 6' :
         part.subdials === '3-9' ? ' · date at 3, day at 9' :
-        part.subdials === '3' ? ' · date at 3' : '') +
+        part.subdials === '2-6-10' ? ' · date at 2, 24-hour at 6, day at 10' :
+        part.subdials === '3' ? ' · date at 3' :
+        part.subdials === '39c' ? ' · small seconds at 3, 60-minute at 9' :
+        part.subdials === '6s10' ? ' · 1/20-second at 12, small seconds at 6, 60-minute at 9' : '') +
       ' · centres ' + (DIAL_REGISTERS[part.subdials] || { dist: 0 }).dist.toFixed(2) + ' mm out'
       : 'None');
   if (part.subdials) {
