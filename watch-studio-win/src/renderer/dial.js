@@ -224,12 +224,13 @@ var DIAL_FIT = {
       positions: []
     }
   },
-  /* Seiko 1F21: 10.0 × 12.5 mm ladies movement; the catalogue cases take a Ø20.0 dial. */
+  /* Seiko 1F21: 10.0 × 12.5 mm ladies movement. The catalogue uses a Ø20.0 mm
+   * placeholder dial, because no loose 1F21 case or dial listing was found. */
   '1f21': {
-    dia: 20.0, hole: null, holeNote: 'per maker cutout — confirm',
+    dia: 20.0, hole: null, holeNote: 'per maker cutout — confirm; Ø20.0 placeholder size',
     feetSet: {
       count: 2, size: 'per the Seiko 1F21 dial drawing',
-      note: 'Two dial legs; positions come from the Seiko 1F21 dial drawing — confirm before cutting. Dial dots are the fallback.',
+      note: 'Two dial legs; positions come from the Seiko 1F21 dial drawing — confirm before cutting. The catalogue Ø20.0 mm size is a placeholder. Dial dots are the fallback.',
       positions: []
     }
   }
@@ -1715,10 +1716,10 @@ var DIAL_REGISTERS = {
   '3-9': { dist: 6.90, r: 2.60, note: 'SII VH64 specification' },
   '3': { dist: 6.90, r: 2.60, note: 'SII VH65 specification' },
   '2-6-10': { dist: 6.90, r: 2.60, note: 'SII VH68 specification' },
-  /* Miyota 6S21 / 6S10 put their small hands at 3 and 9, or 12, 6 and 9. The spacing is
-   * an estimate for the 15-ligne calibre until it is read off the Miyota drawing. */
-  '39c': { dist: 8.50, r: 2.80, note: 'estimated for the Miyota 6S21 — confirm on the drawing' },
-  '6s10': { dist: 8.50, r: 2.80, note: 'estimated for the Miyota 6S10 — confirm on the drawing' }
+  /* Miyota 6S21 / 6S10 put their small hands at 3 and 9, or 12, 6 and 9. Both Miyota
+   * dial drawings put every small-hand post 8.50 mm from the centre. */
+  '39c': { dist: 8.50, r: 2.80, note: 'Miyota 6S21 dial drawing' },
+  '6s10': { dist: 8.50, r: 2.80, note: 'Miyota 6S10 dial drawing' }
 };
 
 /* True when a register sits on that angle — 180 is 6 o'clock, where a date window would have
