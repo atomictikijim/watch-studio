@@ -290,7 +290,7 @@ check('the VH and SP28 movements have dial cuts for the designer, with SP28\'s 1
 check('the VH68, Miyota chrono and 1F21 movements have dial cuts for the designer',
   ['vh68', 'miyota6s21', 'miyota6s10', '1f21'].every((f) => !!context.DIAL_FIT[f]) &&
     context.DIAL_FIT.vh68.dia === 27.5 && context.DIAL_FIT.miyota6s21.dia === 32.5 &&
-    context.DIAL_FIT.miyota6s10.dia === 32.5 && context.DIAL_FIT['1f21'].dia === 20.0 &&
+    context.DIAL_FIT.miyota6s10.dia === 32.5 && context.DIAL_FIT['1f21'].dia === 17.0 &&
     context.DIAL_FIT.miyota6s21.feetSet.count === 2 && context.DIAL_FIT['1f21'].feetSet.count === 2);
 const VH63 = mvOf('vh63');
 const vh63Design = context.customDialPart(context.defaultDialDesign(), VH63, null);
@@ -1596,6 +1596,46 @@ check('the Ronda 515 non-GMT also reaches NH35 cases through the spacer',
     compat('dial', CATALOG.dials.find((d) => d.id === 'd_qt_ivory'), ronda515State).level === 'ok' &&
     compat('hands', CATALOG.hands.find((h) => h.id === 'h_ronda_baton'), ronda515State).level === 'ok',
   'Ronda 515 on 40 mm NH35 diver case');
+
+/* ---------------- VH60–VH68 reach NH35 cases through quartz spacers ---------------- */
+
+const VH_NH_SPACERS = ['vh60', 'vh61', 'vh63', 'vh64', 'vh65', 'vh68'];
+const quartzNhSpacer = (fam) => CATALOG.adapters.find((a) => a.id === 'a_' + fam + '_nh35');
+check('the catalogue carries NH35 spacers for VH60–VH68',
+  VH_NH_SPACERS.every((fam) => {
+    const a = quartzNhSpacer(fam);
+    const mv = CATALOG.movements.find((m) => m.id === fam);
+    return !!(mv && a && a.from === fam && a.to === 'nh35' && !a.dial &&
+      Number(a.price) > 0 && !!a.supplier && /^\d{4}-\d{2}-\d{2}$/.test(a.checked || ''));
+  }),
+  VH_NH_SPACERS.map((fam) => { const a = quartzNhSpacer(fam);
+    return a ? fam + ' $' + a.price + ' ' + a.supplier : fam + ' missing'; }).join(' · '));
+
+const quartzNhBuild = (fam, over) => stateFor(Object.assign({
+  movement: fam, adapter: 'a_' + fam + '_nh35', case: 'c40diver',
+  hands: CATALOG.hands.find((h) => h.family === fam).id,
+  crystal: 'x_sapph_dome', crown: 'w_sii_dt', strap: 's_bracelet'
+}, over || {}));
+check('each VH spacer seats its movement in every NH35 / NH34 case',
+  VH_NH_SPACERS.every((fam) => {
+    const ad = quartzNhSpacer(fam);
+    return !!ad && compat('adapter', ad, quartzNhBuild(fam)).level === 'ok' &&
+      CATALOG.cases.filter((c) => c.family === 'nh35')
+        .every((c) => compat('case', c, quartzNhBuild(fam, { case: c.id })).level === 'ok');
+  }),
+  VH_NH_SPACERS.map((fam) => fam + ':' + (quartzNhSpacer(fam) || {}).supplier).join(' '));
+
+const vh60NhBuild = quartzNhBuild('vh60');
+check('the VH spacers keep the VH registers on a custom NH35-feet dial',
+  VH_NH_SPACERS.every((fam) => {
+    const mv = CATALOG.movements.find((m) => m.id === fam);
+    const dm = context.dialMovementFor(mv, quartzNhSpacer(fam));
+    const part = context.customDialPart(FONT_DIAL, dm, null, 30);
+    return dm.family === 'nh35' && part.family === 'nh35' &&
+      part.subdials === mv.subdials && compat('dial', part, quartzNhBuild(fam)).level === 'ok';
+  }) && compat('dial', CATALOG.dials.find((d) => d.id === 'd_node'), vh60NhBuild).level === 'block',
+  VH_NH_SPACERS.map((fam) => fam + ':' + CATALOG.movements.find((m) => m.id === fam).subdials).join(' ') +
+    ' · ' + compat('dial', CATALOG.dials.find((d) => d.id === 'd_node'), vh60NhBuild).msg);
 
 /* ---------------- a case has a shape and puts its crown at 3 ---------------- */
 

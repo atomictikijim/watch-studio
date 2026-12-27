@@ -40,7 +40,8 @@ var SUPPLIER_SITES = {
   'Weezmods':    { site: 'https://weezmods.com/',          search: 'https://weezmods.com/en-us/search?q=' },
   'Tandorio':    { site: 'https://tandoriowatch.com/',    search: 'https://tandoriowatch.com/search?q=' },
   'Watchband-Shop': { site: 'https://www.watchband-shop.com/', search: 'https://www.watchband-shop.com/search?search=' },
-  'CHROONOO':    { site: 'https://www.chroonoo.com/',      search: 'https://www.chroonoo.com/?s=' }
+  'SecTime':     { site: 'https://www.sectime.co.uk/',     search: 'https://www.sectime.co.uk/index.php?main_page=advanced_search_result&keyword=' },
+  'Meridiano':   { site: 'https://www.meridiano.fr/',      search: 'https://www.meridiano.fr/search?q=' }
 };
 
 /* The day the prices below were read off the suppliers. The parts list, the copy-out and the
@@ -291,7 +292,9 @@ var CATALOG = {
    * mount; `dial` names the dial feet family when the spacer only seats the movement and keeps
    * its own dial feet, and defaults to `to`. The VH31 clip gives NH35 case mount and dial feet
    * holes, as used in the VH31 Santos-style build. The Ronda 515 ring seats the 515 / 515.24H
-   * in an NH35 / NH34 case and leaves the Ronda dial on its own feet. */
+   * in an NH35 / NH34 case and leaves the Ronda dial on its own feet. The Meridiano quartz
+   * spacer seats the VH60–VH68 in NH35 cases with NH35 dial feet holes; the AliExpress
+   * 29.5 mm ring does the same for the SP28. */
   adapters: [
     {
       id: 'a_vh31_nh35', name: 'VH31-to-NH35 spacer adapter',
@@ -304,6 +307,42 @@ var CATALOG = {
       from: 'ronda515', to: 'nh35', dial: 'ronda515',
       price: 1.09, supplier: 'AliExpress', checked: '2026-12-24',
       spec: 'Seats Ronda 515 / 515.24H in an NH35 / NH34 case · Ø28.7 outside · Ø25.6 inside · 5 mm deep · Ronda dial feet · check dial height'
+    },
+    {
+      id: 'a_vh60_nh35', name: 'VH60-to-NH35 movement spacer',
+      from: 'vh60', to: 'nh35',
+      price: 3.00, supplier: 'Meridiano', checked: '2026-12-27',
+      spec: 'Seats VH60 in an NH35 / NH36 / NH38 / NH70 / NH72 case · NH35 dial feet holes · moulded plastic · custom dial needs the subdial at 6'
+    },
+    {
+      id: 'a_vh61_nh35', name: 'VH61-to-NH35 movement spacer',
+      from: 'vh61', to: 'nh35',
+      price: 3.00, supplier: 'Meridiano', checked: '2026-12-27',
+      spec: 'Seats VH61 in an NH35 / NH36 / NH38 / NH70 / NH72 case · NH35 dial feet holes · moulded plastic · custom dial needs the subdials at 12 and 6'
+    },
+    {
+      id: 'a_vh63_nh35', name: 'VH63-to-NH35 movement spacer',
+      from: 'vh63', to: 'nh35',
+      price: 3.00, supplier: 'Meridiano', checked: '2026-12-27',
+      spec: 'Seats VH63 in an NH35 / NH36 / NH38 / NH70 / NH72 case · NH35 dial feet holes · moulded plastic · custom dial needs the subdials at 3, 6 and 9'
+    },
+    {
+      id: 'a_vh64_nh35', name: 'VH64-to-NH35 movement spacer',
+      from: 'vh64', to: 'nh35',
+      price: 3.00, supplier: 'Meridiano', checked: '2026-12-27',
+      spec: 'Seats VH64 in an NH35 / NH36 / NH38 / NH70 / NH72 case · NH35 dial feet holes · moulded plastic · custom dial needs the subdials at 3 and 9'
+    },
+    {
+      id: 'a_vh65_nh35', name: 'VH65-to-NH35 movement spacer',
+      from: 'vh65', to: 'nh35',
+      price: 3.00, supplier: 'Meridiano', checked: '2026-12-27',
+      spec: 'Seats VH65 in an NH35 / NH36 / NH38 / NH70 / NH72 case · NH35 dial feet holes · moulded plastic · custom dial needs the subdial at 3'
+    },
+    {
+      id: 'a_vh68_nh35', name: 'VH68-to-NH35 movement spacer',
+      from: 'vh68', to: 'nh35',
+      price: 3.00, supplier: 'Meridiano', checked: '2026-12-27',
+      spec: 'Seats VH68 in an NH35 / NH36 / NH38 / NH70 / NH72 case · NH35 dial feet holes · moulded plastic · custom dial needs the subdials at 2, 6 and 10'
     }
   ],
 
@@ -781,21 +820,21 @@ var CATALOG = {
       spec: 'Ø44 · lug 22 · 33.0 crystal · 32.5 opening · 2 pushers · 6S21 / 6S10'
     },
 
-    /* ---- Seiko 1F21: 10.0 × 12.5 mm ladies movement, 20.0 mm dial. No loose 1F21
-     * case listing was found, so these sizes are placeholders, labelled as such. ---- */
+    /* ---- Seiko 1F21: 10.0 × 12.5 mm movement, sized to the round Seiko
+     * 1F21-0050: 26 mm case, 7.0 mm thick, 12 mm lugs, 20.0 mm crystal and Ø17.0 mm dial. ---- */
     {
-      id: 'c28ladies', name: '28 mm ladies dress case (placeholder)', family: '1f21', finish: 'steel',
-      dia: 28, height: 7.6, lugWidth: 14, crystalDia: 24.0, dialOpening: 20.3,
+      id: 'c26ladies', name: '26 mm ladies dress case', family: '1f21', finish: 'steel',
+      dia: 26, height: 7.0, lugWidth: 12, crystalDia: 20.0, dialOpening: 17.3,
       bezelRecess: null, crownThread: 'sii-dt',
       price: 38.00, supplier: 'Cousins UK',
-      spec: 'Placeholder size · no matching listing · Ø28 · lug 14 · 24.0 crystal · 20.3 opening'
+      spec: 'Ø26 · lug 12 · 20.0 crystal · 17.3 opening · 7.0 thick'
     },
     {
-      id: 'c28ladies_gold', name: '28 mm ladies dress case, gold plate (placeholder)', family: '1f21', finish: 'gold-plate',
-      dia: 28, height: 7.6, lugWidth: 14, crystalDia: 24.0, dialOpening: 20.3,
+      id: 'c26ladies_gold', name: '26 mm ladies dress case, gold plate', family: '1f21', finish: 'gold-plate',
+      dia: 26, height: 7.0, lugWidth: 12, crystalDia: 20.0, dialOpening: 17.3,
       bezelRecess: null, crownThread: 'sii-dt',
       price: 42.00, supplier: 'Cousins UK',
-      spec: 'Placeholder size · no matching listing · Ø28 · lug 14 · 24.0 crystal · 20.3 opening · gold plate'
+      spec: 'Ø26 · lug 12 · 20.0 crystal · 17.3 opening · 7.0 thick · gold plate'
     }
   ],
 
@@ -1559,16 +1598,16 @@ var CATALOG = {
       spec: 'Ø32.5 · 1/20 sec at 12 · small sec at 6 · 60-min at 9 · date at 3'
     },
     {
-      id: 'd_1f21_white', name: '1F21 ladies white dial (placeholder)', family: '1f21', dia: 20.0,
+      id: 'd_1f21_white', name: '1F21 ladies white dial', family: '1f21', dia: 17.0,
       date: 'none', color: '#f2f0ea', accent: '#2a2f36', texture: 'matte', indices: 'baton',
       price: 16.00, supplier: 'AliExpress',
-      spec: 'Placeholder size Ø20.0 · no window · printed track'
+      spec: 'Ø17.0 · no window · printed track'
     },
     {
-      id: 'd_1f21_champagne', name: '1F21 ladies champagne dial (placeholder)', family: '1f21', dia: 20.0,
+      id: 'd_1f21_champagne', name: '1F21 ladies champagne dial', family: '1f21', dia: 17.0,
       date: 'none', color: '#d8c9a8', accent: '#3a2418', texture: 'sunray', indices: 'applied',
       price: 19.00, supplier: 'Cousins UK',
-      spec: 'Placeholder size Ø20.0 · no window · champagne sunray'
+      spec: 'Ø17.0 · no window · champagne sunray'
     }
   ],
 
@@ -2029,74 +2068,74 @@ var CATALOG = {
     {
       id: 'h_vh60', name: 'VH60 baton hands', family: 'vh60',
       bores: { h: 1.20, m: 0.70, s: 0.17, sub: 0.20 },
-      style: 'baton', color: '#d7dce2', len: { h: 8.5, m: 12.0, s: 12.5 },
-      price: 18.00, supplier: 'AliExpress',
-      spec: '8.5/12/12.5 mm · bores 1.20/0.70/0.17 · subdial 0.20 · lume'
+      style: 'baton', color: '#d7dce2', len: { h: 8.0, m: 12.0, s: 12.0 },
+      price: 14.85, supplier: 'Esslinger', checked: '2026-12-26',
+      spec: '12/8 mm pair · 12 mm seconds · 1 × 0.20 subdial 3 mm · Esslinger 86.322.25 + 86.671.9A.9 + 86.252.20S'
     },
     {
       id: 'h_vh61', name: 'VH61 baton hands', family: 'vh61',
       bores: { h: 1.20, m: 0.70, s: 0.17, sub: 0.20 },
-      style: 'baton', color: '#d7dce2', len: { h: 8.5, m: 12.0, s: 12.5 },
-      price: 18.00, supplier: 'AliExpress',
-      spec: '8.5/12/12.5 mm · bores 1.20/0.70/0.17 · subdial 0.20 · lume'
+      style: 'baton', color: '#d7dce2', len: { h: 8.0, m: 12.0, s: 12.0 },
+      price: 19.30, supplier: 'Esslinger', checked: '2026-12-26',
+      spec: '12/8 mm pair · 12 mm seconds · 2 × 0.20 subdial 3 mm · Esslinger 86.322.25 + 86.671.9A.9 + 2 × 86.252.20S'
     },
     {
       id: 'h_vh63', name: 'VH63 baton hands', family: 'vh63',
       bores: { h: 1.20, m: 0.70, s: 0.17, sub: 0.20 },
-      style: 'baton', color: '#d7dce2', len: { h: 8.5, m: 12.0, s: 12.5 },
-      price: 19.00, supplier: 'Namoki Mods',
-      spec: '8.5/12/12.5 mm · bores 1.20/0.70/0.17 · subdial 0.20 · lume'
+      style: 'baton', color: '#d7dce2', len: { h: 8.0, m: 12.0, s: 12.0 },
+      price: 23.75, supplier: 'Esslinger', checked: '2026-12-26',
+      spec: '12/8 mm pair · 12 mm seconds · 3 × 0.20 subdial 3 mm · Esslinger 86.322.25 + 86.671.9A.9 + 3 × 86.252.20S'
     },
     {
       id: 'h_vh64', name: 'VH64 baton hands', family: 'vh64',
       bores: { h: 1.20, m: 0.70, s: 0.17, sub: 0.20 },
-      style: 'baton', color: '#d7dce2', len: { h: 8.5, m: 12.0, s: 12.5 },
-      price: 18.00, supplier: 'Cousins UK',
-      spec: '8.5/12/12.5 mm · bores 1.20/0.70/0.17 · subdial 0.20 · lume'
+      style: 'baton', color: '#d7dce2', len: { h: 8.0, m: 12.0, s: 12.0 },
+      price: 19.30, supplier: 'Esslinger', checked: '2026-12-26',
+      spec: '12/8 mm pair · 12 mm seconds · 2 × 0.20 subdial 3 mm · Esslinger 86.322.25 + 86.671.9A.9 + 2 × 86.252.20S'
     },
     {
       id: 'h_vh65', name: 'VH65 baton hands', family: 'vh65',
       bores: { h: 1.20, m: 0.70, s: 0.17, sub: 0.20 },
-      style: 'baton', color: '#d7dce2', len: { h: 8.5, m: 12.0, s: 12.5 },
-      price: 17.00, supplier: 'AliExpress',
-      spec: '8.5/12/12.5 mm · bores 1.20/0.70/0.17 · subdial 0.20 · lume'
+      style: 'baton', color: '#d7dce2', len: { h: 8.0, m: 12.0, s: 12.0 },
+      price: 14.85, supplier: 'Esslinger', checked: '2026-12-26',
+      spec: '12/8 mm pair · 12 mm seconds · 1 × 0.20 subdial 3 mm · Esslinger 86.322.25 + 86.671.9A.9 + 86.252.20S'
     },
     {
       id: 'h_vh68', name: 'VH68 baton hands', family: 'vh68',
       bores: { h: 1.20, m: 0.70, s: 0.17, sub: 0.20 },
-      style: 'baton', color: '#d7dce2', len: { h: 8.5, m: 12.0, s: 12.5 },
-      price: 16.00, supplier: 'Sofly',
-      spec: '8.5/12/12.5 mm · bores 1.20/0.70/0.17 · subdial 0.20 · lume'
+      style: 'baton', color: '#d7dce2', len: { h: 8.0, m: 12.0, s: 12.0 },
+      price: 23.75, supplier: 'Esslinger', checked: '2026-12-26',
+      spec: '12/8 mm pair · 12 mm seconds · 3 × 0.20 subdial 3 mm · Esslinger 86.322.25 + 86.671.9A.9 + 3 × 86.252.20S'
     },
     {
       id: 'h_sp28', name: 'SP28 baton hands', family: 'sp28',
       bores: { h: 1.20, m: 0.70, s: 0.17 },
-      style: 'baton', color: '#d7dce2', len: { h: 8.0, m: 11.2, s: 11.0 },
-      price: 16.00, supplier: 'GESMART',
-      spec: 'Bores 1.20/0.70/0.17 · SP28 seconds pinion · lume'
+      style: 'baton', color: '#d7dce2', len: { h: 8.0, m: 12.0, s: 12.0 },
+      price: 2.90, supplier: 'Cousins UK', checked: '2026-12-26',
+      spec: '12/8 mm pair · 12 mm seconds · bores 1.20/0.70/0.17 · Cousins H62211 pair + H20788 pack of 3'
     },
     {
       id: 'h_m6s21', name: 'Miyota 6S21 chrono hands', family: 'miyota6s21',
       bores: { h: 1.20, m: 0.70, s: 0.26, chrono: 0.17, sub: 0.26 },
       style: 'baton', color: '#e4e8ec', chronoColor: '#c0392b',
-      len: { h: 11.4, m: 15.0, s: 14.8 },
-      price: 28.00, supplier: 'Hps1source',
-      spec: 'Bores 1.20/0.70/0.26 · chrono 0.17 · subdial 0.26 · red centre hand'
+      len: { h: 10.5, m: 15.5, s: 14.0 },
+      price: 19.30, supplier: 'Esslinger', checked: '2026-12-26',
+      spec: '15.5/10.5 mm pair · red 14 mm chrono · 2 × 0.26 subdial 4 mm · Esslinger 86.585.9 + 86.6020.1.5 + 2 × 86.6015.5S'
     },
     {
       id: 'h_m6s10', name: 'Miyota 6S10 chrono hands', family: 'miyota6s10',
       bores: { h: 1.20, m: 0.70, s: 0.26, chrono: 0.17, sub: 0.26 },
       style: 'baton', color: '#e4e8ec', chronoColor: '#c0392b',
-      len: { h: 11.4, m: 15.0, s: 14.8 },
-      price: 29.00, supplier: 'Hps1source',
-      spec: 'Bores 1.20/0.70/0.26 · chrono 0.17 · subdial 0.26 · red centre hand'
+      len: { h: 10.5, m: 15.5, s: 14.0 },
+      price: 23.75, supplier: 'Esslinger', checked: '2026-12-26',
+      spec: '15.5/10.5 mm pair · red 14 mm chrono · 3 × 0.26 subdial 4 mm · Esslinger 86.585.9 + 86.6020.1.5 + 3 × 86.6015.5S'
     },
     {
-      id: 'h_1f21', name: '1F21 slim baton hands (placeholder)', family: '1f21',
+      id: 'h_1f21', name: '1F21 slim baton hands', family: '1f21',
       bores: { h: 0.90, m: 0.45, s: 0.20 },
-      style: 'baton', color: '#d7dce2', len: { h: 6.2, m: 8.6, s: 8.4 },
-      price: 16.00, supplier: 'Cousins UK',
-      spec: 'Placeholder lengths · bores 0.90/0.45/0.20 · 1F21 seconds pinion · lume'
+      style: 'baton', color: '#d7dce2', len: { h: 5.0, m: 8.0, s: 9.0 },
+      price: 10.40, supplier: 'Esslinger', checked: '2026-12-26',
+      spec: '8/5 mm pair · 9 mm seconds · bores 0.90/0.45/0.20 · Esslinger 86.322.10 + 86.730.9'
     }
   ],
 
@@ -2212,9 +2251,9 @@ var CATALOG = {
       spec: 'Ø28.4 / 25.6 · slim ring, more dial shows'
     },
     {
-      id: 'ch_24_min', name: 'Minute-track chapter ring, 24.0 (placeholder)', od: 24.0, inner: 20.3, scale: 'minutes', face: '#20262c',
+      id: 'ch_20_min', name: 'Minute-track chapter ring, 20.0', od: 20.0, inner: 17.3, scale: 'minutes', face: '#20262c',
       ink: '#dfe4e8', price: 12.00, supplier: 'AliExpress',
-      spec: 'Placeholder size Ø24.0 / 20.3 · printed minute track'
+      spec: 'Ø20.0 / 17.3 · printed minute track'
     },
     {
       id: 'ch_33_plain', name: 'Plain chapter ring, 33.0', od: 33.0, inner: 32.0, scale: 'plain',
@@ -2270,9 +2309,9 @@ var CATALOG = {
       spec: 'Ø30.0 × 1.0 mm · mineral'
     },
     {
-      id: 'x_mineral24', name: 'Mineral glass, Ø24.0', dia: 24.0, style: 'mineral', t: 1.0,
+      id: 'x_mineral20', name: 'Mineral glass, Ø20.0', dia: 20.0, style: 'mineral', t: 1.0,
       price: 1.65, supplier: 'Esslinger', checked: '2026-12-26',
-      spec: 'Ø24.0 × 1.0 mm · flat round mineral'
+      spec: 'Ø20.0 × 1.0 mm · flat round mineral'
     }
   ],
 
@@ -2286,6 +2325,11 @@ var CATALOG = {
       id: 'w_sii_plain', name: 'Plain crown, tap 10', thread: 'sii-dt', dia: 5.5, fitting: 'push', shape: 'knurled',
       price: 7.00, supplier: 'Cousins UK',
       spec: 'Seiko tap-10 tube · 5.5 mm · knurled'
+    },
+    {
+      id: 'w_sii_4mm', name: 'Seiko 40M0 crown, 4 mm', thread: 'sii-dt', dia: 4.0, fitting: 'push', shape: 'knurled',
+      price: 5.95, supplier: 'Cousins UK',
+      spec: 'Seiko 40M0CNA6 / 40M0CNK1 · 4.0 mm · 1F21-0050 crown'
     },
     {
       id: 'w_big_8mm', name: 'Oversize crown, 8 mm', thread: 'sii-dt', dia: 8.0, fitting: 'push', shape: 'onion',
@@ -2453,16 +2497,16 @@ var CATALOG = {
       spec: '22 mm · nylon · brushed hardware'
     },
     {
-      id: 's_leather14', name: 'Black slim leather, 14', lugWidth: 14, buckleWidth: 14, thickness: 2.0, quickRelease: false, type: 'leather', look: 'leather',
+      id: 's_leather12', name: 'Black slim leather, 12', lugWidth: 12, buckleWidth: 12, thickness: 2.0, quickRelease: false, type: 'leather', look: 'leather',
       color: '#1c1e21',
       price: 19.95, supplier: 'Watchband-Shop', checked: '2026-12-26',
-      spec: '14 mm · 14 mm buckle · 2.0 mm · grained calf'
+      spec: '12 mm · 12 mm buckle · 2.0 mm · grained calf'
     },
     {
-      id: 's_suede14', name: 'Grey suede strap, 14', lugWidth: 14, buckleWidth: 12, thickness: 2.5, quickRelease: false, type: 'leather', look: 'suede',
+      id: 's_suede12', name: 'Grey suede strap, 12', lugWidth: 12, buckleWidth: 12, thickness: 2.0, quickRelease: false, type: 'leather', look: 'suede',
       color: '#6d7378',
-      price: 40.04, supplier: 'CHROONOO', checked: '2026-12-26',
-      spec: '14 mm · 12 mm buckle · 2.5 mm · suede'
+      price: 13.95, supplier: 'SecTime', checked: '2026-12-26',
+      spec: '12 mm · 12 mm buckle · 2.0 mm · suede'
     }
   ],
 

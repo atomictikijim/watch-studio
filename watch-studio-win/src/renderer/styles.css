@@ -833,6 +833,14 @@ h1, h2, p { margin: 0; }
 .toast:not(.show) .toastbtn { pointer-events: none; }
 .toastbtn:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 
+/* ---------- short screens ---------- */
+
+/* On a short window the parts list is only a thin scroll area. A sticky header would cover
+ * the row scrolled under it (and its Recheck button), so let the header scroll away. */
+@media (max-height: 720px) {
+  .bomrow.head { position: static; }
+}
+
 /* ---------- narrow screens ---------- */
 
 @media (max-width: 1060px) {

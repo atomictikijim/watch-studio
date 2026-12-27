@@ -224,13 +224,13 @@ var DIAL_FIT = {
       positions: []
     }
   },
-  /* Seiko 1F21: 10.0 × 12.5 mm ladies movement. The catalogue uses a Ø20.0 mm
-   * placeholder dial, because no loose 1F21 case or dial listing was found. */
+  /* Seiko 1F21: 10.0 × 12.5 mm ladies movement, sized to the round
+   * Seiko 1F21-0050 case and its Ø20.0 mm crystal. */
   '1f21': {
-    dia: 20.0, hole: null, holeNote: 'per maker cutout — confirm; Ø20.0 placeholder size',
+    dia: 17.0, hole: null, holeNote: 'per maker cutout — confirm',
     feetSet: {
       count: 2, size: 'per the Seiko 1F21 dial drawing',
-      note: 'Two dial legs; positions come from the Seiko 1F21 dial drawing — confirm before cutting. The catalogue Ø20.0 mm size is a placeholder. Dial dots are the fallback.',
+      note: 'Two dial legs; positions come from the Seiko 1F21 dial drawing — confirm before cutting. Dial dots are the fallback.',
       positions: []
     }
   }
