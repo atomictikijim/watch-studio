@@ -64,6 +64,13 @@ When a beta has proved good, do not mark that beta Latest: cut the stable from i
 
 ## Changelog
 
+### 0.36.0-beta.2 — simpler UI, watch design wording and more movements with a full watch
+
+- **The interface is simpler to scan.** The right column puts **Saved designs** first, then **Watch design**, **Fit check** and collapsible **Proof checklist**; **Spacer adapter** and **Chapter ring** sit behind **More / Less**; sheet, picture and file actions share one **Export / share** menu; **Compare two designs…** stays hidden until two designs are saved; and the dial designer opens on the basic look with technical and maker choices folded into **Advanced options**. The fold keeps its open state, focus and scroll after an edit.
+- **Wording uses watch design and design file.** The panel, File menu, open and save dialogs, backup restore dialogs, toasts, crash box, maker readme and backup labels say **watch design** and **design file**; the printable **build sheet** and the `.watchbuild` file keep their names.
+- **More movements have a full watch.** The VH60–VH65, VH68, SP28, Miyota 6S21 and 6S10 and Seiko 1F21 movements now have cases, dials and hand sets, and six Meridiano VH spacers reach the NH35 / NH34 cases. The unverified AliExpress SP28 holder is left out, and unverified prices carry the catalogue check date. On a short window the parts-list header scrolls away so **Recheck** is not covered.
+- **Tests.** Fit: 590 checks pass. Main: 114 checks pass. Window: 509 checks pass. Tablet UI: 24 checks pass. Full suite: 1237 checks, about 244 s.
+
 ### 0.36.0-beta.1 — custom marker artwork and a lower logo
 
 - **Both dial designers take custom marker artwork.** A **Marker artwork** upload sits with the logo controls. The image replaces the drawn hour markers (numeral slots stay) and turns with each hour; clearing **Turn with each hour** keeps it upright. The base marker box is 2.6 × 2.2 mm scaled by the marker size, and the preview, SVG, spec and saved dial carry it.
