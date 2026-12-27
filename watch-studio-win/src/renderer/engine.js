@@ -16,7 +16,7 @@ var KEY = {
 };
 
 var CATEGORIES = [
-  { key: 'movement', label: 'Movement', required: true,  hint: 'Pick a style above first — it decides which movements are offered.' },
+  { key: 'movement', label: 'Movement', required: true,  hint: 'Choose the movement — it sets which cases, dials and hands fit.' },
   { key: 'adapter',  label: 'Spacer adapter', required: false, hint: 'Optional — seats a VH31 or Ronda 515 in an NH35 / NH34 case; the VH31 adapter gives NH35 dial feet, the Ronda spacer keeps Ronda feet.' },
   { key: 'case',     label: 'Case',     required: true,  hint: 'Must take this movement footprint (and its pushers).' },
   { key: 'dial',     label: 'Dial',     required: true,  hint: 'Feet, centre hole, date window and subdial openings must match.' },
@@ -617,7 +617,7 @@ function fitClauses(notes) {
   var stackWarns = warns.length - partWarns;
   var clauses = [];
   if (blocks.length) {
-    clauses.push(blocks.length === 1 ? '1 part blocks the build' : blocks.length + ' parts block the build');
+    clauses.push(blocks.length === 1 ? '1 part blocks the design' : blocks.length + ' parts block the design');
   }
   if (partWarns) clauses.push(partWarns === 1 ? '1 part needs a check' : partWarns + ' parts need a check');
   if (stackWarns) clauses.push('the hand stack needs a check');

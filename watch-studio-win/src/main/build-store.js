@@ -198,14 +198,14 @@ function backupLabel(entry, when) {
   if (!inside) {
     parts.push('contents unreadable');
   } else if (inside.names.length > LABEL_NAMES) {
-    parts.push(inside.names.length + ' builds: ' + inside.names.slice(0, LABEL_NAMES).join(', ') +
+    parts.push(inside.names.length + ' designs: ' + inside.names.slice(0, LABEL_NAMES).join(', ') +
       ' +' + (inside.names.length - LABEL_NAMES) + ' more');
   } else if (inside.names.length) {
     parts.push(inside.names.join(', '));
   } else if (inside.bench) {
     parts.push('bench: ' + inside.bench);
   } else {
-    parts.push('no saved builds');
+    parts.push('no saved designs');
   }
   return parts.join(' · ');
 }
@@ -218,7 +218,7 @@ function safeStem(name, fallback) {
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 80);
-  return stem || fallback || 'Watch build';
+  return stem || fallback || 'Watch design';
 }
 
 /* A save dialog's answer with the extension the file has to carry: typing a name without it is
@@ -306,7 +306,7 @@ function readBuildFile(file, maxBytes) {
   try {
     const stat = fs.statSync(file);
     if (!stat.isFile() || stat.size > (maxBytes || BUILD_MAX_BYTES)) {
-      return { opened: false, error: 'That file is too big to be a build.' };
+      return { opened: false, error: 'That file is too big to be a design file.' };
     }
     return { opened: true, path: file, name: path.basename(file), content: fs.readFileSync(file, 'utf8') };
   } catch (err) {
@@ -352,14 +352,14 @@ function makerFileNote(name) {
     return 'The proof checklist: every item confirmed before the order, with the day it was ticked.';
   }
   if (/\.watchbuild$/.test(leaf)) {
-    return 'The build as a Watch Studio file — open it in the app to see or change the build.';
+    return 'The design file: open it in Watch Studio to see or change the watch design.';
   }
   if (/^dial-.*\.svg$/.test(leaf)) return 'The dial artwork at 1:1, as a vector. One unit is one millimetre.';
   if (/^dial-spec-.*\.txt$/.test(leaf)) return 'The dial maker\'s spec: colours, feet, centre hole, apertures, print.';
   if (/^logo-lower-.*\.(svg|png|jpg|jpeg)$/.test(leaf)) return 'The lower logo on its own, at its own size, for the printer.';
   if (/^logo-.*\.(svg|png|jpg|jpeg)$/.test(leaf)) return 'The logo on its own, at its own size, for the printer.';
   if (/^marker-.*\.(svg|png|jpg|jpeg)$/.test(leaf)) return 'The custom marker artwork on its own, for the printer.';
-  return 'From the build folder.';
+  return 'From the maker folder.';
 }
 
 function makerReadme(files, name) {
@@ -490,7 +490,7 @@ function crashBox(err, logPath) {
   return {
     type: 'error',
     title: 'Watch Studio hit an error',
-    message: 'Something in Watch Studio failed. Your build is where you left it.',
+    message: 'Something in Watch Studio failed. Your watch design is where you left it.',
     detail: headline + '\n\nHelp → Copy a report puts the version, the parts on the bench and the last ' +
       'error on the clipboard, so you can send them on. The log is ' + log + '.',
     buttons: ['Copy a report', 'Keep working'],

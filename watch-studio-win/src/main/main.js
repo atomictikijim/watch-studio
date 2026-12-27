@@ -242,7 +242,7 @@ function showAbout() {
     /* The channel first: a tester who opens this box wants to know whether the build they run is
      * the one that holds still, and the Releases page says the same thing in its Latest badge. */
     detail: channelNote(app.getVersion()) + '\n\n' +
-      'Plan and price watch builds, and design a custom dial for a dial maker.\n\n' +
+      'Plan and price watch designs, and design a custom dial for a dial maker.\n\n' +
       'Electron ' + process.versions.electron + ' · Chromium ' + process.versions.chrome + '\n' +
       'Artwork and specs are saved wherever you choose. Nothing leaves this computer.',
     buttons: ['OK']
@@ -346,10 +346,10 @@ function buildMenu() {
     {
       label: 'File',
       submenu: [
-        { label: 'Open build…', accelerator: 'CmdOrCtrl+O', click: () => sendMenu('open-build') },
+        { label: 'Open design file…', accelerator: 'CmdOrCtrl+O', click: () => sendMenu('open-build') },
         /* Ctrl+S itself is taken by the page, so the item needs no accelerator of its own. */
-        { label: 'Save build', click: () => sendMenu('save-build') },
-        { label: 'Save build as…', accelerator: 'CmdOrCtrl+Shift+S', click: () => sendMenu('save-build-as') },
+        { label: 'Save design file', click: () => sendMenu('save-build') },
+        { label: 'Save design file as…', accelerator: 'CmdOrCtrl+Shift+S', click: () => sendMenu('save-build-as') },
         { label: 'Send to maker…', click: () => sendMenu('maker-bundle') },
         { type: 'separator' },
         { label: 'Export the whole library…', click: () => sendMenu('export-library') },
@@ -657,8 +657,8 @@ ipcMain.handle('backups:choose', async (event) => {
       dialog.showMessageBox(owner, {
         type: 'info',
         title: 'No backups yet',
-        message: 'There is no earlier copy of the saved builds to restore.',
-        detail: 'Watch Studio keeps a copy of the saved build before it replaces it — at most ' +
+        message: 'There is no earlier copy of the saved designs to restore.',
+        detail: 'Watch Studio keeps a copy of the save before it replaces it — at most ' +
           'one every ten minutes, twelve in all — so a backup appears once the app has been ' +
           'used for a while.',
         buttons: ['OK']
@@ -678,8 +678,8 @@ ipcMain.handle('backups:choose', async (event) => {
     const result = await dialog.showMessageBox(owner, {
       type: 'warning',
       title: 'Restore a backup',
-      message: 'Replace the bench and the build library with an earlier copy?',
-      detail: 'The backup replaces everything saved: the bench, the build library, the dials and ' +
+      message: 'Replace the bench and the saved designs with an earlier copy?',
+      detail: 'The backup replaces everything saved: the bench, the saved designs, the dials and ' +
         'any parts added from links. ' + (store.bytes()
           ? 'The save as it is now is copied aside first, so restoring again undoes this.'
           : 'Nothing is saved yet, so there is nothing to keep first.'),
@@ -771,9 +771,9 @@ ipcMain.handle('build:save', async (event, payload) => {
 
   if (!file) {
     const result = await dialog.showSaveDialog(owner, {
-      title: 'Save build',
+      title: 'Save design file',
       defaultPath: path.join(lastBuildFolder(), safeStem(data.name) + '.' + BUILD_EXT),
-      filters: [{ name: 'Watch build', extensions: [BUILD_EXT] }],
+      filters: [{ name: 'Watch design file', extensions: [BUILD_EXT] }],
       properties: ['createDirectory', 'showOverwriteConfirmation']
     });
     if (result.canceled || !result.filePath) return { saved: false };
@@ -788,7 +788,7 @@ ipcMain.handle('build:save', async (event, payload) => {
     dialog.showMessageBox(owner, {
       type: 'error',
       title: 'Could not save',
-      message: 'The build file was not written.',
+      message: 'The design file was not written.',
       detail: String((err && err.message) || err)
     });
     return { saved: false, error: 'write failed' };
@@ -802,10 +802,10 @@ ipcMain.handle('build:open', async (event, payload) => {
   const owner = BrowserWindow.fromWebContents(event.sender) || mainWindow;
   const answer = chosenPath(payload || {});
   const result = answer ? { canceled: false, filePaths: [answer] } : await dialog.showOpenDialog(owner, {
-    title: 'Open a build',
+    title: 'Open a design file',
     defaultPath: lastBuildFolder(),
     filters: [
-      { name: 'Watch build', extensions: [BUILD_EXT] },
+      { name: 'Watch design file', extensions: [BUILD_EXT] },
       { name: 'All files', extensions: ['*'] }
     ],
     properties: ['openFile']
@@ -933,7 +933,7 @@ function openIncomingBuild(file) {
       const options = {
         type: 'error',
         title: 'Could not open',
-        message: 'That file is not a Watch Studio build.',
+        message: 'That file is not a Watch Studio design file.',
         detail: read.error || '',
         buttons: ['OK']
       };

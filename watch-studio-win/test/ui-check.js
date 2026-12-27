@@ -6,10 +6,10 @@
  *   WS_PORT=9400 npm run test:ui   a different DevTools port
  *
  * Starts this folder's app on a throwaway profile, drives it with real mouse and key
- * events over the DevTools protocol, checks the style -> movement -> quartz-build flow,
+ * events over the DevTools protocol, checks the template -> movement -> quartz-build flow,
  * the dial library (Save as new, Use this dial, the two-step Delete by mouse and by
  * Enter, Escape handing focus back, Tab staying inside the designer), that the designer
- * waits for a style, movement and case, that a watch design saves to disk and loads
+ * waits for a template, movement and case, that a watch design saves to disk and loads
  * back, that Ctrl+S writes over the file the build was opened from, what the build-sheet PDF
  * carries, and that a `.watchbuild` opened from Explorer — at startup, and while the app is
  * running — lands on the bench, that a `.watchlib` opened the same way is merged into the
@@ -63,8 +63,29 @@ async function run(cdp, profile) {
     await sleep(180);
   };
 
-  /* The style is a lookup now: set the select and let its change event do what a choice does. */
-  const pickStyle = async (id) => {
+  /* Spacer adapter and Chapter ring sit behind More; their tabs exist only while it is open. */
+  const clickTab = async (key) => {
+    if (key === 'adapter' || key === 'chapter') {
+      const shown = await evaluate(`!!document.querySelector('.tab[data-tab="${key}"]')`);
+      if (!shown) await click('#tabmore');
+    }
+    await click(`.tab[data-tab="${key}"]`);
+  };
+
+  const openShare = async () => {
+    if (await evaluate(`document.getElementById('sharemenu').hidden`)) await click('#sharebtn');
+  };
+
+  const openAdvanced = async () => {
+    const closed = await evaluate(`(() => { const d = document.getElementById('dadv'); return !!d && !d.open; })()`);
+    if (closed) {
+      await click('#dadvsum');
+      await sleep(120);
+    }
+  };
+
+  /* The template is a lookup now: set the select and let its change event do what a choice does. */
+  const pickTemplate = async (id) => {
     await evaluate(`(() => { const select = document.querySelector('#builds');
       select.value = ${JSON.stringify(id)};
       select.dispatchEvent(new Event('change', { bubbles: true })); })()`);
@@ -134,6 +155,66 @@ async function run(cdp, profile) {
 
   /* ---------------- the proof checklist ---------------- */
 
+  /* The right panel puts saved designs first and folds the proof checklist shut. */
+  const sideFolds = await evaluate(`(() => {
+    const aside = document.querySelector('.layers');
+    const secs = [...aside.querySelectorAll(':scope > details.sidefold')];
+    return {
+      ids: secs.map((d) => d.id),
+      open: secs.map((d) => d.open),
+      heads: secs.map((d) => d.querySelector('summary').textContent.split(' ').filter(Boolean).join(' ')),
+      sideFiles: aside.querySelectorAll('#designopenbtn, #designsavefilebtn, #designmakerbtn, #libraryexportbtn, #libraryimportbtn').length,
+      compareHidden: document.getElementById('designcomparebtn').hidden,
+      listEmpty: document.getElementById('designlist').children.length === 0
+    };
+  })()`);
+  check('the side panel puts saved designs first and folds Proof checklist shut',
+    sideFolds.ids.join(',') === 'librarysec,buildsec,fitsection,proofsec' &&
+      sideFolds.open.join(',') === 'true,true,true,false' &&
+      sideFolds.heads[0] === 'Saved designs' && sideFolds.heads[1] === 'Watch design' &&
+      /^Fit check/.test(sideFolds.heads[2]) && sideFolds.heads[3] === 'Proof checklist 0 of 8' &&
+      sideFolds.sideFiles === 0 && sideFolds.compareHidden && sideFolds.listEmpty,
+    JSON.stringify(sideFolds));
+  check('the parts count speaks of required parts and leaves optional parts out of the tally',
+    (await evaluate(`document.getElementById('bomcount').textContent`)) ===
+      '· all required parts chosen · 2 optional left out',
+    await evaluate(`document.getElementById('bomcount').textContent`));
+
+  const shareDefault = await evaluate(`(() => ({
+    hidden: document.getElementById('sharemenu').hidden,
+    expanded: document.getElementById('sharebtn').getAttribute('aria-expanded'),
+    label: document.getElementById('sharebtn').textContent.trim(),
+    ids: [...document.querySelectorAll('#sharemenu button')].map((b) => b.id),
+    heads: [...document.querySelectorAll('#sharemenu .sharehead')].map((n) => n.textContent.trim()),
+    stagePicture: document.querySelectorAll('.stage #picturebtn').length
+  }))()`);
+  check('Export / share gathers the sheet, picture, file and library actions in one closed menu',
+    shareDefault.hidden && shareDefault.expanded === 'false' && /^Export \/ share/.test(shareDefault.label) &&
+      shareDefault.ids.join(',') === 'pdfcopy,pdf,printsheet,copy,picturebtn,designopenbtn,designsavefilebtn,designmakerbtn,libraryexportbtn,libraryimportbtn' &&
+      shareDefault.heads.join(',') === 'Build sheet,Watch picture,Files,Library' && shareDefault.stagePicture === 0,
+    JSON.stringify(shareDefault));
+  await click('#sharebtn');
+  const shareOpen = await evaluate(`(() => { const m = document.getElementById('sharemenu');
+    const r = m.getBoundingClientRect();
+    return { hidden: m.hidden, expanded: document.getElementById('sharebtn').getAttribute('aria-expanded'),
+      onScreen: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight,
+      focusedInside: !!(document.activeElement && document.activeElement.closest('#sharemenu')) }; })()`);
+  check('Export / share opens on screen and takes focus',
+    !shareOpen.hidden && shareOpen.expanded === 'true' && shareOpen.onScreen && shareOpen.focusedInside,
+    JSON.stringify(shareOpen));
+  await press('Escape', 'Escape', 27);
+  check('Escape closes Export / share and hands focus back',
+    await evaluate(`document.getElementById('sharemenu').hidden &&
+      document.getElementById('sharebtn').getAttribute('aria-expanded') === 'false' &&
+      document.activeElement === document.getElementById('sharebtn')`));
+  await click('#sharebtn');
+  await evaluate(`document.querySelector('.tab[data-tab="case"]').focus()`);
+  await sleep(120);
+  check('Export / share closes when keyboard focus leaves it',
+    await evaluate(`document.getElementById('sharemenu').hidden &&
+      document.getElementById('sharebtn').getAttribute('aria-expanded') === 'false' &&
+      document.activeElement === document.querySelector('.tab[data-tab="case"]')`));
+
   /* A fresh profile: nothing confirmed yet, and every item on screen. */
   const proofRows = await evaluate(`[...document.querySelectorAll('#proof .proofrow')].map((row) => row.textContent.trim())`);
   check('the side panel lists every proof item',
@@ -142,6 +223,8 @@ async function run(cdp, profile) {
     (await evaluate(`document.getElementById('proofcount').textContent`)) === '0 of 8',
     await evaluate(`document.getElementById('proofcount').textContent`));
 
+  await click('#proofsum');
+  check('Proof checklist opens from its summary', await evaluate(`document.getElementById('proofsec').open`));
   await click('#proof .proofrow [data-proof="swatch"]');
   const tickedCount = await evaluate(`document.getElementById('proofcount').textContent`);
   const tickedDay = await evaluate(`(() => { const d = document.querySelector('#proof .proofrow.done .proofday');
@@ -174,48 +257,108 @@ async function run(cdp, profile) {
     (await evaluate(`document.getElementById('proofcount').textContent`)) === '0 of 8' &&
       (await evaluate(`window.__proofState().swatch`)) === undefined);
 
-  /* ---------------- step one is the style ---------------- */
+  /* ---------------- the top bar carries the watch actions ---------------- */
 
-  check('the tray starts with the style step',
-    (await evaluate(`document.querySelector('.trayhead').textContent.trim()`)) === 'Start with a style');
-  check('the style buttons sit above the part tabs',
+  const topActions = await evaluate(`(() => {
+    const bar = document.querySelector('.topbar');
+    const acts = bar && bar.querySelector('.watchactions');
+    const timebox = bar && bar.querySelector('.timebox');
+    const btns = acts ? [...acts.querySelectorAll('button')] : [];
+    const rect = (n) => { const b = n.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; };
+    const rows = btns.map((b) => Math.round(rect(b).y));
+    return {
+      ids: btns.map((b) => b.id),
+      labels: btns.map((b) => b.textContent.trim()),
+      inBar: btns.every((b) => b.closest('.topbar') === bar),
+      sameRow: rows.length === 4 && rows.every((y) => Math.abs(y - rows[0]) < 2),
+      resetInTime: !!(timebox && timebox.querySelector('#reset')),
+      resetInActions: !!(acts && acts.querySelector('#reset')),
+      timeChips: timebox ? [...timebox.querySelectorAll('button, #clock')].map((n) => n.id || n.tagName.toLowerCase()) : [],
+      actionsBeforeTime: !!(acts && timebox &&
+        (acts.compareDocumentPosition(timebox) & Node.DOCUMENT_POSITION_FOLLOWING))
+    };
+  })()`);
+  check('the top bar carries New watch, Save, Duplicate and Start over in order',
+    topActions.ids.join(',') === 'newwatchbtn,designsavebtn,designcopybtn,reset' &&
+      topActions.labels.join('|') === 'New watch|Save|Duplicate|Start over' &&
+      topActions.inBar && topActions.sameRow && topActions.actionsBeforeTime,
+    JSON.stringify(topActions));
+  check('Start over is out of the time controls and the time controls keep the clock and Set 10:10',
+    topActions.resetInTime === false && topActions.resetInActions === true &&
+      topActions.timeChips.join(',') === 'clock,preset',
+    JSON.stringify({ timeChips: topActions.timeChips, resetInTime: topActions.resetInTime }));
+
+  /* ---------------- step one is the template ---------------- */
+
+  check('the tray starts with the template step',
+    (await evaluate(`document.querySelector('.trayhead').textContent.trim()`)) === 'Start with a template' &&
+      (await evaluate(`document.querySelector('.stylepick').textContent.trim()`)) === 'Template' &&
+      (await evaluate(`document.querySelector('#builds').getAttribute('aria-label')`)) === 'Starting template');
+  check('the template buttons sit above the part tabs',
     await evaluate(`(() => { const head = document.querySelector('.trayhead'), builds = document.querySelector('#builds'),
       tabs = document.querySelector('.tabs');
       if (!head || !builds || !tabs) return false;
       return !!(head.compareDocumentPosition(builds) & Node.DOCUMENT_POSITION_FOLLOWING) &&
              !!(builds.compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING); })()`));
 
-  await pickStyle('diver');
-  check('choosing a style opens its movement list',
-    await evaluate(`!!document.querySelector('.tab[data-tab="movement"].on')`));
-  check('the movement hint names the style',
-    /Diver style/.test(await evaluate(`document.querySelector('#trayhint').textContent`)));
+  const tabsDefault = await evaluate(`(() => ({
+    tabs: [...document.querySelectorAll('.tab[data-tab]')].map((b) => b.getAttribute('data-tab')),
+    more: (document.getElementById('tabmore') || {}).textContent,
+    expanded: document.getElementById('tabmore') ? document.getElementById('tabmore').getAttribute('aria-expanded') : null
+  }))()`);
+  check('the tray hides Spacer adapter and Chapter ring behind More',
+    tabsDefault.tabs.join(',') === 'movement,case,dial,hands,bezel,crystal,crown,strap' &&
+      tabsDefault.more === 'More' && tabsDefault.expanded === 'false',
+    JSON.stringify(tabsDefault));
+  await click('#tabmore');
+  const tabsMore = await evaluate(`(() => ({
+    tabs: [...document.querySelectorAll('.tab[data-tab]')].map((b) => b.getAttribute('data-tab')),
+    more: document.getElementById('tabmore').textContent,
+    expanded: document.getElementById('tabmore').getAttribute('aria-expanded')
+  }))()`);
+  check('More shows the two advanced tabs and turns into Less',
+    tabsMore.tabs.length === 10 && tabsMore.tabs.slice(-2).join(',') === 'adapter,chapter' &&
+      tabsMore.more === 'Less' && tabsMore.expanded === 'true',
+    JSON.stringify(tabsMore));
+  await click('#tabmore');
+  check('Less hides the two advanced tabs again',
+    await evaluate(`!document.querySelector('.tab[data-tab="adapter"]') &&
+      !document.querySelector('.tab[data-tab="chapter"]') &&
+      document.getElementById('tabmore').textContent === 'More'`));
 
-  /* The style control is a lookup: every name shows in full, which a row of six equal
+  await pickTemplate('diver');
+  check('choosing a template opens its movement list',
+    await evaluate(`!!document.querySelector('.tab[data-tab="movement"].on')`));
+  check('the movement hint says what the movement decides and names the template',
+    /Choose the movement/.test(await evaluate(`document.querySelector('#trayhint').textContent`)) &&
+      /Diver template/.test(await evaluate(`document.querySelector('#trayhint').textContent`)),
+    await evaluate(`document.querySelector('#trayhint').textContent`));
+
+  /* The template control is a lookup: every name shows in full, which a row of six equal
    * cards could not do — "Daytona" was being cut to "Dayto…" in the tray. */
-  const stylePicker = await evaluate(`(() => { const s = document.querySelector('#builds');
+  const templatePicker = await evaluate(`(() => { const s = document.querySelector('#builds');
     return { options: Array.from(s.options).map((o) => o.textContent),
       chosen: s.selectedOptions.length ? s.selectedOptions[0].textContent : '',
       blurb: document.querySelector('#buildblurb').textContent,
       clipped: s.scrollWidth > s.clientWidth + 1 }; })()`);
-  check('the style picker lists every style in full',
-    stylePicker.options.join(',') === 'Diver,Dress,Field,GMT,Chrono,Daytona' &&
-      stylePicker.chosen === 'Diver' && !stylePicker.clipped,
-    stylePicker.options.join(',') + ' · chosen ' + stylePicker.chosen +
-      (stylePicker.clipped ? ' · clipped' : ' · not clipped'));
-  await pickStyle('daytona');
+  check('the template picker lists every template in full',
+    templatePicker.options.join(',') === 'Diver,Dress,Field,GMT,Chrono,Daytona' &&
+      templatePicker.chosen === 'Diver' && !templatePicker.clipped,
+    templatePicker.options.join(',') + ' · chosen ' + templatePicker.chosen +
+      (templatePicker.clipped ? ' · clipped' : ' · not clipped'));
+  await pickTemplate('daytona');
   const daytonaPick = await evaluate(`(() => ({ chosen: document.querySelector('#builds').selectedOptions[0].textContent,
     blurb: document.querySelector('#buildblurb').textContent }))()`);
-  check('choosing a style sets it and says what it is',
+  check('choosing a template sets it and says what it is',
     daytonaPick.chosen === 'Daytona' && /ice-blue/.test(daytonaPick.blurb), daytonaPick.blurb);
-  await pickStyle('diver');
+  await pickTemplate('diver');
 
   let names = await movementNames();
   check('Diver lists mechanical three-hand movements',
     ['Seiko NH35A', 'Seiko NH36A', 'Seiko NH38', 'Miyota 9015'].every((name) => names.includes(name)), names);
   check('Diver lists quartz movements too',
     ['Seiko VH31 quartz', 'Ronda 515 quartz'].every((name) => names.includes(name)), names);
-  check('Diver hides calibres its style cannot use',
+  check('Diver hides calibres its template cannot use',
     !names.includes('TMI VK63 meca-quartz') && !names.includes('Ronda 515.24H GMT quartz'));
 
   /* ---------------- mechanical hands are family-tagged too ---------------- */
@@ -233,7 +376,7 @@ async function run(cdp, profile) {
 
   await click('.tab[data-tab="movement"]');
   await click('#cards .card[data-id="vh31"]');
-  check('the VH31 can be fitted to the style',
+  check('the VH31 can be fitted to the template',
     await evaluate(`!!document.querySelector('#cards .card[data-id="vh31"].sel')`));
 
   let rows = await layers();
@@ -305,7 +448,7 @@ async function run(cdp, profile) {
 
   await click('.tab[data-tab="movement"]');
   await click('#cards .card[data-id="vh31"]');
-  await click('.tab[data-tab="adapter"]');
+  await clickTab('adapter');
   check('the VH31 adapter is listed in its own layer',
     /Spacer adapter/.test(await evaluate(`document.querySelector('.tab[data-tab="adapter"]').textContent`)) &&
       (await cardState('a_vh31_nh35')) === 'selectable');
@@ -358,7 +501,7 @@ async function run(cdp, profile) {
 
   /* ---------------- the quartz GMT ---------------- */
 
-  await pickStyle('gmt');
+  await pickTemplate('gmt');
   await click('.tab[data-tab="movement"]');
   names = await movementNames();
   check('GMT offers the mechanical and quartz GMTs',
@@ -388,7 +531,7 @@ async function run(cdp, profile) {
 
   /* The Ronda movement spacer seats the quartz GMT in NH35 / NH34 cases, so the GMT case
    * with its 24-hour bezel insert becomes available. */
-  await click('.tab[data-tab="adapter"]');
+  await clickTab('adapter');
   check('the Ronda movement spacer is listed and fits the quartz GMT',
     (await cardState('a_r515_nh35')) === 'selectable' &&
       /Ronda 515-to-NH35 movement spacer/.test(await evaluate(`document.querySelector('#cards .card[data-id="a_r515_nh35"]').textContent`)));
@@ -412,9 +555,9 @@ async function run(cdp, profile) {
     /Ronda 515-to-NH35 movement spacer/.test(await evaluate(`document.querySelector('#bombody').textContent`)) &&
       /\$1\.09/.test(await evaluate(`document.querySelector('#bombody').textContent`)));
 
-  /* ---------------- the remaining style ---------------- */
+  /* ---------------- the remaining template ---------------- */
 
-  await pickStyle('chrono');
+  await pickTemplate('chrono');
   await click('.tab[data-tab="movement"]');
   names = await movementNames();
   check('Chrono offers meca-quartz and mechanical',
@@ -444,6 +587,53 @@ async function run(cdp, profile) {
   for (let step = 0; step < 12; step++) { await tab(true); backward.push(await evaluate(focusWhere)); }
   check('12 Shift+Tabs stay inside the designer', backward.every((at) => at.indexOf('dialog:') === 0),
     [...new Set(backward)].join(' '));
+
+  const designerFold = await evaluate(`(() => {
+    const adv = document.getElementById('dadv');
+    const shown = (sel) => { const n = document.querySelector(sel); return !!(n && typeof n.checkVisibility === 'function' && n.checkVisibility()); };
+    const before = (a, b) => { const x = document.querySelector(a), y = document.querySelector(b);
+      return !!(x && y && (x.compareDocumentPosition(y) & Node.DOCUMENT_POSITION_FOLLOWING)); };
+    return { has: !!adv, open: adv ? adv.open : null, label: adv ? adv.querySelector('summary').textContent.trim() : '',
+      basicVisible: shown('#dcontrols [data-field="name"]') && shown('#dcontrols [data-field="color"]') &&
+        shown('#dcontrols [data-field="finish"]') && shown('#dcontrols [data-field="pattern"]') &&
+        shown('#dcontrols [data-field="indices"]') && shown('#dcontrols [data-field="numerals"]') &&
+        shown('#dcontrols [data-field="layout"]'),
+      advancedVisible: shown('#dpresetpick') || shown('#dcontrols [data-field="maker"]') ||
+        shown('#dtrackinset') || shown('#dinkmatch') || shown('#dcontrols [data-ref]'),
+      basicFirst: before('#dcontrols [data-field="color"]', '#dadv') &&
+        before('#dcontrols [data-field="indices"]', '#dadv'),
+      lookFirst: before('#dcontrols [data-field="name"]', '#dcontrols [data-field="color"]') &&
+        before('#dcontrols [data-field="finish"]', '#dcontrols [data-field="pattern"]') &&
+        before('#dcontrols [data-field="layout"]', '#dcontrols [data-dial-preset="minutes"]') };
+  })()`);
+  check('the dial designer opens on the basic look and folds the advanced choices',
+    designerFold.has && designerFold.open === false && designerFold.label === 'Advanced options' &&
+      designerFold.basicVisible && !designerFold.advancedVisible && designerFold.basicFirst &&
+      designerFold.lookFirst,
+    JSON.stringify(designerFold));
+  await click('#dadvsum');
+  check('Advanced options opens the presets, print layers and maker controls',
+    await evaluate(`(() => { const d = document.getElementById('dadv');
+      const shown = (sel) => { const n = document.querySelector(sel); return !!(n && typeof n.checkVisibility === 'function' && n.checkVisibility()); };
+      return !!d && d.open && shown('#dpresetpick') && shown('#dcontrols [data-field="maker"]') &&
+        shown('#dtrackinset'); })()`));
+
+  await evaluate(`document.getElementById('dmgadd').scrollIntoView({ block: 'center' })`);
+  await sleep(150);
+  const beforeAdvEdit = await evaluate(`({ scroll: document.getElementById('dcontrols').scrollTop,
+    groups: document.querySelectorAll('#dcontrols [data-mg-field]').length })`);
+  await click('#dmgadd');
+  await sleep(200);
+  const afterAdvEdit = await evaluate(`(() => ({ open: document.getElementById('dadv').open,
+    focused: document.activeElement && document.activeElement.id === 'dmgadd',
+    groups: document.querySelectorAll('#dcontrols [data-mg-field]').length,
+    scroll: document.getElementById('dcontrols').scrollTop }))()`);
+  check('an advanced edit keeps Advanced options open, focused and in place',
+    afterAdvEdit.open && afterAdvEdit.focused && afterAdvEdit.groups > beforeAdvEdit.groups &&
+      afterAdvEdit.scroll > 100 && Math.abs(afterAdvEdit.scroll - beforeAdvEdit.scroll) < 150,
+    JSON.stringify({ before: beforeAdvEdit, after: afterAdvEdit }));
+  await click('#dreset');
+  await sleep(250);
 
   /* ---------------- dial designer: hole, track inset, guides, template, presets, reset ---------------- */
 
@@ -525,6 +715,7 @@ async function run(cdp, profile) {
       holeSet.spec.indexOf('Ø2.46 mm — custom override') !== -1 &&
       holeSet.spec.indexOf('Centre hole') !== -1,
     holeSet.note);
+  await openAdvanced();
   await click('#dholeuse');
   await sleep(220);
   const holeReset = await evaluate(`(() => ({
@@ -616,6 +807,7 @@ async function run(cdp, profile) {
   await sleep(200);
   const clampedCut = await evaluate(`(() => ({ dia: document.getElementById('dcutdia').value,
     meta: document.getElementById('dmeta').textContent }))()`);
+  await openAdvanced();
   await click('#dcutauto');
   await sleep(220);
   const autoCut = await evaluate(`(() => ({
@@ -1670,12 +1862,14 @@ async function run(cdp, profile) {
       const x = parseFloat(im.getAttribute('x')), y = parseFloat(im.getAttribute('y'));
       const w = parseFloat(im.getAttribute('width')), h = parseFloat(im.getAttribute('height'));
       return x <= -rr + 0.01 && y <= -rr + 0.01 && x + w >= rr - 0.01 && y + h >= rr - 0.01; })()`));
+  await openAdvanced();
   await click('#dfacereset');
   await sleep(200);
   check('reset returns the print to the centre at full size', (await printFrame()) === restFrame,
     restFrame + ' -> ' + (await printFrame()));
   check('the shift sliders close again at full size',
     await evaluate(`document.getElementById('dfacex').disabled`));
+  await openAdvanced();
   await click('#dfaceremove');
   check('removing the image leaves the dial on its field again',
     /dialPatternClip/.test(await fieldPreview()) &&
@@ -2241,6 +2435,7 @@ async function run(cdp, profile) {
   check('the lower logo width slider reaches the spec',
     /^Lower width \.+ 5\.0 mm \(proportional\)$/m.test(lowerWideSpec));
   await click('#dlogo2remove');
+  await openAdvanced();
   await click('#dmarkerartremove');
   check('the remove buttons clear the lower logo and marker artwork',
     (await evaluate(`!document.querySelector('#dcontrols .dlogo2 .dlogoname') &&
@@ -2411,10 +2606,10 @@ async function run(cdp, profile) {
     !!shelf && shelf.length === 2 && shelf[0].name === 'Keep Dial' && shelf[1].name === 'Copy Dial',
     shelf && shelf.map((row) => row.name).join(', '));
 
-  /* A style change replaces the parts, but it must not throw the reader off the dial tray:
+  /* A template change replaces the parts, but it must not throw the reader off the dial tray:
    * the saved dials would look lost even though they are still there. */
-  await pickStyle('diver');
-  check('a style change keeps the dial tray open with the saved dials in it',
+  await pickTemplate('diver');
+  check('a template change keeps the dial tray open with the saved dials in it',
     (await evaluate(`!!document.querySelector('.tab[data-tab="dial"].on')`)) &&
       ((await library()) || []).length === 2,
     await evaluate(`(document.querySelector('.tab.on') || {}).textContent`) + ' · ' +
@@ -2426,7 +2621,7 @@ async function run(cdp, profile) {
 
   /* A case the new movement cannot mount is cleared, which is how a build loses a part
    * the designer is supposed to wait for. */
-  await pickStyle('chrono');
+  await pickTemplate('chrono');
   await click('.layer[data-goto="movement"]');
   await click('#cards .card[data-cat="movement"][data-id="st1901"]');
   check('a movement the case cannot mount leaves the case off the bench',
@@ -2434,10 +2629,10 @@ async function run(cdp, profile) {
 
   /* Two registers (the ST1901) and three at 6-9-12 (the 7750) are both on the chronograph
    * bench: a movement with its 30-minute at 12 needs a dial cut the same way. */
-  await pickStyle('chrono');
+  await pickTemplate('chrono');
   await click('.tab[data-tab="movement"]');
   const chronoMoves = await evaluate(`Array.from(document.querySelectorAll('#cards .card[data-cat="movement"]')).map((n) => n.textContent.trim())`);
-  check('the chronograph styles offer the two-register and 6-9-12 movements',
+  check('the chronograph templates offer the two-register and 6-9-12 movements',
     chronoMoves.some((t) => /ST1901/.test(t)) && chronoMoves.some((t) => /7750/.test(t)),
     chronoMoves.join(' | '));
   await click('#cards .card[data-cat="movement"][data-id="m7750"]');
@@ -2559,9 +2754,9 @@ async function run(cdp, profile) {
   check('asking anyway says what is missing',
     /a case/.test(await evaluate(`document.querySelector('#toast').textContent`)));
 
-  await pickStyle('diver');
+  await pickTemplate('diver');
   await click('.tab[data-tab="dial"]');
-  check('with a style, movement and case the designer is available again',
+  check('with a template, movement and case the designer is available again',
     await evaluate(`document.querySelector('#cards .card[data-action="design"]').getAttribute('aria-disabled') !== 'true'`));
 
   /* Three bracelets the catalogue sells are built three different ways, so each is drawn its
@@ -2596,7 +2791,7 @@ async function run(cdp, profile) {
   /* A chapter ring is a part of its own, between the dial and the glass, and it is drawn
    * with the scale it was bought with rather than as a bare gap. */
   await click('#cards .card[data-id="s_bracelet"]');
-  await click('.tab[data-tab="chapter"]');
+  await clickTab('chapter');
   check('the tray has a chapter-ring layer',
     /Chapter ring/.test(await evaluate(`document.querySelector('.tab[data-tab="chapter"]').textContent`)));
   check('a bare crystal seat is what the bench starts with',
@@ -2651,7 +2846,7 @@ async function run(cdp, profile) {
       if (Array.isArray(parsed.designs) && parsed.designs.length) onDisk = parsed.designs;
     } catch (error) { /* not written yet */ }
   }
-  check('the saved design is written to the build file',
+  check('the saved design is written to the .watchbuild file',
     !!onDisk && onDisk.some((d) => d.name === 'Bench Save' && d.build && d.build.parts),
     onDisk && onDisk.length);
 
@@ -2663,13 +2858,13 @@ async function run(cdp, profile) {
     (await evaluate(`document.querySelector('.designitem [data-design-del]').textContent.trim()`)) === 'Delete' &&
       (await evaluate(`document.querySelectorAll('.designitem').length`)) === 1);
 
-  await pickStyle('dress');
-  check('a style change moves the movement off the saved one', (await layered('movement')) !== savedMovement);
+  await pickTemplate('dress');
+  check('a template change moves the movement off the saved one', (await layered('movement')) !== savedMovement);
 
   await click('.designload[data-design]');
   check('loading the saved design puts its movement back', (await layered('movement')) === savedMovement,
     await layered('movement'));
-  check('loading it also puts its style back',
+  check('loading it also puts its template back',
     (await evaluate(`(() => { const s = document.querySelector('#builds');
       return s && s.selectedOptions.length ? s.selectedOptions[0].textContent : ''; })()`)).indexOf('Diver') === 0);
 
@@ -2685,7 +2880,7 @@ async function run(cdp, profile) {
 
   /* A chapter ring is a part like any other: change it and the bench no longer matches the
    * saved build, which is what the library line has to say before Save is pressed. */
-  await click('.tab[data-tab="chapter"]');
+  await clickTab('chapter');
   await click('#cards .card[data-id="ch_31_0560"]');
   check('changing a part marks the library build as unsaved',
     /unsaved changes/.test(await evaluate(`document.getElementById('projectline').textContent`)),
@@ -2698,22 +2893,36 @@ async function run(cdp, profile) {
     await evaluate(`document.querySelectorAll('.designitem').length`) + ' · ' +
       (await evaluate(`document.getElementById('projectline').textContent`)));
 
-  /* The field is the rename control: typing a name while a build is loaded renames it. */
+  /* Save never renames: a typed name waits in the field until Rename is pressed. */
   await click('#designname');
   await cdp.send('Input.insertText', { text: 'Bench Save II' });
   await click('#designsavebtn');
-  check('a typed name renames the build being worked on',
+  const afterTypedSave = await evaluate(`(() => ({
+    names: [...document.querySelectorAll('.designitem .dname')].map((n) => n.textContent.trim()).join(','),
+    count: document.querySelectorAll('.designitem').length,
+    field: document.getElementById('designname').value,
+    toast: document.getElementById('toast').textContent.trim(),
+    rename: !document.getElementById('designrenamebtn').hidden
+  }))()`);
+  check('Save with a typed name leaves the design name alone',
+    afterTypedSave.names === 'Bench Save' && afterTypedSave.count === 1 &&
+      afterTypedSave.field === 'Bench Save II' && /Use Rename/.test(afterTypedSave.toast),
+    JSON.stringify(afterTypedSave));
+  check('Rename is on show for the saved design', afterTypedSave.rename);
+  await click('#designrenamebtn');
+  check('Rename changes the name of the design being worked on',
     (await evaluate(`[...document.querySelectorAll('.designitem .dname')].map((n) => n.textContent.trim()).join(',')`)) === 'Bench Save II' &&
-      (await evaluate(`document.querySelectorAll('.designitem').length`)) === 1,
+      (await evaluate(`document.querySelectorAll('.designitem').length`)) === 1 &&
+      /“Bench Save II”/.test(await evaluate(`document.getElementById('projectline').textContent`)),
     await evaluate(`[...document.querySelectorAll('.designitem .dname')].map((n) => n.textContent.trim()).join(',')`));
   check('the build sheet carries the library name',
     /Bench Save II/.test(await evaluate(`window.__buildSheet()`)),
     (await evaluate(`window.__buildSheet()`)).match(/<p class="sub">[^<]*/));
 
-  /* A copy is how a variant starts: the original stays as it was and the copy becomes the
+  /* Duplicate is how a variant starts: the original stays as it was and the copy becomes the
    * bench, so tweaking it cannot quietly change the build it came from. */
   await click('#designcopybtn');
-  check('Save a copy adds a second build to the library',
+  check('Duplicate adds a second build to the library',
     (await evaluate(`[...document.querySelectorAll('.designitem .dname')].map((n) => n.textContent.trim()).join(',')`)) ===
       'Bench Save II,Bench Save II copy',
     await evaluate(`[...document.querySelectorAll('.designitem .dname')].map((n) => n.textContent.trim()).join(',')`));
@@ -2729,9 +2938,92 @@ async function run(cdp, profile) {
     /Not in the library yet/.test(await evaluate(`document.getElementById('projectline').textContent`)),
     await evaluate(`document.getElementById('projectline').textContent`));
 
+  /* ---------------- New watch: template, saved design, or file ---------------- */
+
+  /* Load the saved design first, so leaving it for a template proves the saved copy survives. */
+  await click('.designload[data-design]');
+  await click('#newwatchbtn');
+  await sleep(200);
+  const nwOpen = await evaluate(`(() => {
+    const dlg = document.getElementById('newwatch');
+    return {
+      open: !dlg.hidden,
+      templates: [...document.querySelectorAll('#nwtemplatelist .nwtplname')].map((n) => n.textContent.trim()),
+      saved: [...document.querySelectorAll('#nwsavedlist .nwsavedname')].map((n) => n.textContent.trim()),
+      file: (document.getElementById('nwopenfile') || {}).textContent || '',
+      inert: [...document.querySelectorAll('.topbar, .layout, .bom')].every((n) => n.inert),
+      focused: document.activeElement && document.activeElement.getAttribute('data-nwtpl')
+    };
+  })()`);
+  check('New watch opens a dialog with every template, the saved designs and a file choice',
+    nwOpen.open && nwOpen.templates.join(',') === 'Diver,Dress,Field,GMT,Chrono,Daytona' &&
+      nwOpen.saved.join(',') === 'Bench Save II' && nwOpen.file === 'Open file…' &&
+      nwOpen.inert && nwOpen.focused === 'diver',
+    JSON.stringify(nwOpen));
+  await click('#nwcancel');
+  check('Cancel closes New watch and hands focus back to its button',
+    await evaluate(`document.getElementById('newwatch').hidden &&
+      document.activeElement === document.getElementById('newwatchbtn') &&
+      ![...document.querySelectorAll('.topbar, .layout, .bom')].some((n) => n.inert)`));
+
+  await click('#newwatchbtn');
+  await click('.nwtpl[data-nwtpl="field"]');
+  const nwTemplate = await evaluate(`(() => ({
+    open: !document.getElementById('newwatch').hidden,
+    style: window.__wsState.style,
+    project: window.__wsState.project,
+    names: [...document.querySelectorAll('.designitem .dname')].map((n) => n.textContent.trim()).join(','),
+    line: document.getElementById('projectline').textContent,
+    tab: (document.querySelector('.tab.on') || { getAttribute: () => '' }).getAttribute('data-tab'),
+    toast: document.getElementById('toast').textContent,
+    undo: !!document.querySelector('#toast .toastbtn')
+  }))()`);
+  check('choosing a template from New watch starts a new design and leaves the saved one alone',
+    !nwTemplate.open && nwTemplate.style === 'field' && nwTemplate.project === null &&
+      nwTemplate.names === 'Bench Save II' && /Not in the library yet/.test(nwTemplate.line) &&
+      nwTemplate.tab === 'movement' && /Started a new watch from the Field template/.test(nwTemplate.toast) &&
+      nwTemplate.undo,
+    JSON.stringify(nwTemplate));
+
+  /* The new template design can be saved under a name without touching the old one. */
+  await click('#designname');
+  await cdp.send('Input.insertText', { text: 'Field New' });
+  await click('#designsavebtn');
+  check('Save puts the new template design in the library beside the old one',
+    (await evaluate(`[...document.querySelectorAll('.designitem .dname')].map((n) => n.textContent.trim()).join(',')`)) === 'Bench Save II,Field New' &&
+      /“Field New”/.test(await evaluate(`document.getElementById('projectline').textContent`)),
+    await evaluate(`[...document.querySelectorAll('.designitem .dname')].map((n) => n.textContent.trim()).join(',')`));
+  await click('.designitem.current [data-design-del]');
+  await click('.designitem.current [data-design-del]');
+  check('deleting the new template design leaves the first saved design',
+    (await evaluate(`[...document.querySelectorAll('.designitem .dname')].map((n) => n.textContent.trim()).join(',')`)) === 'Bench Save II');
+
+  /* New watch also opens a saved design straight from the dialog. */
+  await click('#newwatchbtn');
+  await click('.nwsavedbtn[data-nwsaved]');
+  const nwSaved = await evaluate(`(() => ({ open: !document.getElementById('newwatch').hidden,
+    project: window.__wsState.project && window.__wsState.project.name, style: window.__wsState.style }))()`);
+  check('New watch opens a saved design from the library',
+    !nwSaved.open && nwSaved.project === 'Bench Save II' && nwSaved.style === 'diver',
+    JSON.stringify(nwSaved));
+
+  /* Start over is a fresh Diver design; the saved design in the library is not touched. */
+  await click('#reset');
+  const startedOver = await evaluate(`(() => ({ style: window.__wsState.style,
+    project: window.__wsState.project,
+    names: [...document.querySelectorAll('.designitem .dname')].map((n) => n.textContent.trim()).join(','),
+    line: document.getElementById('projectline').textContent,
+    toast: document.getElementById('toast').textContent,
+    tab: (document.querySelector('.tab.on') || { getAttribute: () => '' }).getAttribute('data-tab') }))()`);
+  check('Start over starts a new Diver design and keeps the saved design in the library',
+    startedOver.style === 'diver' && startedOver.project === null && startedOver.names === 'Bench Save II' &&
+      /Not in the library yet/.test(startedOver.line) && /Started over from the Diver template/.test(startedOver.toast) &&
+      startedOver.tab === 'movement',
+    JSON.stringify(startedOver));
+
   /* Put the chapter ring back the way the sheet checks below expect it: the ring was only
    * changed to give the bench something the saved build did not have. */
-  await click('.tab[data-tab="chapter"]');
+  await clickTab('chapter');
   await click('#cards .card[data-id="ch_31_min"]');
 
   /* ---------------- prices carry their date ---------------- */
@@ -2792,6 +3084,7 @@ async function run(cdp, profile) {
   /* One click writes the sheet into the remembered folder. A check run's folder is the
    * throwaway profile's own exports directory, so nothing reaches the real OneDrive. */
   const exportDir = path.join(profile, 'exports');
+  await openShare();
   await click('#pdfcopy');
   let copied = [];
   for (let attempt = 0; attempt < 60 && !copied.length; attempt++) {
@@ -2808,7 +3101,9 @@ async function run(cdp, profile) {
 
   /* Two clicks straight after each other: both prints are in flight at once, and the
    * same design must still end up as three sheets rather than one. */
+  await openShare();
   await click('#pdfcopy');
+  await openShare();
   await click('#pdfcopy');
   for (let attempt = 0; attempt < 80; attempt++) {
     await sleep(250);
@@ -2831,6 +3126,7 @@ async function run(cdp, profile) {
    * opening a dialog or reaching a printer. */
   const printUi = await evaluate(`(() => ({ note: (document.getElementById('printnote') || {}).textContent || '',
     button: (document.getElementById('printsheet') || {}).textContent || '' }))()`);
+  await openShare();
   await click('#printsheet');
   await sleep(250);
   const printedSheet = await evaluate(`window.desktop.lastPrint()`);
@@ -2896,25 +3192,25 @@ async function run(cdp, profile) {
    * File → Save/Open call; what is asserted is the document and what opening it does. */
   const buildFileText = await evaluate(`window.__buildFileText()`);
   const buildFileJson = JSON.parse(buildFileText);
-  check('a build file names its format and version',
+  check('a design file names its format and version',
     buildFileJson.format === 'watch-studio-build' && buildFileJson.version === 1,
     buildFileJson.format + ' v' + buildFileJson.version);
-  check('the build file carries the bench and the name it has',
+  check('the design file carries the bench and the name it has',
     !!buildFileJson.build && !!buildFileJson.build.parts &&
       buildFileJson.build.parts.chapter === 'ch_31_min' && !!buildFileJson.name,
     buildFileJson.name);
-  check('the build file carries the dial artwork, so it stands alone on another PC',
+  check('the design file carries the dial artwork, so it stands alone on another PC',
     !!buildFileJson.dial && typeof buildFileJson.dial.color === 'string' && !!buildFileJson.dial.name,
     buildFileJson.dial && buildFileJson.dial.name);
 
   const beforeOpen = await evaluate(`(() => { const s = window.__wsState;
     return { chapter: s.chapter, dial: s.dial, time: s.time.h + ':' + s.time.m }; })()`);
-  await click('.tab[data-tab="chapter"]');
+  await clickTab('chapter');
   await click('#cards .card[data-id="ch_31_0560"]');
   check('the bench moves off the file before it is opened',
     (await evaluate(`window.__wsState.chapter`)) === 'ch_31_0560');
 
-  check('opening a build file puts its parts back on the bench',
+  check('opening a design file puts its parts back on the bench',
     (await evaluate(`window.__openBuildText(${JSON.stringify(buildFileText)})`)) === true &&
       (await evaluate(`window.__wsState.chapter`)) === beforeOpen.chapter,
     await evaluate(`window.__wsState.chapter`));
@@ -2923,15 +3219,15 @@ async function run(cdp, profile) {
       /^cd_/.test(await evaluate(`window.__wsState.dial`)) &&
       (await evaluate(`window.__wsState.dial`)) === beforeOpen.dial,
     await evaluate(`window.__wsState.dial`));
-  check('an opened build joins the build library only when Save is pressed',
+  check('an opened design file joins the saved designs only when Save is pressed',
     (await evaluate(`window.__wsState.project`)) === null &&
       /Not in the library yet/.test(await evaluate(`document.getElementById('projectline').textContent`)),
     await evaluate(`document.getElementById('projectline').textContent`));
 
-  check('a file that is not a build is refused',
+  check('a file that is not a design file is refused',
     (await evaluate(`window.__openBuildText('{"format":"something-else"}')`)) === false &&
       (await evaluate(`window.__wsState.chapter`)) === beforeOpen.chapter &&
-      /not a Watch Studio build/.test(await evaluate(`document.getElementById('toast').textContent`)),
+      /not a Watch Studio design file/.test(await evaluate(`document.getElementById('toast').textContent`)),
     await evaluate(`document.getElementById('toast').textContent`));
   check('a file from a newer Watch Studio is refused by version',
     (await evaluate(`window.__openBuildText('{"format":"watch-studio-build","version":99,"build":{"parts":{}}}')`)) === false &&
@@ -2956,7 +3252,7 @@ async function run(cdp, profile) {
   /* The maker bundle is assembled in the page, so its contents can be read without a
    * folder dialog; the main process only writes the files it is handed. */
   const makerNames = await evaluate(`window.__makerFiles().then((files) => files.map((f) => f.name).join(','))`);
-  check('the maker bundle holds the build file, the dial artwork and the spec',
+  check('the maker bundle holds the design file, the dial artwork and the spec',
     /\.watchbuild,/.test(makerNames) && /dial-[^,]*\.svg/.test(makerNames) && /dial-spec-[^,]*\.txt/.test(makerNames),
     makerNames);
   const makerSvg = await evaluate(`window.__makerFiles().then((files) => ((files.find((f) => /\.svg$/.test(f.name)) || {}).text || ''))`);
@@ -2989,7 +3285,7 @@ async function run(cdp, profile) {
     !!seamOpen && seamOpen.opened === true && seamOpen.content === buildFileText,
     seamOpen ? seamOpen.name : 'not opened');
 
-  /* The handler above read the file; the page opens it the way File → Open build does, so it
+  /* The handler above read the file; the page opens it the way File → Open design file does, so it
    * knows the file it came from. Ctrl+S then writes back to that file with no dialog. The save
    * is compared by the build inside it: every write stamps its own time. */
   check('a file opened from the page is the one a save writes back to',
@@ -3211,7 +3507,7 @@ async function run(cdp, profile) {
   check('the maker folder is written through the file handler, dot names refused',
     !!seamBundle && seamBundle.saved === true &&
       seamBundle.files.join(',') === 'notes.txt,readme.txt' &&
-      /^notes\.txt — From the build folder\.$/m.test(
+      /^notes\.txt — From the maker folder\.$/m.test(
         fs.readFileSync(path.join(seamBundle.folder, 'readme.txt'), 'utf8')) &&
       !fs.existsSync(path.join(seamBundle.folder, '.hidden')),
     seamBundle && seamBundle.folder ? path.basename(seamBundle.folder) + ': ' + seamBundle.files.join(',') : 'not sent');
@@ -3309,11 +3605,11 @@ async function run(cdp, profile) {
     /^[^·]+· \d+ KB · /.test(pickLabel) &&
       (shelfNames.length
         ? shelfNames.some((name) => pickLabel.indexOf(name) !== -1)
-        : /no saved builds|bench: /.test(pickLabel)),
+        : /no saved designs|bench: /.test(pickLabel)),
     pickLabel || 'no label');
 
   /* Put the chapter ring back the way the checks below expect it. */
-  await click('.tab[data-tab="chapter"]');
+  await clickTab('chapter');
   await click('#cards .card[data-id="ch_31_min"]');
 
   /* ---------------- a part added from a supplier link ---------------- */
@@ -3676,7 +3972,7 @@ async function run(cdp, profile) {
 
   /* ---------------- one step back from a bench that was replaced ---------------- */
 
-  /* A style, a library build and an opened file each take every part at once, and until now
+  /* A template, a library build and an opened file each take every part at once, and until now
    * the bench they took was kept nowhere. The toast offers the step back, and Ctrl+Z takes it. */
   const undoButton = `(() => { const btn = document.querySelector('#toast .toastbtn');
     return btn ? btn.textContent.trim() : ''; })()`;
@@ -3687,9 +3983,9 @@ async function run(cdp, profile) {
     await click('#toast .toastbtn');
   };
 
-  await pickStyle('diver');
-  await pickStyle('field');
-  check('choosing a style offers one step back in the toast',
+  await pickTemplate('diver');
+  await pickTemplate('field');
+  check('choosing a template offers one step back in the toast',
     (await evaluate(undoButton)) === 'Undo' &&
       (await evaluate(`window.__wsState.style`)) === 'field',
     (await evaluate(`document.querySelector('#toast').textContent`)).slice(-60));
@@ -3699,10 +3995,10 @@ async function run(cdp, profile) {
     said: document.querySelector('#toast').textContent.trim(),
     btn: !!document.querySelector('#toast .toastbtn') }))()`);
   check('the step back puts the bench it replaced back',
-    afterUndo.style === 'diver' && /before the Field style/.test(afterUndo.said) && !afterUndo.btn,
+    afterUndo.style === 'diver' && /before the Field template/.test(afterUndo.said) && !afterUndo.btn,
     afterUndo.style + ' · ' + afterUndo.said);
 
-  await pickStyle('gmt');
+  await pickTemplate('gmt');
   await evaluate(`(() => { if (document.activeElement) document.activeElement.blur(); return true; })()`);
   await press('z', 'KeyZ', 90, { modifiers: 2, text: 'z' });
   check('Ctrl+Z takes the same step back',
@@ -3710,7 +4006,7 @@ async function run(cdp, profile) {
     await evaluate(`window.__wsState.style`));
 
   /* The library and the file are the other two ways the bench moves without a prompt. */
-  await pickStyle('diver');
+  await pickTemplate('diver');
   await typeInto('#designname', 'Undo A');
   await click('#designsavebtn');
   await click('#designcopybtn');
@@ -3727,14 +4023,14 @@ async function run(cdp, profile) {
     beforeLoad + ' → ' + loaded + ' → ' +
       (await evaluate(`window.__wsState.project && window.__wsState.project.name`)));
 
-  await pickStyle('daytona');
+  await pickTemplate('daytona');
   await evaluate(`window.__undoTestFile = window.__buildFileText()`);
-  await pickStyle('dress');
+  await pickTemplate('dress');
   await evaluate(`window.__openBuildText(window.__undoTestFile, 'Undo test.watchbuild')`);
   const openedStyle = await evaluate(`window.__wsState.style`);
   const fileOffer = await evaluate(undoButton);
   await clickUndo();
-  check('opening a build file can be stepped back',
+  check('opening a design file can be stepped back',
     openedStyle === 'daytona' && fileOffer === 'Undo' &&
       (await evaluate(`window.__wsState.style`)) === 'dress',
     'opened ' + openedStyle + ', back to ' + (await evaluate(`window.__wsState.style`)));
@@ -3747,7 +4043,7 @@ async function run(cdp, profile) {
   const benchBtns = () => evaluate(`({ undo: document.getElementById('benchundo').disabled,
     redo: document.getElementById('benchredo').disabled, ut: document.getElementById('benchundo').title,
     rt: document.getElementById('benchredo').title })`);
-  await pickStyle('diver');
+  await pickTemplate('diver');
   await click('.tab[data-tab="hands"]');
   const handsStart = await evaluate(`window.__wsState.hands`);
   await click('#cards .card[data-id="h_dauphine"]');
@@ -3802,7 +4098,7 @@ async function run(cdp, profile) {
   await evaluate(`window.__openBuildText(${JSON.stringify(drifted)})`);
   const driftSaid = await evaluate(`document.querySelector('#toast').textContent.trim()`);
   check('a build whose parts have left the catalogue names them when it opens',
-    /2 parts in this build are no longer in the catalogue: case, hands\./.test(driftSaid),
+    /2 parts in this design are no longer in the catalogue: case, hands\./.test(driftSaid),
     driftSaid.slice(-90));
 
   await evaluate(`(() => { window.__wsState.designs.push({ id: 'dg_drift', name: 'Drifted library build',
@@ -3822,14 +4118,14 @@ async function run(cdp, profile) {
   await sleep(400);
   const loadDriftSaid = await evaluate(`document.querySelector('#toast').textContent.trim()`);
   check('loading that build from the library says the part is gone too',
-    /1 part in this build is no longer in the catalogue: case\./.test(loadDriftSaid),
+    /1 part in this design is no longer in the catalogue: case\./.test(loadDriftSaid),
     loadDriftSaid.slice(-90));
 
   /* ---------------- a price rechecked against the supplier ---------------- */
 
   /* The catalogue is shipped data; a recheck is the user's own note over it, and every price
    * the app reads must follow it: the row, the total and the date line under the list. */
-  await pickStyle('diver');
+  await pickTemplate('diver');
   const numberIn = (text) => parseFloat(String(text).replace(/[^0-9.]/g, ''));
   const totalBefore = await evaluate(`document.getElementById('total').textContent.trim()`);
   const checkId = await evaluate(`(() => { const btn = document.querySelector('#bombody [data-recheck]');
@@ -4062,7 +4358,7 @@ async function run(cdp, profile) {
   await click('.tab[data-tab="movement"]');
   await click('#cards .card[data-id="r515"]');
   check('a change that leaves parts out is announced with how many and why',
-    /^Fit check: 2 parts block the build\. Dial not chosen yet\.$/.test(await fitsay()), await fitsay());
+    /^Fit check: 2 parts block the design\. Dial not chosen yet\.$/.test(await fitsay()), await fitsay());
 
   /* And a warning is a check, not a block: the clearance warning the suite already knows. */
   await click('#cards .card[data-id="m9015"]');
@@ -4113,7 +4409,7 @@ async function run(cdp, profile) {
   await click('#cards .card[data-id="r515"]');
   await click('#designcopybtn');
   await typeInto('#designname', 'Cmp blocked');
-  await click('#designsavebtn');
+  await click('#designrenamebtn');
   const libraryNow = await evaluate(`JSON.stringify({ count: window.__wsState.designs.length,
     total: document.getElementById('total').textContent.trim() })`);
 
@@ -4121,12 +4417,18 @@ async function run(cdp, profile) {
   const pickers = await evaluate(`(() => {
     const names = (sel) => [...document.querySelectorAll(sel + ' option')].map((o) => o.textContent.trim());
     return { open: !document.getElementById('compare').hidden, a: names('#cmpa'), b: names('#cmpb'),
-      primary: document.querySelectorAll('#compare .primary').length };
+      title: document.getElementById('cmtitle').textContent.trim(),
+      labels: [...document.querySelectorAll('#compare .cmfield')].map((n) => n.childNodes[0].textContent.trim()),
+      primary: document.querySelectorAll('#compare .primary').length,
+      compareShown: !document.getElementById('designcomparebtn').hidden };
   })()`);
   check('the comparison opens with both pickers listing the library',
-    pickers.open && pickers.a.length === JSON.parse(libraryNow).count &&
+    pickers.open && pickers.compareShown && pickers.a.length === JSON.parse(libraryNow).count &&
       pickers.a.includes('Cmp clean') && pickers.b.includes('Cmp blocked'),
     pickers.a.join(', '));
+  check('the comparison calls the whole watch designs, not builds',
+    pickers.title === 'Compare two designs' && pickers.labels.join('|') === 'Design A|Design B',
+    JSON.stringify({ title: pickers.title, labels: pickers.labels }));
   check('the comparison has nothing that changes a build', pickers.primary === 0);
 
   await evaluate(`(() => {
@@ -4155,7 +4457,8 @@ async function run(cdp, profile) {
     return {
       heads: [...document.querySelectorAll('#cmbody thead th')].map((th) => th.textContent.trim()),
       labels: [...document.querySelectorAll('#cmbody tbody th')].map((th) => th.textContent.trim()),
-      total: cells(0), parts: cells(2), fit: cells(3), notes: cells(4), cats: CATEGORIES.length,
+      total: cells(0), parts: cells(2), fit: cells(3), notes: cells(4),
+      required: CATEGORIES.filter((c) => c.required).length,
       expected: { a: total(ids.a), b: total(ids.b) }
     };
   })()`);
@@ -4166,14 +4469,15 @@ async function run(cdp, profile) {
     side.total.join(' | ') + ' (engine: ' + side.expected.a + ' | ' + side.expected.b + ')');
   check('the fit of each build is compared in words',
     side.fit[0] === 'Nothing to fix — everything fits.' &&
-      side.fit[1] === '2 parts block the build.',
+      side.fit[1] === '2 parts block the design.',
     side.fit.join(' | '));
   check('the parts that block a build are named beside it',
     /Dial not chosen yet\./.test(side.notes[1]) && side.notes[0] === '—',
     side.notes.join(' | '));
-  check('the comparison counts the parts each build has chosen',
-    side.parts[0] === '7 of ' + side.cats && side.parts[1] === '5 of ' + side.cats,
-    side.parts.join(' | ') + ' of ' + side.cats);
+  check('the comparison counts the required parts each design has chosen',
+    side.labels[2] === 'Required parts' && side.parts[0] === side.required + ' of ' + side.required &&
+      side.parts[1] === (side.required - 2) + ' of ' + side.required,
+    side.labels[2] + ' · ' + side.parts.join(' | ') + ' of ' + side.required);
 
   await press('Escape', 'Escape', 27);
   const afterCompare = await evaluate(`JSON.stringify({ open: !document.getElementById('compare').hidden,
@@ -4459,7 +4763,7 @@ async function openByArgument(profile) {
       await sleep(250);
       secondNamed = await cdp.evaluate(`document.getElementById('designname').value`);
     }
-    check('a build opened while the app is running replaces the bench in the same window',
+    check('a design file opened while the app is running replaces the bench in the same window',
       secondNamed === 'Second Build', secondNamed || 'none');
   } finally {
     if (cdp) cdp.close();
@@ -4510,7 +4814,7 @@ async function openLibraryByArgument(profile) {
     }
     const startToast = await cdp.evaluate(`document.getElementById('toast').textContent.trim()`);
     check('a .watchlib double-clicked in Explorer is merged when the app starts',
-      listed.indexOf('Arg Library') !== -1 && startToast === 'Imported 1 build.',
+      listed.indexOf('Arg Library') !== -1 && startToast === 'Imported 1 design.',
       (listed || 'none') + ' — ' + startToast);
 
     /* A second double-click while the app runs: the new copy quits and this window merges it,
@@ -4597,7 +4901,7 @@ async function unreadableSave(profile) {
     }
     check('a save that will not read is reported at startup, not replaced in silence',
       !!notice && /could not be read/.test(notice.text) &&
-        /Restoring a backup may bring your builds back/.test(notice.text) && notice.restore,
+        /Restoring a backup may bring your designs back/.test(notice.text) && notice.restore,
       notice ? notice.text.slice(0, 110) : 'no notice');
     /* The copy is made before the first write replaces it with defaults. */
     const kept = fs.existsSync(path.join(profile, 'backups'))

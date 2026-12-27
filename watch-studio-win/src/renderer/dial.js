@@ -4689,7 +4689,7 @@ function proofText(name, proof, at) {
   var lines = proofLines(proof);
   var done = proofTicked(proof);
   var out = [];
-  out.push('PROOF CHECKLIST — ' + (name || 'Watch build'));
+  out.push('PROOF CHECKLIST — ' + (name || 'Watch design'));
   out.push('Generated ' + when.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }));
   out.push(proofSummary(proof) + ' confirmed');
   out.push('');

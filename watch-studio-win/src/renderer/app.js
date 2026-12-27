@@ -66,6 +66,12 @@
     designname: document.getElementById('designname'),
     designsavebtn: document.getElementById('designsavebtn'),
     designcopybtn: document.getElementById('designcopybtn'),
+    designrenamebtn: document.getElementById('designrenamebtn'),
+    newwatchbtn: document.getElementById('newwatchbtn'),
+    newwatch: document.getElementById('newwatch'),
+    nwcard: document.getElementById('nwcard'),
+    nwtemplatelist: document.getElementById('nwtemplatelist'),
+    nwsavedlist: document.getElementById('nwsavedlist'),
     designopenbtn: document.getElementById('designopenbtn'),
     designsavefilebtn: document.getElementById('designsavefilebtn'),
     designmakerbtn: document.getElementById('designmakerbtn'),
@@ -207,7 +213,7 @@
         if (!d.build || typeof d.build !== 'object') return;
         state.designs.push({
           id: d.id,
-          name: String(d.name || 'Watch build').slice(0, 30),
+          name: String(d.name || 'Watch design').slice(0, 30),
           savedAt: typeof d.savedAt === 'string' ? d.savedAt : '',
           build: d.build
         });
@@ -345,7 +351,7 @@
   }
 
   function anyDialogOpen() {
-    var ids = ['designer', 'partadd', 'pricecheck', 'dialreplace', 'compare'];
+    var ids = ['designer', 'partadd', 'pricecheck', 'dialreplace', 'compare', 'newwatch'];
     for (var i = 0; i < ids.length; i++) {
       var d = document.getElementById(ids[i]);
       if (d && !d.hidden) return true;
@@ -1326,7 +1332,7 @@
   function watchPictureSvg(name) {
     return '<svg xmlns="http://www.w3.org/2000/svg" width="' + PICTURE_W + 'mm" height="' + PICTURE_H +
       'mm" viewBox="0 0 ' + PICTURE_W + ' ' + PICTURE_H + '">' +
-      '<title>' + pictureText(name || 'Watch build') + ' · Watch Studio</title>' +
+      '<title>' + pictureText(name || 'Watch design') + ' · Watch Studio</title>' +
       defs() +
       '<rect x="0" y="0" width="' + PICTURE_W + '" height="' + PICTURE_H + '" fill="url(#sharebg)"/>' +
       '<g transform="translate(' + (PICTURE_W / 2) + ',' + (PICTURE_H / 2) + ')">' +
@@ -1439,7 +1445,7 @@
 
   /* ---------------- build presets ---------------- */
 
-  /* The style is a lookup, not a row of buttons: six equal cards in the tray cut the longer
+  /* The template is a lookup, not a row of buttons: six equal cards in the tray cut the longer
    * names off — "Daytona" was reading as "Dayto…" — and the name is the one thing the
    * control has to show in full. The blurbs stay, as the line under the picker. */
   function renderBuilds() {
@@ -1453,23 +1459,43 @@
     if (el.buildblurb) el.buildblurb.textContent = current ? current.blurb : '';
   }
 
-  function applyBuild(id) {
+  /* A template is a whole starting watch, so choosing one starts a new design: the parts are
+   * replaced, the saved design on the bench is left in the library, and the bench is unnamed
+   * until Save is pressed. `opts.toMovement` opens the Movement tab, and `opts.startedOver`
+   * words the toast for the Start over button. */
+  function startFromTemplate(id, opts) {
     var b = null;
     for (var i = 0; i < BUILDS.length; i++) if (BUILDS[i].id === id) b = BUILDS[i];
-    if (!b) return;
-    rememberBench('the ' + b.name + ' style');
+    if (!b) return false;
+    opts = opts || {};
+    var prior = projectEntry();
+    rememberBench('the ' + b.name + ' template');
+    rememberFile('');
     state.style = b.id;
     CATEGORIES.forEach(function (c) { state[c.key] = b.parts[c.key] || null; });
-    /* keep the saved dials selectable on the new style's movement */
+    state.project = null;
+    state.tools = false;
+    el.tools.checked = false;
+    state.proof = {};
+    el.designname.value = '';
+    /* keep the saved dials selectable on the new template's movement */
     syncLibraryDials();
     state.time = { h: 10, m: 10, s: 38 };
-    /* The tray stays on the tab that was open: a style change already replaces every part,
-     * so moving the reader off the dial tray as well makes their saved dials look lost. */
+    if (opts.toMovement) activeTab = 'movement';
+    moreTabsOpen = false;
+    /* The tray stays on the tab that was open for the lookup: a template change already
+     * replaces every part, so moving the reader off the dial tray as well makes their saved
+     * dials look lost. */
     save();
     renderAll();
-    undoable('Started from the ' + b.name + ' build — ' + b.blurb + '.' + (state.library.length && activeTab !== 'dial'
-      ? ' Your ' + state.library.length + ' saved dial' + (state.library.length === 1 ? ' is' : 's are') + ' on the Dial tab.'
-      : ''));
+    undoable((opts.startedOver
+      ? 'Started over from the ' + b.name + ' template — ' + b.blurb + '.'
+      : 'Started a new watch from the ' + b.name + ' template — ' + b.blurb + '.') +
+      (prior ? ' “' + prior.name + '” stays in the library.' : '') +
+      (state.library.length && activeTab !== 'dial'
+        ? ' Your ' + state.library.length + ' saved dial' + (state.library.length === 1 ? ' is' : 's are') + ' on the Dial tab.'
+        : ''));
+    return true;
   }
 
   /* ---------------- tray ---------------- */
@@ -1494,12 +1520,29 @@
       reason + '</button>';
   }
 
+  /* Two technician tabs stay out of the first row until they are asked for: the adapter is
+   * only for a quartz movement in an NH case, and the chapter ring only where the seat takes
+   * one. The More button shows them beside the other tabs; Less hides them again. */
+  var EXTRA_TABS = { adapter: true, chapter: true };
+  var moreTabsOpen = false;
+
+  function tabButton(c) {
+    var chosen = partOf(state, c.key);
+    return '<button class="tab' + (c.key === activeTab ? ' on' : '') + '" data-tab="' + c.key + '">' +
+      c.label + (chosen ? '' : '<span class="dot"></span>') + '</button>';
+  }
+
   function renderTabs() {
-    var html = CATEGORIES.map(function (c) {
-      var chosen = partOf(state, c.key);
-      return '<button class="tab' + (c.key === activeTab ? ' on' : '') + '" data-tab="' + c.key + '">' +
-        c.label + (chosen ? '' : '<span class="dot"></span>') + '</button>';
-    }).join('');
+    var extraActive = !!EXTRA_TABS[activeTab];
+    var showExtras = moreTabsOpen || extraActive;
+    var main = CATEGORIES.filter(function (c) { return !EXTRA_TABS[c.key]; });
+    var extra = CATEGORIES.filter(function (c) { return EXTRA_TABS[c.key]; });
+    var html = main.map(tabButton).join('');
+    if (showExtras) html += extra.map(tabButton).join('');
+    html += '<button class="tab moretab" id="tabmore" type="button" aria-expanded="' +
+      (showExtras ? 'true' : 'false') + '" title="' +
+      (showExtras ? 'Hide the spacer adapter and chapter ring tabs' : 'Show the spacer adapter and chapter ring tabs') +
+      '">' + (showExtras ? 'Less' : 'More') + '</button>';
     el.tabs.innerHTML = html;
   }
 
@@ -1511,7 +1554,7 @@
     if (cat === 'movement') {
       var sb = styleBuild(state);
       if (sb && sb.needs) {
-        hint += ' ' + sb.name + ' style — only ' + FUNC_LABEL[sb.needs] + ' movements are listed.';
+        hint += ' ' + sb.name + ' template — only ' + FUNC_LABEL[sb.needs] + ' movements are listed.';
       }
     }
     el.trayhint.textContent = hint;
@@ -1679,6 +1722,11 @@
       var say = fitSay(notes);
       if (el.fitsay.textContent !== say) el.fitsay.textContent = say;
     }
+    var fitstate = document.getElementById('fitstate');
+    if (fitstate) {
+      var issues = notes.filter(function (n) { return n.level !== 'ok'; }).length;
+      fitstate.textContent = issues ? '· ' + issues + ' to check' : '· fits';
+    }
   }
 
   /* ---------------- the proof checklist ---------------- */
@@ -1740,13 +1788,13 @@
   }
 
   function designName() {
-    /* The library name wins: a saved build is a project, and its sheet should carry the name
+    /* The library name wins: a saved design is a project, and its sheet should carry the name
      * its owner gave it rather than the name of the dial that happens to be on the bench. */
     if (state.project && state.project.name) return state.project.name;
     var e = libraryEntry(state.dial);
     if (e && e.design.name) return e.design.name;
     var b = styleBuild(state);
-    return (b ? b.name : 'Watch') + ' build';
+    return (b ? b.name : 'Watch') + ' design';
   }
 
   /* One line under the name: which style it was, its first two parts, when it was kept.
@@ -1764,8 +1812,9 @@
 
   /* A library entry is one saved build: its parts, time and toolkit, and the name it was
    * given. The bench is one entry at a time — `state.project` says which — so Save updates
-   * that entry instead of piling up copies, and "Save a copy" starts a variant from it.
-   * Artwork is not copied: a build points at a saved dial, the way it always has. */
+   * that entry instead of piling up copies, Rename changes its name only when pressed, and
+   * Duplicate starts a variant from it. Artwork is not copied: a build points at a saved
+   * dial, the way it always has. */
 
   function projectEntry() {
     if (!state.project || !state.project.id) return null;
@@ -1803,12 +1852,13 @@
     /* The name is part of a report, and it changes here. */
     pushReportSnapshot();
     el.projectline.className = cls;
-    el.designname.placeholder = name ? 'Rename this build' : 'Name this build';
-    el.designsavebtn.textContent = name ? 'Save changes' : 'Save';
+    el.designname.placeholder = name ? 'Rename this design' : 'Name this design';
+    if (el.designrenamebtn) el.designrenamebtn.hidden = !e;
+    if (el.designcomparebtn) el.designcomparebtn.hidden = state.designs.length < 2;
   }
 
   function createWatchDesign(name) {
-    var clean = String(name || '').trim().slice(0, 30) || 'Watch build';
+    var clean = String(name || '').trim().slice(0, 30) || 'Watch design';
     var entry = {
       id: 'wd_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
       name: clean,
@@ -1839,7 +1889,7 @@
 
   function missingNote(gone) {
     if (!gone.length) return '';
-    return ' ' + gone.length + ' part' + (gone.length === 1 ? '' : 's') + ' in this build ' +
+    return ' ' + gone.length + ' part' + (gone.length === 1 ? '' : 's') + ' in this design ' +
       (gone.length === 1 ? 'is' : 'are') + ' no longer in the catalogue: ' + gone.join(', ') + '.';
   }
 
@@ -1851,7 +1901,7 @@
   function renderDesigns() {
     renderProjectLine();
     if (!state.designs.length) {
-      el.designlist.innerHTML = '<p class="hint">The library is empty — a saved build keeps its style, parts, dial and time.</p>';
+      el.designlist.innerHTML = '';
       return;
     }
     el.designlist.innerHTML = state.designs.map(function (d) {
@@ -1927,7 +1977,8 @@
       name: d ? d.name : 'Not chosen',
       total: money(priced.total) + (priced.lines.some(function (l) { return l.quote; }) ? ' + dial quote' : ''),
       checked: priced.checked,
-      chosen: CATEGORIES.filter(function (c) { return !!partOf(s, c.key); }).length,
+      requiredChosen: CATEGORIES.filter(function (c) { return c.required && !!partOf(s, c.key); }).length,
+      requiredTotal: CATEGORIES.filter(function (c) { return c.required; }).length,
       clauses: fitClauses(notes),
       notes: notes
     };
@@ -1973,7 +2024,7 @@
       '<thead><tr><th></th><th>' + esc(a.name) + '</th><th>' + esc(b.name) + '</th></tr></thead><tbody>' +
       row('Total', moneyCell(a), moneyCell(b)) +
       row('Prices', dateCell(a), dateCell(b)) +
-      row('Parts chosen', a.chosen + ' of ' + CATEGORIES.length, b.chosen + ' of ' + CATEGORIES.length) +
+      row('Required parts', a.requiredChosen + ' of ' + a.requiredTotal, b.requiredChosen + ' of ' + b.requiredTotal) +
       row('Fit', fitCell(a), fitCell(b)) +
       row('What needs attention', notesCell(a), notesCell(b)) +
       '</tbody></table>';
@@ -1982,8 +2033,8 @@
   function openCompare() {
     if (state.designs.length < 2) {
       toast(state.designs.length ?
-        'Two saved builds are needed to compare — the library has one.' :
-        'Two saved builds are needed to compare — the library is empty.');
+        'Two saved designs are needed to compare — the library has one.' :
+        'Two saved designs are needed to compare — the library is empty.');
       return;
     }
     fillComparePickers();
@@ -1998,31 +2049,105 @@
   }
 
   /* Save updates the build the bench is, or adds one when the bench has never been named.
-   * A name typed into the field renames the current entry, so the field is the rename control
-   * too — there is no separate dialog for it. */
+   * A name typed into the field never renames the current entry: Rename is its own control. */
   function saveWatchDesign() {
     var typed = el.designname.value.trim();
     var e = projectEntry();
     if (!e) { createWatchDesign(typed || designName()); return; }
-    var was = e.name;
-    var name = (typed || e.name).slice(0, 30);
-    e.name = name;
     e.savedAt = new Date().toISOString();
     e.build = buildSnapshot();
-    state.project = { id: e.id, name: name };
+    state.project = { id: e.id, name: e.name };
+    renderDesigns();
+    save();
+    refocus('[data-design="' + e.id + '"]');
+    toast(typed && typed !== e.name
+      ? 'Saved “' + e.name + '”. Use Rename to change the name.'
+      : 'Saved “' + e.name + '”.');
+  }
+
+  /* Renaming is explicit: only this button, or Enter in the name field, changes the name of
+   * the design on the bench. */
+  function renameWatchDesign() {
+    var e = projectEntry();
+    if (!e) { toast('Save the design first, then rename it.'); return; }
+    var typed = el.designname.value.trim().slice(0, 30);
+    if (!typed) { toast('Type a new name first.'); el.designname.focus(); return; }
+    if (typed === e.name) {
+      el.designname.value = '';
+      toast('The design is already called “' + e.name + '”.');
+      return;
+    }
+    e.name = typed;
+    state.project = { id: e.id, name: typed };
     el.designname.value = '';
     renderDesigns();
     save();
     refocus('[data-design="' + e.id + '"]');
-    toast(name === was ? 'Saved “' + name + '”.' : 'Renamed to “' + name + '”.');
+    toast('Renamed to “' + typed + '”.');
   }
 
-  /* A copy is the whole build under another name; the artwork stays where it was, and the
+  /* Duplicate is the whole build under another name; the artwork stays where it was, and the
    * copy becomes the one being worked on, so tweaking it cannot change the original. */
-  function saveWatchCopy() {
+  function duplicateWatchDesign() {
     var typed = el.designname.value.trim();
     if (typed) { createWatchDesign(typed); return; }
     createWatchDesign((projectEntry() ? state.project.name : designName()) + ' copy');
+  }
+
+  /* ---------------- new watch ---------------- */
+
+  /* One dialog for the three ways to begin: a template, a saved design or a `.watchbuild`
+   * file. Choosing a template or a saved design closes it before the bench changes, so the
+   * Undo offer from that change is the one left on screen. */
+
+  var newWatchFocus = null;
+
+  function renderNewWatch() {
+    if (!el.newwatch) return;
+    el.nwtemplatelist.innerHTML = BUILDS.map(function (b) {
+      return '<button class="nwtpl" type="button" data-nwtpl="' + esc(b.id) + '" title="Start a new watch from the ' +
+        esc(b.name) + ' template"><span class="nwtplname">' + esc(b.name) + '</span>' +
+        '<span class="nwtplsub">' + esc(b.blurb) + '</span></button>';
+    }).join('');
+    if (!state.designs.length) {
+      el.nwsavedlist.innerHTML = '<p class="hint">No saved designs yet — a design you save appears here.</p>';
+    } else {
+      el.nwsavedlist.innerHTML = state.designs.map(function (d) {
+        return '<button class="nwsavedbtn" type="button" data-nwsaved="' + esc(d.id) + '" title="Open ' +
+          esc(d.name) + '"><span class="nwsavedname">' + esc(d.name) + '</span>' +
+          '<span class="nwsavedline">' + esc(designSubline(d)) + '</span></button>';
+      }).join('');
+    }
+  }
+
+  function openNewWatch() {
+    if (!el.newwatch) return;
+    renderNewWatch();
+    newWatchFocus = document.activeElement && document.activeElement !== document.body
+      ? document.activeElement : el.newwatchbtn;
+    el.newwatch.hidden = false;
+    document.body.classList.add('designing');
+    setPageInert(true);
+    el.nwcard.focus();
+    var first = el.nwtemplatelist.querySelector('button');
+    if (first) first.focus();
+  }
+
+  function closeNewWatch(refocusTrigger) {
+    if (!el.newwatch || el.newwatch.hidden) return;
+    el.newwatch.hidden = true;
+    document.body.classList.remove('designing');
+    setPageInert(false);
+    if (refocusTrigger !== false) {
+      if (newWatchFocus && document.contains(newWatchFocus)) newWatchFocus.focus();
+      else refocus('#newwatchbtn');
+    }
+    newWatchFocus = null;
+  }
+
+  function openNewWatchFile() {
+    closeNewWatch();
+    openBuildFile();
   }
 
   /* Loading puts the saved parts back on the bench. Anything whose part has left the
@@ -2102,14 +2227,14 @@
     var data = null;
     try { data = JSON.parse(String(text || '')); } catch (e) { data = null; }
     if (!data || typeof data !== 'object' || data.format !== BUILD_FORMAT) {
-      return { ok: false, error: 'That file is not a Watch Studio build.' };
+      return { ok: false, error: 'That file is not a Watch Studio design file.' };
     }
     if (Number(data.version) > BUILD_VERSION) {
-      return { ok: false, error: 'That build was saved by a newer Watch Studio — update this copy first.' };
+      return { ok: false, error: 'That watch design was saved by a newer Watch Studio — update this copy first.' };
     }
     var b = data.build;
     if (!b || typeof b !== 'object' || !b.parts || typeof b.parts !== 'object') {
-      return { ok: false, error: 'That build file has no parts in it.' };
+      return { ok: false, error: 'That design file has no parts in it.' };
     }
     return { ok: true, data: data };
   }
@@ -2146,7 +2271,7 @@
     if (!read.ok) { toast(read.error); return false; }
     var data = read.data;
     var b = data.build;
-    var name = String(data.name || '').trim().slice(0, 30) || 'Watch build';
+    var name = String(data.name || '').trim().slice(0, 30) || 'Watch design';
     /* The snapshot comes first, so it still knows which file the bench came from before this
      * open replaces it; only then is the new file the bench's own. */
     rememberBench('opening “' + name + '”');
@@ -2241,15 +2366,15 @@
   /* Save as…: always asks, and the file it writes becomes the one Ctrl+S uses. */
   function saveBuildFile() {
     if (!window.desktop || typeof window.desktop.saveBuild !== 'function') {
-      toast('Saving a build file needs the desktop app.');
+      toast('Saving a design file needs the desktop app.');
       return;
     }
     window.desktop.saveBuild({ name: designName(), content: buildFileText() }).then(function (res) {
       if (res && res.saved) {
         rememberFile(res.name);
         toast('Saved as ' + res.name + ' — Ctrl+S saves to it from now on.');
-      } else if (res && res.error) toast('The build file could not be saved.');
-    }, function () { toast('The build file could not be saved.'); });
+      } else if (res && res.error) toast('The design file could not be saved.');
+    }, function () { toast('The design file could not be saved.'); });
   }
 
   /* Ctrl+S: no dialog, straight over the file the bench came from. A bench that came from
@@ -2257,7 +2382,7 @@
    * as does, and that file is the one Ctrl+S uses from then on. */
   function saveBuildInPlace() {
     if (!window.desktop || typeof window.desktop.saveBuild !== 'function') {
-      toast('Saving a build file needs the desktop app.');
+      toast('Saving a design file needs the desktop app.');
       return;
     }
     window.desktop.saveBuild({
@@ -2269,14 +2394,14 @@
           ? 'Saved ' + res.name + '.'
           : 'Saved as ' + res.name + ' — Ctrl+S saves to it from now on.');
       } else if (res && res.error) {
-        toast('The build file could not be saved.');
+        toast('The design file could not be saved.');
       }
-    }, function () { toast('The build file could not be saved.'); });
+    }, function () { toast('The design file could not be saved.'); });
   }
 
   function openBuildFile() {
     if (!window.desktop || typeof window.desktop.openBuild !== 'function') {
-      toast('Opening a build file needs the desktop app.');
+      toast('Opening a design file needs the desktop app.');
       return;
     }
     window.desktop.openBuild().then(function (res) {
@@ -2333,7 +2458,7 @@
     }
     window.desktop.saveLibrary({ content: libraryText() }).then(function (res) {
       if (res && res.saved) {
-        toast('Saved ' + res.name + ' — ' + state.designs.length + ' build' +
+        toast('Saved ' + res.name + ' — ' + state.designs.length + ' design' +
           (state.designs.length === 1 ? '' : 's') + ' and ' + state.library.length + ' dial' +
           (state.library.length === 1 ? '' : 's') + '.');
       } else if (res && res.error) toast('The library file could not be saved.');
@@ -2444,7 +2569,7 @@
         /* Said only when a copy really was made, so the undo the dialog promised is the undo
          * the toast reports. */
         toast('Restored the backup from ' + when + '.' +
-          (pick.kept ? ' The build as it was is backed up, so restoring again undoes this.' : ''));
+          (pick.kept ? ' The save as it was is backed up, so restoring again undoes this.' : ''));
         hideSaveRecover();
       });
     }, function () { toast('The backup was not restored.'); });
@@ -2459,7 +2584,7 @@
     el.saverecovernote.textContent = 'Watch Studio opened a fresh bench. ' +
       (kept ? 'The unreadable file is kept as ' + kept + '. ' : 'A copy of the file could not be kept. ') +
       (info && info.restorable
-        ? 'Restoring a backup may bring your builds back.'
+        ? 'Restoring a backup may bring your designs back.'
         : 'There are no earlier copies to restore yet.');
     el.saverecover.hidden = false;
   }
@@ -2776,9 +2901,14 @@
 
   function renderBOM() {
     var res = pricedList(state, state.tools);
-    var chosen = 0;
-    CATEGORIES.forEach(function (c) { if (partOf(state, c.key)) chosen++; });
-    el.bomcount.textContent = '· ' + chosen + ' of ' + CATEGORIES.length + ' chosen';
+    var required = CATEGORIES.filter(function (c) { return c.required; });
+    var chosenRequired = required.filter(function (c) { return !!partOf(state, c.key); }).length;
+    var optionalLeft = CATEGORIES.filter(function (c) { return !c.required && !partOf(state, c.key); }).length;
+    var countText = chosenRequired === required.length
+      ? '· all required parts chosen'
+      : '· ' + chosenRequired + ' of ' + required.length + ' required parts chosen';
+    if (optionalLeft) countText += ' · ' + optionalLeft + ' optional left out';
+    el.bomcount.textContent = countText;
 
     var html = '<div class="bomrow head"><span>Layer</span><span>Part</span><span>Supplier</span>' +
       '<span class="r">Price</span><span class="r">Price checked</span></div>';
@@ -2869,7 +2999,7 @@
     if (cat === 'movement' && p) {
       var need = styleNeed(state);
       if (need && movementFunc(p) !== need) {
-        toast('The ' + styleBuild(state).name + ' style needs a ' + FUNC_LABEL[need] + ' movement.');
+        toast('The ' + styleBuild(state).name + ' template needs a ' + FUNC_LABEL[need] + ' movement.');
         return;
       }
     }
@@ -2883,7 +3013,7 @@
 
   if (el.builds) {
     el.builds.addEventListener('change', function () {
-      applyBuild(el.builds.value);
+      startFromTemplate(el.builds.value);
     });
   }
 
@@ -2928,9 +3058,24 @@
   });
 
   el.tabs.addEventListener('click', function (e) {
-    var tab = e.target.closest('.tab');
+    var more = e.target.closest('#tabmore');
+    if (more) {
+      if (EXTRA_TABS[activeTab]) {
+        moreTabsOpen = false;
+        activeTab = 'movement';
+      } else {
+        moreTabsOpen = !moreTabsOpen;
+      }
+      renderTabs();
+      renderCards();
+      renderLayers();
+      refocus('#tabmore');
+      return;
+    }
+    var tab = e.target.closest('.tab[data-tab]');
     if (!tab) return;
     activeTab = tab.getAttribute('data-tab');
+    if (EXTRA_TABS[activeTab]) moreTabsOpen = true;
     renderTabs();
     renderCards();
     renderLayers();
@@ -2966,18 +3111,12 @@
   });
 
   document.getElementById('reset').addEventListener('click', function () {
-    applyBuild('diver');
-    state.tools = false;
-    el.tools.checked = false;
-    activeTab = 'movement';
-    save();
-    renderAll();
-    toast('Back to the starting build.');
+    startFromTemplate('diver', { toMovement: true, startedOver: true });
   });
 
   function buildText() {
     var res = pricedList(state, state.tools);
-    var lines = ['WATCH BUILD — ' + fmtTime(), ''];
+    var lines = ['WATCH DESIGN — ' + fmtTime(), ''];
     res.lines.forEach(function (l) {
       if (!l.name) return;
       lines.push(l.label.padEnd(10, ' ') + '  ' + l.name + '  ·  ' + l.supplier +
@@ -3092,7 +3231,7 @@
       return '<tr><th>' + esc(k) + '</th><td>' + esc(v) + '</td></tr>';
     }
 
-    var facts = row('Style', style ? style.name + ' — ' + style.blurb : 'not chosen') +
+    var facts = row('Template', style ? style.name + ' — ' + style.blurb : 'not chosen') +
       row('Movement', mv ? mv.name : 'not chosen') +
       row('Spacer adapter', adapter ? adapter.name : 'None') +
       row('Case', cs ? cs.name : 'not chosen') +
@@ -3364,6 +3503,34 @@
   }
 
   el.designsavebtn.addEventListener('click', saveWatchDesign);
+  if (el.designrenamebtn) el.designrenamebtn.addEventListener('click', renameWatchDesign);
+  if (el.newwatchbtn) el.newwatchbtn.addEventListener('click', openNewWatch);
+  if (el.newwatch) {
+    ['nwclose', 'nwcancel'].forEach(function (id) {
+      var btn = document.getElementById(id);
+      if (btn) btn.addEventListener('click', function () { closeNewWatch(); });
+    });
+    var nwOpenFile = document.getElementById('nwopenfile');
+    if (nwOpenFile) nwOpenFile.addEventListener('click', openNewWatchFile);
+    el.nwtemplatelist.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-nwtpl]');
+      if (!btn) return;
+      var id = btn.getAttribute('data-nwtpl');
+      closeNewWatch(false);
+      if (startFromTemplate(id, { toMovement: true })) refocus('#builds');
+    });
+    el.nwsavedlist.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-nwsaved]');
+      if (!btn) return;
+      var id = btn.getAttribute('data-nwsaved');
+      closeNewWatch(false);
+      loadWatchDesign(id);
+    });
+    /* Same rule as the other dialogs: Escape closes, a click beside it does not. */
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !el.newwatch.hidden) closeNewWatch();
+    });
+  }
 
   if (el.designcomparebtn) el.designcomparebtn.addEventListener('click', openCompare);
   if (el.cmpa) el.cmpa.addEventListener('change', renderCompare);
@@ -3379,7 +3546,7 @@
       if (e.key === 'Escape' && !el.compare.hidden) closeCompare();
     });
   }
-  if (el.designcopybtn) el.designcopybtn.addEventListener('click', saveWatchCopy);
+  if (el.designcopybtn) el.designcopybtn.addEventListener('click', duplicateWatchDesign);
   if (el.designopenbtn) el.designopenbtn.addEventListener('click', openBuildFile);
   if (el.designsavefilebtn) el.designsavefilebtn.addEventListener('click', saveBuildFile);
   if (el.designmakerbtn) el.designmakerbtn.addEventListener('click', sendToMaker);
@@ -3415,7 +3582,10 @@
       function () { toast('That file could not be read.'); });
   });
   el.designname.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') { e.preventDefault(); saveWatchDesign(); }
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (projectEntry()) renameWatchDesign(); else saveWatchDesign();
+    }
   });
   el.designlist.addEventListener('click', function (e) {
     var del = e.target.closest('[data-design-del]');
@@ -3478,6 +3648,70 @@
   document.getElementById('pdfcopy').addEventListener('click', copyBuildSheet);
   document.getElementById('pdf').addEventListener('click', exportBuildSheet);
   document.getElementById('printsheet').addEventListener('click', printBuildSheet);
+
+  /* Export / share holds every sheet, picture and file action in one menu. The menu is fixed
+   * to the window so the parts list cannot clip it on a short screen, opens above the button
+   * when there is room, and closes after one choice, on Escape, or on any click outside it. */
+  var shareBtn = document.getElementById('sharebtn');
+  var shareMenu = document.getElementById('sharemenu');
+
+  function placeShareMenu() {
+    if (!shareBtn || !shareMenu) return;
+    var r = shareBtn.getBoundingClientRect();
+    var w = shareMenu.offsetWidth;
+    var h = shareMenu.offsetHeight;
+    var left = Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w));
+    var top = r.top - h - 6;
+    if (top < 8) top = Math.min(window.innerHeight - h - 8, r.bottom + 6);
+    if (top < 8) top = 8;
+    shareMenu.style.left = Math.round(left) + 'px';
+    shareMenu.style.top = Math.round(top) + 'px';
+  }
+
+  function closeShareMenu(giveFocus) {
+    if (!shareBtn || !shareMenu || shareMenu.hidden) return;
+    shareMenu.hidden = true;
+    shareBtn.setAttribute('aria-expanded', 'false');
+    if (giveFocus) shareBtn.focus();
+  }
+
+  function openShareMenu() {
+    if (!shareBtn || !shareMenu) return;
+    shareMenu.hidden = false;
+    shareBtn.setAttribute('aria-expanded', 'true');
+    placeShareMenu();
+    var first = shareMenu.querySelector('button');
+    if (first) first.focus();
+  }
+
+  if (shareBtn && shareMenu) {
+    function shareHasFocus(target) {
+      return !!(target && (target.closest('#sharemenu') || target.closest('#sharebtn')));
+    }
+    shareBtn.addEventListener('focusout', function (e) {
+      if (!shareMenu.hidden && !shareHasFocus(e.relatedTarget)) closeShareMenu(false);
+    });
+    shareMenu.addEventListener('focusout', function (e) {
+      if (!shareMenu.hidden && !shareHasFocus(e.relatedTarget)) closeShareMenu(false);
+    });
+    shareBtn.addEventListener('click', function () {
+      if (shareMenu.hidden) openShareMenu(); else closeShareMenu(false);
+    });
+    shareMenu.addEventListener('click', function (e) {
+      if (e.target.closest('button')) closeShareMenu(true);
+    });
+    document.addEventListener('click', function (e) {
+      if (shareMenu.hidden) return;
+      if (e.target.closest('#sharemenu') || e.target.closest('#sharebtn')) return;
+      closeShareMenu(false);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape' || shareMenu.hidden) return;
+      e.preventDefault();
+      closeShareMenu(true);
+    });
+    window.addEventListener('resize', function () { closeShareMenu(false); });
+  }
   if (el.proof) {
     el.proof.addEventListener('change', function (e) {
       var box = e.target.closest('[data-proof]');
@@ -3959,8 +4193,8 @@
     refocus('#cards .card[data-action="design"]');
     save();
     toast(wasFitted
-      ? 'Saved dial deleted — it was on the bench, so the build has no dial now.'
-      : 'Saved dial deleted — it is gone from every style\'s tray.');
+      ? 'Saved dial deleted — it was on the bench, so the design has no dial now.'
+      : 'Saved dial deleted — it is gone from every template\'s tray.');
   }
 
   function seedDesign(dl) {
@@ -4133,6 +4367,32 @@
     var d = draft;
     var swatches = ['#132a45', '#10141a', '#efe7d8', '#c88f74', '#16342a', '#3a2418', '#9dc3d4', '#7a1f1c'];
     var html = '';
+    /* Technical and maker-only groups go into one folded Advanced options section, so the
+     * designer opens on the look choices: name, colour, finish, markers and text. */
+    var advHtml = '';
+    var controls = el.dcontrols;
+    var keep = { advOpen: false, scroll: 0, selector: '' };
+    if (controls) {
+      var oldAdv = document.getElementById('dadv');
+      keep.advOpen = !!(oldAdv && oldAdv.open);
+      keep.scroll = controls.scrollTop;
+      var active = document.activeElement;
+      if (active && controls.contains(active) && active !== controls) {
+        if (active.id) {
+          keep.selector = '#' + active.id;
+        } else {
+          var attrKeys = ['data-field', 'data-element-method', 'data-mg-field', 'data-mg', 'data-deco-field',
+            'data-deco-num', 'data-deco', 'data-line-field', 'data-line', 'data-color', 'data-ref', 'data-ink',
+            'data-subcolor', 'data-dial-preset', 'data-hour', 'data-tick-hour', 'data-layer-up', 'data-layer-down'];
+          var selector = active.tagName.toLowerCase();
+          attrKeys.forEach(function (key) {
+            if (!active.hasAttribute(key)) return;
+            selector += '[' + key + '="' + String(active.getAttribute(key)).replace(/"/g, '\\"') + '"]';
+          });
+          if (selector.indexOf('[') !== -1) keep.selector = selector;
+        }
+      }
+    }
 
     /* Every dial the movement takes is a potential design: the picker copies its look, so a
      * one-off can start from the 7750's black dial or any other catalogue style. */
@@ -4151,12 +4411,53 @@
     html += '<div class="dgroup"><label class="dlabel">Design name</label>' +
       '<input class="dinput" data-field="name" maxlength="24" value="' + esc(d.name) + '"></div>';
 
+    html += '<div class="dgroup full"><label class="dlabel">Base colour <span class="dval" id="dcolorval">' +
+      String(d.color).toUpperCase() + '</span></label><div class="dcolors">' +
+      swatches.map(function (c) {
+        return '<button class="dswatch' + (c.toLowerCase() === String(d.color).toLowerCase() ? ' on' : '') +
+          '" data-color="' + c + '" style="background:' + c + '" title="' + c + '"></button>';
+      }).join('') +
+      '<input type="color" class="dcolor" id="dcolorinput" data-field="color" value="' + d.color + '"></div></div>';
+
+    html += '<div class="dgroup"><label class="dlabel">Finish</label>' +
+      '<select class="dinput" data-field="finish">' + optionList(DIAL_FINISHES, d.finish) + '</select></div>';
+
+    html += '<div class="dgroup"><label class="dlabel">Pattern</label>' +
+      '<select class="dinput" data-field="pattern">' + optionList(DIAL_PATTERNS, d.pattern || 'none') + '</select></div>';
+
+    if ((d.pattern || 'none') !== 'none') {
+      var spacing = Number(d.patternSpacing) || 4;
+      var contrast = Math.round((Number(d.patternDepth) || 0.5) * 100);
+      html += '<div class="dgroup full dpatterntune">' +
+        '<label class="dlabel">Pattern spacing <span class="dval" id="dpatspaceval">' + spacing.toFixed(1) + ' mm</span></label>' +
+        '<input class="dinput drange" id="dpatspace" type="range" min="2" max="9" step="0.5" value="' + spacing + '">' +
+        '<label class="dlabel">Engraving contrast <span class="dval" id="dpatdepthval">' + contrast + '%</span></label>' +
+        '<input class="dinput drange" id="dpatdepth" type="range" min="20" max="90" step="5" value="' + contrast + '">' +
+        '<p class="dnote">The field is cut to the dial circle and sits under the track, markers and text.</p>' +
+        '</div>';
+    }
+
+    html += '<div class="dgroup"><label class="dlabel">Indices</label>' +
+      '<select class="dinput" data-field="indices">' + optionList(DIAL_INDICES, d.indices) + '</select></div>';
+
+    html += '<div class="dgroup"><label class="dlabel">Numerals</label>' +
+      '<select class="dinput" data-field="numerals">' + optionList(DIAL_NUMERALS, d.numerals || 'none') + '</select></div>';
+
+    html += '<div class="dgroup"><label class="dlabel">Number layout</label>' +
+      '<select class="dinput" data-field="layout">' + optionList(DIAL_LAYOUTS, d.layout || 'full') + '</select></div>';
+
+    html += '<div class="dgroup"><label class="dlabel">Index colour</label>' +
+      '<select class="dinput" data-field="metal">' + optionList(DIAL_METALS, d.metal) + '</select></div>';
+
+    html += '<div class="dgroup"><label class="dlabel">Lume</label>' +
+      '<select class="dinput" data-field="lume">' + optionList(DIAL_LUME, d.lume) + '</select></div>';
+
     /* The dial cut: automatic from the movement and case, or a custom diameter and shape
      * for a non-standard case. The automatic cut stays the default. */
     var cutCase = partOf(state, 'case');
     var cutOpening = cutCase && cutCase.dialOpening;
     var cut = dialCutFor(d, mv, cutOpening);
-    html += '<div class="dgroup"><label class="dlabel" for="dcutdia">Dial size (mm)</label>' +
+    advHtml += '<div class="dgroup"><label class="dlabel" for="dcutdia">Dial size (mm)</label>' +
       '<input class="dinput" id="dcutdia" type="number" inputmode="decimal" min="' + DIAL_CUSTOM_DIA_MIN +
       '" max="' + DIAL_CUSTOM_DIA_MAX + '" step="0.1" value="' +
       (cut.customDia == null ? '' : cut.customDia.toFixed(1)) + '" placeholder="automatic"></div>' +
@@ -4169,7 +4470,7 @@
       '<p class="dnote" id="dcutnote">' + esc(dialCutNote(d, mv, cutOpening, cutCase)) + '</p></div>';
 
     var lookPresets = state.dialPresets || [];
-    html += '<div class="dgroup full"><label class="dlabel">Full-look presets ' +
+    advHtml += '<div class="dgroup full"><label class="dlabel">Full-look presets ' +
       '<span class="dval">' + lookPresets.length + ' of ' + DIAL_PRESETS_MAX + '</span></label>' +
       '<div class="dpair"><select class="dinput" id="dpresetpick" aria-label="Saved full-look preset"' +
         (lookPresets.length ? '' : ' disabled') + '>' +
@@ -4187,11 +4488,11 @@
       'dial cut stay as they are.</p></div>';
 
     var pLayers = dialPrintLayers(d);
-    html += '<div class="dgroup full"><label class="dlabel">Print layers ' +
+    advHtml += '<div class="dgroup full"><label class="dlabel">Print layers ' +
       '<span class="dval">' + pLayers.length + ' · top row prints in front</span></label>';
     pLayers.forEach(function (pl, pi) {
       var plDisplay = dialPrintLayerDisplay(pl);
-      html += '<div class="dlayer" data-layer-row="' + esc(pl) + '">' +
+      advHtml += '<div class="dlayer" data-layer-row="' + esc(pl) + '">' +
         '<div class="dlayername">' + esc(plDisplay) + '</div>' +
         '<div class="dlayerbtns">' +
         '<button class="ghost tiny" type="button" data-layer-up="' + esc(pl) + '"' +
@@ -4202,23 +4503,23 @@
           ' title="Move down, toward the back">Down</button>' +
         '</div></div>';
     });
-    html += '<p class="dnote">Top rows print over the rows below. Up and Down change the ' +
+    advHtml += '<p class="dnote">Top rows print over the rows below. Up and Down change the ' +
       'order on the dial, in the spec and in the exported SVG.</p></div>';
 
     /* How the dial gets made changes the spec more than any other choice, so it sits by the
      * name rather than among the drawing controls. What the preset cannot do for this design
      * is said here, before the spec is written. */
     var preset = makerPreset(d.maker);
-    html += '<div class="dgroup full"><label class="dlabel">Maker preset</label>' +
+    advHtml += '<div class="dgroup full"><label class="dlabel">Maker preset</label>' +
       '<select class="dinput" data-field="maker">' +
       optionList(DIAL_MAKER_PRESETS.map(function (p) { return { v: p.id, label: p.label }; }), preset.id) +
       '</select><p class="dnote">' + esc(preset.brief) + '</p></div>';
     var presetNotes = makerPresetNotes({ maker: preset.id, indices: d.indices });
     if (presetNotes.length) {
-      html += '<p class="dnote full presetwarn">' + esc(presetNotes.join(' ')) + '</p>';
+      advHtml += '<p class="dnote full presetwarn">' + esc(presetNotes.join(' ')) + '</p>';
     }
     var methods = dialElementMethods(d);
-    html += '<div class="dgroup full"><label class="dlabel">Production methods</label><div class="dmethods">' +
+    advHtml += '<div class="dgroup full"><label class="dlabel">Production methods</label><div class="dmethods">' +
       DIAL_PRODUCTION_ELEMENTS.map(function (el) {
         return '<label class="dmethod"><span>' + esc(el.label) + '</span>' +
           '<select class="dinput" data-element-method="' + esc(el.key) + '" aria-label="' + esc(el.label) +
@@ -4227,7 +4528,7 @@
       '</div><p class="dnote">Choose how the maker produces each element: pad-print, engraving, ' +
       'decal or applied work. The spec and build sheet record each choice.</p></div>';
     var raisedArtOptions = [{ v: '', label: 'Follow index colour' }].concat(DIAL_METALS);
-    html += '<div class="dgroup full"><label class="dlabel">Raised indices and artwork</label><div class="dmethods">' +
+    advHtml += '<div class="dgroup full"><label class="dlabel">Raised indices and artwork</label><div class="dmethods">' +
       '<label class="dmethod"><span>Index finish</span><select class="dinput" data-field="indexFinish" aria-label="Raised index finish">' +
         optionList(DIAL_RAISED_FINISHES, dialIndexFinish(d)) + '</select></label>' +
       '<label class="dmethod"><span>Artwork colour</span><select class="dinput" data-field="artMetal" aria-label="Raised artwork colour">' +
@@ -4243,12 +4544,12 @@
     var fit = DIAL_FIT[mv.family] || {};
     var holeDefault = fit.hole == null ? null : Number(fit.hole);
     var holeValue = d.centreHole == null ? holeDefault : d.centreHole;
-    html += '<div class="dgroup"><label class="dlabel" for="dhole">Centre hole (mm)</label>' +
+    advHtml += '<div class="dgroup"><label class="dlabel" for="dhole">Centre hole (mm)</label>' +
       '<input class="dinput" id="dhole" type="number" min="0" max="5" step="0.01" value="' +
         (holeValue == null ? '' : Number(holeValue).toFixed(2)) + '" placeholder="per maker">' +
       '<button class="ghost tiny" id="dholeuse" type="button"' + (d.centreHole == null ? ' disabled' : '') +
         '>Use movement value</button></div>';
-    html += '<div class="dgroup full"><p class="dnote" id="dholenote">' + esc(dialHoleNote(mv, d)) + '</p>' +
+    advHtml += '<div class="dgroup full"><p class="dnote" id="dholenote">' + esc(dialHoleNote(mv, d)) + '</p>' +
       (mv.drawing ? '<a class="dlink" id="ddrawing" href="' + esc(mv.drawing) +
         '" target="_blank" rel="noopener">' + esc(mv.name) + ' movement drawing (PDF)</a>' : '') + '</div>';
 
@@ -4282,18 +4583,10 @@
       '<p class="dnote">Scales the hour numerals, sector numerals and the text at 12 and 6. 100% is the standard size; ' +
       'markers, date window and tracks stay the same.</p></div>';
 
-    html += '<div class="dgroup full"><label class="dlabel">Base colour <span class="dval">' +
-      String(d.color).toUpperCase() + '</span></label><div class="dcolors">' +
-      swatches.map(function (c) {
-        return '<button class="dswatch' + (c.toLowerCase() === String(d.color).toLowerCase() ? ' on' : '') +
-          '" data-color="' + c + '" style="background:' + c + '" title="' + c + '"></button>';
-      }).join('') +
-      '<input type="color" class="dcolor" data-field="color" value="' + d.color + '"></div></div>';
-
     /* The maker's own standard, picked instead of guessed. The nearest-match line in the spec
      * is a reading of the screen colour; a swatch chosen here is the reference the spec, the
      * sheet and the designer print, because a maker matches ink or paint to a physical book. */
-    html += '<div class="dgroup full"><label class="dlabel">Pantone / RAL swatch <span class="dval" id="drefval">' +
+    advHtml += '<div class="dgroup full"><label class="dlabel">Pantone / RAL swatch <span class="dval" id="drefval">' +
       (isChosenSwatch(d.color, d.colorRef) ? esc(swatchLabel(colourRefFor(d.color, d.colorRef))) : 'nearest match') +
       '</span></label><div class="drefs">' +
       DIAL_COLOUR_REFS.map(function (r) {
@@ -4309,7 +4602,7 @@
      * the index colour until a swatch is picked, so a dark base can take a light print without
      * changing the metal markers. */
     var inkVal = dialInkHex(d.ink);
-    html += '<div class="dgroup full"><label class="dlabel">Print ink <span class="dval" id="dinkval">' +
+    advHtml += '<div class="dgroup full"><label class="dlabel">Print ink <span class="dval" id="dinkval">' +
       (inkVal ? inkVal.toUpperCase() : 'Match the index colour') + '</span></label>' +
       '<div class="dcolors">' +
       DIAL_PRINT_INKS.map(function (c) {
@@ -4329,7 +4622,7 @@
     /* A second colour for the registers, offered only where the face has subdials: they are
      * cut, printed and finished apart from the field, which is how a panda chrono reads. */
     if (mv.subdials) {
-      html += '<div class="dgroup full"><label class="dlabel">Register colour ' +
+      advHtml += '<div class="dgroup full"><label class="dlabel">Register colour ' +
         '<span class="dval" id="dsubval">' +
         (d.subColor ? String(d.subColor).toUpperCase() : 'Match base') + '</span></label>' +
         '<div class="dcolors">' + swatches.map(function (c) {
@@ -4344,11 +4637,8 @@
         'what makes a panda or two-tone chrono. Ticked, they follow the base colour.</p></div>';
     }
 
-    html += '<div class="dgroup"><label class="dlabel">Finish</label>' +
-      '<select class="dinput" data-field="finish">' + optionList(DIAL_FINISHES, d.finish) + '</select></div>';
-
     var matNotes = dialMaterialNotes(d);
-    html += '<div class="dgroup full"><label class="dlabel">Dial material and colour finish</label><div class="dmethods">' +
+    advHtml += '<div class="dgroup full"><label class="dlabel">Dial material and colour finish</label><div class="dmethods">' +
       '<label class="dmethod"><span>Material</span><select class="dinput" data-field="material" aria-label="Dial material">' +
         optionList(DIAL_MATERIALS, dialMaterialId(d)) + '</select></label>' +
       '<label class="dmethod"><span>Colour finish</span><select class="dinput" data-field="colourFinish" aria-label="Colour finish">' +
@@ -4356,25 +4646,10 @@
       '</div><p class="dnote">' + esc(dialMaterialLabel(d)) + ' · ' + esc(dialMaterialPriceLine(d)) + '</p>' +
       (matNotes.length ? '<p class="dnote presetwarn">' + esc(matNotes.join(' ')) + '</p>' : '') + '</div>';
 
-    html += '<div class="dgroup"><label class="dlabel">Pattern</label>' +
-      '<select class="dinput" data-field="pattern">' + optionList(DIAL_PATTERNS, d.pattern || 'none') + '</select></div>';
-
-    if ((d.pattern || 'none') !== 'none') {
-      var spacing = Number(d.patternSpacing) || 4;
-      var contrast = Math.round((Number(d.patternDepth) || 0.5) * 100);
-      html += '<div class="dgroup full dpatterntune">' +
-        '<label class="dlabel">Pattern spacing <span class="dval" id="dpatspaceval">' + spacing.toFixed(1) + ' mm</span></label>' +
-        '<input class="dinput drange" id="dpatspace" type="range" min="2" max="9" step="0.5" value="' + spacing + '">' +
-        '<label class="dlabel">Engraving contrast <span class="dval" id="dpatdepthval">' + contrast + '%</span></label>' +
-        '<input class="dinput drange" id="dpatdepth" type="range" min="20" max="90" step="5" value="' + contrast + '">' +
-        '<p class="dnote">The field is cut to the dial circle and sits under the track, markers and text.</p>' +
-        '</div>';
-    }
-
-    html += '<div class="dgroup"><label class="dlabel">Sector dial</label>' +
+    advHtml += '<div class="dgroup"><label class="dlabel">Sector dial</label>' +
       '<select class="dinput" data-field="sector">' + optionList(DIAL_SECTORS, dialSector(d)) + '</select></div>';
     if (dialSector(d) !== 'none') {
-      html += '<div class="dgroup full dchecks"><label class="dcheck">' +
+      advHtml += '<div class="dgroup full dchecks"><label class="dcheck">' +
         '<input type="checkbox" data-field="sectorNumerals"' + (dialSectorNumerals(d) ? ' checked' : '') +
         '> Sector numerals</label>' +
         '<p class="dnote">Two printed circles divide the dial. The crosshair adds a cross in the ' +
@@ -4383,23 +4658,14 @@
 
     /* A square case takes a square dial. The shape is part of the design, like the markers:
      * a round design in a round case is the default, so a save from before this keeps its face. */
-    html += '<div class="dgroup"><label class="dlabel">Dial shape</label>' +
+    advHtml += '<div class="dgroup"><label class="dlabel">Dial shape</label>' +
       '<select class="dinput" data-field="shape">' +
       optionList([{ v: 'round', label: 'Round' }, { v: 'square', label: 'Square (square cases)' }],
         d.shape || 'round') + '</select></div>';
 
-    html += '<div class="dgroup"><label class="dlabel">Indices</label>' +
-      '<select class="dinput" data-field="indices">' + optionList(DIAL_INDICES, d.indices) + '</select></div>';
-
-    html += '<div class="dgroup"><label class="dlabel">Numerals</label>' +
-      '<select class="dinput" data-field="numerals">' + optionList(DIAL_NUMERALS, d.numerals || 'none') + '</select></div>';
-
-    html += '<div class="dgroup"><label class="dlabel">Number layout</label>' +
-      '<select class="dinput" data-field="layout">' + optionList(DIAL_LAYOUTS, d.layout || 'full') + '</select></div>';
-
     var visHours = dialVisibleHours(d);
     var visCount = visHours.filter(function (on) { return on; }).length;
-    html += '<div class="dgroup full"><label class="dlabel">Hours with a marker ' +
+    advHtml += '<div class="dgroup full"><label class="dlabel">Hours with a marker ' +
       '<span class="dval" id="dhoursval">' + (visCount === 12 ? 'All 12' : visCount + ' of 12') + '</span></label>' +
       '<div class="dhours">' + visHours.map(function (on, i) {
         return '<label class="dhour"><input type="checkbox" data-hour="' + i + '"' +
@@ -4423,10 +4689,10 @@
       'numerals in from the dial edge, in millimetres.</p></div>';
 
     var idxHeight = dialIndexHeight(d);
-    html += '<div class="dgroup"><label class="dlabel" for="dindexheight">Applied index height (mm)</label>' +
+    advHtml += '<div class="dgroup"><label class="dlabel" for="dindexheight">Applied index height (mm)</label>' +
       '<input class="dinput" id="dindexheight" type="number" min="' + DIAL_INDEX_HEIGHT_MIN +
       '" max="' + DIAL_INDEX_HEIGHT_MAX + '" step="0.05" value="' + idxHeight.toFixed(2) + '"></div>';
-    html += '<p class="dnote full">Used only when the face draws applied markers. It is subtracted ' +
+    advHtml += '<p class="dnote full">Used only when the face draws applied markers. It is subtracted ' +
       'from the hand clearance check and written into the spec.</p>';
 
     var groups = dialMarkerGroups(d);
@@ -4438,14 +4704,14 @@
             (current && current === String(m.v).toLowerCase() ? ' selected' : '') + '>' + esc(m.label) + '</option>';
         }).join('');
     }
-    html += '<div class="dgroup full"><label class="dlabel">Extra marker groups ' +
+    advHtml += '<div class="dgroup full"><label class="dlabel">Extra marker groups ' +
       '<span class="dval">' + groups.length + ' of ' + DIAL_MAX_GROUPS + '</span></label>';
     if (!groups.length) {
-      html += '<p class="dnote">None. Add a group to put a triangle, baton or dot at chosen hours ' +
+      advHtml += '<p class="dnote">None. Add a group to put a triangle, baton or dot at chosen hours ' +
         'over the base markers.</p>';
     }
     groups.forEach(function (g, gi) {
-      html += '<div class="dmg">' +
+      advHtml += '<div class="dmg">' +
         '<div class="dmghead">' +
         '<select class="dinput" data-mg-field="type" data-mg="' + gi + '" aria-label="Marker group ' + (gi + 1) + ' type">' +
         optionList(DIAL_MARKER_GROUP_TYPES, g.type) + '</select>' +
@@ -4459,7 +4725,7 @@
             '"><span>' + dialHourLabel(i) + '</span></label>';
         }).join('') + '</div></div>';
     });
-    html += '<button class="ghost tiny" id="dmgadd" type="button"' +
+    advHtml += '<button class="ghost tiny" id="dmgadd" type="button"' +
       (groups.length >= DIAL_MAX_GROUPS ? ' disabled' : '') + '>Add marker group</button>' +
       '<p class="dnote">Extra groups draw over the base markers and follow the marker size and ' +
       'spread sliders. Uncheck an hour above to remove the base marker there.</p></div>';
@@ -4472,14 +4738,14 @@
         '<input class="dinput drange" id="' + id + '" type="range" min="' + min + '" max="' + max +
         '" step="' + step + '" value="' + value + '" data-deco-num="' + prop + '" data-deco="' + di + '">';
     }
-    html += '<div class="dgroup full"><label class="dlabel">Decoration rings, lines and scales ' +
+    advHtml += '<div class="dgroup full"><label class="dlabel">Decoration rings, lines and scales ' +
       '<span class="dval">' + decos.length + ' of ' + DIAL_MAX_DECORATIONS + '</span></label>';
     if (!decos.length) {
-      html += '<p class="dnote">None. A ring, straight line or radial scale prints in the print ink ' +
+      advHtml += '<p class="dnote">None. A ring, straight line or radial scale prints in the print ink ' +
         'unless a colour is picked.</p>';
     }
     decos.forEach(function (dc, di) {
-      html += '<div class="dmg"><div class="dmghead">' +
+      advHtml += '<div class="dmg"><div class="dmghead">' +
         '<select class="dinput" data-deco-field="kind" data-deco="' + di + '" aria-label="Decoration ' + (di + 1) + ' type">' +
         optionList(DIAL_DECORATION_TYPES, dc.kind) + '</select>' +
         '<select class="dinput" data-deco-field="metal" data-deco="' + di + '" aria-label="Decoration ' + (di + 1) + ' colour">' +
@@ -4487,30 +4753,24 @@
         '<button class="ghost tiny" type="button" data-deco-remove="' + di + '" title="Remove this decoration">Remove</button>' +
         '</div>';
       if (dc.kind === 'ring') {
-        html += decoRange(di, 'dia', 'Diameter', 4, 26, 0.5, dc.dia, dc.dia.toFixed(1) + ' mm') +
+        advHtml += decoRange(di, 'dia', 'Diameter', 4, 26, 0.5, dc.dia, dc.dia.toFixed(1) + ' mm') +
           decoRange(di, 'thickness', 'Thickness', 0.1, 1.5, 0.05, dc.thickness, dc.thickness.toFixed(2) + ' mm');
       } else if (dc.kind === 'line') {
-        html += decoRange(di, 'len', 'Length', 1, 16, 0.5, dc.len, dc.len.toFixed(1) + ' mm') +
+        advHtml += decoRange(di, 'len', 'Length', 1, 16, 0.5, dc.len, dc.len.toFixed(1) + ' mm') +
           decoRange(di, 'thickness', 'Thickness', 0.1, 1.5, 0.05, dc.thickness, dc.thickness.toFixed(2) + ' mm') +
           decoRange(di, 'dist', 'Distance from centre', 1, 12, 0.5, dc.dist, dc.dist.toFixed(1) + ' mm') +
           decoRange(di, 'angle', 'Angle', 0, 355, 5, dc.angle, Math.round(dc.angle) + '°');
       } else {
-        html += decoRange(di, 'dia', 'Scale diameter', 8, 26, 0.5, dc.dia, dc.dia.toFixed(1) + ' mm') +
+        advHtml += decoRange(di, 'dia', 'Scale diameter', 8, 26, 0.5, dc.dia, dc.dia.toFixed(1) + ' mm') +
           decoRange(di, 'thickness', 'Thickness', 0.1, 1.5, 0.05, dc.thickness, dc.thickness.toFixed(2) + ' mm');
       }
-      html += '</div>';
+      advHtml += '</div>';
     });
-    html += '<button class="ghost tiny" id="ddecadd" type="button"' +
+    advHtml += '<button class="ghost tiny" id="ddecadd" type="button"' +
       (decos.length >= DIAL_MAX_DECORATIONS ? ' disabled' : '') + '>Add decoration</button>' +
       '<p class="dnote">Rings sit at the dial centre. Lines sit at a distance from the centre ' +
       'and turn from 12 o\'clock: 0° is 12, 90° is 3, 180° is 6 and 270° is 9. Scales print a ' +
       'tick circle with numbers inside it; the telemeter scale uses kilometres.</p></div>';
-
-    html += '<div class="dgroup"><label class="dlabel">Index colour</label>' +
-      '<select class="dinput" data-field="metal">' + optionList(DIAL_METALS, d.metal) + '</select></div>';
-
-    html += '<div class="dgroup"><label class="dlabel">Lume</label>' +
-      '<select class="dinput" data-field="lume">' + optionList(DIAL_LUME, d.lume) + '</select></div>';
 
     var textRows = dialTextLines(d);
     var textAliases = { '12': false, '6': false };
@@ -4559,7 +4819,7 @@
       'Curve text along the dial</label>' +
       '<p class="dnote">Letters follow the top and bottom arcs instead of straight lines at 12 and 6.</p></div>';
 
-    html += '<div class="dgroup full"><label class="dlabel">Extra complication window</label>' +
+    advHtml += '<div class="dgroup full"><label class="dlabel">Extra complication window</label>' +
       '<select class="dinput" data-field="extraWindow">' +
       optionList(DIAL_EXTRA_WINDOWS, dialExtraWindow(d)) + '</select>' +
       '<p class="dnote">Sits at 6 o\'clock and takes the hour marker there. The layout check warns ' +
@@ -4581,7 +4841,7 @@
     }
 
     var ma = dialImageValid(d.markerArt) ? d.markerArt : null;
-    html += '<div class="dgroup full dmarkerart"><label class="dlabel">Marker artwork (hour indices)</label>' +
+    advHtml += '<div class="dgroup full dmarkerart"><label class="dlabel">Marker artwork (hour indices)</label>' +
       '<div class="dlogorow"><label class="dfile">' + (ma ? 'Replace marker artwork' : 'Upload marker artwork') +
       '<input type="file" id="dmarkerartinput" accept="image/svg+xml,image/png,image/jpeg,image/webp"></label>' +
       (ma ? '<span class="dlogoname" title="' + esc(ma.name) + '">' + esc(ma.name) + '</span>' +
@@ -4589,14 +4849,14 @@
         : '<span class="dlogohint">SVG, PNG or JPG · max 800 KB</span>') +
       '</div>';
     if (ma) {
-      html += '<div class="dlogoedit"><div class="dlogopreview"><img src="' + esc(ma.data) + '" alt="Marker artwork"></div>' +
+      advHtml += '<div class="dlogoedit"><div class="dlogopreview"><img src="' + esc(ma.data) + '" alt="Marker artwork"></div>' +
         '<div class="dlogofields">' +
         '<label class="dcheck"><input type="checkbox" id="dmarkerartturn"' +
         (dialMarkerArtTurn(d) ? ' checked' : '') + '> Turn with the hour</label>' +
         '<p class="dnote">Drawn at every visible hour marker in place of the baton or dot. ' +
         'Marker size and spread set its size and position. Uncheck to keep it upright.</p></div></div>';
     }
-    html += '</div>';
+    advHtml += '</div>';
 
     var lg = d.logo;
     html += '<div class="dgroup full dlogo"><label class="dlabel">Logo</label>' +
@@ -4669,7 +4929,7 @@
     /* A photograph or artwork printed over the whole dial. It goes under the track and
      * markers, so the dial still reads as a watch, and it replaces the colour field. */
     var fc = d.face;
-    html += '<div class="dgroup full dlogo dface"><label class="dlabel">Dial face image ' +
+    advHtml += '<div class="dgroup full dlogo dface"><label class="dlabel">Dial face image ' +
       '<span class="dval">UV printed on the dial</span></label>' +
       '<div class="dlogorow"><label class="dfile">' + (fc ? 'Replace image' : 'Upload image') +
       '<input type="file" id="dfaceinput" accept="image/svg+xml,image/png,image/jpeg,image/webp"></label>' +
@@ -4681,7 +4941,7 @@
       var fslack = faceSlack(fc.zoom);
       var fx = faceClamp(fc.x, fslack);
       var fy = faceClamp(fc.y, fslack);
-      html += '<div class="dlogoedit"><div class="dlogopreview"><img src="' + esc(fc.data) + '" alt="Dial face"></div>' +
+      advHtml += '<div class="dlogoedit"><div class="dlogopreview"><img src="' + esc(fc.data) + '" alt="Dial face"></div>' +
         '<div class="dlogofields">' +
         '<label class="dlabel">Zoom <span class="dval" id="dfacezoomval">' + Math.round(faceZoom(fc.zoom) * 100) + '%</span></label>' +
         '<input class="dinput drange" id="dfacezoom" type="range" min="25" max="300" step="5" value="' +
@@ -4698,26 +4958,26 @@
         'print always covers the circle. Zoom below 100% to print it smaller, centred, with the base ' +
         'colour around it; the pattern is switched off while an image is set.</p></div></div>';
     }
-    html += '</div>';
+    advHtml += '</div>';
 
-    html += '<div class="dgroup full dchecks">' +
+    advHtml += '<div class="dgroup full dchecks">' +
       '<label class="dcheck"><input type="checkbox" data-field="track"' + (d.track ? ' checked' : '') + '> Minute track</label>';
     if (mv.gmt) {
-      html += '<label class="dcheck"><input type="checkbox" data-field="gmtTrack"' + (d.gmtTrack ? ' checked' : '') + '> 24-hour track</label>';
+      advHtml += '<label class="dcheck"><input type="checkbox" data-field="gmtTrack"' + (d.gmtTrack ? ' checked' : '') + '> 24-hour track</label>';
     }
     if (mv.date !== 'none') {
-      html += '<label class="dcheck"><input type="checkbox" data-field="dateHidden"' +
+      advHtml += '<label class="dcheck"><input type="checkbox" data-field="dateHidden"' +
         (d.dateHidden ? ' checked' : '') + '> Hide date window</label>';
     }
-    html += '</div>';
+    advHtml += '</div>';
 
     var tStyle = dialTrackStyle(d);
     var tTicks = dialTrackTicks(d);
     var tSize = dialTrackSizePct(d);
-    html += '<div class="dgroup full"><label class="dlabel">Minute track style</label>' +
+    advHtml += '<div class="dgroup full"><label class="dlabel">Minute track style</label>' +
       '<select class="dinput" data-field="trackStyle">' + optionList(DIAL_TRACK_STYLES, tStyle) + '</select></div>';
     var trackInset = dialTrackInset(d);
-    html += '<div class="dgroup full dfonttune">' +
+    advHtml += '<div class="dgroup full dfonttune">' +
       '<label class="dlabel" for="dtracksize">Track size <span class="dval" id="dtracksizeval">' +
       tSize + '%</span></label>' +
       '<input class="dinput drange" id="dtracksize" type="range" min="50" max="200" step="5" value="' + tSize + '">' +
@@ -4733,7 +4993,7 @@
 
     var skipHours = dialSkipTickHours(d);
     var skipCount = skipHours.length;
-    html += '<div class="dgroup full"><label class="dlabel">Hours with no minute-track tick ' +
+    advHtml += '<div class="dgroup full"><label class="dlabel">Hours with no minute-track tick ' +
       '<span class="dval" id="dtickhoursval">' +
       (skipCount === 0 ? 'None' : skipCount === 12 ? 'All 12' : skipCount + ' of 12') + '</span></label>' +
       '<div class="dhours">' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(function (i) {
@@ -4744,7 +5004,20 @@
       }).join('') + '</div>' +
       '<p class="dnote">A tick is left off only at checked hours. Markers and numerals stay.</p></div>';
 
-    el.dcontrols.innerHTML = html;
+    html += '<details class="dadv" id="dadv"><summary id="dadvsum">Advanced options</summary>' +
+      '<div class="dadvbody">' + advHtml + '</div></details>';
+
+    controls.innerHTML = html;
+    if (keep.advOpen) {
+      var nextAdv = document.getElementById('dadv');
+      if (nextAdv) nextAdv.open = true;
+    }
+    controls.scrollTop = keep.scroll;
+    if (keep.selector) {
+      var nextFocus = null;
+      try { nextFocus = controls.querySelector(keep.selector); } catch (e) { nextFocus = null; }
+      if (nextFocus) nextFocus.focus({ preventScroll: true });
+    }
   }
 
   /* The registers' colour: their own when the design names one, else the field's own shade. */
@@ -4786,9 +5059,9 @@
 
   function syncColorUI() {
     if (!el.dcontrols || !draft) return;
-    var val = el.dcontrols.querySelector('.dval');
+    var val = document.getElementById('dcolorval');
     if (val) val.textContent = String(draft.color).toUpperCase();
-    var inp = el.dcontrols.querySelector('.dcolor');
+    var inp = document.getElementById('dcolorinput');
     if (inp) inp.value = draft.color;
     Array.prototype.forEach.call(el.dcontrols.querySelectorAll('.dswatch'), function (b) {
       b.classList.toggle('on', b.getAttribute('data-color').toLowerCase() === String(draft.color).toLowerCase());
@@ -4899,7 +5172,7 @@
         (showGuides ? dialGuideSvg(part, mv) : '') + '</svg>';
     var passes = !cs || (part.dia <= cs.dialOpening + 0.3 &&
       ((cs.shape === 'square') === (part.shape === 'square')));
-    el.dcontext.textContent = (style ? style.name + ' style' : 'No style chosen') + ' · ' + mv.name +
+    el.dcontext.textContent = (style ? style.name + ' template' : 'No template chosen') + ' · ' + mv.name +
       (cs ? ' · ' + cs.name + ', Ø' + cs.dialOpening + ' mm opening' : '') +
       (cs ? (passes ? ' — the dial passes' : ' — this dial will not pass') : '');
     el.dmeta.textContent = dialFitNote(mv, draft, cs && cs.dialOpening) +
@@ -4917,7 +5190,7 @@
   function designGate() {
     var missing = [];
     var mv = partOf(state, 'movement');
-    if (!styleBuild(state)) missing.push('a style');
+    if (!styleBuild(state)) missing.push('a template');
     if (!mv) missing.push('a movement');
     if (!partOf(state, 'case')) missing.push('a case');
     if (mv && (typeof DIAL_FIT === 'undefined' || !DIAL_FIT[mv.family])) {
@@ -5091,7 +5364,7 @@
     saveNow().then(function (saved) {
       toast(saved
         ? (fork ? 'Saved as a new dial and fitted — ' : 'Dial saved and fitted — ') + 'spec and SVG are ready to send.'
-        : 'Dial applied, but the build could not be saved — download the files before closing.');
+        : 'Dial applied, but the design could not be saved — download the files before closing.');
     });
   }
 

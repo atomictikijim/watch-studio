@@ -202,9 +202,9 @@ async function main() {
       fs.readFileSync(path.join(restoreDir, 'backups', secondPick.name), 'utf8') === '{"style":"gmt","n":3}',
     secondPick.name);
 
-  /* ---------------- the build file ---------------- */
+  /* ---------------- the design file ---------------- */
 
-  check('a name typed without the extension still becomes a build file',
+  check('a name typed without the extension still becomes a design file',
     buildFileName(path.join('C:', 'builds', 'Diver v1')).endsWith('.watchbuild') &&
       buildFileName(path.join('C:', 'builds', 'Diver v1.watchbuild')) ===
         path.join('C:', 'builds', 'Diver v1.watchbuild') &&
@@ -214,14 +214,14 @@ async function main() {
   const buildFile = path.join(buildDir, 'Diver v1.watchbuild');
   fs.writeFileSync(buildFile, '{"format":"watch-studio-build","version":1}', 'utf8');
   const opened = readBuildFile(buildFile);
-  check('a build file is read with its own name',
+  check('a design file is read with its own name',
     opened.opened === true && opened.name === 'Diver v1.watchbuild' &&
       opened.content === '{"format":"watch-studio-build","version":1}',
     opened.name);
   check('a file that is not there cannot be opened',
     readBuildFile(path.join(buildDir, 'missing.watchbuild')).opened === false);
   check('a file over the size limit is refused by size',
-    readBuildFile(buildFile, 8).opened === false && /too big/.test(readBuildFile(buildFile, 8).error));
+    readBuildFile(buildFile, 8).opened === false && /too big to be a design file/.test(readBuildFile(buildFile, 8).error));
 
   /* Explorer hands a double-clicked file over as an argument, in a list that also holds the
    * program and its switches. Only a `.watchbuild` that is really there is a file to open. */
@@ -296,7 +296,7 @@ async function main() {
   check('a dpi outside what a printer does is clamped, not written as it came',
     withDpi(png, 5000).readUInt32BE(41) === 47244 && withDpi(png, 1).readUInt32BE(41) === 2835);
 
-  check('a build is not a library and a library is not a build',
+  check('a design file is not a library and a library is not a design file',
     libraryPathFromArgs([buildFile]) === null && buildPathFromArgs([libraryPath]) === null &&
       libraryPathFromArgs(['.', '--dev', path.join(buildDir, 'gone.watchlib'), buildFile]) === null);
 
@@ -438,9 +438,9 @@ async function main() {
   /* Nobody sees this box in a check run, because a check run has no one to click it. The words
    * are checked here instead of being described in a comment, so the box cannot drift. */
   const box = crashBox('TypeError: boom\n    at draw (app.js:12:5)', 'C:\\Users\\me\\AppData\\Roaming\\Watch Studio\\crash.log');
-  check('the error box says what failed, that the build is safe, and where the log is',
+  check('the error box says what failed, that the watch design is safe, and where the log is',
     box.type === 'error' && box.title === 'Watch Studio hit an error' &&
-      box.message === 'Something in Watch Studio failed. Your build is where you left it.' &&
+      box.message === 'Something in Watch Studio failed. Your watch design is where you left it.' &&
       /^TypeError: boom$/m.test(box.detail) && box.detail.indexOf('at draw') === -1 &&
       box.detail.indexOf('Help → Copy a report puts the version, the parts on the bench and the last error on the clipboard') !== -1 &&
       /The log is C:\\Users\\me\\AppData\\Roaming\\Watch Studio\\crash\.log\.$/.test(box.detail),
@@ -486,14 +486,15 @@ async function main() {
   const readme = fs.readFileSync(path.join(bundle.folder, 'readme.txt'), 'utf8');
   check('the readme names every file in the folder and says what it is',
     /^Maker bundle for Diver v1$/m.test(readme) &&
-      /^escape.txt — From the build folder\.$/m.test(readme) &&
-      /^logo.png — From the build folder\.$/m.test(readme) &&
-      /^ok.txt — From the build folder\.$/m.test(readme) &&
+      /^escape.txt — From the maker folder\.$/m.test(readme) &&
+      /^logo.png — From the maker folder\.$/m.test(readme) &&
+      /^ok.txt — From the maker folder\.$/m.test(readme) &&
       /Send the whole folder, or the zip beside it/.test(readme),
     readme.split('\n').slice(0, 4).join(' | '));
   check('the readme words the files a maker knows by name',
     /^build-sheet\.pdf — The build sheet: every part, the dial and the fit check, at true scale\.$/m
       .test(makerReadme(['build-sheet.pdf', 'Diver v1.watchbuild', 'dial-a.svg', 'dial-spec-a.txt', 'logo-a.png'], 'Diver v1')) &&
+      /The design file: open it in Watch Studio to see or change the watch design\./.test(makerFileNote('Diver v1.watchbuild')) &&
       /The dial artwork at 1:1/.test(makerFileNote('dial-a.svg')) &&
       /the dial maker's spec/i.test(makerFileNote('dial-spec-a.txt')),
     makerFileNote('build-sheet.pdf'));
@@ -542,16 +543,16 @@ async function main() {
       return !!benchOnly && benchOnly.bench === 'Gmt' && !benchOnly.names.length;
     })());
 
-  check('a copy of a bench with no name and no builds says there is nothing saved',
+  check('a copy of a bench with no name and no designs says there is nothing saved',
     backupLabel({ bytes: 2048, contents: { names: [], bench: '' } }, '8 Dec, 16:41') ===
-      '8 Dec, 16:41 · 2 KB · no saved builds');
+      '8 Dec, 16:41 · 2 KB · no saved designs');
 
   check('a copy that will not parse is labelled unreadable, not empty',
     backupContents('not a saved state') === null && backupContents('[]') === null &&
       backupLabel({ bytes: 300, contents: null }, '8 Dec, 16:41') ===
         '8 Dec, 16:41 · 1 KB · contents unreadable');
 
-  check('a button names three builds and counts the rest',
+  check('a button names three designs and counts the rest',
     (() => {
       const five = {
         bytes: 4096,
@@ -559,10 +560,10 @@ async function main() {
           style: 'field', designs: ['A', 'B', 'C', 'D', 'E'].map((name, i) => ({ id: 'd' + i, name }))
         }))
       };
-      return backupLabel(five, '8 Dec, 16:41') === '8 Dec, 16:41 · 4 KB · 5 builds: A, B, C +2 more';
+      return backupLabel(five, '8 Dec, 16:41') === '8 Dec, 16:41 · 4 KB · 5 designs: A, B, C +2 more';
     })(), backupLabel({ bytes: 4096, contents: { names: ['A', 'B', 'C', 'D', 'E'] } }, '8 Dec, 16:41'));
 
-  check('one build is named on its own, after the date and the size',
+  check('one design is named on its own, after the date and the size',
     backupLabel({ bytes: 231 * 1024, contents: { names: ['Diver v1'], bench: 'Diver' } }, '8 Dec, 16:41') ===
       '8 Dec, 16:41 · 231 KB · Diver v1');
 
@@ -577,7 +578,7 @@ async function main() {
     labelled.contentsOf('../../build-state.json') === null && labelled.contentsOf('notes.txt') === null);
 
   check('a stem keeps a plain name and never a path',
-    safeStem('Diver / v1') === 'Diver - v1' && safeStem('') === 'Watch build' &&
+    safeStem('Diver / v1') === 'Diver - v1' && safeStem('') === 'Watch design' &&
       safeStem('..\\..\\Escape') === '..-..-Escape',
     safeStem('..\\..\\Escape'));
 
@@ -931,6 +932,15 @@ async function main() {
       /ipcMain\.handle\('print:sheet'/.test(mainSrc) && /printWarningBox\(sheet\.title\)/.test(mainSrc) &&
       /ipcMain\.handle\('print:last'/.test(mainSrc) && /printSheet: \(payload\) => ipcRenderer\.invoke\('print:sheet'/.test(preloadSrc) &&
       /lastPrint: process\.env\.WS_USER_DATA/.test(preloadSrc));
+  check('the File menu and dialogs say design file, and the build sheet keeps its name',
+    /label: 'Open design file…'/.test(mainSrc) && /label: 'Save design file'/.test(mainSrc) &&
+      /label: 'Save design file as…'/.test(mainSrc) &&
+      !/label: 'Open build…'|label: 'Save build'|label: 'Save build as…'/.test(mainSrc) &&
+      /Export build sheet \(PDF\)…/.test(mainSrc) &&
+      /title: 'Save design file'/.test(mainSrc) && /title: 'Open a design file'/.test(mainSrc) &&
+      /name: 'Watch design file'/.test(mainSrc) &&
+      /'The design file was not written\.'/.test(mainSrc) &&
+      /'That file is not a Watch Studio design file\.'/.test(mainSrc));
   check('the Help menu has the opt-in checkbox and the manual check, and startup checks only when opted in',
     /Check for updates automatically/.test(mainSrc) && /Check for updates now…/.test(mainSrc) &&
       /if \(updateSettings\.autoCheck\(\)\)/.test(mainSrc) &&

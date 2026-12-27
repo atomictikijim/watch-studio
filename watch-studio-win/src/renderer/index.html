@@ -18,17 +18,22 @@
       <p id="subtitle">True-scale prototype · NH35 / NH34 GMT · Miyota · VK63 / VK64 / ST19 chrono · VH / SP28 / Ronda quartz</p>
     </div>
   </div>
+  <div class="watchactions" role="group" aria-label="Watch design actions">
+    <button class="primary" id="newwatchbtn" type="button" title="Start a new watch from a template, a saved design, or a file">New watch</button>
+    <button class="ghost" id="designsavebtn" type="button" title="Save this watch design to the library">Save</button>
+    <button class="ghost" id="designcopybtn" type="button" title="Keep this design and start a copy under a new name">Duplicate</button>
+    <button class="ghost" id="reset" type="button" title="Start a new watch from the Diver template">Start over</button>
+  </div>
   <div class="topright">
     <div class="timebox">
       <span id="clock">10:10</span>
       <button class="chipbtn" id="preset" title="Set the hands to 10:10">Set 10:10</button>
     </div>
-    <button class="ghost" id="reset">Reset</button>
   </div>
   <!-- A save that would not parse is reported here, on its own line under the top bar. -->
   <div id="saverecover" class="saverecover" role="alert" hidden>
     <div class="saverecovertext">
-      <strong>The saved builds could not be read.</strong>
+      <strong>The saved designs could not be read.</strong>
       <span id="saverecovernote"></span>
     </div>
     <button class="ghost tiny" id="saverecoverrestore">Restore a backup…</button>
@@ -38,10 +43,10 @@
 
 <main class="layout">
   <section class="panel tray" aria-label="Parts">
-    <h2 class="ph trayhead">Start with a style</h2>
+    <h2 class="ph trayhead">Start with a template</h2>
     <div class="builds">
-      <label class="stylepick" for="builds">Style</label>
-      <select id="builds" aria-label="Starting style"></select>
+      <label class="stylepick" for="builds">Template</label>
+      <select id="builds" aria-label="Starting template"></select>
       <p class="styleblurb" id="buildblurb"></p>
     </div>
     <div class="tabs" id="tabs"></div>
@@ -53,46 +58,42 @@
     <div class="canvas" id="canvas"></div>
     <div class="stagefoot">
       <div class="dimline" id="dimline"></div>
-      <div class="stageactions">
-        <span class="hint">Drag on the watch to set the time</span>
-        <button class="ghost tiny" id="picturebtn" title="Save the assembled watch as one PNG at 600 dpi, so a print at 100% comes out at its real size">Save a picture…</button>
-      </div>
+      <span class="hint">Drag on the watch to set the time</span>
     </div>
   </section>
 
-  <aside class="panel layers" aria-label="Build and fit check">
-    <h2 class="ph">Build</h2>
-    <div id="layers" class="layerlist"></div>
-    <h2 class="ph">Fit check</h2>
-    <div id="fitsay" class="sronly" role="status" aria-live="polite" aria-atomic="true"></div>
-    <div id="fitnotes" class="fitnotes"></div>
+  <aside class="panel layers" aria-label="Watch design, fit check and saved designs">
+    <details class="sidefold" id="librarysec" open>
+      <summary class="ph sidehead">Saved designs</summary>
+      <p class="projectline" id="projectline"></p>
+      <div class="designfiles benchhistory">
+        <button class="ghost tiny" id="benchundo" type="button" disabled title="Nothing to undo">Undo</button>
+        <button class="ghost tiny" id="benchredo" type="button" disabled title="Nothing to redo">Redo</button>
+      </div>
+      <div class="designsave">
+        <input id="designname" class="designinput" maxlength="30" placeholder="Name this design">
+        <button class="ghost" id="designrenamebtn" type="button" title="Rename the saved design on the bench" hidden>Rename</button>
+      </div>
+      <button class="ghost designcopy" id="designcomparebtn" title="Two saved designs side by side: what each costs and what the fit check says. Read-only — nothing on the bench changes">Compare two designs…</button>
+      <div id="designlist" class="designlist"></div>
+    </details>
 
-    <h2 class="ph">Proof checklist <span id="proofcount" class="muted"></span></h2>
-    <p class="hint">Confirm each one before the order goes out. The ticks are saved with this build and go to the maker with it. Hover an item to see why it matters.</p>
-    <div id="proof" class="proof"></div>
+    <details class="sidefold" id="buildsec" open>
+      <summary class="ph sidehead">Watch design</summary>
+      <div id="layers" class="layerlist"></div>
+    </details>
 
-    <h2 class="ph">Build library</h2>
-    <p class="projectline" id="projectline"></p>
-    <div class="designfiles benchhistory">
-      <button class="ghost tiny" id="benchundo" type="button" disabled title="Nothing to undo">Undo</button>
-      <button class="ghost tiny" id="benchredo" type="button" disabled title="Nothing to redo">Redo</button>
-    </div>
-    <div class="designsave">
-      <input id="designname" class="designinput" maxlength="30" placeholder="Name this build">
-      <button class="ghost" id="designsavebtn">Save</button>
-    </div>
-    <button class="ghost designcopy" id="designcopybtn" title="Keep this build and start a variant from it">Save a copy</button>
-    <button class="ghost designcopy" id="designcomparebtn" title="Two saved builds side by side: what each costs and what the fit check says. Read-only — nothing on the bench changes">Compare two builds…</button>
-    <div class="designfiles">
-      <button class="ghost tiny" id="designopenbtn" title="Open a .watchbuild file on the bench">Open file…</button>
-      <button class="ghost tiny" id="designsavefilebtn" title="Save this build as a new .watchbuild file — Ctrl+S saves over the file it came from">Save file…</button>
-      <button class="ghost tiny" id="designmakerbtn" title="Write the build file, dial artwork and dial spec into one folder to send to a maker">Send to maker…</button>
-    </div>
-    <div class="designfiles libraryfiles">
-      <button class="ghost tiny" id="libraryexportbtn" title="Write every build, every saved dial and the parts from links into one .watchlib file — an empty library makes no file">Export library…</button>
-      <button class="ghost tiny" id="libraryimportbtn" title="Add every build, dial and linked part in a .watchlib file to this copy — nothing here is replaced">Import library…</button>
-    </div>
-    <div id="designlist" class="designlist"></div>
+    <details class="sidefold" id="fitsection" open>
+      <summary class="ph sidehead">Fit check <span id="fitstate" class="muted"></span></summary>
+      <div id="fitsay" class="sronly" role="status" aria-live="polite" aria-atomic="true"></div>
+      <div id="fitnotes" class="fitnotes"></div>
+    </details>
+
+    <details class="sidefold" id="proofsec">
+      <summary class="ph sidehead" id="proofsum">Proof checklist <span id="proofcount" class="muted"></span></summary>
+      <p class="hint">Confirm each one before the order goes out. The ticks are saved with this watch design and go to the maker with it. Hover an item to see why it matters.</p>
+      <div id="proof" class="proof"></div>
+    </details>
   </aside>
 </main>
 
@@ -101,13 +102,9 @@
     <h2 class="ph">Parts list <span id="bomcount" class="muted"></span></h2>
     <div class="bomactions">
       <label class="toolkit"><input type="checkbox" id="tools"> Add starter toolkit</label>
-      <button class="ghost" id="pdfcopy" title="Write the sheet into the export folder and open it there">Copy build sheet</button>
-      <button class="ghost" id="pdf">Build sheet PDF…</button>
-      <button class="ghost" id="printsheet" title="Print the build sheet now at 100% actual size — set the printer scale to 100% and measure the 50 mm bar">Print at 100%…</button>
-      <button class="ghost" id="copy">Copy list</button>
+      <button class="ghost" id="sharebtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="sharemenu">Export / share ▾</button>
     </div>
   </div>
-  <p class="hint printnote" id="printnote">Print at 100% / actual size — turn off “Fit to page”, then measure the 50 mm bar after printing. It must be 50 mm.</p>
   <div id="bombody" class="bombody"></div>
   <div class="bomfoot">
     <div id="suppliers" class="suppliers"></div>
@@ -115,6 +112,32 @@
   </div>
   <p class="pricedate" id="pricedate"></p>
 </section>
+
+<div id="sharemenu" class="sharemenu" role="group" aria-label="Export and share" hidden>
+  <div class="sharegroup">
+    <div class="sharehead">Build sheet</div>
+    <button type="button" id="pdfcopy" title="Write the sheet into the export folder and open it there">Copy build sheet</button>
+    <button type="button" id="pdf">Build sheet PDF…</button>
+    <button type="button" id="printsheet" title="Print the build sheet now at 100% actual size — set the printer scale to 100% and measure the 50 mm bar">Print at 100%…</button>
+    <button type="button" id="copy">Copy list</button>
+    <p class="hint printnote" id="printnote">Print at 100% / actual size — turn off “Fit to page”, then measure the 50 mm bar after printing. It must be 50 mm.</p>
+  </div>
+  <div class="sharegroup">
+    <div class="sharehead">Watch picture</div>
+    <button type="button" id="picturebtn" title="Save the assembled watch as one PNG at 600 dpi, so a print at 100% comes out at its real size">Save a picture…</button>
+  </div>
+  <div class="sharegroup">
+    <div class="sharehead">Files</div>
+    <button type="button" id="designopenbtn" title="Open a .watchbuild file on the bench">Open file…</button>
+    <button type="button" id="designsavefilebtn" title="Save this design as a new .watchbuild file — Ctrl+S saves over the file it came from">Save file…</button>
+    <button type="button" id="designmakerbtn" title="Write the design file, dial artwork and dial spec into one folder to send to a maker">Send to maker…</button>
+  </div>
+  <div class="sharegroup">
+    <div class="sharehead">Library</div>
+    <button type="button" id="libraryexportbtn" title="Write every design, every saved dial and the parts from links into one .watchlib file — an empty library makes no file">Export library…</button>
+    <button type="button" id="libraryimportbtn" title="Add every design, dial and linked part in a .watchlib file to this copy — nothing here is replaced">Import library…</button>
+  </div>
+</div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
@@ -155,6 +178,39 @@
         <button class="ghost" id="dprintlive" title="Print the dial template now at 100% actual size — set the printer scale to 100% and measure the 50 mm bar">Print at 100%…</button>
         <button class="ghost" id="dsaveas">Save as new</button>
         <button class="primary" id="dapply">Use this dial</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="newwatch" class="designer" hidden>
+  <div class="designercard narrow" id="nwcard" role="dialog" aria-modal="true" aria-labelledby="nwtitle" tabindex="-1">
+    <div class="dhead">
+      <div>
+        <h2 id="nwtitle">New watch</h2>
+        <p class="hint">Start from a template, open a saved design, or open a design file.</p>
+      </div>
+      <button class="ghost" id="nwclose" type="button">Close</button>
+    </div>
+    <div class="dbody single nwbody">
+      <section class="nwsec" aria-labelledby="nwtemplateshead">
+        <h3 id="nwtemplateshead">Start from a template</h3>
+        <div id="nwtemplatelist" class="nwtemplates"></div>
+      </section>
+      <section class="nwsec" aria-labelledby="nwsavedhead">
+        <h3 id="nwsavedhead">Open a saved design</h3>
+        <div id="nwsavedlist" class="nwsaved"></div>
+      </section>
+      <section class="nwsec" aria-labelledby="nwfilehead">
+        <h3 id="nwfilehead">Open a file</h3>
+        <p class="hint">Open a .watchbuild file from this PC. It joins the library when you press Save.</p>
+        <button class="ghost" id="nwopenfile" type="button">Open file…</button>
+      </section>
+    </div>
+    <div class="dfoot">
+      <p class="dnote">A template starts a new design and leaves your saved designs as they are.</p>
+      <div class="dactions">
+        <button class="ghost" id="nwcancel" type="button">Cancel</button>
       </div>
     </div>
   </div>
@@ -208,15 +264,15 @@
   <div class="designercard compare" id="cmcard" role="dialog" aria-modal="true" aria-labelledby="cmtitle" tabindex="-1">
     <div class="dhead">
       <div>
-        <h2 id="cmtitle">Compare two builds</h2>
+        <h2 id="cmtitle">Compare two designs</h2>
         <p class="hint">Cost and fit side by side. Read-only: the bench and the library stay as they are.</p>
       </div>
       <button class="ghost" id="cmclose">Close</button>
     </div>
     <div class="dbody single">
       <div class="cmpick">
-        <label class="cmfield">Build A<select id="cmpa"></select></label>
-        <label class="cmfield">Build B<select id="cmpb"></select></label>
+        <label class="cmfield">Design A<select id="cmpa"></select></label>
+        <label class="cmfield">Design B<select id="cmpb"></select></label>
       </div>
       <div id="cmbody" class="cmbody"></div>
     </div>

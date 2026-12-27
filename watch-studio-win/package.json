@@ -2,7 +2,7 @@
   "name": "watch-studio",
   "productName": "Watch Studio",
   "version": "0.36.0-beta.1",
-  "description": "Plan and price watch builds, and design a custom dial for a dial maker.",
+  "description": "Plan and price watch designs, and design a custom dial for a dial maker.",
   "private": true,
   "license": "UNLICENSED",
   "author": "Watch Studio",

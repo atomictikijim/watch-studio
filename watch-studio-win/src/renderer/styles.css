@@ -87,6 +87,8 @@ h1, h2, p { margin: 0; }
 .brandtext p { font-size: 11.5px; color: var(--muted); }
 
 .topright { display: flex; align-items: center; gap: 10px; }
+.watchactions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.watchactions .primary { padding: 5px 12px; }
 
 .timebox {
   display: flex;
@@ -217,6 +219,9 @@ h1, h2, p { margin: 0; }
   border-radius: 50%;
   background: var(--line2);
 }
+.tab.moretab { color: var(--muted); border-style: dashed; }
+.tab.moretab:hover { color: var(--ink); border-color: var(--line2); }
+.tab.moretab[aria-expanded="true"] { color: var(--ink); border-color: var(--line2); }
 
 .hint { font-size: 11.5px; color: var(--muted); }
 
@@ -303,7 +308,6 @@ h1, h2, p { margin: 0; }
   flex-wrap: wrap;
 }
 .dimline { font-size: 11.5px; color: #a6b0ba; font-variant-numeric: tabular-nums; }
-.stageactions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
 /* The dial library's count, its empty line, and the rows of the replace chooser. */
 .libcap { font-variant-numeric: tabular-nums; }
@@ -318,6 +322,42 @@ h1, h2, p { margin: 0; }
 .layers { overflow-y: auto; padding: 12px; }
 
 .layerlist { display: flex; flex-direction: column; gap: 3px; margin-bottom: 14px; }
+
+/* The right panel folds into native details sections. Saved designs sit first, then the watch
+ * design layers, the fit check and the proof checklist; only Proof starts folded. */
+.sidefold { border-bottom: 1px solid var(--line); padding: 2px 0 8px; }
+.sidefold:last-child { border-bottom: 0; padding-bottom: 0; }
+.sidefold > summary.sidehead,
+.dadv > summary {
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+}
+.sidefold > summary.sidehead {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 7px 0;
+}
+.sidefold > summary.sidehead::-webkit-details-marker,
+.dadv > summary::-webkit-details-marker { display: none; }
+.sidefold > summary.sidehead::before,
+.dadv > summary::before {
+  content: '\25B8';
+  display: inline-block;
+  font-size: 10px;
+  color: var(--muted);
+  transition: transform .12s;
+}
+.dadv > summary::before { margin-right: 6px; }
+.sidefold[open] > summary.sidehead::before,
+.dadv[open] > summary::before { transform: rotate(90deg); }
+.sidefold > summary.sidehead:focus-visible,
+.dadv > summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 4px; }
+.sidefold .projectline { margin-top: 0; }
+.sidefold .layerlist { margin-bottom: 2px; }
+.sidefold .proof { margin-bottom: 2px; }
+.sidefold > .hint { margin: 0 0 8px; }
 
 .layer {
   display: grid;
@@ -414,8 +454,43 @@ h1, h2, p { margin: 0; }
   flex-wrap: wrap;
 }
 .bomhead .ph { padding: 0; }
-.bomactions { display: flex; align-items: center; gap: 12px; }
-.printnote { margin: 6px 0 0; }
+.bomactions { display: flex; align-items: center; gap: 10px; }
+
+/* Export / share is one menu for the sheet, picture and file actions. It is fixed to the
+ * window so the parts list cannot clip it on a short screen. */
+.sharemenu {
+  position: fixed;
+  z-index: 30;
+  width: 256px;
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid var(--line2);
+  border-radius: 10px;
+  background: #161b21;
+  box-shadow: 0 12px 32px rgba(0,0,0,.55);
+}
+.sharemenu[hidden] { display: none; }
+.sharegroup { display: flex; flex-direction: column; gap: 2px; padding: 4px 0 6px; }
+.sharegroup + .sharegroup { border-top: 1px solid var(--line); }
+.sharehead { font-size: 10px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); padding: 4px 8px 2px; }
+.sharemenu button {
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  padding: 6px 8px;
+  cursor: pointer;
+}
+.sharemenu button:hover { background: #222a33; }
+.sharemenu button:focus-visible { outline: none; background: #222a33; box-shadow: inset 0 0 0 1px var(--gold); }
+.sharemenu .printnote { margin: 3px 8px 2px; font-size: 10.5px; line-height: 1.4; }
 .toolkit { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .toolkit input { accent-color: var(--gold); margin: 0; }
 
@@ -554,6 +629,21 @@ h1, h2, p { margin: 0; }
 }
 .dgroup { min-width: 0; }
 .dgroup.full { grid-column: 1 / -1; }
+
+/* Technical and maker-only dial choices fold into one section at the end of the controls. */
+.dadv { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 4px; }
+.dadv > summary {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 6px 0;
+}
+.dadv > summary:hover { color: var(--ink); }
+.dadvbody { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 10px; padding-top: 4px; }
+.dadvbody > .full { grid-column: 1 / -1; }
+.dadvbody .dnote { margin: 0; }
 .dlabel {
   display: block;
   font-size: 10px;
@@ -667,6 +757,41 @@ h1, h2, p { margin: 0; }
 /* ---------- adding a part from a supplier link ---------- */
 
 .designercard.narrow { width: min(680px, 100%); }
+
+/* ---------- new watch ---------- */
+
+#newwatch .dbody.nwbody { display: block; overflow-y: auto; min-height: 0; padding: 14px 16px; }
+.nwsec h3 {
+  margin: 0 0 7px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.nwsec + .nwsec { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.nwtemplates { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.nwtpl, .nwsavedbtn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: var(--ink);
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+.nwtpl:hover, .nwsavedbtn:hover { border-color: var(--gold); background: #1a2027; }
+.nwtpl:focus-visible, .nwsavedbtn:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.nwtplname, .nwsavedname { font-size: 12.5px; font-weight: 600; }
+.nwtplsub, .nwsavedline { font-size: 11px; line-height: 1.35; color: var(--muted); }
+.nwsaved { display: grid; gap: 5px; max-height: 190px; overflow-y: auto; }
+.nwsec .hint { margin-bottom: 8px; }
 
 /* ---------- two builds side by side ---------- */
 
@@ -917,11 +1042,10 @@ h1, h2, p { margin: 0; }
 }
 .projectline.dirty { color: var(--gold); }
 .designcopy { width: 100%; margin-bottom: 6px; }
+.designsave .ghost { flex: 0 0 auto; }
 
-/* The file actions are secondary to Save, so they share rows under it: one build, one the
- * whole library. */
+/* Undo and Redo sit under the name; the sheet and file actions live in Export / share. */
 .designfiles { display: flex; gap: 6px; margin-bottom: 8px; }
-.libraryfiles { margin-bottom: 10px; }
 .designfiles .tiny { flex: 1 1 auto; white-space: nowrap; padding-left: 4px; padding-right: 4px; }
 .benchhistory .tiny { flex: 0 0 auto; padding-left: 12px; padding-right: 12px; }
 

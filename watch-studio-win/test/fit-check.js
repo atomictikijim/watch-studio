@@ -82,11 +82,11 @@ check('a clean bench is announced in one sentence',
     'Fit check: everything on the bench fits.');
 check('one blocked part is announced with its reason',
   fitSay([{ level: 'block', text: 'Case not chosen yet.' }]) ===
-    'Fit check: 1 part blocks the build. Case not chosen yet.');
+    'Fit check: 1 part blocks the design. Case not chosen yet.');
 check('two blocked parts are counted and the first reason is named',
   fitSay([{ level: 'block', text: 'Case not chosen yet.' },
     { level: 'block', text: 'Dial not chosen yet.' }]) ===
-    'Fit check: 2 parts block the build. Case not chosen yet.');
+    'Fit check: 2 parts block the design. Case not chosen yet.');
 check('a warning is announced as a check, not as a block',
   fitSay([{ level: 'warn', text: 'Bezel: A sloped insert steps down to a flat crystal.' }]) ===
     'Fit check: 1 part needs a check. Bezel: A sloped insert steps down to a flat crystal.');
@@ -100,7 +100,7 @@ const bothNotes = fitSay([{ level: 'block', text: 'Case not chosen yet.' },
   { level: 'warn', text: 'Bezel: A sloped insert steps down to a flat crystal.' },
   { level: 'warn', kind: 'stack', text: 'Hand clearance: The tallest hand has 0.3 mm more stack.' }]);
 check('a block, a part warning and the stack are announced together, with only the first reason',
-  bothNotes === 'Fit check: 1 part blocks the build and 1 part needs a check and the hand stack ' +
+  bothNotes === 'Fit check: 1 part blocks the design and 1 part needs a check and the hand stack ' +
     'needs a check. Case not chosen yet.' && bothNotes.indexOf('Hand clearance') === -1, bothNotes);
 
 function movementIds(style) {
@@ -3057,11 +3057,11 @@ check('a second import of the same file adds nothing and leaves the rest alone',
     secondImport.counts.builds === 0 && secondImport.counts.dials === 0 &&
     secondImport.counts.buildsSkipped === 1 && secondImport.counts.dialsReused === 1 &&
     libraryImportNote(secondImport.counts) ===
-      'Imported nothing new — 1 build and 1 dial were already here.',
+      'Imported nothing new — 1 design and 1 dial were already here.',
   libraryImportNote(secondImport.counts));
 check('an import that brings something names only what came in, in one sentence',
   libraryImportNote(firstImport.counts) ===
-    'Imported 1 build, 1 dial, 1 linked part and 1 price recheck.',
+    'Imported 1 design, 1 dial, 1 linked part and 1 price recheck.',
   libraryImportNote(firstImport.counts));
 
 const taken = { designs: [], library: [{ id: 'cd_1', design: { name: 'Another dial' } }] };

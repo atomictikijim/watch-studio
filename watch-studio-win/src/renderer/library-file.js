@@ -243,7 +243,7 @@ function mergeLibrary(current, incoming, maxDials) {
     buildIds[id] = true;
     designs.push({
       id: id,
-      name: String(d.name || 'Watch build').slice(0, 30),
+      name: String(d.name || 'Watch design').slice(0, 30),
       savedAt: typeof d.savedAt === 'string' ? d.savedAt : '',
       build: build
     });
@@ -308,7 +308,7 @@ function libraryImportNote(counts) {
   var here = skipped + reused;
 
   var head = came ? 'Imported ' + noteList([
-    builds ? noteCount(builds, 'build', 'builds') : '',
+    builds ? noteCount(builds, 'design', 'designs') : '',
     dials ? noteCount(dials, 'dial', 'dials') : '',
     parts ? noteCount(parts, 'linked part', 'linked parts') : '',
     prices ? noteCount(prices, 'price recheck', 'price rechecks') : ''
@@ -317,7 +317,7 @@ function libraryImportNote(counts) {
   var tail = [];
   if (here) {
     tail.push(noteList([
-      skipped ? noteCount(skipped, 'build', 'builds') : '',
+      skipped ? noteCount(skipped, 'design', 'designs') : '',
       reused ? noteCount(reused, 'dial', 'dials') : ''
     ].filter(Boolean)) + (here === 1 ? ' was' : ' were') + ' already here');
   }
@@ -327,7 +327,7 @@ function libraryImportNote(counts) {
   }
   if (buildsDropped) {
     tail.push(noteCount(buildsDropped, 'row', 'rows') + ' in the file ' +
-      (buildsDropped === 1 ? 'was' : 'were') + ' not a build');
+      (buildsDropped === 1 ? 'was' : 'were') + ' not a watch design');
   }
   return tail.length ? head + ' — ' + noteList(tail) + '.' : head + '.';
 }
