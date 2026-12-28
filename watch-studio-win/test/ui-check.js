@@ -3095,9 +3095,17 @@ async function run(cdp, profile) {
   check('the copy command writes a dated and timed sheet into the export folder',
     /^Watch build sheet( - .+)? - \d{4}-\d{2}-\d{2} \d{2}-\d{2}-\d{2}(?: \(\d+\))?\.pdf$/.test(copiedFile),
     copiedFile || '(nothing written)');
-  check('the copied file is a PDF',
-    copied.length === 1 &&
-      fs.readFileSync(path.join(exportDir, copiedFile)).slice(0, 5).toString() === '%PDF-');
+  /* A directory listing can show the file before the writer has put bytes in it, so wait for
+   * the PDF header before the check reads it. */
+  let copiedHead = '';
+  for (let attempt = 0; attempt < 40 && copiedFile && copiedHead !== '%PDF-'; attempt++) {
+    try {
+      copiedHead = fs.readFileSync(path.join(exportDir, copiedFile)).slice(0, 5).toString();
+    } catch (error) { /* not readable yet */ }
+    if (copiedHead !== '%PDF-') await sleep(100);
+  }
+  check('the copied file is a PDF', copied.length === 1 && copiedHead === '%PDF-',
+    copiedHead || '(no bytes read)');
 
   /* Two clicks straight after each other: both prints are in flight at once, and the
    * same design must still end up as three sheets rather than one. */

@@ -1395,12 +1395,12 @@ const sqMid = (b) => (b.top + b.bottom) / 2;
 const sqWidth = (b) => b.right - b.left;
 const sqSliderOk =
   squareRomanUpGroups.length === 12 &&
-    squareRomanUpGroups.every((g) => /^<g transform="translate\([^)]+\) scale\(0\.0338\)"/.test(g)) &&
+    squareRomanUpGroups.every((g) => /^<g transform="translate\([^)]+\) scale\(0\.0304\)"/.test(g)) &&
     Math.abs(sqWidth(sqUpBox) / sqWidth(sqRefBox) - 1.25) < 0.001 &&
     Math.abs(sqCentre(sqUpBox) - sqCentre(sqRefBox)) < 0.001 &&
     Math.abs(sqMid(sqUpBox) - sqMid(sqRefBox)) < 0.001 &&
     squareRomanDownGroups.length === 12 &&
-    squareRomanDownGroups.every((g) => /^<g transform="translate\([^)]+\) scale\(0\.0225\)"/.test(g)) &&
+    squareRomanDownGroups.every((g) => /^<g transform="translate\([^)]+\) scale\(0\.0203\)"/.test(g)) &&
     Math.abs(sqWidth(sqDownBox) / sqWidth(sqRefBox) - 100 / 120) < 0.001 &&
     Math.abs(sqCentre(sqDownBox) - sqCentre(sqRefBox)) < 0.001 &&
     Math.abs(sqMid(sqDownBox) - sqMid(sqRefBox)) < 0.001;
@@ -1412,13 +1412,13 @@ const sqCatalogueParts = sqCatalogueDials.map((d) =>
 const sqCatalogueOk = sqCatalogueDials.length >= 2 && sqCatalogueParts.every((p) => {
   const groups = squareRomanGroupsFor(context.dialFaceSvg(p));
   return p.shape === 'square' && p.dia === 27 && groups.length === 12 &&
-    groups.every((g) => /transform="scale\(0\.0270\)"/.test(g));
+    groups.every((g) => /transform="scale\(0\.0243\)"/.test(g));
 });
 const sqSpecLine = context.dialSpecText(squareRomanPart, NH35, null).split('\n')
   .find((line) => line.indexOf('Number size') === 0) || '';
 check('square Roman numerals are fixed artwork traced from the reference dial',
   squareRomanGroups.length === 12 &&
-    squareRomanGroups.every((g) => /^<g transform="scale\(0\.0270\)" fill="#[0-9a-f]+">/.test(g)) &&
+    squareRomanGroups.every((g) => /^<g transform="scale\(0\.0243\)" fill="#[0-9a-f]+">/.test(g)) &&
     squareRomanAt(0).indexOf('d="M-99 -359') !== -1 &&
     squareRomanAt(5).indexOf('d="M226 483') !== -1 &&
     squareRomanAt(11).indexOf('d="M-318 -357') !== -1 &&
@@ -1432,7 +1432,7 @@ check('square Roman artwork keeps the photo placement and watchmaker\'s four',
     squareRomanHours.IX.box[0] < -300 && squareRomanHours.III.box[2] > 300 &&
     !/rotate\(|scale\(0?\.7 1\)|font-size=/.test(squareRomanGroups.join('')) &&
     !/>IIII<\/text>/.test(squareRomanArt) && !/>IV<\/text>/.test(squareRomanArt) &&
-    sqSpecLine.indexOf('120% · 3.30 mm at every hour') !== -1,
+    sqSpecLine.indexOf('120% · 2.97 mm at every hour') !== -1,
   squareRomanHours.IIII ? 'IIII outline, no IV' : 'missing IIII outline');
 
 /* ---------------- a VH31 on the NH35 spacer adapter reaches NH35 cases and dials ---------------- */
@@ -3512,7 +3512,9 @@ check('the track inset moves the rim minute track and stays in its range',
     context.dialTrackInset({ trackInset: 9 }) === 5 &&
     context.dialTrackInset({ trackInset: '3.25' }) === 3.25 &&
     insetPart.trackInset === 2.5 &&
-    insetArt.indexOf('<line x1="0" y1="-11" x2="0" y2="-10.2" transform="rotate(0)"') !== -1 &&
+    insetArt.indexOf('<line x1="0" y1="-11" x2="0" y2="-10.2" stroke="') !== -1 &&
+    insetArt.indexOf('<line x1="6.351" y1="-11" x2="6.351" y2="-10.2" stroke="') !== -1 &&
+    insetArt.indexOf('x2="0" y2="-10.2" transform="rotate(30)"') === -1 &&
     insetSpec.indexOf('Yes · 2.50 mm inset') !== -1,
   insetPart.trackInset + ' mm · line ' + (insetArt.indexOf('y1="-11"') !== -1));
 check('the centre hole follows the movement and a custom override reaches the SVG and spec',
@@ -3534,7 +3536,7 @@ check('the alignment guides draw the trim, hole, centre lines, track inset, feet
   guideSvg.indexOf('id="alignguides"') !== -1 &&
     guideSvg.indexOf('<rect ') !== -1 &&
     guideSvg.indexOf('<circle r="1.025"') !== -1 &&
-    guideSvg.indexOf('<circle r="12.00"') !== -1 &&
+    guideSvg.indexOf('<rect x="-12.00" y="-12.00" width="24.00" height="24.00" rx="0.93" ry="0.93" stroke-opacity=".55" stroke-dasharray="0.3 0.4"/>') !== -1 &&
     guideSvg.indexOf('transform="rotate(') !== -1 &&
     guideSvg.indexOf('<rect x="6.21" y="-1.45" width="3.40" height="2.70"') !== -1 &&
     (guideSvg.match(/<line /g) || []).length >= 3,
@@ -4301,6 +4303,97 @@ originalSnap.parts.hands = 'mutated';
 const copiedBack = benchHist.undo({ parts: { hands: 'h_pencil' } });
 check('bench history keeps its own copy of every snapshot',
   copiedBack && copiedBack.state.parts.hands === 'h_baton', JSON.stringify(copiedBack));
+
+/* ---------------- square dials: rim tracks, GMT track, numerals and decorations ---------------- */
+
+function squareDialPart(over) {
+  return context.customDialPart(Object.assign({}, context.defaultDialDesign(), {
+    shape: 'square', dateHidden: true, brand: '', sub: '', track: true, pattern: 'none',
+    indices: 'none', numerals: 'none', layout: 'full'
+  }, over || {}), NH35, null, 27.4);
+}
+function minEdgeClear(part) {
+  let min = Infinity;
+  context.dialLayoutMarkers(part).forEach((m) => {
+    if (!m.box) return;
+    [[m.box.left, m.box.top], [m.box.right, m.box.top],
+      [m.box.right, m.box.bottom], [m.box.left, m.box.bottom]].forEach(([x, y]) => {
+      min = Math.min(min, context.dialEdgeClearance(part, part.dia / 2, x, y));
+    });
+  });
+  return min;
+}
+const sqLineSvg = context.dialMinuteTrackSvg(squareDialPart({ trackStyle: 'line' }), 13.5);
+const sqDotSvg = context.dialMinuteTrackSvg(squareDialPart({ trackStyle: 'dot' }), 13.5);
+const sqSubSvg = context.dialMinuteTrackSvg(squareDialPart({ trackStyle: 'subminute', trackTicks: 3 }), 13.5);
+const sqRoundPart = squareDialPart({ shape: 'round' });
+const sqRoundTrack = context.dialMinuteTrackSvg(sqRoundPart, sqRoundPart.dia / 2);
+check('a square dial draws its minute track along the square edge',
+  (sqLineSvg.match(/<line /g) || []).length === 60 &&
+    sqLineSvg.indexOf('transform="rotate(') === -1 &&
+    sqLineSvg.indexOf('<line x1="0" y1="-12.95" x2="0" y2="-12.15"') !== -1 &&
+    sqLineSvg.indexOf('<line x1="7.477" y1="-12.95" x2="7.477" y2="-12.15"') !== -1 &&
+    sqLineSvg.indexOf('<line x1="12.95" y1="0" x2="12.15" y2="0"') !== -1 &&
+    context.dialMinuteTrackSvg(squareDialPart({ trackStyle: 'line', trackInset: 1.5 }), 13.5)
+      .indexOf('<line x1="12" y1="0" x2="11.2" y2="0"') !== -1 &&
+    (sqRoundTrack.match(/<line /g) || []).length === 60 &&
+    sqRoundTrack.indexOf('transform="rotate(30)"') !== -1,
+  '60 corner and flat ticks on the square · ' + (sqLineSvg.match(/<line /g) || []).length + ' round ticks');
+check('square dot and sub-minute tracks follow the square edge too',
+  (sqDotSvg.match(/<circle /g) || []).length === 60 &&
+    sqDotSvg.indexOf('transform="rotate(') === -1 &&
+    sqDotSvg.indexOf('<circle cx="12.65" cy="0" r="0.3"') !== -1 &&
+    (sqSubSvg.match(/<line /g) || []).length === 240 &&
+    sqSubSvg.indexOf('rotate') === -1 &&
+    sqSubSvg.indexOf('<line x1="12.95" y1="0" x2="12.15" y2="0"') !== -1,
+  (sqDotSvg.match(/<circle /g) || []).length + ' dots · ' + (sqSubSvg.match(/<line /g) || []).length + ' sub-minute lines');
+const sqGmtPart = squareDialPart({});
+sqGmtPart.gmtTrack = true;
+const sqGmtSvg = context.dialGmtTrackSvg(sqGmtPart, 13.5);
+const sqGmtHalf = context.dialGmtSquareHalf(13.5);
+const sqGmtRound = squareDialPart({ shape: 'round' });
+sqGmtRound.gmtTrack = true;
+const sqGmtRoundSvg = context.dialGmtTrackSvg(sqGmtRound, sqGmtRound.dia / 2);
+const sqGmtStartAt30 = sqGmtHalf / Math.cos(Math.PI / 6);
+check('a square dial draws its GMT 24-hour track along a square that clears the hour markers',
+  sqGmtStartAt30 <= 0.9 * 13.5 - 3.2 - 0.3 + 1e-9 &&
+    (sqGmtSvg.match(/<line /g) || []).length === 24 &&
+    (sqGmtSvg.match(/<line [^>]*rotate/g) || []).length === 0 &&
+    sqGmtSvg.indexOf('<line x1="0" y1="-7.491" x2="0" y2="-6.491"') !== -1 &&
+    sqGmtSvg.indexOf('<line x1="7.491" y1="0" x2="6.491" y2="0"') !== -1 &&
+    sqGmtSvg.indexOf('<text y="-5.791"') !== -1 &&
+    sqGmtRoundSvg.indexOf('transform="rotate(15)"') !== -1 &&
+    sqGmtRoundSvg.indexOf('<line x1="0" y1="-9.75" x2="0" y2="-8.75" transform="rotate(0)"') !== -1,
+  'square half ' + sqGmtHalf.toFixed(3) + ' mm · ' + sqGmtStartAt30.toFixed(2) + ' mm on the 30° ray');
+const sqArabic100 = squareDialPart({ numerals: 'arabic', layout: 'full', numberSize: 100 });
+const sqArabic120 = squareDialPart({ numerals: 'arabic', layout: 'full', numberSize: 120 });
+const sqArabicClear100 = minEdgeClear(sqArabic100);
+const sqArabicClear120 = minEdgeClear(sqArabic120);
+check('square printed numerals sit inside the track at 100% and warn when enlarged into it',
+  sqArabicClear100 >= 1.5 &&
+    context.dialLayoutNotes(sqArabic100).every((n) => !/runs into markers/.test(n)) &&
+    sqArabicClear120 < 1.35 &&
+    context.dialLayoutNotes(sqArabic120).some((n) => /The minute track runs into markers at 10\./.test(n)),
+  'clearance ' + sqArabicClear100.toFixed(2) + ' mm at 100%, ' + sqArabicClear120.toFixed(2) + ' mm at 120%');
+const sqRoman100 = squareDialPart({ numerals: 'roman', layout: 'full', numberSize: 100 });
+const sqRoman120 = squareDialPart({ numerals: 'roman', layout: 'full', numberSize: 120 });
+const sqRomanClear100 = minEdgeClear(sqRoman100);
+const sqRomanClear120 = minEdgeClear(sqRoman120);
+check('square Roman artwork is scaled to fit inside the square and clear the track',
+  sqRomanClear100 >= 1.5 &&
+    sqRomanClear120 >= 1.35 &&
+    context.dialLayoutNotes(sqRoman100).every((n) => !/runs into markers/.test(n)) &&
+    context.dialLayoutNotes(sqRoman120).every((n) => !/runs into markers/.test(n)),
+  'clearance ' + sqRomanClear100.toFixed(2) + ' mm at 100%, ' + sqRomanClear120.toFixed(2) + ' mm at 120%');
+const sqRingDeco = squareDialPart({ decorations: [{ kind: 'ring', dia: 26, thickness: 0.3 }, { kind: 'tachymeter', dia: 26, thickness: 0.25 }] });
+const sqLineInside = squareDialPart({ decorations: [{ kind: 'line', len: 16, dist: 12, angle: 0, thickness: 0.3 }] });
+const sqLineOutside = squareDialPart({ decorations: [{ kind: 'line', len: 16, dist: 12, angle: 45, thickness: 0.3 }] });
+check('square decorations stay circular inside the square, and a decoration line is measured against its edge',
+  context.dialLayoutNotes(sqRingDeco).every((n) => !/past the dial edge/.test(n)) &&
+    context.dialLayoutNotes(sqLineInside).every((n) => !/past the dial edge/.test(n)) &&
+    context.dialLayoutNotes(sqLineOutside).some((n) => /The decoration line reaches 0\.7 mm past the dial edge\.$/.test(n)) &&
+    context.dialLayoutNotes(squareDialPart({ sector: 'cross' })).every((n) => !/past the dial edge/.test(n)),
+  JSON.stringify(context.dialLayoutNotes(sqLineOutside)));
 
 /* The main process cuts the face down to those characters; a face that will not cut
  * down (or no characters named) comes back whole so the lettering never breaks. */

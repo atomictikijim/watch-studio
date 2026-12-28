@@ -1437,6 +1437,54 @@ function dialCorner(half) {
   return Math.round(half * 0.18 * 100) / 100;
 }
 
+/* A point on the dial's rim, `inset` mm in from the edge, on the ray at `deg` degrees
+ * clockwise from 12, with the unit normal that points inward from the edge there. A round
+ * dial gives a circle; a square dial uses the same rounded square as its outline, inset from
+ * the edge, so a rim track keeps the shape of the dial. A corner tighter than the inset turns
+ * sharp, as an offset of a rounded square does. */
+function dialRimPoint(dl, rr, inset, deg) {
+  var a = deg * Math.PI / 180;
+  var ux = Math.sin(a), uy = -Math.cos(a);
+  if (dialShapeOf(dl) !== 'square') {
+    var rad = rr - inset;
+    return { x: ux * rad, y: uy * rad, nx: -ux, ny: -uy };
+  }
+  var ax = Math.abs(ux), ay = Math.abs(uy);
+  var sx = ux < 0 ? -1 : 1, sy = uy < 0 ? -1 : 1;
+  var h = rr - inset;
+  var c = Math.max(0, dialCorner(rr) - inset);
+  var px, py, nx, ny;
+  if (ax >= ay && ay / ax <= (h - c) / h) {
+    px = h; py = h * ay / ax; nx = -1; ny = 0;
+  } else if (ay > ax && ax / ay <= (h - c) / h) {
+    px = h * ax / ay; py = h; nx = 0; ny = -1;
+  } else {
+    var q = h - c;
+    var disc = q * q * (ax + ay) * (ax + ay) - 2 * q * q + c * c;
+    var t = q * (ax + ay) - Math.sqrt(Math.max(0, disc));
+    px = ax * t; py = ay * t;
+    nx = -(px - q) / c; ny = -(py - q) / c;
+  }
+  return { x: sx * px, y: sy * py, nx: sx * nx, ny: sy * ny };
+}
+
+/* How far a point lies inside the dial edge, in millimetres; negative when it is past the
+ * edge. A round dial measures the radius; a square dial measures the rounded square. */
+function dialEdgeClearance(dl, rr, x, y) {
+  var ax = Math.abs(x), ay = Math.abs(y);
+  if (dialShapeOf(dl) !== 'square') return rr - Math.sqrt(x * x + y * y);
+  var c = dialCorner(rr), q = rr - c;
+  if (ax <= q || ay <= q) return rr - Math.max(ax, ay);
+  return c - Math.sqrt((ax - q) * (ax - q) + (ay - q) * (ay - q));
+}
+
+/* The square half-width of a GMT 24-hour track on a square dial. The track sits inside the
+ * hour markers as it does on a round dial, and its corners must clear the nearest marker on
+ * the 30° and 60° rays: the inside base of a triangle marker, with 0.3 mm to spare. */
+function dialGmtSquareHalf(rr) {
+  return (0.9 * rr - 3.5) * Math.cos(Math.PI / 6);
+}
+
 function dialOutlineSvg(dl, attrs) {
   var half = Number(dl && dl.dia) / 2 || 0;
   var tag = attrs ? ' ' + attrs : '';
@@ -2022,10 +2070,12 @@ function dialDateSlot(dl) {
  * it. Other custom dials keep their chosen font as live text. The square Roman hours are
  * whole numeral outlines in a dial-centred frame (dial half-width = 500 units, y down), so
  * they keep the photo's own shapes, spacing and placement with no stretch or skew transform.
- * The photo matches the 120% number size (`refScale`); the slider scales each numeral around
- * its own box centre, so its photo placement stays put.
+ * The layout is scaled to 90% about the dial centre so it sits inside the rounded square and
+ * clear of the rim minute track. The photo matches the 120% number size (`refScale`); the
+ * slider scales each numeral around its own box centre, so its photo placement stays put.
  * Glyph outlines: Roman from PT Serif (SIL Open Font License 1.1), Arabic digits from Roboto
  * (Apache License 2.0). Other coordinates are 1000 units per em, y down, baseline 0. */
+var DIAL_SQUARE_ROMAN_SCALE = 0.9;
 var DIAL_BAKED_ART = {
   romanSquare: { refScale: 1.2, hours: {
       'XII': { box: [-102, -481, 89, -358],
@@ -2186,10 +2236,11 @@ function dialIndexShapeKind(dl, i, rim, kind, st) {
       var sqItem = sqRef.hours[sqText];
       if (sqItem) {
         var sqDia = Number(dl && dl.dia) || rim * 2 / 0.9;
+        var sqArtDia = sqDia * DIAL_SQUARE_ROMAN_SCALE;
         var sqScale = dialNumScale(dl) / sqRef.refScale;
-        var sqSize = sqDia * sqScale;
+        var sqSize = sqArtDia * sqScale;
         var sqK = sqSize / 1000;
-        var sqDialK = sqDia / 1000;
+        var sqDialK = sqArtDia / 1000;
         var sqAx = (sqItem.box[0] + sqItem.box[2]) / 2;
         var sqAy = (sqItem.box[1] + sqItem.box[3]) / 2;
         var sqTx = sqDialK * sqAx * (1 - sqScale) - sqDialK * sqAx * mSpread / (sqDia / 2);
@@ -2204,10 +2255,12 @@ function dialIndexShapeKind(dl, i, rim, kind, st) {
     var cx, cyNum, fs;
     if (square) {
       /* A round dial sets its numerals upright. A square dial sets them in the outer band,
-       * three to a side, each turned to face out from the centre. */
+       * three to a side, each turned to face out from the centre, inside the rim minute
+       * track: the 12 o'clock numbers clear the track ticks at 100% and touch it after an
+       * enlargement, where the layout check speaks. */
       var half = (Number(dl && dl.dia) || 0) / 2 || rim / 0.9;
-      var edge = half * 0.77;
-      var row = half * 0.46;
+      var edge = half * 0.74;
+      var row = half * 0.44;
       var spot = [
         [0, -edge], [row, -edge], [edge, -row], [edge, 0],
         [edge, row], [row, edge], [0, edge], [-row, edge],
@@ -2510,13 +2563,26 @@ function dialIndexSvg(dl, rr) {
 function dialGmtTrackSvg(dl, rr) {
   if (!dl.gmtTrack) return '';
   var ink = dialPrintInk(dl);
+  var square = dialShapeOf(dl) === 'square';
+  var gmtHalf = square ? dialGmtSquareHalf(rr) : 0;
+  var gmtInset = rr - gmtHalf;
   var s = '';
   for (var i = 0; i < 24; i++) {
     var major = i % 6 === 0;
-    s += '<line x1="0" y1="' + (-(rr - 4.5)) + '" x2="0" y2="' + (-(rr - 4.5 - (major ? 1.0 : 0.55))) + '" transform="rotate(' + (i * 15) + ')" stroke="' + ink + '" stroke-opacity="' + (major ? '.85' : '.36') + '" stroke-width="' + (major ? '.2' : '.1') + '"/>';
+    if (!square) {
+      s += '<line x1="0" y1="' + (-(rr - 4.5)) + '" x2="0" y2="' + (-(rr - 4.5 - (major ? 1.0 : 0.55))) + '" transform="rotate(' + (i * 15) + ')" stroke="' + ink + '" stroke-opacity="' + (major ? '.85' : '.36') + '" stroke-width="' + (major ? '.2' : '.1') + '"/>';
+    } else {
+      var pt = dialRimPoint(dl, rr, gmtInset, i * 15);
+      var tick = major ? 1.0 : 0.55;
+      s += '<line x1="' + dialRound3(pt.x) + '" y1="' + dialRound3(pt.y) + '" x2="' +
+        dialRound3(pt.x + pt.nx * tick) + '" y2="' + dialRound3(pt.y + pt.ny * tick) +
+        '" stroke="' + ink + '" stroke-opacity="' + (major ? '.85' : '.36') +
+        '" stroke-width="' + (major ? '.2' : '.1') + '"/>';
+    }
   }
+  var labelY = square ? dialRound3(-(gmtHalf - 1.7)) : -(rr - 6.2);
   [0, 6, 12, 18].forEach(function (n) {
-    s += '<g transform="rotate(' + (n * 15) + ')"><text y="' + (-(rr - 6.2)) + '" text-anchor="middle" dominant-baseline="middle" font-size="1.5" font-family="ui-sans-serif,system-ui" fill="' + ink + '" fill-opacity=".82">' + (n === 0 ? '24' : n) + '</text></g>';
+    s += '<g transform="rotate(' + (n * 15) + ')"><text y="' + labelY + '" text-anchor="middle" dominant-baseline="middle" font-size="1.5" font-family="ui-sans-serif,system-ui" fill="' + ink + '" fill-opacity=".82">' + (n === 0 ? '24' : n) + '</text></g>';
   });
   return s;
 }
@@ -2898,6 +2964,7 @@ function dialLayoutNotes(part) {
   if (!part) return [];
   var notes = [];
   var rr = part.dia / 2;
+  var squareDial = dialShapeOf(part) === 'square';
   var st = dialMarkerStyle(part);
   var dateSlot = dialDateSlot(part);
   var markers = dialLayoutMarkers(part);
@@ -3023,6 +3090,16 @@ function dialLayoutNotes(part) {
       ' mm wide and runs into ' + joinList(hits) + '.');
   });
   decorations.forEach(function (dc) {
+    if (dc.kind === 'line' && squareDial) {
+      var lineClear = Math.min.apply(null, decorationCorners(dc).map(function (pt) {
+        return dialEdgeClearance(part, rr, pt.x, pt.y);
+      }));
+      if (lineClear < -1e-6) {
+        notes.push('The decoration line reaches ' +
+          (lineClear > -0.05 ? 'less than 0.1' : (-lineClear).toFixed(1)) + ' mm past the dial edge.');
+      }
+      return;
+    }
     var reach, what;
     if (dc.kind === 'ring') {
       reach = dc.dia / 2 + dc.thickness / 2;
@@ -3088,18 +3165,29 @@ function dialLayoutNotes(part) {
 
   /* The minute track reaches inward by the longest tick it draws. A marker edge that lands
    * inside that tick band is drawn across the track. A marker that spans the whole band from
-   * the rim (the standard baton) is left alone: it is under the printed track by design. */
+   * the rim (the standard baton) is left alone: it is under the printed track by design. The
+   * band is measured as clearance from the dial edge, so a square dial follows its rounded
+   * square and a round dial its circle. */
   if (part.track !== false && (part.pattern || 'none') !== 'squarewave') {
-    var trackEdge = rr - dialTrackInset(part);
+    var trackInset = dialTrackInset(part);
     var trackK = dialTrackSizePct(part) / 100;
-    var trackInner = trackEdge - 0.8 * trackK;
+    var trackDeep = trackInset + 0.8 * trackK;
     var skipClash = dialSkipTickHours(part);
     var clash = [];
     markers.forEach(function (m) {
-      var minR = Infinity, maxR = 0;
+      var minC = Infinity, maxC = -Infinity;
       if (m.type === 'circle') {
-        var d = Math.sqrt(m.x * m.x + m.y * m.y);
-        minR = d - m.r; maxR = d + m.r;
+        if (squareDial) {
+          for (var ci = 0; ci < 32; ci++) {
+            var ca = ci * Math.PI / 16;
+            var cc = dialEdgeClearance(part, rr, m.x + Math.cos(ca) * m.r, m.y + Math.sin(ca) * m.r);
+            if (cc < minC) minC = cc;
+            if (cc > maxC) maxC = cc;
+          }
+        } else {
+          var cd = Math.sqrt(m.x * m.x + m.y * m.y);
+          minC = rr - (cd + m.r); maxC = rr - (cd - m.r);
+        }
       } else {
         var pts = m.type === 'box'
           ? [[m.box.left, m.box.top], [m.box.right, m.box.top],
@@ -3108,13 +3196,13 @@ function dialLayoutNotes(part) {
         pts.forEach(function (pt) {
           var px = pt.x != null ? pt.x : pt[0];
           var py = pt.y != null ? pt.y : pt[1];
-          var dist = Math.sqrt(px * px + py * py);
-          if (dist < minR) minR = dist;
-          if (dist > maxR) maxR = dist;
+          var cl = dialEdgeClearance(part, rr, px, py);
+          if (cl < minC) minC = cl;
+          if (cl > maxC) maxC = cl;
         });
       }
-      var inBand = (minR >= trackInner && minR <= trackEdge) ||
-        (maxR >= trackInner && maxR <= trackEdge);
+      var inBand = (minC >= trackInset && minC <= trackDeep) ||
+        (maxC >= trackInset && maxC <= trackDeep);
       if (inBand && skipClash.indexOf(m.hour) < 0 && clash.indexOf(m.hour) < 0) clash.push(m.hour);
     });
     if (clash.length) {
@@ -3531,7 +3619,9 @@ function dialFaceImageSvg(dl, rr) {
 function dialMinuteTrackSvg(dl, rr) {
   if (dl.track === false) return '';
   if ((dl.pattern || 'none') === 'squarewave' && !(dl.face && dl.face.data)) return '';
-  var edge = dialRound3(rr - dialTrackInset(dl));
+  var inset = dialTrackInset(dl);
+  var edge = dialRound3(rr - inset);
+  var square = dialShapeOf(dl) === 'square';
   var raised = dialProductionMethod(dl, 'track') === 'applied';
   var ink = raised ? dialArtPaint(dl) : dialPrintInk(dl);
   var style = dialTrackStyle(dl);
@@ -3542,14 +3632,33 @@ function dialMinuteTrackSvg(dl, rr) {
   var skip = dialSkipTickHours(dl);
   var s = '';
   var i;
+  /* A tick starts at the rim and runs inward. A round dial keeps the rotated geometry; a
+   * square dial places each tick on its edge, on the ray from the centre, and runs it along
+   * the inward normal of the side or corner it sits on, so the track keeps the dial's shape. */
+  function tickLine(deg, len, attrs) {
+    if (!square) {
+      return '<line x1="0" y1="' + (-edge) + '" x2="0" y2="' + dialRound3(-(edge - len)) +
+        '" transform="rotate(' + deg + ')" ' + attrs + '/>';
+    }
+    var pt = dialRimPoint(dl, rr, inset, deg);
+    return '<line x1="' + dialRound3(pt.x) + '" y1="' + dialRound3(pt.y) + '" x2="' +
+      dialRound3(pt.x + pt.nx * len) + '" y2="' + dialRound3(pt.y + pt.ny * len) + '" ' + attrs + '/>';
+  }
+  function tickDot(deg, r, attrs) {
+    if (!square) {
+      return '<circle cx="0" cy="' + dialRound3(-(edge - r)) + '" r="' + r +
+        '" transform="rotate(' + deg + ')" ' + attrs + '/>';
+    }
+    var pt = dialRimPoint(dl, rr, inset, deg);
+    return '<circle cx="' + dialRound3(pt.x + pt.nx * r) + '" cy="' + dialRound3(pt.y + pt.ny * r) +
+      '" r="' + r + '" ' + attrs + '/>';
+  }
   if (style === 'dot') {
     for (i = 0; i < 60; i++) {
       var major = i % 5 === 0;
       if (major && skip.indexOf(i / 5) !== -1) continue;
       var r = dialRound3((major ? 0.3 : 0.16) * k);
-      s += '<circle cx="0" cy="' + dialRound3(-(edge - r)) + '" r="' + r +
-        '" transform="rotate(' + (i * 6) + ')" fill="' + ink + '" fill-opacity="' +
-        (major ? '.85' : '.5') + '"/>';
+      s += tickDot(i * 6, r, 'fill="' + ink + '" fill-opacity="' + (major ? '.85' : '.5') + '"');
     }
     return done(s);
   }
@@ -3560,17 +3669,13 @@ function dialMinuteTrackSvg(dl, rr) {
       var hourSkipped = hourTick && skip.indexOf(i / 5) !== -1;
       if (!hourSkipped) {
         var lenM = dialRound3((hourTick ? 0.8 : 0.45) * k);
-        s += '<line x1="0" y1="' + (-edge) + '" x2="0" y2="' + dialRound3(-(edge - lenM)) +
-          '" transform="rotate(' + (i * 6) + ')" stroke="' + ink + '" stroke-opacity="' +
-          (hourTick ? '.7' : '.5') + '" stroke-width="' +
-          dialRound3((hourTick ? 0.18 : 0.12) * k) + '"/>';
+        s += tickLine(i * 6, lenM, 'stroke="' + ink + '" stroke-opacity="' + (hourTick ? '.7' : '.5') +
+          '" stroke-width="' + dialRound3((hourTick ? 0.18 : 0.12) * k) + '"');
       }
       for (var t = 1; t <= extra; t++) {
         var lenS = dialRound3(0.22 * k);
-        var ang = i * 6 + t * 6 / (extra + 1);
-        s += '<line x1="0" y1="' + (-edge) + '" x2="0" y2="' + dialRound3(-(edge - lenS)) +
-          '" transform="rotate(' + Number(ang.toFixed(3)) + ')" stroke="' + ink +
-          '" stroke-opacity=".36" stroke-width="' + dialRound3(0.07 * k) + '"/>';
+        var ang = Number((i * 6 + t * 6 / (extra + 1)).toFixed(3));
+        s += tickLine(ang, lenS, 'stroke="' + ink + '" stroke-opacity=".36" stroke-width="' + dialRound3(0.07 * k) + '"');
       }
     }
     return done(s);
@@ -3579,9 +3684,8 @@ function dialMinuteTrackSvg(dl, rr) {
     var major = i % 5 === 0;
     if (major && skip.indexOf(i / 5) !== -1) continue;
     var lenL = dialRound3((major ? 0.8 : 0.4) * k);
-    s += '<line x1="0" y1="' + (-edge) + '" x2="0" y2="' + dialRound3(-(edge - lenL)) +
-      '" transform="rotate(' + (i * 6) + ')" stroke="' + ink + '" stroke-opacity="' +
-      (major ? '.7' : '.42') + '" stroke-width="' + dialRound3((major ? 0.18 : 0.1) * k) + '"/>';
+    s += tickLine(i * 6, lenL, 'stroke="' + ink + '" stroke-opacity="' + (major ? '.7' : '.42') +
+      '" stroke-width="' + dialRound3((major ? 0.18 : 0.1) * k) + '"');
   }
   return done(s);
 }
@@ -4190,7 +4294,7 @@ function dialSpecText(part, mv, state) {
   if (dialHasNumerals(part)) {
     if (part.shape === 'square') {
       var sqNominal = part.numerals === 'roman'
-        ? 3.3 * numScale / DIAL_BAKED_ART.romanSquare.refScale : 3.3 * numScale;
+        ? 3.3 * numScale / DIAL_BAKED_ART.romanSquare.refScale * DIAL_SQUARE_ROMAN_SCALE : 3.3 * numScale;
       row('Number size', dialSizePct(part, 'numberSize') + '% · ' +
         sqNominal.toFixed(2) + ' mm at every hour');
     } else {
@@ -4435,7 +4539,15 @@ function dialGuideSvg(part, mv) {
   s += '<line x1="' + (-rr - 2).toFixed(2) + '" y1="0" x2="' + (rr + 2).toFixed(2) + '" y2="0"/>';
   s += '<line x1="0" y1="' + (-rr - 2).toFixed(2) + '" x2="0" y2="' + (rr + 2).toFixed(2) + '"/>';
   if (part.track !== false && (part.pattern || 'none') !== 'squarewave') {
-    s += '<circle r="' + (rr - dialTrackInset(part)).toFixed(2) + '" stroke-opacity=".55" stroke-dasharray="0.3 0.4"/>';
+    var gi = dialTrackInset(part);
+    if (dialShapeOf(part) === 'square') {
+      var gh = rr - gi, gc = Math.max(0, dialCorner(rr) - gi);
+      s += '<rect x="' + (-gh).toFixed(2) + '" y="' + (-gh).toFixed(2) + '" width="' + (2 * gh).toFixed(2) +
+        '" height="' + (2 * gh).toFixed(2) + '" rx="' + gc.toFixed(2) + '" ry="' + gc.toFixed(2) +
+        '" stroke-opacity=".55" stroke-dasharray="0.3 0.4"/>';
+    } else {
+      s += '<circle r="' + (rr - gi).toFixed(2) + '" stroke-opacity=".55" stroke-dasharray="0.3 0.4"/>';
+    }
   }
   feet.forEach(function (p) {
     s += '<g transform="rotate(' + p.deg + ')">' +
