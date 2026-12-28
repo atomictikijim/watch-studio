@@ -946,6 +946,51 @@ async function main() {
       /if \(updateSettings\.autoCheck\(\)\)/.test(mainSrc) &&
       /runAutoCheck\(\{ enabled: updateSettings\.autoCheck\(\)/.test(mainSrc));
 
+  /* The app is dark on every PC: the title bar, the menu bar and the controls Chromium draws
+   * follow nativeTheme, and the app's own message boxes are dark windows instead of the
+   * system's white dialog. The open and save pickers stay the OS file dialog. */
+  const boxSrc = fs.readFileSync(path.join(APP_DIR, 'src', 'main', 'box.js'), 'utf8');
+  const boxPreloadSrc = fs.readFileSync(path.join(APP_DIR, 'src', 'main', 'box-preload.js'), 'utf8');
+  const boxHtml = fs.readFileSync(path.join(APP_DIR, 'src', 'renderer', 'box.html'), 'utf8');
+  const boxPageSrc = fs.readFileSync(path.join(APP_DIR, 'src', 'renderer', 'box.js'), 'utf8');
+  const stylesSrc = fs.readFileSync(path.join(APP_DIR, 'src', 'renderer', 'styles.css'), 'utf8');
+  check('the app chrome and its menus are dark on a light Windows',
+    /nativeTheme\.themeSource = 'dark'/.test(mainSrc) &&
+      /color-scheme: dark;/.test(stylesSrc) &&
+      /Menu\.setHighlightColors\(\{ dark: \{ background: '#c9a45c', foreground: '#0b0d10' \} \}\)/.test(mainSrc) &&
+      /require\('\.\/box'\)/.test(mainSrc) && !/dialog\.showMessageBox/.test(mainSrc) &&
+      /dialog\.showSaveDialog/.test(mainSrc) && /dialog\.showOpenDialog/.test(mainSrc));
+  const { boxModel } = require('../src/main/box');
+  const aboutModel = boxModel({
+    type: 'info', title: 'About Watch Studio', message: 'Watch Studio 0.36.0',
+    detail: 'Beta build: a prerelease.\n\nPlan and price watch designs.', buttons: ['OK']
+  });
+  const restoreModel = boxModel({
+    type: 'warning', title: 'Restore a backup', message: 'Replace the bench?', detail: 'Copied aside first.',
+    buttons: ['6:31 PM · 2.4 MB · Simple Chrono', '6:01 PM · 2.2 MB · Simple Chrono', 'Cancel'],
+    defaultId: 0, cancelId: 2
+  });
+  const emptyModel = boxModel({});
+  const rangeModel = boxModel({ buttons: ['Yes', 'No'], defaultId: 9, cancelId: 7, type: 'nope' });
+  check('the themed message box keeps the words, the buttons and the default choice',
+    aboutModel.title === 'About Watch Studio' && aboutModel.message === 'Watch Studio 0.36.0' &&
+      /Beta build: a prerelease\.\n\nPlan and price/.test(aboutModel.detail) &&
+      aboutModel.buttons.join(',') === 'OK' && aboutModel.defaultId === 0 && aboutModel.cancelId === 0 &&
+      aboutModel.stacked === false && aboutModel.type === 'info' &&
+      restoreModel.stacked === true && restoreModel.cancelId === 2 && restoreModel.buttons[2] === 'Cancel' &&
+      emptyModel.buttons.join(',') === 'OK' && emptyModel.type === 'info' && emptyModel.detail === '' &&
+      rangeModel.defaultId === 0 && rangeModel.cancelId === 1 && rangeModel.type === 'info',
+    JSON.stringify({ aboutModel, restoreModel }));
+  check('the themed message box is a dark modal window matched to the app palette',
+    /modal: Boolean\(parent\)/.test(boxSrc) && /backgroundColor: '#0b0d10'/.test(boxSrc) &&
+      /preload: path\.join\(__dirname, 'box-preload\.js'\)/.test(boxSrc) &&
+      /loadFile\(path\.join\(__dirname, '\.\.', 'renderer', 'box\.html'\)\)/.test(boxSrc) &&
+      /process\.env\.WS_USER_DATA/.test(boxSrc) && /dialog\.showMessageBox\(parent, clean\)/.test(boxSrc) &&
+      /color-scheme: dark;/.test(boxHtml) && /--bg: #0b0d10;/.test(boxHtml) && /--gold: #c9a45c;/.test(boxHtml) &&
+      /script-src 'self'/.test(boxHtml) && /exposeInMainWorld\('boxApi'/.test(boxPreloadSrc) &&
+      /window\.boxApi/.test(boxPageSrc) && /document\.title = opts\.title/.test(boxPageSrc) &&
+      /api\.answer\(index\)/.test(boxPageSrc) && /opts\.cancelId/.test(boxPageSrc));
+
   for (const dir of roots) {
     try { fs.rmSync(dir, { recursive: true, force: true }); } catch (err) { /* Windows may hold a file */ }
   }

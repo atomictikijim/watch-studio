@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'">
+<title>Watch Studio</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0b0d10;
+    --panel: #13171c;
+    --line: #242b33;
+    --line2: #2c343d;
+    --ink: #e8eaed;
+    --muted: #8b949e;
+    --gold: #c9a45c;
+    --warn: #d9a648;
+    --bad: #d4675f;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); }
+  body {
+    color: var(--ink);
+    font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  #box { width: 560px; padding: 20px 22px 18px; outline: none; }
+  .head { display: flex; align-items: flex-start; gap: 10px; }
+  .badge {
+    flex: none; width: 10px; height: 10px; margin-top: 6px; border-radius: 50%;
+    background: var(--gold); box-shadow: 0 0 0 3px rgba(201,164,92,.16);
+  }
+  #box[data-type="warning"] .badge { background: var(--warn); box-shadow: 0 0 0 3px rgba(217,166,72,.18); }
+  #box[data-type="error"] .badge { background: var(--bad); box-shadow: 0 0 0 3px rgba(212,103,95,.2); }
+  #msg { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.35; letter-spacing: .01em; overflow-wrap: anywhere; }
+  #detail {
+    margin: 9px 0 0 20px; color: #aab4be; font-size: 13px; line-height: 1.5;
+    white-space: pre-wrap; overflow-wrap: anywhere; max-height: 300px; overflow-y: auto;
+    user-select: text;
+  }
+  #detail[hidden] { display: none; }
+  .actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+  .actions.stacked { flex-direction: column; align-items: stretch; }
+  button {
+    font: inherit; font-size: 12px; border-radius: 999px; padding: 6px 14px;
+    color: var(--ink); background: transparent; border: 1px solid var(--line2); cursor: pointer;
+  }
+  button:hover { border-color: #3a444f; background: #1a2027; }
+  button.primary { color: #1a1408; background: var(--gold); border: 1px solid #d8b46a; font-weight: 600; }
+  button.primary:hover { background: #d8b46a; }
+  button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  button.primary:focus-visible { outline-color: #f1dcae; }
+  .stacked button { text-align: left; border-radius: 10px; white-space: normal; line-height: 1.35; }
+</style>
+</head>
+<body>
+<main id="box" role="alertdialog" aria-modal="true" aria-labelledby="msg" aria-describedby="detail" data-type="info">
+  <div class="head">
+    <span class="badge" aria-hidden="true"></span>
+    <h1 id="msg"></h1>
+  </div>
+  <div id="detail"></div>
+  <div id="actions" class="actions"></div>
+</main>
+<script src="box.js"></script>
+</body>
+</html>

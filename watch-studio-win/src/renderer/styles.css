@@ -1,4 +1,7 @@
 :root {
+  /* The app is dark on every PC, so the controls Chromium draws itself — select lists,
+   * scrollbars — take dark colours even when Windows is set to light mode. */
+  color-scheme: dark;
   --bg: #0b0d10;
   --panel: #13171c;
   --panel2: #171c22;

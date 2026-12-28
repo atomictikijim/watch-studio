@@ -7,7 +7,7 @@
  * never needs Node access. Keep contextIsolation on, sandbox on, nodeIntegration off.
  */
 
-const { app, BrowserWindow, Menu, dialog, ipcMain, shell, screen, clipboard } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, shell, screen, clipboard, nativeTheme } = require('electron');
 const fs = require('node:fs');
 const fsp = fs.promises;
 const os = require('node:os');
@@ -15,6 +15,7 @@ const path = require('node:path');
 const { execFileSync, spawn } = require('node:child_process');
 const { subsetFace } = require('./font-subset');
 const { channelOf, channelNote } = require('./channel');
+const { showBox } = require('./box');
 const { lookupPrices, searchUrl, itemUrl } = require('./aliexpress');
 const { checkPrintSheet, printWarningBox, printDocument } = require('./print');
 const {
@@ -41,6 +42,12 @@ let mainWindow = null;
 
 app.setName(APP_NAME);
 app.setAppUserModelId('studio.watch.app');
+
+/* Watch Studio is dark on every PC, so its native chrome follows: the title bar, the menu bar
+ * and the dropdown menus are dark even when Windows is set to light mode. The app's own message
+ * boxes are dark windows of their own (box.js); menus can only be dark, with the app's gold
+ * highlight set in buildMenu. */
+nativeTheme.themeSource = 'dark';
 
 /* A test run points this at a throwaway folder so it can drive the app without reading
  * or writing the build saved in the real profile. Nothing else sets it. */
@@ -235,7 +242,7 @@ function sendMenu(action) {
 }
 
 function showAbout() {
-  dialog.showMessageBox(mainWindow, {
+  showBox(mainWindow, {
     type: 'info',
     title: 'About ' + APP_NAME,
     message: APP_NAME + ' ' + app.getVersion(),
@@ -261,7 +268,7 @@ let updateInstallerStarted = false;
 
 function updateBox(options) {
   const owner = mainWindow && !mainWindow.isDestroyed() ? mainWindow : null;
-  return owner ? dialog.showMessageBox(owner, options) : dialog.showMessageBox(options);
+  return showBox(owner, options);
 }
 
 async function checkForUpdates(options) {
@@ -401,6 +408,11 @@ function buildMenu() {
     }
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+  /* The hovered or keyboard-focused item takes the app's gold, the same accent as its primary
+   * buttons. Electron 45.2 added this for Windows menus; an older runtime keeps its default. */
+  if (typeof Menu.setHighlightColors === 'function') {
+    Menu.setHighlightColors({ dark: { background: '#c9a45c', foreground: '#0b0d10' } });
+  }
 }
 
 /* ---------------- window ---------------- */
@@ -654,7 +666,7 @@ ipcMain.handle('backups:choose', async (event) => {
   const list = store.backups();
   if (!list.length) {
     if (!TEST_MODE) {
-      dialog.showMessageBox(owner, {
+      showBox(owner, {
         type: 'info',
         title: 'No backups yet',
         message: 'There is no earlier copy of the saved designs to restore.',
@@ -675,7 +687,7 @@ ipcMain.handle('backups:choose', async (event) => {
     picked = shown[0];
   } else {
     const buttons = shown.map(label);
-    const result = await dialog.showMessageBox(owner, {
+    const result = await showBox(owner, {
       type: 'warning',
       title: 'Restore a backup',
       message: 'Replace the bench and the saved designs with an earlier copy?',
@@ -740,7 +752,7 @@ ipcMain.handle('file:save', async (event, payload) => {
     await fsp.writeFile(result.filePath, String(data.content == null ? '' : data.content), 'utf8');
     return { saved: true, path: result.filePath };
   } catch (err) {
-    dialog.showMessageBox(owner, {
+    showBox(owner, {
       type: 'error',
       title: 'Could not save',
       message: 'The file was not written.',
@@ -785,7 +797,7 @@ ipcMain.handle('build:save', async (event, payload) => {
   try {
     await fsp.writeFile(file, text, 'utf8');
   } catch (err) {
-    dialog.showMessageBox(owner, {
+    showBox(owner, {
       type: 'error',
       title: 'Could not save',
       message: 'The design file was not written.',
@@ -853,7 +865,7 @@ ipcMain.handle('picture:save', async (event, payload) => {
   try {
     await fsp.writeFile(file, withDpi(bytes, dpi));
   } catch (err) {
-    dialog.showMessageBox(owner, {
+    showBox(owner, {
       type: 'error',
       title: 'Could not save',
       message: 'The picture was not written.',
@@ -888,7 +900,7 @@ ipcMain.handle('library:save', async (event, payload) => {
   try {
     await fsp.writeFile(file, text, 'utf8');
   } catch (err) {
-    dialog.showMessageBox(owner, {
+    showBox(owner, {
       type: 'error',
       title: 'Could not save',
       message: 'The library file was not written.',
@@ -937,8 +949,7 @@ function openIncomingBuild(file) {
         detail: read.error || '',
         buttons: ['OK']
       };
-      if (mainWindow && !mainWindow.isDestroyed()) dialog.showMessageBox(mainWindow, options);
-      else dialog.showMessageBox(options);
+      showBox(mainWindow, options);
     }
     return;
   }
@@ -973,8 +984,7 @@ function openIncomingLibrary(file) {
         detail: read.error || '',
         buttons: ['OK']
       };
-      if (mainWindow && !mainWindow.isDestroyed()) dialog.showMessageBox(mainWindow, options);
-      else dialog.showMessageBox(options);
+      showBox(mainWindow, options);
     }
     return;
   }
@@ -1042,7 +1052,7 @@ ipcMain.handle('maker:bundle', async (event, payload) => {
   try {
     bundle = await writeMakerBundle(result.filePaths[0], data.name, files);
   } catch (err) {
-    dialog.showMessageBox(owner, {
+    showBox(owner, {
       type: 'error',
       title: 'Could not send',
       message: 'The maker bundle was not written.',
@@ -1118,8 +1128,7 @@ ipcMain.handle('print:sheet', async (event, payload) => {
     lastPrint = { title: sheet.title, design: sheet.design, html: sheet.html };
     return { printed: true, canceled: false, test: true };
   }
-  const ask = owner ? await dialog.showMessageBox(owner, printWarningBox(sheet.title))
-    : await dialog.showMessageBox(printWarningBox(sheet.title));
+  const ask = await showBox(owner, printWarningBox(sheet.title));
   if (!ask || ask.response !== 0) return { printed: false, canceled: true };
   const result = await printHiddenSheet(sheet.html);
   if (!result.printed && !result.canceled) {
@@ -1127,8 +1136,7 @@ ipcMain.handle('print:sheet', async (event, payload) => {
       type: 'error', title: 'Could not print', message: sheet.title + ' was not printed.',
       detail: result.detail || result.error || 'The printer did not accept the job.', buttons: ['OK']
     };
-    if (owner) await dialog.showMessageBox(owner, options);
-    else await dialog.showMessageBox(options);
+    await showBox(owner, options);
   } else if (result.printed) {
     lastPrint = { title: sheet.title, design: sheet.design, html: sheet.html };
   }
@@ -1189,7 +1197,7 @@ ipcMain.handle('file:pdf', async (event, payload) => {
     await fsp.writeFile(result.filePath, pdf);
     return { saved: true, path: result.filePath };
   } catch (err) {
-    dialog.showMessageBox(owner, {
+    showBox(owner, {
       type: 'error',
       title: 'Could not save',
       message: String(data.error || 'The build sheet was not written.'),
@@ -1218,7 +1226,7 @@ async function copySheet(event, payload) {
     if (!process.env.WS_USER_DATA) shell.showItemInFolder(file);
     return { saved: true, path: file, folder };
   } catch (err) {
-    dialog.showMessageBox(owner, {
+    showBox(owner, {
       type: 'error',
       title: 'Could not copy',
       message: 'The build sheet was not written.',
@@ -1362,7 +1370,8 @@ function copyReportText(text) {
 }
 
 /* Help → Copy a report. The page is told when it is there (the toast names it); a window that has
- * stopped gets a native box, because a toast would be drawn into a page that is not running. */
+ * stopped gets a box window of its own, because a toast would be drawn into a page that is not
+ * running. */
 function copyReportFromMenu() {
   const copied = copyReportText(makeReport(null));
   if (mainWindow && !mainWindow.isDestroyed() && !pageStopped) {
@@ -1370,7 +1379,7 @@ function copyReportFromMenu() {
     return;
   }
   if (TEST_MODE) return;
-  dialog.showMessageBox(reportCopiedBox(copied, crashLog.path));
+  showBox(reportCopiedBox(copied, crashLog.path));
 }
 
 /* The same report, asked for over the bridge (a check run reads it here). */
@@ -1394,9 +1403,9 @@ async function reportCrashToUser(err) {
   try {
     /* The wording is in build-store.js, so a check reads the box rather than describing it. */
     const options = crashBox(crashText(err), crashLog.path);
-    const answer = owner ? await dialog.showMessageBox(owner, options) : await dialog.showMessageBox(options);
+    const answer = await showBox(owner, options);
     if (!answer || answer.response !== 0) return;
-    await dialog.showMessageBox(reportCopiedBox(copyReportText(makeReport(null)), crashLog.path));
+    await showBox(owner, reportCopiedBox(copyReportText(makeReport(null)), crashLog.path));
   } catch (error) {
     /* a box that cannot open must not take the app with it */
   } finally {
