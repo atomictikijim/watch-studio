@@ -2028,9 +2028,26 @@ function dialDateSvg(dl, rr) {
     s += '<text x="' + (rr * 0.3 + 1.25) + '" y="0.4" text-anchor="middle" font-size="1.55" font-family="ui-sans-serif,system-ui" fill="#22262b">TUE</text>';
     s += '<text x="' + (rr * 0.3 + 4.45) + '" y="0.42" text-anchor="middle" font-size="1.9" font-family="ui-sans-serif,system-ui" fill="#22262b">5</text>';
   } else if (dl.date === 'date430') {
-    var wx = rr * 0.44, wy = rr * 0.44;
-    s += '<rect x="' + (wx - 1.7) + '" y="' + (wy - 1.35) + '" width="3.4" height="2.7" rx="0.25" fill="#f1efe8" stroke="#000" stroke-opacity=".4" stroke-width="0.16"/>';
-    s += '<text x="' + wx + '" y="' + (wy + 0.45) + '" text-anchor="middle" font-size="1.8" font-family="ui-sans-serif,system-ui" fill="#22262b">5</text>';
+    /* The VK63 date seat is at 4:30: the 3.3 x 2.1 mm window sits 0.73 of the radius
+     * out and turns 45 degrees so its long side follows the 4:30 radial line. Bliger
+     * dials are photographed as a bare dial with an open grey aperture, so dateLook
+     * 'open' draws that aperture with no date-wheel numeral. */
+    var wx = rr * 0.515, wy = rr * 0.515;
+    var dateOpen = dl.dateLook === 'open';
+    s += '<g data-date="430" data-date-look="' + (dateOpen ? 'open' : 'disc') +
+      '" transform="rotate(45 ' + wx.toFixed(2) + ' ' + wy.toFixed(2) + ')">';
+    if (dateOpen) {
+      s += '<rect data-blg-date="aperture" x="' + (wx - 1.65).toFixed(2) + '" y="' + (wy - 1.05).toFixed(2) +
+        '" width="3.3" height="2.1" rx="0.16" fill="#6b6f72" stroke="#0c0e10" stroke-opacity=".65" stroke-width=".18"/>';
+      s += '<rect x="' + (wx - 1.49).toFixed(2) + '" y="' + (wy - 0.89).toFixed(2) +
+        '" width="2.98" height="1.78" rx="0.1" fill="none" stroke="#a3a7aa" stroke-opacity=".3" stroke-width=".12"/>';
+    } else {
+      s += '<rect x="' + (wx - 1.65).toFixed(2) + '" y="' + (wy - 1.05).toFixed(2) +
+        '" width="3.3" height="2.1" rx="0.25" fill="#f1efe8" stroke="#000" stroke-opacity=".4" stroke-width="0.16"/>';
+      s += '<text x="' + wx.toFixed(2) + '" y="' + (wy + 0.42).toFixed(2) +
+        '" text-anchor="middle" font-size="1.7" font-family="ui-sans-serif,system-ui" fill="#22262b">5</text>';
+    }
+    s += '</g>';
   }
   return s;
 }
@@ -3036,8 +3053,9 @@ function dialLayoutDateBox(part) {
     return { left: -1.7, right: 1.7, top: wy6 - 1.45, bottom: wy6 + 1.25 };
   }
   if (d === 'date430') {
-    var wx = rr * 0.44, wy = rr * 0.44;
-    return { left: wx - 1.7, right: wx + 1.7, top: wy - 1.35, bottom: wy + 1.35 };
+    var wx = rr * 0.515, wy = rr * 0.515;
+    var half = (3.3 + 2.1) / (2 * Math.SQRT2);
+    return { left: wx - half, right: wx + half, top: wy - half, bottom: wy + half };
   }
   return null;
 }
@@ -5191,9 +5209,12 @@ function dialExportSvg(part, mv, embedded) {
   });
   var dr = null;
   if (part.date === 'date3') dr = { x: rr * 0.46, y: -1.45, w: 3.4, h: 2.7 };
-  if (part.date === 'date430') dr = { x: rr * 0.44 - 1.7, y: rr * 0.44 - 1.35, w: 3.4, h: 2.7 };
+  if (part.date === 'date430') dr = { x: rr * 0.515 - 1.65, y: rr * 0.515 - 1.05, w: 3.3, h: 2.1 };
   if (part.date === 'date6') dr = { x: -1.7, y: rr * 0.46 - 1.45, w: 3.4, h: 2.7 };
-  if (dr) s += '<rect x="' + dr.x.toFixed(2) + '" y="' + dr.y.toFixed(2) + '" width="' + dr.w + '" height="' + dr.h + '"/>';
+  if (dr) s += '<rect x="' + dr.x.toFixed(2) + '" y="' + dr.y.toFixed(2) + '" width="' + dr.w + '" height="' + dr.h + '"' +
+    (part.date === 'date430'
+      ? ' transform="rotate(45 ' + (dr.x + dr.w / 2).toFixed(2) + ' ' + (dr.y + dr.h / 2).toFixed(2) + ')"'
+      : '') + '/>';
   s += '</g>';
   s += '<g font-family="Helvetica, Arial, sans-serif" font-size="1.7" fill="#c0392b">';
   s += '<text x="0" y="' + (rr + 3.2).toFixed(2) + '" text-anchor="middle">' +

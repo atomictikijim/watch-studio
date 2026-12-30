@@ -2041,35 +2041,35 @@ var CATALOG = {
     },
     {
       id: 'd_bliger_vk63_black', name: 'Bliger VK63 black chrono dial, 31.5', family: 'vk63', dia: 31.5,
-      date: 'date430', subdials: '369', color: '#15181c', subColor: '#1f2329', accent: '#e6e9ec', texture: 'sunray', indices: 'applied',
+      date: 'date430', dateLook: 'open', subdials: '369', color: '#15181c', subColor: '#1f2329', accent: '#e6e9ec', texture: 'sunray', indices: 'applied',
       blgKit: 'vk63dots', blgTrack: 'ticks', track: true, subScale: { style: 'disc', ink: '#e8ecef', spots: { '3': { labels: [[0,'24'],[120,'8'],[240,'16']] }, '6': { labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']] }, '9': { labels: [[0,'60'],[120,'20'],[240,'40']] } } },
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø31.5 · 3-6-9 registers · date at 4:30 · minute ticks · lume batons · printed register scales · green lume · logo or no-logo print'
     },
     {
       id: 'd_bliger_vk63_white', name: 'Bliger VK63 white chrono dial, 31.5', family: 'vk63', dia: 31.5,
-      date: 'date430', subdials: '369', color: '#ecebe5', subColor: '#e4e3dd', accent: '#23272d', texture: 'matte', indices: 'applied',
+      date: 'date430', dateLook: 'open', subdials: '369', color: '#ecebe5', subColor: '#e4e3dd', accent: '#23272d', texture: 'matte', indices: 'applied',
       blgKit: 'vk63dots', blgTrack: 'ticks', track: true, trackInk: '#23272d', markMetal: '#d5dae0', subScale: { style: 'disc', ink: '#22262b', spots: { '3': { labels: [[0,'24'],[120,'8'],[240,'16']] }, '6': { labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']] }, '9': { labels: [[0,'60'],[120,'20'],[240,'40']] } } },
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø31.5 · 3-6-9 registers · date at 4:30 · minute ticks · lume batons · white registers with printed scales · green lume'
     },
     {
       id: 'd_bliger_vk63_champagne', name: 'Bliger VK63 champagne chrono dial, 31.5', family: 'vk63', dia: 31.5,
-      date: 'date430', subdials: '369', color: '#cbbf98', subColor: '#17191d', accent: '#e9e4d2', texture: 'sunray', indices: 'applied',
+      date: 'date430', dateLook: 'open', subdials: '369', color: '#cbbf98', subColor: '#17191d', accent: '#e9e4d2', texture: 'sunray', indices: 'applied',
       blgKit: 'vk63dots', blgTrack: 'ticks', track: true, subScale: { style: 'disc', ink: '#e8ecef', spots: { '3': { labels: [[0,'24'],[120,'8'],[240,'16']] }, '6': { labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']] }, '9': { labels: [[0,'60'],[120,'20'],[240,'40']] } } },
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø31.5 · 3-6-9 registers · date at 4:30 · minute ticks · lume batons · black registers with printed scales · green lume · logo or no-logo print'
     },
     {
       id: 'd_bliger_vk63_green', name: 'Bliger VK63 green chrono dial, 31.5', family: 'vk63', dia: 31.5,
-      date: 'date430', subdials: '369', color: '#245c45', subColor: '#12261d', accent: '#e6e9ec', texture: 'sunray', indices: 'applied',
+      date: 'date430', dateLook: 'open', subdials: '369', color: '#245c45', subColor: '#12261d', accent: '#e6e9ec', texture: 'sunray', indices: 'applied',
       blgKit: 'vk63dots', blgTrack: 'ticks', track: true, subScale: { style: 'disc', ink: '#e8ecef', spots: { '3': { labels: [[0,'24'],[120,'8'],[240,'16']] }, '6': { labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']] }, '9': { labels: [[0,'60'],[120,'20'],[240,'40']] } } },
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø31.5 · 3-6-9 registers · date at 4:30 · minute ticks · lume batons · dark registers with printed scales · green lume · logo or no-logo print'
     },
     {
       id: 'd_bliger_vk63_white_red', name: 'Bliger VK63 white/red chrono dial, 31.5', family: 'vk63', dia: 31.5,
-      date: 'date430', subdials: '369', color: '#efeee8', subColor: '#1b1e22', accent: '#b5342d', texture: 'matte', indices: 'applied',
+      date: 'date430', dateLook: 'open', subdials: '369', color: '#efeee8', subColor: '#1b1e22', accent: '#b5342d', texture: 'matte', indices: 'applied',
       blgKit: 'vk63', track: true, markMetal: '#d9dee4', band: { color: '#101214', inner: 13.15, track: '#b5342d', double: true }, subScale: { style: 'disc', ink: '#e8ecef', bars: 12, cross: true, spots: { '3': { labels: [[0,'24'],[120,'8'],[240,'16']] }, '6': { labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']] }, '9': { labels: [[0,'60'],[120,'20'],[240,'40']] } } },
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø31.5 · 3-6-9 registers · date at 4:30 · black outer band with red double minute track · lume batons · dark registers with printed scales'

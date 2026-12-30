@@ -696,8 +696,26 @@ check('the Bliger VK63 dials carry their registers and hidden date, and the 31.5
     const ch = CATALOG.dials.find((d) => d.id === 'd_bliger_vk63_nodate_31_champagne');
     const chArt = ch ? context.dialFaceSvg(ch) : '';
     const old = CATALOG.cases.find((c) => c.id === 'c40chrono');
-    return bl && bl.family === 'vk63' && bl.dia === 31.5 && bl.date === 'date430' && bl.subdials === '369' &&
+    const dated = CATALOG.dials.filter((d) => d.id.indexOf('d_bliger_vk63_') === 0 && d.date === 'date430');
+    const datedArt = dated.map((d) => context.dialFaceSvg(d));
+    const blArt = bl ? context.dialFaceSvg(bl) : '';
+    const dateGroup = (blArt.match(/<g data-date="430"[^]*?<\/g>/) || [''])[0];
+    const openRect = dateGroup.match(/<rect data-blg-date="aperture"[^>]*>/);
+    const rrb = bl ? bl.dia / 2 : 0;
+    const d430 = rrb * 0.515;
+    const dateBox = bl ? context.dialLayoutDateBox(bl) : null;
+    const halfBox = (3.3 + 2.1) / (2 * Math.SQRT2);
+    const dateOk = openRect && openRect[0].indexOf('width="3.3" height="2.1"') !== -1 &&
+      dateGroup.indexOf('data-date-look="open"') !== -1 &&
+      dateGroup.indexOf('rotate(45 ' + d430.toFixed(2) + ' ' + d430.toFixed(2) + ')') !== -1 &&
+      Math.abs(Math.hypot(d430, d430) - rrb * 0.73) < 0.05 && !/<text/.test(dateGroup) &&
+      dateBox && Math.abs(dateBox.left - (d430 - halfBox)) < 0.01 &&
+      Math.abs(dateBox.right - (d430 + halfBox)) < 0.01 &&
       compat('dial', bl, stateFor({ movement: 'vk63', case: 'c40chrono_bliger' })).level === 'ok' &&
+      dated.length === 5 && dated.every((d) => d.dateLook === 'open') &&
+      datedArt.every((art) => /data-date-look="open"/.test(art) && /data-blg-date="aperture"/.test(art) &&
+        /data-date="430"[^>]*transform="rotate\(45 /.test(art));
+    return bl && bl.family === 'vk63' && bl.dia === 31.5 && bl.date === 'date430' && bl.dateLook === 'open' && bl.subdials === '369' && dateOk &&
       compat('dial', bl, stateFor({ movement: 'vk63', case: 'c40chrono' })).level === 'block' &&
       nd && nd.family === 'vk63' && nd.dia === 30.0 && nd.date === 'none' && nd.hideDate === true && nd.subdials === '369' &&
       compat('dial', nd, stateFor({ movement: 'vk63', case: 'c40chrono' })).level === 'ok' &&
