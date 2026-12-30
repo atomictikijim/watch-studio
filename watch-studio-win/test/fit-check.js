@@ -657,6 +657,36 @@ check('the Bliger cases carry their listing sizes, finish and movement family',
       compat('case', BLIGER_C32, { movement: 'nh35' }).level === 'block';
   })(),
   BLIGER_C32 ? BLIGER_C32.spec : 'missing');
+/* A dated Bliger dial is photographed as a bare dial, so its window is an open aperture
+ * with a frame and no date numeral. Check the catalogue fields, the drawn aperture and
+ * the layout box against the geometry the row names. */
+const blgDateOpen = (id, pos, r, w, h, fw) => {
+  const d = CATALOG.dials.find((p) => p.id === id);
+  if (!d) return false;
+  const rr = d.dia / 2;
+  const dw = d.dateWindow;
+  const art = context.dialFaceSvg(d);
+  const g = (art.match(new RegExp('<g data-date="' + pos + '" data-date-look="open"[^]*?</g>')) || [''])[0];
+  const ap = (g.match(/<rect data-blg-date="aperture"[^>]*>/) || [''])[0];
+  const num = (s, k) => parseFloat((s.match(new RegExp(' ' + k + '="([-0-9.]+)"')) || [])[1]);
+  const box = context.dialLayoutDateBox(d);
+  const cx = pos === '6' ? 0 : rr * r, cy = pos === '6' ? rr * r : 0;
+  const mv = { family: d.family, name: 'check', date: d.date };
+  const exp = context.dialExportSvg(d, mv);
+  const guideAt = exp.indexOf('<g id="guides"');
+  const cutRect = '<rect x="' + (cx - w / 2).toFixed(2) + '" y="' + (cy - h / 2).toFixed(2) +
+    '" width="' + w.toFixed(2) + '" height="' + h.toFixed(2) + '"';
+  const lay = context.dialGuideSvg(d, mv);
+  return d.dateLook === 'open' && dw && dw.r === r && dw.w === w && dw.h === h && dw.fw === fw &&
+    /data-blg-date="frame"/.test(g) && !/<text/.test(g) &&
+    guideAt !== -1 && exp.indexOf(cutRect, guideAt) !== -1 && lay.indexOf(cutRect) !== -1 &&
+    Math.abs(num(ap, 'x') - (cx - w / 2)) < 0.02 && Math.abs(num(ap, 'y') - (cy - h / 2)) < 0.02 &&
+    Math.abs(num(ap, 'width') - w) < 0.01 && Math.abs(num(ap, 'height') - h) < 0.01 &&
+    box && Math.abs(box.left - (cx - w / 2 - fw)) < 0.02 &&
+    Math.abs(box.right - (cx + w / 2 + fw)) < 0.02 &&
+    Math.abs(box.top - (cy - h / 2 - fw)) < 0.02 &&
+    Math.abs(box.bottom - (cy + h / 2 + fw)) < 0.02;
+};
 const BLIGER_DIVE = { movement: 'nh35', case: 'c40diver_bliger', dial: 'd_bliger_nh35_swirl',
   hands: 'h_bliger_nh35_snow', bezel: 'b_bliger_dive_blue', crystal: 'x_sapph_dome',
   crown: 'w_sii_dt', strap: 's_bliger_oyster' };
@@ -670,7 +700,9 @@ check('the Bliger dive case builds a clean NH35 dive watch with its blue insert'
   fitNotes(BLIGER_DIVE).join(' | ') || 'clean');
 check('the Bliger bronze case builds a clean NH34 GMT watch with the Bliger wave dial and snowflake hands',
   blocking(BLIGER_BRONZE).length === 0 && fitNotes(BLIGER_BRONZE).length === 0 &&
-    blocking(BLIGER_GMT).length === 0 && fitNotes(BLIGER_GMT).length === 0,
+    blocking(BLIGER_GMT).length === 0 && fitNotes(BLIGER_GMT).length === 0 &&
+    ['d_bliger_nh34_wave', 'd_bliger_nh34_wave_white', 'd_bliger_nh34_wave_black']
+      .every((id) => blgDateOpen(id, '3', 0.76, 3.3, 2.2, 0.45)),
   (fitNotes(BLIGER_BRONZE).concat(fitNotes(BLIGER_GMT)).join(' | ')) || 'clean');
 check('the Bliger bezel inserts are 38.0 outer and seat in a 38.0 recess, blue dive sloped and black GMT flat',
   (() => {
@@ -754,6 +786,8 @@ check('the Bliger VK64 dial and snowflake hands build a clean bicompax watch on 
       const hd = CATALOG.hands.find((h) => h.id === 'h_bliger_vk64_snow');
       const vk63Hands = CATALOG.hands.find((h) => h.id === 'h_bliger_vk63_chrono');
       return dl && dl.family === 'vk64' && dl.dia === 30.0 && dl.date === 'date6' && dl.subdials === '39vk' &&
+        ['d_bliger_vk64_white', 'd_bliger_vk64_gold', 'd_bliger_vk64_black', 'd_bliger_vk64_pink',
+          'd_bliger_vk64_blue', 'd_bliger_vk64_teal'].every((id) => blgDateOpen(id, '6', 0.80, 2.7, 3.6, 0.30)) &&
         dl.subScale && dl.subScale.upright === true && dl.subScale.labelAt === 0.59 &&
         (art.match(/data-blg-sub-tick=/g) || []).length === 120 &&
         (art.match(/data-blg-sub-label=/g) || []).length === 7 &&
@@ -775,6 +809,8 @@ check('the Bliger 29.2 mm Miyota 8215 dial and 8215 hands build a clean watch an
       const dl = CATALOG.dials.find((d) => d.id === 'd_bliger_8215_blue');
       const hd = CATALOG.hands.find((h) => h.id === 'h_bliger_8215_baton');
       return dl && dl.family === 'miyota8215' && dl.dia === 29.2 && dl.date === 'date3' &&
+        ['d_bliger_8215_blue', 'd_bliger_8215_black', 'd_bliger_8215_white']
+          .every((id) => blgDateOpen(id, '3', 0.72, 2.1, 2.0, 0.38)) &&
         compat('dial', dl, { movement: 'm8215' }).level === 'ok' &&
         compat('dial', dl, { movement: 'm9015' }).level === 'block' &&
         hd && hd.family === 'miyota8215' &&
@@ -788,6 +824,9 @@ check('the Bliger Ronda Roman dial fits a 29 mm quartz opening, and its GMT hand
     const dl = CATALOG.dials.find((d) => d.id === 'd_bliger_ronda_roman');
     const hd = CATALOG.hands.find((h) => h.id === 'h_bliger_ronda_gmt');
     return dl && dl.family === 'ronda515' && dl.dia === 29.0 && dl.date === 'date3' && dl.indices === 'roman' &&
+      ['d_bliger_ronda_roman', 'd_bliger_ronda_roman_black', 'd_bliger_ronda_roman_white',
+        'd_bliger_ronda_roman_white_blue', 'd_bliger_ronda_roman_grey']
+        .every((id) => blgDateOpen(id, '3', 0.75, 2.6, 2.4, 0.35)) &&
       compat('dial', dl, stateFor({ movement: 'r515', case: 'c38quartz' })).level === 'ok' &&
       compat('dial', dl, stateFor({ movement: 'r515', case: 'c36quartz' })).level === 'block' &&
       hd && hd.family === 'ronda515' && hd.bores.h === 1.20 && hd.bores.m === 0.70 &&
@@ -804,6 +843,11 @@ check('the Bliger NH35 dials and hand sets fit their own family, with the Roman 
     const dress = CATALOG.cases.find((c) => c.id === 'c39dress');
     return sw && sw.family === 'nh35' && sw.dia === 28.5 && sw.date === 'date3' &&
       rm && rm.family === 'nh35' && rm.dia === 29.0 && rm.date === 'date3' && rm.indices === 'roman' &&
+      ['d_bliger_nh35_swirl', 'd_bliger_nh35_swirl_white', 'd_bliger_nh35_swirl_green', 'd_bliger_nh35_swirl_black']
+        .every((id) => blgDateOpen(id, '3', 0.75, 2.6, 1.7, 0.22)) &&
+      ['d_bliger_nh35_roman', 'd_bliger_nh35_roman_white_gold', 'd_bliger_nh35_roman_gold',
+        'd_bliger_nh35_roman_red', 'd_bliger_nh35_roman_rose']
+        .every((id) => blgDateOpen(id, '3', 0.77, 3.1, 2.0, 0.45)) &&
       compat('dial', rm, stateFor({ movement: 'nh35', case: 'c39dress' })).level === 'ok' &&
       compat('dial', sw, stateFor({ movement: 'nh35', case: dress.id })).level === 'ok' &&
       sn && sn.bores.h === 1.50 && sn.bores.m === 0.90 && sn.bores.s === 0.20 &&
@@ -855,7 +899,8 @@ check('the Bliger colourways are in the catalogue, and two-tone bracelets name b
     inserts.every((p) => p.scale !== 'gmt' || p.face2 === p.face) &&
     has(inserts, 'b_bliger_dive_black') && has(inserts, 'b_bliger_gmt_red') && has(inserts, 'b_bliger_gmt_blue') &&
     dials.filter((p) => p.subColor).length === 14 &&
-    dials.find((p) => p.id === 'd_bliger_vk63_white_red').accent === '#b5342d';
+    dials.find((p) => p.id === 'd_bliger_vk63_white_red').accent === '#b5342d' &&
+    CATALOG.dials.filter((p) => p.supplier !== 'Bliger').every((p) => !p.dateWindow);
 })(), 'Bliger colourway rows');
 
 const gateSrc = (fs.readFileSync(path.join(RENDERER, 'app.js'), 'utf8')

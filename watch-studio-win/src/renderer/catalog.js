@@ -1901,140 +1901,140 @@ var CATALOG = {
      * here is the unprinted face; where it sells separate colours, each has its own row. ---- */
     {
       id: 'd_bliger_nh35_swirl', name: 'Bliger swirl dial, blue', family: 'nh35', dia: 28.5,
-      date: 'date3', color: '#1f3f75', accent: '#e6e9ec', texture: 'sunray', indices: 'applied',
+      date: 'date3', dateLook: 'open', dateWindow: { r: 0.75, w: 2.6, h: 1.7, fw: 0.22, frame: '#d6dade', fill: '#b4b7b9' }, color: '#1f3f75', accent: '#e6e9ec', texture: 'sunray', indices: 'applied',
       blgKit: 'swirl', track: false,
       price: 10.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø28.5 · date at 3 · swirl field · framed markers: V at 12, wedges at 6 and 9, round batons · no minute track'
     },
     {
       id: 'd_bliger_nh35_swirl_white', name: 'Bliger swirl dial, white', family: 'nh35', dia: 28.5,
-      date: 'date3', color: '#e9ebee', accent: '#b8bfc7', texture: 'sunray', indices: 'applied',
+      date: 'date3', dateLook: 'open', dateWindow: { r: 0.75, w: 2.6, h: 1.7, fw: 0.22, frame: '#d6dade', fill: '#b4b7b9' }, color: '#e9ebee', accent: '#b8bfc7', texture: 'sunray', indices: 'applied',
       blgKit: 'swirl', track: false,
       price: 10.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø28.5 · date at 3 · swirl field · framed markers: V at 12, wedges at 6 and 9, round batons · no minute track'
     },
     {
       id: 'd_bliger_nh35_swirl_green', name: 'Bliger swirl dial, green', family: 'nh35', dia: 28.5,
-      date: 'date3', color: '#1f8a5c', accent: '#e6e9ec', texture: 'sunray', indices: 'applied',
+      date: 'date3', dateLook: 'open', dateWindow: { r: 0.75, w: 2.6, h: 1.7, fw: 0.22, frame: '#d6dade', fill: '#b4b7b9' }, color: '#1f8a5c', accent: '#e6e9ec', texture: 'sunray', indices: 'applied',
       blgKit: 'swirl', track: false,
       price: 10.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø28.5 · date at 3 · swirl field · framed markers: V at 12, wedges at 6 and 9, round batons · no minute track'
     },
     {
       id: 'd_bliger_nh35_swirl_black', name: 'Bliger swirl dial, black', family: 'nh35', dia: 28.5,
-      date: 'date3', color: '#17191d', accent: '#e6e9ec', texture: 'sunray', indices: 'applied',
+      date: 'date3', dateLook: 'open', dateWindow: { r: 0.75, w: 2.6, h: 1.7, fw: 0.22, frame: '#d6dade', fill: '#b4b7b9' }, color: '#17191d', accent: '#e6e9ec', texture: 'sunray', indices: 'applied',
       blgKit: 'swirl', track: false,
       price: 10.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø28.5 · date at 3 · swirl field · framed markers: V at 12, wedges at 6 and 9, round batons · no minute track'
     },
     {
       id: 'd_bliger_nh35_roman', name: 'Bliger Roman sunburst dial, black/gold', family: 'nh35', dia: 29.0,
-      date: 'date3', color: '#0f1216', accent: '#d8b46a', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
+      date: 'date3', dateLook: 'open', dateWindow: { r: 0.77, w: 3.1, h: 2.0, fw: 0.45, frame: '#d8b46a', fill: '#c4c5c2' }, color: '#0f1216', accent: '#d8b46a', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
       blgKit: 'roman', blgTrack: 'railroad', track: true,
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø29.0 · date at 3 · sunburst · gold Roman numerals at even hours · plain batons at odd hours · railroad minute track · no lume'
     },
     {
       id: 'd_bliger_nh35_roman_white_gold', name: 'Bliger Roman sunburst dial, white/gold', family: 'nh35', dia: 29.0,
-      date: 'date3', color: '#e9ecef', accent: '#c9a45c', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
+      date: 'date3', dateLook: 'open', dateWindow: { r: 0.77, w: 3.1, h: 2.0, fw: 0.45, frame: '#c9a45c', fill: '#c4c5c2' }, color: '#e9ecef', accent: '#c9a45c', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
       blgKit: 'roman', blgTrack: 'railroad', track: true,
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø29.0 · date at 3 · sunburst · gold Roman numerals at even hours · plain batons at odd hours · railroad minute track · no lume'
     },
     {
       id: 'd_bliger_nh35_roman_gold', name: 'Bliger Roman sunburst dial, gold', family: 'nh35', dia: 29.0,
-      date: 'date3', color: '#c19a4b', accent: '#e6c67a', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
+      date: 'date3', dateLook: 'open', dateWindow: { r: 0.77, w: 3.1, h: 2.0, fw: 0.45, frame: '#e6c67a', fill: '#c4c5c2' }, color: '#c19a4b', accent: '#e6c67a', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
       blgKit: 'roman', blgTrack: 'railroad', track: true,
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø29.0 · date at 3 · sunburst · gold Roman numerals at even hours · plain batons at odd hours · railroad minute track · no lume'
     },
     {
       id: 'd_bliger_nh35_roman_red', name: 'Bliger Roman sunburst dial, red/silver', family: 'nh35', dia: 29.0,
-      date: 'date3', color: '#8f1f24', accent: '#e4e7ea', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
+      date: 'date3', dateLook: 'open', dateWindow: { r: 0.77, w: 3.1, h: 2.0, fw: 0.45, frame: '#e4e7ea', fill: '#c4c5c2' }, color: '#8f1f24', accent: '#e4e7ea', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
       blgKit: 'roman', blgTrack: 'railroad', track: true,
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø29.0 · date at 3 · sunburst · silver Roman numerals at even hours · plain batons at odd hours · railroad minute track · no lume'
     },
     {
       id: 'd_bliger_nh35_roman_rose', name: 'Bliger Roman sunburst dial, white/rose', family: 'nh35', dia: 29.0,
-      date: 'date3', color: '#e9ecef', accent: '#cf947f', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
+      date: 'date3', dateLook: 'open', dateWindow: { r: 0.77, w: 3.1, h: 2.0, fw: 0.45, frame: '#cf947f', fill: '#c4c5c2' }, color: '#e9ecef', accent: '#cf947f', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
       blgKit: 'roman', blgTrack: 'railroad', track: true,
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø29.0 · date at 3 · sunburst · rose-gold Roman numerals at even hours · plain batons at odd hours · railroad minute track · no lume'
     },
     {
       id: 'd_bliger_nh34_wave', name: 'Bliger GMT wave dial, blue', family: 'nh34', dia: 29.0,
-      date: 'date3', gmtTrack: true, color: '#1f4d7d', accent: '#e6e9ec', texture: 'matte', indices: 'applied',
+      date: 'date3', dateLook: 'open', dateWindow: { r: 0.76, w: 3.3, h: 2.2, fw: 0.45, frame: '#e6e9ec', fill: '#33373b' }, gmtTrack: true, color: '#1f4d7d', accent: '#e6e9ec', texture: 'matte', indices: 'applied',
       blgKit: 'wave', blgGmt: true, blgTrack: 'ticks', track: true,
       price: 15.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø29.0 · date at 3 · 24 h numerals 2–22 · wave grain · double baton at 12, batons at 6 and 9, lume dots · minute ticks · green lume · listing also sells 31 mm fit for 3804 GMT cases'
     },
     {
       id: 'd_bliger_nh34_wave_white', name: 'Bliger GMT wave dial, white', family: 'nh34', dia: 29.0,
-      date: 'date3', gmtTrack: true, color: '#e8e4d9', accent: '#8c939b', texture: 'matte', indices: 'applied',
+      date: 'date3', dateLook: 'open', dateWindow: { r: 0.76, w: 3.3, h: 2.2, fw: 0.45, frame: '#e6e9ec', fill: '#33373b' }, gmtTrack: true, color: '#e8e4d9', accent: '#8c939b', texture: 'matte', indices: 'applied',
       blgKit: 'wave', blgGmt: true, blgTrack: 'ticks', track: true, ink: '#30363c',
       price: 15.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø29.0 · date at 3 · 24 h numerals 2–22 · wave grain · double baton at 12, batons at 6 and 9, lume dots · minute ticks · green lume'
     },
     {
       id: 'd_bliger_nh34_wave_black', name: 'Bliger GMT wave dial, black', family: 'nh34', dia: 29.0,
-      date: 'date3', gmtTrack: true, color: '#1c1f24', accent: '#e2e7ec', texture: 'matte', indices: 'applied',
+      date: 'date3', dateLook: 'open', dateWindow: { r: 0.76, w: 3.3, h: 2.2, fw: 0.45, frame: '#e6e9ec', fill: '#33373b' }, gmtTrack: true, color: '#1c1f24', accent: '#e2e7ec', texture: 'matte', indices: 'applied',
       blgKit: 'wave', blgGmt: true, blgTrack: 'ticks', track: true,
       price: 15.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø29.0 · date at 3 · 24 h numerals 2–22 · wave grain · double baton at 12, batons at 6 and 9, lume dots · minute ticks · green lume'
     },
     {
       id: 'd_bliger_8215_blue', name: 'Bliger 29.2 mm blue dial, date', family: 'miyota8215', dia: 29.2,
-      date: 'date3', color: '#1f3f86', accent: '#dfe6ee', texture: 'sunray', indices: 'applied',
+      date: 'date3', dateLook: 'open', dateWindow: { r: 0.72, w: 2.1, h: 2.0, fw: 0.38, frame: '#1b2a6b', fill: '#7c817f' }, color: '#1f3f86', accent: '#dfe6ee', texture: 'sunray', indices: 'applied',
       blgKit: 'batons', blgTrack: 'railroad', track: true,
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø29.2 · date at 3 · sunray · lume batons · railroad minute track · green lume · logo or no-logo print'
     },
     {
       id: 'd_bliger_8215_black', name: 'Bliger 29.2 mm black dial, date', family: 'miyota8215', dia: 29.2,
-      date: 'date3', color: '#15171b', accent: '#e0e5ea', texture: 'sunray', indices: 'applied',
+      date: 'date3', dateLook: 'open', dateWindow: { r: 0.72, w: 2.1, h: 2.0, fw: 0.38, frame: '#0c0e11', fill: '#7c817f' }, color: '#15171b', accent: '#e0e5ea', texture: 'sunray', indices: 'applied',
       blgKit: 'batons', blgTrack: 'railroad', track: true,
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø29.2 · date at 3 · sunray · lume batons · railroad minute track · green lume · logo or no-logo print'
     },
     {
       id: 'd_bliger_8215_white', name: 'Bliger 29.2 mm white dial, date', family: 'miyota8215', dia: 29.2,
-      date: 'date3', color: '#e8e9e8', accent: '#b9bfc5', texture: 'sunray', indices: 'applied',
+      date: 'date3', dateLook: 'open', dateWindow: { r: 0.72, w: 2.1, h: 2.0, fw: 0.38, frame: '#3a3f44', fill: '#7c817f' }, color: '#e8e9e8', accent: '#b9bfc5', texture: 'sunray', indices: 'applied',
       blgKit: 'batons', blgTrack: 'railroad', track: true,
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø29.2 · date at 3 · sunray · lume batons · railroad minute track · green lume · logo or no-logo print'
     },
     {
       id: 'd_bliger_ronda_roman', name: 'Bliger Ronda Roman dial, blue', family: 'ronda515', dia: 29.0,
-      date: 'date3', color: '#2b47b0', accent: '#e6e9ec', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
+      date: 'date3', dateLook: 'open', dateWindow: { r: 0.75, w: 2.6, h: 2.4, fw: 0.35, frame: '#1a2f92', fill: '#bfc2c1' }, color: '#2b47b0', accent: '#e6e9ec', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
       blgKit: 'ronda', blgTrack: 'ronda', track: true,
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø29.0 · date at 3 · Roman numerals · 5–60 minute numerals and ticks · triangle at 12, batons at 6 and 9 · printed or clean lower half'
     },
     {
       id: 'd_bliger_ronda_roman_black', name: 'Bliger Ronda Roman dial, black', family: 'ronda515', dia: 29.0,
-      date: 'date3', color: '#15171b', accent: '#e2e7ec', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
+      date: 'date3', dateLook: 'open', dateWindow: { r: 0.75, w: 2.6, h: 2.4, fw: 0.35, frame: '#0d0f12', fill: '#bfc2c1' }, color: '#15171b', accent: '#e2e7ec', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
       blgKit: 'ronda', blgTrack: 'ronda', track: true,
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø29.0 · date at 3 · Roman numerals · 5–60 minute numerals and ticks · triangle at 12, batons at 6 and 9'
     },
     {
       id: 'd_bliger_ronda_roman_white', name: 'Bliger Ronda Roman dial, white', family: 'ronda515', dia: 29.0,
-      date: 'date3', color: '#e9e8e2', accent: '#bfc4c8', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
+      date: 'date3', dateLook: 'open', dateWindow: { r: 0.75, w: 2.6, h: 2.4, fw: 0.35, frame: '#3b3f43', fill: '#bfc2c1' }, color: '#e9e8e2', accent: '#bfc4c8', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
       blgKit: 'ronda', blgTrack: 'ronda', track: true,
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø29.0 · date at 3 · Roman numerals · 5–60 minute numerals and ticks · triangle at 12, batons at 6 and 9'
     },
     {
       id: 'd_bliger_ronda_roman_white_blue', name: 'Bliger Ronda Roman dial, white/blue', family: 'ronda515', dia: 29.0,
-      date: 'date3', color: '#ebeae4', accent: '#263f9e', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
+      date: 'date3', dateLook: 'open', dateWindow: { r: 0.75, w: 2.6, h: 2.4, fw: 0.35, frame: '#232a3f', fill: '#bfc2c1' }, color: '#ebeae4', accent: '#263f9e', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
       blgKit: 'ronda', blgTrack: 'ronda', track: true,
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø29.0 · date at 3 · blue Roman numerals · 5–60 minute numerals and ticks · triangle at 12, batons at 6 and 9'
     },
     {
       id: 'd_bliger_ronda_roman_grey', name: 'Bliger Ronda Roman dial, grey', family: 'ronda515', dia: 29.0,
-      date: 'date3', color: '#4c5258', accent: '#e2e7ec', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
+      date: 'date3', dateLook: 'open', dateWindow: { r: 0.75, w: 2.6, h: 2.4, fw: 0.35, frame: '#2f3338', fill: '#bfc2c1' }, color: '#4c5258', accent: '#e2e7ec', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
       blgKit: 'ronda', blgTrack: 'ronda', track: true,
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø29.0 · date at 3 · Roman numerals · 5–60 minute numerals and ticks · triangle at 12, batons at 6 and 9'
@@ -2097,42 +2097,42 @@ var CATALOG = {
     },
     {
       id: 'd_bliger_vk64_white', name: 'Bliger VK64 white dial, 30', family: 'vk64', dia: 30.0,
-      date: 'date6', subdials: '39vk', color: '#e9e8e4', subColor: '#1b1e22', accent: '#c9c6be', texture: 'matte', indices: 'baton',
+      date: 'date6', dateLook: 'open', dateWindow: { r: 0.80, w: 2.7, h: 3.6, fw: 0.30, frame: '#cfcdc6', fill: '#77797a' }, subdials: '39vk', color: '#e9e8e4', subColor: '#1b1e22', accent: '#c9c6be', texture: 'matte', indices: 'baton',
       blgKit: 'vk64', blgTrack: 'ticks', track: true, markMetal: '#cfd4d8', trackInk: '#2e3338', subScale: { style: 'disc', upright: true, labelAt: 0.59, labelSize: 1.05, ink: '#e8ecef', spots: { '3': { labels: [[0,'24'],[120,'8'],[240,'18']] }, '9': { labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']] } } },
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø30.0 · 24-h at 3 · 60-min at 9 · date at 6 · triangle at 12, silver lume dot markers · minute ticks · dark registers with printed scales · green lume'
     },
     {
       id: 'd_bliger_vk64_gold', name: 'Bliger VK64 gold dial, 30', family: 'vk64', dia: 30.0,
-      date: 'date6', subdials: '39vk', color: '#d6b44c', subColor: '#17191d', accent: '#17191d', texture: 'sunray', indices: 'baton',
+      date: 'date6', dateLook: 'open', dateWindow: { r: 0.80, w: 2.7, h: 3.6, fw: 0.30, frame: '#c9a84a', fill: '#a8a8a5' }, subdials: '39vk', color: '#d6b44c', subColor: '#17191d', accent: '#17191d', texture: 'sunray', indices: 'baton',
       blgKit: 'vk64', blgTrack: 'ticks', track: true, markMetal: '#d8b46a', trackInk: '#17191d', subScale: { style: 'disc', upright: true, labelAt: 0.59, labelSize: 1.05, ink: '#e8ecef', spots: { '3': { labels: [[0,'24'],[120,'8'],[240,'18']] }, '9': { labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']] } } },
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø30.0 · 24-h at 3 · 60-min at 9 · date at 6 · triangle at 12, gold lume dot markers · minute ticks · black registers with printed scales · green lume'
     },
     {
       id: 'd_bliger_vk64_black', name: 'Bliger VK64 black dial, 30', family: 'vk64', dia: 30.0,
-      date: 'date6', subdials: '39vk', color: '#121417', subColor: '#d9d2bd', accent: '#d9c9a5', texture: 'matte', indices: 'baton',
+      date: 'date6', dateLook: 'open', dateWindow: { r: 0.80, w: 2.7, h: 3.6, fw: 0.30, frame: '#35383b', fill: '#979896' }, subdials: '39vk', color: '#121417', subColor: '#d9d2bd', accent: '#d9c9a5', texture: 'matte', indices: 'baton',
       blgKit: 'vk64', blgTrack: 'ticks', track: true, trackInk: '#d9c9a5', subScale: { style: 'disc', upright: true, labelAt: 0.59, labelSize: 1.05, ink: '#20242a', spots: { '3': { labels: [[0,'24'],[120,'8'],[240,'18']] }, '9': { labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']] } } },
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø30.0 · 24-h at 3 · 60-min at 9 · date at 6 · triangle at 12, black lume dot markers · minute ticks · cream registers with printed scales · green lume'
     },
     {
       id: 'd_bliger_vk64_pink', name: 'Bliger VK64 pink dial, 30', family: 'vk64', dia: 30.0,
-      date: 'date6', subdials: '39vk', color: '#d98b98', subColor: '#22201f', accent: '#efe6d6', texture: 'matte', indices: 'baton',
+      date: 'date6', dateLook: 'open', dateWindow: { r: 0.80, w: 2.7, h: 3.6, fw: 0.30, frame: '#c47c89', fill: '#6e7375' }, subdials: '39vk', color: '#d98b98', subColor: '#22201f', accent: '#efe6d6', texture: 'matte', indices: 'baton',
       blgKit: 'vk64', blgTrack: 'ticks', track: true, subScale: { style: 'disc', upright: true, labelAt: 0.59, labelSize: 1.05, ink: '#e8ecef', spots: { '3': { labels: [[0,'24'],[120,'8'],[240,'18']] }, '9': { labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']] } } },
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø30.0 · 24-h at 3 · 60-min at 9 · date at 6 · triangle at 12, pink lume dot markers · minute ticks · black registers with printed scales · green lume'
     },
     {
       id: 'd_bliger_vk64_blue', name: 'Bliger VK64 blue dial, 30', family: 'vk64', dia: 30.0,
-      date: 'date6', subdials: '39vk', color: '#1b2554', subColor: '#dfdccb', accent: '#e6e2d2', texture: 'matte', indices: 'baton',
+      date: 'date6', dateLook: 'open', dateWindow: { r: 0.80, w: 2.7, h: 3.6, fw: 0.30, frame: '#2a3566', fill: '#d0cec4' }, subdials: '39vk', color: '#1b2554', subColor: '#dfdccb', accent: '#e6e2d2', texture: 'matte', indices: 'baton',
       blgKit: 'vk64', blgTrack: 'ticks', track: true, subScale: { style: 'disc', upright: true, labelAt: 0.59, labelSize: 1.05, ink: '#20242a', spots: { '3': { labels: [[0,'24'],[120,'8'],[240,'18']] }, '9': { labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']] } } },
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø30.0 · 24-h at 3 · 60-min at 9 · date at 6 · triangle at 12, blue lume dot markers · minute ticks · cream registers with printed scales · green lume'
     },
     {
       id: 'd_bliger_vk64_teal', name: 'Bliger VK64 blue-green dial, 30', family: 'vk64', dia: 30.0,
-      date: 'date6', subdials: '39vk', color: '#1aa6a0', subColor: '#222b2a', accent: '#e6e2c8', texture: 'matte', indices: 'baton',
+      date: 'date6', dateLook: 'open', dateWindow: { r: 0.80, w: 2.7, h: 3.6, fw: 0.30, frame: '#17908a', fill: '#7f8585' }, subdials: '39vk', color: '#1aa6a0', subColor: '#222b2a', accent: '#e6e2c8', texture: 'matte', indices: 'baton',
       blgKit: 'vk64', blgTrack: 'ticks', track: true, subScale: { style: 'disc', upright: true, labelAt: 0.59, labelSize: 1.05, ink: '#e8ecef', spots: { '3': { labels: [[0,'24'],[120,'8'],[240,'18']] }, '9': { labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']] } } },
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø30.0 · 24-h at 3 · 60-min at 9 · date at 6 · triangle at 12, blue-green lume dot markers · minute ticks · dark registers with printed scales · green lume'

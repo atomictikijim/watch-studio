@@ -2009,8 +2009,54 @@ function dialExtraWindowSvg(dl, rr) {
   return s;
 }
 
+/* Some catalogue dials carry their own date-window geometry because the supplier photo
+ * shows a size or position that differs from the standard cut. `dateWindow` holds the
+ * aperture width and height in mm, the frame thickness `fw`, the frame and fill colours,
+ * and `r` — how far the window centre sits from the dial centre as a fraction of the dial
+ * radius. It applies only to dials with dateLook 'open' and a date3 or date6 cut, and
+ * draws the bare open aperture the Bliger photos show, with no date numeral. */
+function dialDateWindow(dl, rr) {
+  var dw = dl && dl.dateWindow;
+  if (!dw || !dl || dl.dateLook !== 'open' || (dl.date !== 'date3' && dl.date !== 'date6')) return null;
+  var r = Number(dw.r), w = Number(dw.w), h = Number(dw.h);
+  if (!isFinite(r) || !isFinite(w) || !isFinite(h) || r <= 0 || r >= 0.98 || w <= 0 || h <= 0) return null;
+  var fw = dw.fw == null ? 0 : Math.max(0, Number(dw.fw) || 0);
+  return {
+    cx: dl.date === 'date6' ? 0 : rr * r,
+    cy: dl.date === 'date6' ? rr * r : 0,
+    w: w, h: h, fw: fw,
+    frame: dialInkHex(dw.frame) || '#3a3e42',
+    fill: dialInkHex(dw.fill) || '#8f9396'
+  };
+}
+
+/* An open date aperture with its frame, as the bare Bliger dial photos show: no date-wheel
+ * numeral. Used by date3 and date6 dials that name a dateWindow. */
+function dialDateWindowSvg(dl, dw) {
+  var fw = dw.fw;
+  var rx = Math.min(0.35, Math.min(dw.w, dw.h) * 0.18);
+  var x = dw.cx - dw.w / 2, y = dw.cy - dw.h / 2;
+  var s = '<g data-date="' + (dl.date === 'date6' ? '6' : '3') + '" data-date-look="open">';
+  if (fw > 0) {
+    s += '<rect data-blg-date="frame" x="' + (x - fw).toFixed(2) + '" y="' + (y - fw).toFixed(2) +
+      '" width="' + (dw.w + 2 * fw).toFixed(2) + '" height="' + (dw.h + 2 * fw).toFixed(2) +
+      '" rx="' + (rx + fw * 0.5).toFixed(2) + '" fill="' + dw.frame + '"/>';
+  }
+  s += '<rect data-blg-date="aperture" x="' + x.toFixed(2) + '" y="' + y.toFixed(2) +
+    '" width="' + dw.w.toFixed(2) + '" height="' + dw.h.toFixed(2) +
+    '" rx="' + rx.toFixed(2) + '" fill="' + dw.fill + '" stroke="#0c0e10" stroke-opacity=".45" stroke-width="0.14"/>';
+  var inset = Math.min(0.18, dw.w * 0.08, dw.h * 0.08);
+  s += '<rect x="' + (x + inset).toFixed(2) + '" y="' + (y + inset).toFixed(2) +
+    '" width="' + (dw.w - 2 * inset).toFixed(2) + '" height="' + (dw.h - 2 * inset).toFixed(2) +
+    '" rx="' + Math.max(0.05, rx - 0.1).toFixed(2) + '" fill="none" stroke="#ffffff" stroke-opacity=".18" stroke-width="0.1"/>';
+  s += '</g>';
+  return s;
+}
+
 function dialDateSvg(dl, rr) {
   var s = '';
+  var dw = dialDateWindow(dl, rr);
+  if (dw) return dialDateWindowSvg(dl, dw);
   if (dl.date === 'date3') {
     s += '<rect x="' + (rr * 0.46) + '" y="-1.45" width="3.4" height="2.7" rx="0.25" fill="#f1efe8" stroke="#000" stroke-opacity=".4" stroke-width="0.16"/>';
     s += '<text x="' + (rr * 0.46 + 1.7) + '" y="0.42" text-anchor="middle" font-size="1.9" font-family="ui-sans-serif,system-ui" fill="#22262b">5</text>';
@@ -3046,6 +3092,11 @@ function dialLayoutExtraBox(part) {
 function dialLayoutDateBox(part) {
   var rr = part.dia / 2;
   var d = part.date;
+  var dw = dialDateWindow(part, rr);
+  if (dw) {
+    var hw = dw.w / 2 + dw.fw, hh = dw.h / 2 + dw.fw;
+    return { left: dw.cx - hw, right: dw.cx + hw, top: dw.cy - hh, bottom: dw.cy + hh };
+  }
   if (d === 'date3') return { left: rr * 0.46, right: rr * 0.46 + 3.4, top: -1.45, bottom: 1.25 };
   if (d === 'daydate3') return { left: rr * 0.3, right: rr * 0.3 + 6.3, top: -1.45, bottom: 1.25 };
   if (d === 'date6') {
@@ -3058,6 +3109,19 @@ function dialLayoutDateBox(part) {
     return { left: wx - half, right: wx + half, top: wy - half, bottom: wy + half };
   }
   return null;
+}
+
+/* The maker cuts the aperture opening; the frame is decoration only. The layout box
+ * includes the frame so wording and markers clear it, while the guides and exported
+ * artwork cut the opening itself. */
+function dialDateCutBox(part) {
+  var rr = part.dia / 2;
+  var dw = dialDateWindow(part, rr);
+  if (dw) {
+    return { left: dw.cx - dw.w / 2, right: dw.cx + dw.w / 2,
+      top: dw.cy - dw.h / 2, bottom: dw.cy + dw.h / 2 };
+  }
+  return dialLayoutDateBox(part);
 }
 
 /* The lower logo sits at 6 o'clock; on a 6-9-12 face that band belongs to the 6 register,
@@ -5139,7 +5203,7 @@ function dialGuideSvg(part, mv) {
       '<line x1="0" y1="' + (-(rr - 0.5)).toFixed(2) + '" x2="0" y2="' + (-(rr - 3.6)).toFixed(2) + '"/>' +
       '<circle cy="' + (-(rr - 3.6)).toFixed(2) + '" r="0.34" fill="#c0392b" stroke="none"/></g>';
   });
-  var dateBox = dialLayoutDateBox(part);
+  var dateBox = dialDateCutBox(part);
   if (dateBox) s += '<rect x="' + dateBox.left.toFixed(2) + '" y="' + dateBox.top.toFixed(2) +
     '" width="' + (dateBox.right - dateBox.left).toFixed(2) + '" height="' + (dateBox.bottom - dateBox.top).toFixed(2) + '"/>';
   return s + '</g>';
@@ -5208,10 +5272,15 @@ function dialExportSvg(part, mv, embedded) {
       '" text-anchor="middle" font-size="1.15" fill="#c0392b" stroke="none">' + (i + 1) + '</text></g>';
   });
   var dr = null;
-  if (part.date === 'date3') dr = { x: rr * 0.46, y: -1.45, w: 3.4, h: 2.7 };
-  if (part.date === 'date430') dr = { x: rr * 0.515 - 1.65, y: rr * 0.515 - 1.05, w: 3.3, h: 2.1 };
-  if (part.date === 'date6') dr = { x: -1.7, y: rr * 0.46 - 1.45, w: 3.4, h: 2.7 };
-  if (dr) s += '<rect x="' + dr.x.toFixed(2) + '" y="' + dr.y.toFixed(2) + '" width="' + dr.w + '" height="' + dr.h + '"' +
+  var dww = dialDateWindow(part, rr);
+  if (dww) {
+    dr = { x: dww.cx - dww.w / 2, y: dww.cy - dww.h / 2, w: dww.w, h: dww.h };
+  } else {
+    if (part.date === 'date3') dr = { x: rr * 0.46, y: -1.45, w: 3.4, h: 2.7 };
+    if (part.date === 'date430') dr = { x: rr * 0.515 - 1.65, y: rr * 0.515 - 1.05, w: 3.3, h: 2.1 };
+    if (part.date === 'date6') dr = { x: -1.7, y: rr * 0.46 - 1.45, w: 3.4, h: 2.7 };
+  }
+  if (dr) s += '<rect x="' + dr.x.toFixed(2) + '" y="' + dr.y.toFixed(2) + '" width="' + dr.w.toFixed(2) + '" height="' + dr.h.toFixed(2) + '"' +
     (part.date === 'date430'
       ? ' transform="rotate(45 ' + (dr.x + dr.w / 2).toFixed(2) + ' ' + (dr.y + dr.h / 2).toFixed(2) + ')"'
       : '') + '/>';
