@@ -2,6 +2,12 @@
 
 This repo is the Watch Studio handover bundle: the Electron app in `watch-studio-win/` is the source of truth, `PLAN.md` says why and how it is built, `README.md` says what the bundle contains.
 
+## Rendering accuracy comes first for every catalogue part
+
+A catalogue part is not finished until its app rendering matches the real part. Rendering accuracy is the top priority for all parts in every layer, not only the Bliger rows: check dimensions, colours, finish, markings, numerals, ticks, subdial and bezel scales, hand shapes and strap hardware against the best available supplier or listing photos. When a photo shows a difference, correct the drawing, colours, geometry or catalogue values that feed it, and add or update a fit check so the match stays. Do not simplify a drawing in a way that makes it less like the product photo.
+
+Keep the review evidence beside the handover bundle in `../catalog-review/` (the Bliger sheets stay in `../bliger-review/`). Each sheet puts the available product photo beside the Watch Studio render of the same part and names the part id, supplier and review status. Every part in the catalogue must appear in a review sheet or in the audit index with a clear status: matched to photo, fixed to match, needs review, or no product picture available. When you change a part, re-render it, compare it with the photo again and rebuild its sheet in the same change. Audit the whole catalogue layer by layer and keep the index current as parts are checked.
+
 ## Keep PLAN.md current — it records the app as it is
 
 `PLAN.md` is a description of the shipped app, not a wish list. When a change makes any part of it untrue, fix that part in the same commit as the change:
