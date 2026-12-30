@@ -462,7 +462,8 @@
 
   /* One gradient per case finish, built from the list in `catalog.js`: the colours live beside
    * the finish they name, so a finish cannot be sold with no paint and a tone is changed in one
-   * place. Steel is the plain gradient the crown, buckle and bracelet also draw with. */
+   * place. The crown, pushers and case draw with the case finish; steel is the plain
+   * gradient the buckle and bracelet fall back to. */
   function finishGradients() {
     var out = '';
     for (var i = 0; i < CASE_FINISHES.length; i++) {
@@ -539,7 +540,7 @@
   /* One row of a linked bracelet. An Oyster row is three broad links — a wide brushed
    * centre between two narrower ones — and a Jubilee row is five narrow links with the
    * middle three polished, so the two read as the products they are even at tray size. */
-  function braceletRow(kind, w, y, h) {
+  function braceletRow(kind, w, y, h, paintBase, paintCentre, baseHex, accentHex) {
     var jubilee = kind === 'jubilee';
     var fracs = jubilee ? [0.14, 0.185, 0.24, 0.185, 0.14] : [0.265, 0.47, 0.265];
     var gap = jubilee ? 0.22 : 0.3;
@@ -551,19 +552,22 @@
     for (i = 0; i < fracs.length; i++) {
       var lw = usable * fracs[i] / sum;
       var centre = jubilee ? Math.abs(i - mid) <= 1 : i === mid;
+      /* The link takes the part's own metal: a two-tone bracelet names its centre links in
+       * `accent`, so the outer links stay steel and the centre reads as gold or rose gold. */
+      var hex = centre ? (accentHex || baseHex) : baseHex;
       s += '<rect x="' + (x + 0.01) + '" y="' + (y + 0.01) + '" width="' + (lw - 0.02) +
         '" height="' + (h - 0.02) + '" rx="' + (jubilee ? 0.42 : 0.5) +
-        '" fill="url(#' + (centre ? 'steelRing' : 'steel') +
-        ')" stroke="#6b737c" stroke-width="0.08" stroke-opacity=".85"/>';
+        '" fill="' + (centre ? paintCentre : paintBase) +
+        '" stroke="' + shade(hex, -0.4) + '" stroke-width="0.08" stroke-opacity=".78"/>';
       /* a bright bevel along the top of each link, and a shadow under it */
       s += '<rect x="' + (x + 0.1) + '" y="' + (y + 0.12) + '" width="' + (lw - 0.2) +
-        '" height="0.34" rx="0.17" fill="#f6f9fc" fill-opacity="' + (centre ? '.42' : '.2') + '"/>';
+        '" height="0.34" rx="0.17" fill="' + shade(hex, 0.36) + '" fill-opacity="' + (centre ? '.62' : '.34') + '"/>';
       s += '<rect x="' + (x + 0.1) + '" y="' + (y + h - 0.62) + '" width="' + (lw - 0.2) +
-        '" height="0.42" rx="0.18" fill="#20262c" fill-opacity=".15"/>';
+        '" height="0.42" rx="0.18" fill="' + shade(hex, -0.45) + '" fill-opacity=".22"/>';
       /* the outer links of a Jubilee are brushed, so they sit back from the polished centre */
       if (jubilee && !centre) {
         s += '<rect x="' + (x + 0.01) + '" y="' + (y + 0.01) + '" width="' + (lw - 0.02) +
-          '" height="' + (h - 0.02) + '" rx="0.42" fill="#5c6670" fill-opacity=".22"/>';
+          '" height="' + (h - 0.02) + '" rx="0.42" fill="' + shade(hex, -0.32) + '" fill-opacity=".16"/>';
       }
       x += lw + gap;
     }
@@ -572,9 +576,9 @@
 
   /* A Milanese mesh is a woven band, not a row of links: fine bright and dark lines stacked
    * the whole length, with a polished edge either side. */
-  function meshSvg(half, bhalf, gTop, gBot) {
-    var s = '<path d="' + strapPath(half, bhalf, -42, gTop) + '" fill="url(#steel)"/>' +
-      '<path d="' + strapPath(half, bhalf, gBot, 42) + '" fill="url(#steel)"/>';
+  function meshSvg(half, bhalf, gTop, gBot, metalPaint, baseHex) {
+    var s = '<path d="' + strapPath(half, bhalf, -42, gTop) + '" fill="' + metalPaint + '"/>' +
+      '<path d="' + strapPath(half, bhalf, gBot, 42) + '" fill="' + metalPaint + '"/>';
     /* the band narrows with the taper, so each woven line is as wide as the band is there */
     function widthAt(y, near, far) {
       var t = Math.max(0, Math.min(1, (y - near) / (far - near)));
@@ -582,7 +586,7 @@
     }
     for (var i = 0; i < 40; i++) {
       var bright = i % 3 === 0;
-      var stroke = bright ? '#f1f4f8' : '#79828c';
+      var stroke = bright ? shade(baseHex, 0.3) : shade(baseHex, -0.28);
       var sw = bright ? 0.22 : 0.32;
       var op = bright ? 0.7 : 0.45;
       var my = gTop - 1.1 - i * 1.15;
@@ -601,9 +605,9 @@
     }
     [-1, 1].forEach(function (side) {
       s += '<line x1="' + (side * (bhalf - 0.38)) + '" y1="-42" x2="' + (side * (half - 0.38)) + '" y2="' + gTop +
-        '" stroke="#f2f5f8" stroke-opacity=".5" stroke-width="0.5"/>';
+        '" stroke="' + shade(baseHex, 0.34) + '" stroke-opacity=".6" stroke-width="0.5"/>';
       s += '<line x1="' + (side * (half - 0.38)) + '" y1="' + gBot + '" x2="' + (side * (bhalf - 0.38)) + '" y2="42"' +
-        ' stroke="#f2f5f8" stroke-opacity=".5" stroke-width="0.5"/>';
+        ' stroke="' + shade(baseHex, 0.34) + '" stroke-opacity=".6" stroke-width="0.5"/>';
     });
     return s;
   }
@@ -650,11 +654,26 @@
       var i, w, y1, y2;
       var weave = st.weave === 'mesh' ? 'mesh' : (st.weave === 'jubilee' ? 'jubilee' : 'oyster');
       var h = weave === 'jubilee' ? 4.7 : 6.1;
-      s += '<g data-weave="' + weave + '"' + facts + '>';
-      s += '<rect x="' + (-half) + '" y="' + (-42) + '" width="' + (lugW) + '" height="' + (42 - r + 2) + '" fill="url(#steelRing)"/>';
-      s += '<rect x="' + (-half) + '" y="' + (r - 2) + '" width="' + (lugW) + '" height="' + (42 - r + 2) + '" fill="url(#steelRing)"/>';
+      /* The links are painted in the part's own colour, not a fixed steel gradient: a bronze,
+       * black, gold or rose gold bracelet must read as that metal on the watch. A two-tone
+       * bracelet names the centre-link metal in `accent`; `color` is the outer-link metal. */
+      var baseHex = c || '#c3cad2';
+      var accentHex = st.accent || baseHex;
+      function linkMetal(id, hex) {
+        return '<linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1">' +
+          '<stop offset="0" stop-color="' + shade(hex, 0.34) + '"/>' +
+          '<stop offset=".46" stop-color="' + hex + '"/>' +
+          '<stop offset="1" stop-color="' + shade(hex, -0.26) + '"/></linearGradient>';
+      }
+      s += '<defs>' + linkMetal('strapMetal', baseHex) +
+        (accentHex !== baseHex ? linkMetal('strapAccent', accentHex) : '') + '</defs>';
+      var paintBase = 'url(#strapMetal)', paintCentre = accentHex !== baseHex ? 'url(#strapAccent)' : paintBase;
+      s += '<g data-weave="' + weave + '" data-color="' + esc(baseHex) + '"' +
+        (st.accent ? ' data-accent="' + esc(accentHex) + '"' : '') + facts + '>';
+      s += '<rect x="' + (-half) + '" y="' + (-42) + '" width="' + (lugW) + '" height="' + (42 - r + 2) + '" fill="' + paintBase + '"/>';
+      s += '<rect x="' + (-half) + '" y="' + (r - 2) + '" width="' + (lugW) + '" height="' + (42 - r + 2) + '" fill="' + paintBase + '"/>';
       if (weave === 'mesh') {
-        s += meshSvg(half, bhalf, gTop, gBot);
+        s += meshSvg(half, bhalf, gTop, gBot, paintBase, baseHex);
       } else {
         var kind = weave === 'jubilee' ? 'jubilee' : 'oyster';
         var rows = Math.ceil(44 / h);
@@ -665,8 +684,8 @@
           if (w < bhalf * 0.95) break;
           y1 = gTop - (i + 1) * h;
           y2 = gBot + i * h;
-          s += braceletRow(kind, w, y1, h - 0.7);
-          s += braceletRow(kind, w, y2, h - 0.7);
+          s += braceletRow(kind, w, y1, h - 0.7, paintBase, paintCentre, baseHex, accentHex);
+          s += braceletRow(kind, w, y2, h - 0.7, paintBase, paintCentre, baseHex, accentHex);
         }
       }
       return s + '</g>';
@@ -830,44 +849,44 @@
    * grooves, a knurled one many fine ridges, an onion swells at its middle and a diamond is
    * faceted to a ridge — and the figures that are not proportions of the size are scaled by
    * k against the 6 mm the profiles were drawn for, so all four work at 5 mm and at 8 mm. */
-  function crownProfile(shape, x, w, h) {
+  function crownProfile(shape, x, w, h, paint) {
     var k = h / 6;
     var d = '';
     if (shape === 'onion') {
       d = '<path d="M ' + x + ' ' + (-h / 2) + ' C ' + (x + w * 0.95) + ' ' + (-h * 0.42) + ' ' +
         (x + w * 1.08) + ' ' + (-h * 0.16) + ' ' + (x + w * 1.08) + ' 0 C ' + (x + w * 1.08) + ' ' + (h * 0.16) + ' ' +
-        (x + w * 0.95) + ' ' + (h * 0.42) + ' ' + x + ' ' + (h / 2) + ' Z" fill="url(#steel)"/>';
+        (x + w * 0.95) + ' ' + (h * 0.42) + ' ' + x + ' ' + (h / 2) + ' Z" fill="' + paint + '"/>';
       for (var o = 1; o < 6; o++) {
         var oy = -h / 2 + o * h / 6;
         var out = w * (1.08 - 0.16 * Math.abs(oy) / (h / 2));
         d += '<line x1="' + x + '" y1="' + oy.toFixed(2) + '" x2="' + (x + out).toFixed(2) + '" y2="' +
-          oy.toFixed(2) + '" stroke="#6d757e" stroke-width="' + (0.12 * k).toFixed(3) + '"/>';
+          oy.toFixed(2) + '" stroke="#000" stroke-opacity=".3" stroke-width="' + (0.12 * k).toFixed(3) + '"/>';
       }
       d += '<line x1="' + (x + w * 1.08) + '" y1="' + (-h * 0.16) + '" x2="' + (x + w * 1.08) + '" y2="' +
-        (h * 0.16) + '" stroke="#eef2f5" stroke-width="' + (0.3 * k).toFixed(3) + '"/>';
+        (h * 0.16) + '" stroke="#fff" stroke-opacity=".55" stroke-width="' + (0.3 * k).toFixed(3) + '"/>';
       return d;
     }
     if (shape === 'diamond') {
       d = '<path d="M ' + x + ' ' + (-h / 2) + ' L ' + (x + w * 0.72) + ' ' + (-h * 0.3) + ' L ' +
-        (x + w) + ' 0 L ' + (x + w * 0.72) + ' ' + (h * 0.3) + ' L ' + x + ' ' + (h / 2) + ' Z" fill="url(#steel)"/>';
-      d += '<line x1="' + x + '" y1="0" x2="' + (x + w) + '" y2="0" stroke="#eef2f5" stroke-width="' +
+        (x + w) + ' 0 L ' + (x + w * 0.72) + ' ' + (h * 0.3) + ' L ' + x + ' ' + (h / 2) + ' Z" fill="' + paint + '"/>';
+      d += '<line x1="' + x + '" y1="0" x2="' + (x + w) + '" y2="0" stroke="#fff" stroke-opacity=".55" stroke-width="' +
         (0.24 * k).toFixed(3) + '"/>';
       d += '<line x1="' + (x + w * 0.72) + '" y1="' + (-h * 0.3) + '" x2="' + (x + w * 0.72) + '" y2="' +
-        (h * 0.3) + '" stroke="#8f989f" stroke-width="' + (0.16 * k).toFixed(3) + '"/>';
+        (h * 0.3) + '" stroke="#000" stroke-opacity=".3" stroke-width="' + (0.16 * k).toFixed(3) + '"/>';
       return d;
     }
     /* Coin edge and knurled are the same rounded body; the fluting is what differs. */
     d = '<rect x="' + x + '" y="' + (-h / 2) + '" width="' + w + '" height="' + h + '" rx="' +
-      (0.7 * k).toFixed(3) + '" fill="url(#steel)"/>';
+      (0.7 * k).toFixed(3) + '" fill="' + paint + '"/>';
     var grooves = shape === 'coin' ? 5 : 12;
     for (var g = 1; g < grooves; g++) {
       var gx = (x + g * w / grooves).toFixed(2);
       d += '<line x1="' + gx + '" y1="' + (-h / 2 + 0.4 * k).toFixed(2) + '" x2="' + gx + '" y2="' +
-        (h / 2 - 0.4 * k).toFixed(2) + '" stroke="' + (shape === 'coin' ? '#5d656d' : '#6d757e') +
+        (h / 2 - 0.4 * k).toFixed(2) + '" stroke="#000" stroke-opacity="' + (shape === 'coin' ? '.42' : '.3') +
         '" stroke-width="' + ((shape === 'coin' ? 0.34 : 0.12) * k).toFixed(3) + '"/>';
     }
     d += '<rect x="' + (x + w) + '" y="' + (-h / 2 + 0.5 * k).toFixed(2) + '" width="' + (0.9 * k).toFixed(2) +
-      '" height="' + (h - k).toFixed(2) + '" rx="' + (0.4 * k).toFixed(2) + '" fill="url(#steelRing)"/>';
+      '" height="' + (h - k).toFixed(2) + '" rx="' + (0.4 * k).toFixed(2) + '" fill="' + paint + '"/>';
     return d;
   }
 
@@ -879,8 +898,9 @@
     var shape = typeof crownShapeKey === 'function' ? crownShapeKey(cw) : 'knurled';
     var dia = Number(cw.dia) > 0 ? Number(cw.dia) : 6;
     var h = dia, w = dia * 0.42, x = r - dia * 0.1;
-    return '<g data-crown="90" data-crown-shape="' + shape + '" data-crown-dia="' + dia + '">' +
-      crownProfile(shape, x, w, h) + '</g>';
+    return '<g data-crown="90" data-crown-shape="' + shape + '" data-crown-dia="' + dia +
+      '" data-crown-finish="' + ((cs && cs.finish) || 'steel') + '">' +
+      crownProfile(shape, x, w, h, casePaint(cs)) + '</g>';
   }
 
   function pusherSvg(cs, r) {
@@ -1105,6 +1125,8 @@
   function bezelSvg(bz, cs, r, crR) {
     if (!cs) return '';
     var rIn = crR + 0.55;
+    /* A fixed bezel is part of the case and stays when no insert is fitted. */
+    if (!bz && cs.fixedBezel) bz = cs.fixedBezel;
 
     if (!bz) {
       var rIn2 = Math.max(rIn, r - 3.4);
@@ -1122,7 +1144,7 @@
         '<circle r="' + rIn2 + '" fill="none" stroke="#6b747d" stroke-opacity=".55" stroke-width="0.18"/></g>';
     }
 
-    var rOut = Math.min(bz.outer / 2, r - 0.4);
+    var rOut = bz.outer ? Math.min(bz.outer / 2, r - 0.4) : (r - 0.45);
     var rTxt = rOut - (rOut - rIn) * 0.52;
     var s = '';
     var i;
@@ -1138,6 +1160,90 @@
       for (var c = 0; c < 60; c++) {
         s += '<line x1="0" y1="' + (-(rOut - 0.1)) + '" x2="0" y2="' + (-(rOut - 1.1)) + '" transform="rotate(' + (c * 6) + ')" stroke="#5f6872" stroke-opacity=".5" stroke-width="0.28"/>';
       }
+    } else if (bz.scale === 'gmtcity') {
+      var cities = ['LON', 'PAR', 'CAI', 'MOW', 'DXB', 'KHI', 'DAC', 'BKK', 'PEK', 'TYO',
+        'SYD', 'NOU', 'WLG', 'PPG', 'HNL', 'ANC', 'LAX', 'DEN', 'MEX', 'NYC', 'YHZ', 'RIO', 'FEN', 'RAI'];
+      var bandW = rOut - rIn;
+      var cityR = rOut - bandW * 0.30;
+      var numR = rIn + bandW * 0.29;
+      var cityFs = Math.min(1.18, bandW * 0.40);
+      var numFs = Math.min(0.92, bandW * 0.31);
+      var cityInk = bz.accent || '#eef2f6';
+      var numInk = bz.numInk || '#d9c690';
+      s += ring(rOut, rIn, bz.face || '#0b0e12');
+      cities.forEach(function (name, ci) {
+        s += '<g transform="rotate(' + (ci * 15) + ')"><text y="' + (-cityR).toFixed(2) +
+          '" text-anchor="middle" dominant-baseline="middle" font-size="' + cityFs.toFixed(2) +
+          '" font-family="ui-sans-serif,system-ui" font-weight="600" fill="' + cityInk + '">' + name + '</text></g>';
+        if (ci === 0) {
+          var tBase = rIn + bandW * 0.56;
+          var tApex = rIn + bandW * 0.20;
+          var tHalf = bandW * 0.27;
+          s += '<polygon points="' + (-tHalf).toFixed(2) + ',' + (-tBase).toFixed(2) + ' ' +
+            tHalf.toFixed(2) + ',' + (-tBase).toFixed(2) + ' 0,' + (-tApex).toFixed(2) +
+            '" fill="' + cityInk + '"/>';
+        } else {
+          s += '<g transform="rotate(' + (ci * 15) + ')"><text y="' + (-numR).toFixed(2) +
+            '" text-anchor="middle" dominant-baseline="middle" font-size="' + numFs.toFixed(2) +
+            '" font-family="ui-sans-serif,system-ui" font-weight="600" fill="' + numInk + '">' + ci + '</text></g>';
+        }
+      });
+    } else if (bz.scale === 'gmt24') {
+      var g24Band = rOut - rIn;
+      var g24Ink = bz.ink || '#261c10';
+      s += ring(rOut, rIn, bz.face || casePaint(cs));
+      s += '<circle r="' + (rOut - 0.5).toFixed(2) + '" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width=".3"/>';
+      for (i = 2; i <= 24; i += 2) {
+        s += '<g transform="rotate(' + ((i % 24) * 15) + ')"><text y="' + (-(rIn + g24Band * 0.5)).toFixed(2) +
+          '" text-anchor="middle" dominant-baseline="middle" font-size="' + Math.min(2.15, g24Band * 0.62).toFixed(2) +
+          '" font-family="ui-sans-serif,system-ui" font-weight="600" fill="' + g24Ink + '">' + i + '</text></g>';
+      }
+      for (i = 1; i < 24; i += 2) {
+        var g24Base = rOut - g24Band * 0.16;
+        var g24Apex = rOut - g24Band * 0.52;
+        var g24Half = g24Band * 0.13;
+        s += '<g transform="rotate(' + (i * 15) + ')"><polygon points="' + (-g24Half).toFixed(2) + ',' + (-g24Base).toFixed(2) + ' ' +
+          g24Half.toFixed(2) + ',' + (-g24Base).toFixed(2) + ' 0,' + (-g24Apex).toFixed(2) +
+          '" fill="' + g24Ink + '"/></g>';
+      }
+    } else if (bz.scale === 'tachymetre') {
+      var tBand = rOut - rIn;
+      var tInk = bz.ink || '#1c2024';
+      var tNumR = rIn + tBand * 0.64;
+      var tTickOut = rIn + tBand * 0.40;
+      var tTickIn = rIn + tBand * 0.15;
+      var tDotR = rIn + tBand * 0.23;
+      s += ring(rOut, rIn, bz.face || casePaint(cs));
+      s += '<circle r="' + rIn.toFixed(2) + '" fill="none" stroke="#000" stroke-opacity=".28" stroke-width=".28"/>';
+      var tachTick = function (n, long) {
+        var deg = 21600 / n;
+        return '<line x1="0" y1="' + (-tTickIn).toFixed(2) + '" x2="0" y2="' + (-(long ? tTickOut : tTickOut - 0.15)).toFixed(2) +
+          '" transform="rotate(' + deg.toFixed(2) + ')" stroke="' + tInk + '" stroke-width=".12" stroke-linecap="round"/>';
+      };
+      for (i = 61; i < 100; i++) {
+        if (i % 5 !== 0) s += tachTick(i, true);
+      }
+      for (i = 105; i <= 135; i += 10) s += tachTick(i, true);
+      var tNums = [60, 65, 70, 75, 80, 85, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200,
+        220, 240, 260, 300, 350, 400, 500];
+      var tNumFs = Math.min(1.35, tBand * 0.34);
+      tNums.forEach(function (n) {
+        var deg = 21600 / n;
+        s += '<g transform="rotate(' + deg.toFixed(2) + ')">' +
+          '<circle cy="' + (-tDotR).toFixed(2) + '" r=".16" fill="' + tInk + '"/>' +
+          '<text y="' + (-tNumR).toFixed(2) + '" text-anchor="middle" dominant-baseline="middle" font-size="' + tNumFs.toFixed(2) +
+          '" font-family="Arial Narrow, Liberation Sans Narrow, ui-sans-serif, system-ui" font-weight="600" fill="' + tInk + '">' + n + '</text></g>';
+      });
+      var tLabel = bz.label || 'TACHYMÈTRE';
+      var tLabelR = rIn + tBand * 0.74;
+      var tLabelFs = Math.min(0.95, tBand * 0.29);
+      var tL0 = 8, tL1 = 35;
+      for (i = 0; i < tLabel.length; i++) {
+        var tAng = tLabel.length > 1 ? tL0 + (tL1 - tL0) * i / (tLabel.length - 1) : (tL0 + tL1) / 2;
+        s += '<g transform="rotate(' + tAng.toFixed(2) + ')"><text y="' + (-tLabelR).toFixed(2) +
+          '" text-anchor="middle" dominant-baseline="middle" font-size="' + tLabelFs.toFixed(2) +
+          '" font-family="ui-sans-serif,system-ui" font-weight="700" fill="' + tInk + '">' + tLabel[i] + '</text></g>';
+      }
     } else if (bz.scale === 'gmt') {
       s += halfRing(rOut, rIn, bz.face2 || '#7a1f1c', 'top');
       s += halfRing(rOut, rIn, bz.face || '#0b0e12', 'bottom');
@@ -1148,7 +1254,6 @@
       for (i = 2; i <= 24; i += 2) {
         s += '<g transform="rotate(' + (((i % 24) * 15)) + ')"><text y="' + (-rTxt) + '" text-anchor="middle" dominant-baseline="middle" font-size="1.85" font-family="ui-sans-serif,system-ui" fill="' + (bz.accent || '#f0f2f4') + '">' + i + '</text></g>';
       }
-      s += '<polygon points="0,' + (-(rOut - 0.45)) + ' -1.6,' + (-(rOut - 2.7)) + ' 1.6,' + (-(rOut - 2.7)) + '" fill="' + (bz.accent || '#f0f2f4') + '"/>';
     } else if (bz.scale === 'tach') {
       s += ring(rOut, rIn, bz.face || '#c7ced6');
       for (i = 0; i < 60; i++) {
@@ -1156,22 +1261,49 @@
         s += '<line x1="0" y1="' + (-(rOut - 0.4)) + '" x2="0" y2="' + (-(rOut - 0.4 - (tm ? 1.4 : 0.7))) + '" transform="rotate(' + (i * 6) + ')" stroke="' + (bz.accent || '#22262b') + '" stroke-opacity="' + (tm ? '.7' : '.35') + '" stroke-width="' + (tm ? '.2' : '.1') + '"/>';
       }
       // a real tachymeter is laid out by time, not by even angles: 3600/n seconds
-      [400, 300, 240, 200, 180, 160, 140, 120, 100, 80, 60].forEach(function (n) {
+      [400, 300, 240, 200, 180, 170, 160, 150, 140, 130, 120, 110, 100, 90, 80, 75, 70, 65, 60].forEach(function (n) {
         var deg = 21600 / n;
-        s += '<g transform="rotate(' + deg + ')"><text y="' + (-(rOut - (rOut - rIn) * 0.42)) + '" text-anchor="middle" dominant-baseline="middle" font-size="1.65" font-family="ui-sans-serif,system-ui" fill="' + (bz.accent || '#22262b') + '">' + n + '</text></g>';
+        s += '<g transform="rotate(' + deg + ')"><text y="' + (-(rOut - (rOut - rIn) * 0.42)) + '" text-anchor="middle" dominant-baseline="middle" font-size="1.42" font-family="ui-sans-serif,system-ui" fill="' + (bz.accent || '#22262b') + '">' + n + '</text></g>';
       });
-      s += '<polygon points="0,' + (-(rOut - 0.4)) + ' -1.5,' + (-(rOut - 2.4)) + ' 1.5,' + (-(rOut - 2.4)) + '" fill="' + (bz.accent || '#22262b') + '"/>';
     } else {
       s += ring(rOut, rIn, bz.face || '#0b0e12');
-      for (i = 0; i < 60; i++) {
-        var major = i % 5 === 0;
-        s += '<line x1="0" y1="' + (-(rOut - 0.45)) + '" x2="0" y2="' + (-(rOut - 0.45 - (major ? 2.1 : 1.15))) + '" transform="rotate(' + (i * 6) + ')" stroke="' + (bz.accent || '#e8ebe6') + '" stroke-opacity="' + (major ? '.95' : '.5') + '" stroke-width="' + (major ? '.28' : '.15') + '"/>';
+      var dvInk = bz.accent || '#e8ebe6';
+      var dvLume = '#d8e6b8';
+      var dvBand = rOut - rIn;
+      var tickTop = rOut - Math.min(1.15, dvBand * 0.40);
+      var tickLen = Math.min(0.78, dvBand * 0.27);
+      for (i = 1; i < 15; i++) {
+        if (i % 5 === 0) continue;
+        s += '<line x1="0" y1="' + (-tickTop).toFixed(2) + '" x2="0" y2="' + (-(tickTop - tickLen)).toFixed(2) +
+          '" transform="rotate(' + (i * 6) + ')" stroke="' + dvInk + '" stroke-opacity=".92" stroke-width=".16"/>';
       }
-      s += '<polygon points="0,' + (-(rOut - 0.45)) + ' -1.5,' + (-(rOut - 2.6)) + ' 1.5,' + (-(rOut - 2.6)) + '" fill="' + (bz.accent || '#e8ebe6') + '"/>';
-      s += '<circle cy="' + (-(rOut - 1.4)) + '" r="0.4" fill="#d8e6b8"/>';
-      [10, 20, 30, 40, 50].forEach(function (n) {
-        s += '<g transform="rotate(' + (n * 6) + ')"><text y="' + (-rTxt) + '" text-anchor="middle" dominant-baseline="middle" font-size="2.0" font-family="ui-sans-serif,system-ui" fill="' + (bz.accent || '#e8ebe6') + '">' + n + '</text></g>';
+      [5, 10, 15, 25, 35, 45, 55].forEach(function (min) {
+        var bw = Math.min(1.0, dvBand * 0.34);
+        var bh = Math.min(1.85, dvBand * 0.66);
+        var by = -(rOut - Math.min(0.64, dvBand * 0.22));
+        s += '<g transform="rotate(' + (min * 6) + ')">' +
+          '<rect x="' + (-bw / 2).toFixed(2) + '" y="' + by.toFixed(2) + '" width="' + bw.toFixed(2) +
+          '" height="' + bh.toFixed(2) + '" rx=".16" fill="' + dvInk + '" stroke="#151a20" stroke-opacity=".4" stroke-width=".1"/>' +
+          (bz.pip === false ? '' : '<rect x="' + (-bw / 2 + 0.22).toFixed(2) + '" y="' + (by + 0.28).toFixed(2) +
+            '" width="' + (bw - 0.44).toFixed(2) + '" height="' + (bh - 0.56).toFixed(2) + '" rx=".11" fill="' + dvLume + '"/>') +
+          '</g>';
       });
+      [20, 30, 40, 50].forEach(function (n) {
+        s += '<g transform="rotate(' + (n * 6) + ')"><text y="' + (-rTxt).toFixed(2) +
+          '" text-anchor="middle" dominant-baseline="middle" font-size="' + Math.min(2.25, dvBand * 0.78).toFixed(2) +
+          '" font-family="ui-sans-serif,system-ui" font-weight="600" fill="' + dvInk + '">' + n + '</text></g>';
+      });
+      var triH = Math.min(2.0, dvBand * 0.68);
+      var triW = Math.min(1.65, dvBand * 0.56);
+      var triBase = rOut - Math.min(0.32, dvBand * 0.11);
+      s += '<polygon points="' + (-triW).toFixed(2) + ',' + (-triBase).toFixed(2) + ' ' +
+        triW.toFixed(2) + ',' + (-triBase).toFixed(2) + ' 0,' + (-(triBase - triH)).toFixed(2) +
+        '" fill="' + dvInk + '" stroke="#151a20" stroke-opacity=".35" stroke-width=".1"/>';
+      if (bz.pip !== false) {
+        s += '<circle cy="' + (-(triBase - triH * 0.42)).toFixed(2) + '" r="' +
+          Math.min(0.54, triH * 0.29).toFixed(2) + '" fill="' + dvLume +
+          '" stroke="#151a20" stroke-opacity=".5" stroke-width=".12"/>';
+      }
     }
     s += '<circle r="' + rOut + '" fill="none" stroke="#f4f7fa" stroke-opacity=".3" stroke-width="0.26"/>';
     if (bz.scale === 'gmt') {
@@ -1198,9 +1330,125 @@
     return s;
   }
 
-  function handShape(len, style, color, k) {
-    var w = 1.9 * k, s = '<g stroke="#1b2229" stroke-opacity=".55" stroke-width=".18" stroke-linejoin="round">';
-    if (style === 'mercedes') {
+  /* Bliger hand sets draw their own shapes: the product photos show lancet, snowflake,
+   * spade, wheel and skeleton hands, not one generic blade per style. `role` is 'h' or 'm'
+   * because a set's hour and minute hands are different shapes. */
+  function handShape(len, style, color, k, role) {
+    var w = 1.9 * k, lume = '#cfd6b2';
+    var s = '<g stroke="#1b2229" stroke-opacity=".55" stroke-width=".18" stroke-linejoin="round">';
+    function poly(pts) {
+      return pts.map(function (p) { return p[0].toFixed(2) + ',' + p[1].toFixed(2); }).join(' ');
+    }
+    if (style === 'blg-8215') {
+      if (role === 'h') {
+        var rB = 0.21 * len, yB = -(len - rB * 1.6);
+        s += '<rect x="' + (-0.36 * k).toFixed(2) + '" y="' + yB.toFixed(2) + '" width="' + (0.72 * k).toFixed(2) +
+          '" height="' + (1.4 - yB).toFixed(2) + '" rx="' + (0.2 * k).toFixed(2) + '" fill="' + color + '"/>';
+        s += '<polygon points="' + poly([[0, -len], [-rB * 0.62, yB - rB * 0.8], [0, yB - rB * 1.08], [rB * 0.62, yB - rB * 0.8]]) + '" fill="' + color + '"/>';
+        s += '<ellipse cx="0" cy="' + yB.toFixed(2) + '" rx="' + rB.toFixed(2) + '" ry="' + (rB * 0.94).toFixed(2) + '" fill="' + color + '"/>';
+        s += '<circle cy="' + yB.toFixed(2) + '" r="' + (rB * 0.52).toFixed(2) + '" fill="' + lume + '"/>';
+        [[0, -1], [0.866, 0.5], [-0.866, 0.5]].forEach(function (d) {
+          s += '<line x1="0" y1="' + yB.toFixed(2) + '" x2="' + (d[0] * rB * 0.5).toFixed(2) + '" y2="' + (yB + d[1] * rB * 0.5).toFixed(2) +
+            '" stroke="' + color + '" stroke-width="' + (0.26 * k).toFixed(2) + '"/>';
+        });
+        var lsY = yB + rB * 0.72;
+        s += '<rect x="' + (-0.2 * k).toFixed(2) + '" y="' + lsY.toFixed(2) + '" width="' + (0.4 * k).toFixed(2) + '" height="' +
+          (-lsY - 0.55 * k).toFixed(2) + '" fill="' + lume + '"/>';
+      } else {
+        var hw = 1.05 * k;
+        s += '<path d="M' + (-0.4 * k).toFixed(2) + ' 1.2 L' + (-0.4 * k).toFixed(2) + ' ' + (-len * 0.23).toFixed(2) +
+          ' L' + (-hw).toFixed(2) + ' ' + (-len * 0.29).toFixed(2) + ' L0 ' + (-len).toFixed(2) +
+          ' L' + hw.toFixed(2) + ' ' + (-len * 0.29).toFixed(2) + ' L' + (0.4 * k).toFixed(2) + ' ' + (-len * 0.23).toFixed(2) +
+          ' L' + (0.4 * k).toFixed(2) + ' 1.2 Z" fill="' + color + '"/>';
+        s += '<rect x="' + (-0.36 * k).toFixed(2) + '" y="' + (-len * 0.84).toFixed(2) + '" width="' + (0.72 * k).toFixed(2) +
+          '" height="' + (len * 0.60).toFixed(2) + '" fill="' + lume + '"/>';
+      }
+    } else if (style === 'blg-snow') {
+      if (role === 'h') {
+        var yS = -len * 0.42, yC = (-len + yS) / 2;
+        var head = [[-0.46 * k, yS], [-1.55 * k, yS - 0.10 * len], [-1.55 * k, yS - 0.34 * len],
+          [-0.68 * k, yS - 0.50 * len], [-0.38 * k, -len], [0.38 * k, -len], [0.68 * k, yS - 0.50 * len],
+          [1.55 * k, yS - 0.34 * len], [1.55 * k, yS - 0.10 * len], [0.46 * k, yS]];
+        s += '<rect x="' + (-0.4 * k).toFixed(2) + '" y="' + yS.toFixed(2) + '" width="' + (0.8 * k).toFixed(2) +
+          '" height="' + (1.2 - yS).toFixed(2) + '" fill="' + color + '"/>';
+        s += '<polygon points="' + poly(head) + '" fill="' + color + '"/>';
+        var inner = head.map(function (p) { return [p[0] * 0.6, yC + (p[1] - yC) * 0.6]; });
+        s += '<polygon points="' + poly(inner) + '" fill="' + lume + '"/>';
+        s += '<rect x="' + (-0.2 * k).toFixed(2) + '" y="' + (yS + 0.55 * k).toFixed(2) + '" width="' + (0.4 * k).toFixed(2) +
+          '" height="' + (-(yS + 0.55 * k) - 0.55 * k).toFixed(2) + '" fill="' + lume + '"/>';
+      } else {
+        var hwS = 0.62 * k;
+        var blade = [[-0.4 * k, 1.2], [-0.4 * k, -len * 0.1], [-hwS, -len * 0.18], [-hwS, -len * 0.86], [0, -len],
+          [hwS, -len * 0.86], [hwS, -len * 0.18], [0.4 * k, -len * 0.1], [0.4 * k, 1.2]];
+        s += '<polygon points="' + poly(blade) + '" fill="' + color + '"/>';
+        s += '<rect x="' + (-0.27 * k).toFixed(2) + '" y="' + (-len * 0.82).toFixed(2) + '" width="' + (0.54 * k).toFixed(2) +
+          '" height="' + (len * 0.60).toFixed(2) + '" fill="' + lume + '"/>';
+      }
+    } else if (style === 'blg-lancet') {
+      var tail = role === 'h' ? 1.9 : 1.5;
+      var hwL = (role === 'h' ? 0.98 : 0.74) * k;
+      var yH = -(1.55 + 0.72 * k);
+      var rHole = (role === 'h' ? 0.42 : 0.34) * k;
+      s += '<polygon points="' + poly([[0, tail], [-hwL, yH], [0, -len], [hwL, yH]]) + '" fill="' + color + '"/>';
+      s += '<polygon points="' + poly([[0, tail], [0, -len], [hwL, yH]]) + '" fill="#000" opacity=".14"/>';
+      s += '<circle cy="' + yH.toFixed(2) + '" r="' + rHole.toFixed(2) + '" fill="#15191e" stroke="#000" stroke-opacity=".35" stroke-width=".1"/>';
+    } else if (style === 'blg-ronda') {
+      if (role === 'h') {
+        var rB2 = 0.24 * len, yB2 = -(len - 1.0 * k - rB2), tipY = yB2 - rB2;
+        s += '<rect x="' + (-0.46 * k).toFixed(2) + '" y="' + yB2.toFixed(2) + '" width="' + (0.92 * k).toFixed(2) +
+          '" height="' + (1.2 - yB2).toFixed(2) + '" rx="' + (0.2 * k).toFixed(2) + '" fill="none" stroke="' + color +
+          '" stroke-width="' + (0.32 * k).toFixed(2) + '"/>';
+        s += '<circle cy="' + yB2.toFixed(2) + '" r="' + rB2.toFixed(2) + '" fill="none" stroke="' + color +
+          '" stroke-width="' + (0.34 * k).toFixed(2) + '"/>';
+        [[0, -1], [0.866, 0.5], [-0.866, 0.5]].forEach(function (d) {
+          s += '<line x1="0" y1="' + yB2.toFixed(2) + '" x2="' + (d[0] * rB2).toFixed(2) + '" y2="' + (yB2 + d[1] * rB2).toFixed(2) +
+            '" stroke="' + color + '" stroke-width="' + (0.3 * k).toFixed(2) + '"/>';
+        });
+        s += '<polygon points="' + poly([[0, -len], [-0.46 * k, tipY - 0.12 * k], [0.46 * k, tipY - 0.12 * k]]) + '" fill="' + color + '"/>';
+      } else {
+        var hwR = 0.88 * k, bw = 0.38 * k;
+        var outer = 'M' + (-bw).toFixed(2) + ' 1.2 L' + (-bw).toFixed(2) + ' ' + (-len * 0.08).toFixed(2) +
+          ' L' + (-hwR).toFixed(2) + ' ' + (-len * 0.2).toFixed(2) + ' L0 ' + (-len).toFixed(2) +
+          ' L' + hwR.toFixed(2) + ' ' + (-len * 0.2).toFixed(2) + ' L' + bw.toFixed(2) + ' ' + (-len * 0.08).toFixed(2) +
+          ' L' + bw.toFixed(2) + ' 1.2 Z';
+        var slot = 'M' + (-0.36 * k).toFixed(2) + ' ' + (-len * 0.16).toFixed(2) + ' L0 ' + (-len * 0.86).toFixed(2) +
+          ' L' + (0.36 * k).toFixed(2) + ' ' + (-len * 0.16).toFixed(2) + ' Z';
+        s += '<path fill-rule="evenodd" d="' + outer + ' ' + slot + '" fill="' + color + '"/>';
+      }
+    } else if (style === 'blg-chrono') {
+      var hwC = 0.95 * k, bC = role === 'h' ? 0.34 * k : 0.3 * k;
+      var outerC = 'M' + (-bC).toFixed(2) + ' 1.2 L' + (-bC).toFixed(2) + ' ' + (-len * 0.09).toFixed(2) +
+        ' L' + (-hwC).toFixed(2) + ' ' + (-len * 0.22).toFixed(2) + ' L' + (-hwC).toFixed(2) + ' ' + (-len * 0.82).toFixed(2) +
+        ' L0 ' + (-len).toFixed(2) + ' L' + hwC.toFixed(2) + ' ' + (-len * 0.82).toFixed(2) +
+        ' L' + hwC.toFixed(2) + ' ' + (-len * 0.22).toFixed(2) + ' L' + bC.toFixed(2) + ' ' + (-len * 0.09).toFixed(2) +
+        ' L' + bC.toFixed(2) + ' 1.2 Z';
+      var slotC = 'M' + (-0.48 * k).toFixed(2) + ' ' + (-len * 0.20).toFixed(2) + ' L0 ' + (-len * 0.87).toFixed(2) +
+        ' L' + (0.48 * k).toFixed(2) + ' ' + (-len * 0.20).toFixed(2) + ' Z';
+      s += '<path fill-rule="evenodd" d="' + outerC + ' ' + slotC + '" fill="' + color + '"/>';
+    } else if (style === 'blg-vk64') {
+      if (role === 'h') {
+        var yS2 = -len * 0.42, bHw = 0.46 * k;
+        var outerS = [[-bHw, 1.2], [-bHw, yS2], [-1.6 * k, yS2 - 0.10 * len], [-1.6 * k, yS2 - 0.34 * len],
+          [-0.72 * k, yS2 - 0.50 * len], [-0.4 * k, -len], [0.4 * k, -len], [0.72 * k, yS2 - 0.50 * len],
+          [1.6 * k, yS2 - 0.34 * len], [1.6 * k, yS2 - 0.10 * len], [bHw, yS2], [bHw, 1.2]];
+        var holeS = [[-1.42 * k, yS2 + 0.02 * len], [-1.42 * k, yS2 - 0.30 * len], [-0.62 * k, yS2 - 0.44 * len],
+          [-0.3 * k, -len + 0.76 * k], [0.3 * k, -len + 0.76 * k], [0.62 * k, yS2 - 0.44 * len],
+          [1.42 * k, yS2 - 0.30 * len], [1.42 * k, yS2 + 0.02 * len], [0.36 * k, yS2 + 0.25 * k], [0.36 * k, 0.6 * k],
+          [-0.36 * k, 0.6 * k], [-0.36 * k, yS2 + 0.25 * k]];
+        s += '<path fill-rule="evenodd" d="M' + poly(outerS) + ' Z M' + poly(holeS) + ' Z" fill="' + color + '"/>';
+      } else {
+        var hwV = 1.05 * k, bV = 0.36 * k;
+        var outerV = 'M' + (-bV).toFixed(2) + ' 1.2 L' + (-bV).toFixed(2) + ' ' + (-len * 0.08).toFixed(2) +
+          ' L' + (-hwV).toFixed(2) + ' ' + (-len * 0.20).toFixed(2) + ' L' + (-hwV).toFixed(2) + ' ' + (-len * 0.86).toFixed(2) +
+          ' L0 ' + (-len).toFixed(2) + ' L' + hwV.toFixed(2) + ' ' + (-len * 0.86).toFixed(2) +
+          ' L' + hwV.toFixed(2) + ' ' + (-len * 0.20).toFixed(2) + ' L' + bV.toFixed(2) + ' ' + (-len * 0.08).toFixed(2) +
+          ' L' + bV.toFixed(2) + ' 1.2 Z';
+        var slotV = 'M' + (-0.64 * k).toFixed(2) + ' ' + (-len * 0.19).toFixed(2) + ' L' + (-0.64 * k).toFixed(2) + ' ' + (-len * 0.80).toFixed(2) +
+          ' L0 ' + (-len * 0.93).toFixed(2) + ' L' + (0.64 * k).toFixed(2) + ' ' + (-len * 0.80).toFixed(2) +
+          ' L' + (0.64 * k).toFixed(2) + ' ' + (-len * 0.19).toFixed(2) + ' Z';
+        s += '<path fill-rule="evenodd" d="' + outerV + ' ' + slotV + '" fill="' + color + '"/>';
+      }
+    } else if (style === 'mercedes') {
       s += '<rect x="' + (-w * 0.32) + '" y="' + (-len) + '" width="' + (w * 0.64) + '" height="' + (len + 1.6) + '" rx="' + (w * 0.2) + '" fill="' + color + '"/>';
       s += '<circle cy="' + (-len * 0.6) + '" r="' + (w * 0.62) + '" fill="' + color + '" stroke="#000" stroke-opacity=".3" stroke-width="0.14"/>';
       s += '<circle cy="' + (-len * 0.6) + '" r="' + (w * 0.28) + '" fill="none" stroke="#000" stroke-opacity=".24" stroke-width="0.13"/>';
@@ -1224,7 +1472,22 @@
     return s + '</g>';
   }
 
-  function gmtHandSvg(len, color) {
+  function gmtHandSvg(len, color, baseColor, style) {
+    var outline = '#1b2229';
+    if (style === 'blg-snow') {
+      var cy = -len * 0.62, r = 0.78;
+      return '<line x1="0" y1="0.7" x2="0" y2="' + (-len) + '" stroke="' + outline + '" stroke-opacity=".55" stroke-width="0.92" stroke-linecap="round"/>' +
+        '<line x1="0" y1="0.7" x2="0" y2="' + (-len) + '" stroke="' + color + '" stroke-width="0.58" stroke-linecap="round"/>' +
+        '<polygon points="0,' + (cy - r * 1.25) + ' ' + (r * 1.15) + ',' + cy + ' 0,' + (cy + r * 1.25) + ' ' + (-r * 1.15) + ',' + cy + '" fill="' + color + '" stroke="' + outline + '" stroke-opacity=".55" stroke-width=".12"/>' +
+        '<polygon points="0,' + (cy - r * 0.72) + ' ' + (r * 0.68) + ',' + cy + ' 0,' + (cy + r * 0.72) + ' ' + (-r * 0.68) + ',' + cy + '" fill="#cfd6b2"/>';
+    }
+    if (style === 'blg-ronda') {
+      var base = baseColor || '#dfe4e9';
+      return '<line x1="0" y1="0.6" x2="0" y2="' + (-len + 2.3) + '" stroke="' + outline + '" stroke-opacity=".55" stroke-width="0.86" stroke-linecap="round"/>' +
+        '<line x1="0" y1="0.6" x2="0" y2="' + (-len + 2.3) + '" stroke="' + color + '" stroke-width="0.52" stroke-linecap="round"/>' +
+        '<polygon points="0,' + (-len) + ' -1.45,' + (-len + 2.75) + ' 1.45,' + (-len + 2.75) + '" fill="none" stroke="' + outline + '" stroke-opacity=".55" stroke-width=".72" stroke-linejoin="round"/>' +
+        '<polygon points="0,' + (-len) + ' -1.25,' + (-len + 2.55) + ' 1.25,' + (-len + 2.55) + '" fill="none" stroke="' + base + '" stroke-width=".44" stroke-linejoin="round"/>';
+    }
     return '<rect x="-0.34" y="-1.2" width="0.68" height="' + (len + 1.2) + '" rx="0.16" fill="' + color + '"/>' +
       '<polygon points="0,' + (-len) + ' -1.75,' + (-len + 3) + ' 0,' + (-len + 2) + ' 1.75,' + (-len + 3) + '" fill="' + color + '"/>' +
       '<circle cy="' + (-len + 3.2) + '" r="0.5" fill="#cddcae" opacity=".85"/>';
@@ -1243,27 +1506,64 @@
     var sa = (time.s || 0) * 6;
     var isChrono = !!(mv && mv.chrono);
     var s = '<g filter="url(#handShadow)">';
-    s += '<g transform="rotate(' + ha + ')">' + handShape(h.len.h, h.style, h.color, 1.05) + '</g>';
-    s += '<g transform="rotate(' + ma + ')">' + handShape(h.len.m, h.style, h.color, 0.8) + '</g>';
+    s += '<g transform="rotate(' + ha + ')">' + handShape(h.len.h, h.style, h.color, 1.05, 'h') + '</g>';
+    s += '<g transform="rotate(' + ma + ')">' + handShape(h.len.m, h.style, h.color, 0.8, 'm') + '</g>';
+    var dark = '#1b2229';
 
     if (isChrono) {
       // a chronograph rests at 12; the running seconds live on a subdial
-      s += '<g transform="rotate(0)">' +
-        '<line x1="0" y1="2.6" x2="0" y2="' + (-h.len.s) + '" stroke="' + (h.chronoColor || '#c0392b') + '" stroke-width="0.3" stroke-linecap="round"/>' +
-        '<circle cy="' + (-h.len.s * 0.78) + '" r="0.55" fill="' + (h.chronoColor || '#c0392b') + '"/>' +
-        '<circle cy="1.9" r="0.8" fill="' + (h.chronoColor || '#c0392b') + '"/></g>';
+      var cc = h.chronoColor || '#c0392b';
+      if (h.style === 'blg-chrono') {
+        s += '<g transform="rotate(0)">' +
+          '<rect x="-0.42" y="0.9" width="0.84" height="2.1" rx="0.3" fill="' + cc + '" stroke="' + dark + '" stroke-opacity=".5" stroke-width=".12"/>' +
+          '<line x1="0" y1="0.8" x2="0" y2="' + (-h.len.s) + '" stroke="' + dark + '" stroke-opacity=".55" stroke-width="0.56" stroke-linecap="round"/>' +
+          '<line x1="0" y1="0.8" x2="0" y2="' + (-h.len.s) + '" stroke="' + cc + '" stroke-width="0.3" stroke-linecap="round"/>' +
+          '<circle cy="' + (-h.len.s * 0.80) + '" r="0.72" fill="' + cc + '" stroke="' + dark + '" stroke-opacity=".5" stroke-width=".12"/>' +
+          '<circle cy="0" r="0.72" fill="' + cc + '" stroke="' + dark + '" stroke-opacity=".5" stroke-width=".12"/></g>';
+      } else if (h.style === 'blg-vk64') {
+        s += '<g transform="rotate(0)">' +
+          '<line x1="0" y1="2.3" x2="0" y2="' + (-h.len.s + 2.3) + '" stroke="' + dark + '" stroke-opacity=".55" stroke-width="0.44" stroke-linecap="round"/>' +
+          '<line x1="0" y1="2.3" x2="0" y2="' + (-h.len.s + 2.3) + '" stroke="' + h.color + '" stroke-width="0.26" stroke-linecap="round"/>' +
+          '<polygon points="0,' + (-h.len.s) + ' -1.0,' + (-h.len.s + 2.5) + ' 1.0,' + (-h.len.s + 2.5) + '" fill="' + cc + '" stroke="' + dark + '" stroke-opacity=".45" stroke-width=".12"/>' +
+          '<circle cy="2.3" r="0.72" fill="' + h.color + '" stroke="' + dark + '" stroke-opacity=".5" stroke-width=".12"/>' +
+          '<circle r="0.75" fill="' + h.color + '" stroke="' + dark + '" stroke-opacity=".5" stroke-width=".12"/></g>';
+      } else {
+        s += '<g transform="rotate(0)">' +
+          '<line x1="0" y1="2.6" x2="0" y2="' + (-h.len.s) + '" stroke="' + cc + '" stroke-width="0.3" stroke-linecap="round"/>' +
+          '<circle cy="' + (-h.len.s * 0.78) + '" r="0.55" fill="' + cc + '"/>' +
+          '<circle cy="1.9" r="0.8" fill="' + cc + '"/></g>';
+      }
       s += subHandsSvg(h, dl, time);
     } else {
+      /* Some hand sets sell a silver pair with a coloured seconds hand; `secondColor` paints
+       * that hand on its own, and a set without it keeps one colour across all three. */
+      var secPaint = h.secondColor || h.color;
+      var secStyle = h.style;
       s += '<g transform="rotate(' + sa + ')">' +
-        '<line x1="0" y1="2.8" x2="0" y2="' + (-h.len.s) + '" stroke="#1b2229" stroke-opacity=".55" stroke-width="0.58" stroke-linecap="round"/>' +
-        '<line x1="0" y1="2.8" x2="0" y2="' + (-h.len.s) + '" stroke="' + h.color + '" stroke-width="0.32" stroke-linecap="round"/>' +
-        '<circle cy="' + (-h.len.s * 0.74) + '" r="0.6" fill="' + h.color + '" stroke="#1b2229" stroke-opacity=".55" stroke-width="0.12"/>' +
-        '<circle cy="2.1" r="0.85" fill="' + h.color + '" stroke="#1b2229" stroke-opacity=".55" stroke-width="0.12"/></g>';
+        '<line x1="0" y1="2.8" x2="0" y2="' + (-h.len.s) + '" stroke="' + dark + '" stroke-opacity=".55" stroke-width="0.56" stroke-linecap="round"/>' +
+        '<line x1="0" y1="2.8" x2="0" y2="' + (-h.len.s) + '" stroke="' + secPaint + '" stroke-width="0.3" stroke-linecap="round"/>';
+      if (secStyle === 'blg-snow') {
+        var dCy = -h.len.s * 0.72;
+        s += '<polygon points="0,' + (dCy - 0.86) + ' 0.64,' + dCy + ' 0,' + (dCy + 0.86) + ' -0.64,' + dCy + '" fill="' + secPaint + '" stroke="' + dark + '" stroke-opacity=".5" stroke-width=".12"/>' +
+          '<polygon points="0,' + (dCy - 0.5) + ' 0.38,' + dCy + ' 0,' + (dCy + 0.5) + ' -0.38,' + dCy + '" fill="#cfd6b2"/>' +
+          '<circle cy="2.2" r="0.52" fill="' + secPaint + '" stroke="' + dark + '" stroke-opacity=".5" stroke-width=".12"/>';
+      } else if (secStyle === 'blg-8215') {
+        s += '<circle cy="' + (-h.len.s * 0.70) + '" r="0.64" fill="' + secPaint + '" stroke="' + dark + '" stroke-opacity=".5" stroke-width=".12"/>' +
+          '<circle cy="2.2" r="0.5" fill="' + secPaint + '" stroke="' + dark + '" stroke-opacity=".5" stroke-width=".12"/>';
+      } else if (secStyle === 'blg-lancet') {
+        s += '<polygon points="0,1.4 0.6,2.0 0.44,2.9 0,3.2 -0.44,2.9 -0.6,2.0" fill="' + secPaint + '" stroke="' + dark + '" stroke-opacity=".5" stroke-width=".12"/>';
+      } else if (secStyle === 'blg-ronda') {
+        s += '<circle cy="2.5" r="0.48" fill="' + secPaint + '" stroke="' + dark + '" stroke-opacity=".5" stroke-width=".12"/>';
+      } else {
+        s += '<circle cy="' + (-h.len.s * 0.74) + '" r="0.6" fill="' + secPaint + '" stroke="' + dark + '" stroke-opacity=".55" stroke-width=".12"/>' +
+          '<circle cy="2.1" r="0.85" fill="' + secPaint + '" stroke="' + dark + '" stroke-opacity=".55" stroke-width=".12"/>';
+      }
+      s += '</g>';
     }
 
     if (mv && mv.gmt && h.bores && h.bores.gmt) {
       var gmtAng = (((time.h + GMT_OFFSET) % 24) + time.m / 60) * 15;
-      s += '<g transform="rotate(' + gmtAng + ')">' + gmtHandSvg(h.len.gmt, h.gmtColor || h.color) + '</g>';
+      s += '<g transform="rotate(' + gmtAng + ')">' + gmtHandSvg(h.len.gmt, h.gmtColor || h.color, h.color, h.style) + '</g>';
     }
 
     s += '<circle r="1.15" fill="' + h.color + '" stroke="#000" stroke-opacity=".28" stroke-width="0.12"/>';
@@ -1303,7 +1603,9 @@
     out.push(bz
       ? '<g data-bezel="' + (bz.scale || 'none') + '" data-profile="' + (bz.profile || 'flat') +
         '" data-material="' + (bz.material || 'steel') + '">' + bezelSvg(bz, cs, r, crR) + '</g>'
-      : bezelSvg(bz, cs, r, crR));
+      : (cs && cs.fixedBezel
+        ? '<g data-bezel="fixed" data-scale="' + cs.fixedBezel.scale + '">' + bezelSvg(bz, cs, r, crR) + '</g>'
+        : bezelSvg(bz, cs, r, crR)));
     if (cr) out.push(glassSvg(cr, crR, cs));
     out.push('<g id="hands">' + handsSvg(hd, dl, mv, state.time) + '</g>');
     return out.join('');
@@ -1621,7 +1923,9 @@
       html += cardHtml({
         cat: cat, id: '', price: 0, supplier: '—', sel: !state[cat], res: res,
         name: cat === 'chapter' ? 'No chapter ring' : cat === 'adapter' ? 'No spacer adapter' : 'No ' + cat,
-        spec: cat === 'bezel' ? 'Leave the case ring bare'
+        spec: cat === 'bezel'
+          ? ((partOf(state, 'case') && partOf(state, 'case').fixedBezel)
+            ? 'Use the bezel that came with the case' : 'Leave the case ring bare')
           : cat === 'chapter' ? 'Leave the crystal seat bare'
             : cat === 'adapter' ? 'Mount the movement directly in a case cut for its own footprint'
               : 'Use the crown that came with the case'
@@ -3746,6 +4050,10 @@
   var MOUNTS = [
     { v: 'nh35', label: 'NH35 / NH36 / NH38 / NH34 footprint' },
     { v: 'miyota9015', label: 'Miyota 9015 footprint' },
+    { v: 'miyota8215', label: 'Miyota 8215 footprint' },
+    { v: 'miyota9075', label: 'Miyota 9075 footprint' },
+    { v: 'miyota2115', label: 'Miyota 2115 footprint' },
+    { v: 'miyota2035', label: 'Miyota 2035 footprint' },
     { v: 'vk63', label: 'VK63 / VK64 footprint' },
     { v: 'st1901', label: 'ST1901 footprint' },
     { v: 'qt25', label: 'VH / SP28 / Ronda quartz footprint' }
@@ -4071,7 +4379,8 @@
       part.height = formNumber('height', 12, 5, 20);
       part.gmtClear = formValue('gmtclear') === true;
       if (formValue('pushers') === true) part.pushers = 2;
-      part.crownThread = part.family === 'miyota9015' ? 'miyota-std' : 'sii-dt';
+      part.crownThread = part.family === 'miyota9015' || part.family === 'miyota8215' ||
+        part.family === 'miyota9075' ? 'miyota-std' : 'sii-dt';
       part.spec = 'Ø' + part.dia + ' · lug ' + part.lugWidth + ' · ' + part.crystalDia + ' mm crystal' +
         (part.bezelRecess ? ' · ' + part.bezelRecess + ' bezel' : ' · plain bezel') + ' · your link';
     } else if (cat === 'dial') {

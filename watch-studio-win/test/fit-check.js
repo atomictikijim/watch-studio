@@ -327,6 +327,519 @@ check('the VH68 and 6S10 share existing mounts, have their own dials and cases, 
     CATALOG.cases.some((c) => c.family === 'miyota6s21' && compat('case', c, { movement: 'm6s10' }).level === 'ok') &&
     context.layoutLabel('2-6-10') === context.dialLayoutLabel('2-6-10'),
   VH68 && M6S10 ? VH68.mount + ' / ' + M6S10.mount : 'missing');
+/* ---------------- Miyota 8215: added 28 December 2026 ---------------- */
+
+const M8215 = mvOf('m8215');
+check('the Miyota 8215 is in the tray with its maker figures',
+  M8215 && M8215.family === 'miyota8215' && M8215.mount === 'miyota8215' &&
+    M8215.dia === 26.0 && M8215.height === 5.67 && M8215.stack === 1.73 &&
+    M8215.date === 'date3' &&
+    M8215.handBores.h === 1.52 && M8215.handBores.m === 1.00 && M8215.handBores.s === 0.17 &&
+    compat('movement', M8215, { movement: 'm8215' }).level === 'ok' &&
+    movementIds('diver').includes('m8215') && movementIds('dress').includes('m8215'),
+  M8215 ? M8215.spec : 'missing');
+check('the Miyota 8215 dial cut is Ø28.5 on a 2.00 mm hole with the 33E feet',
+  context.DIAL_FIT.miyota8215 && context.DIAL_FIT.miyota8215.dia === 28.5 &&
+    context.DIAL_FIT.miyota8215.hole === 2.00 &&
+    context.DIAL_FIT.miyota8215.feetSet.count === 2 &&
+    context.DIAL_FIT.miyota8215.feetSet.positions.length === 2 &&
+    Math.abs(context.DIAL_FIT.miyota8215.feetSet.positions[0].deg - 169.7) < 0.05 &&
+    Math.abs(context.DIAL_FIT.miyota8215.feetSet.positions[1].deg - 324.2) < 0.05 &&
+    DIAL_DESIGNER_IDS.includes('m8215'),
+  context.DIAL_FIT.miyota8215 ? context.DIAL_FIT.miyota8215.holeNote : 'missing');
+check('the Miyota 8215 cases, dials and hands fit only the 8215 family',
+  ['c40sport_8215', 'c38dress_8215', 'c40field_8215'].every((id) => {
+    const cs = CATALOG.cases.find((c) => c.id === id);
+    return cs && cs.family === 'miyota8215' && compat('case', cs, { movement: 'm8215' }).level === 'ok' &&
+      compat('case', cs, { movement: 'm9015' }).level === 'block';
+  }) &&
+    ['d_8215_blue_sun', 'd_8215_black_sun', 'd_8215_white_mat'].every((id) => {
+      const dl = CATALOG.dials.find((d) => d.id === id);
+      return dl && dl.family === 'miyota8215' && dl.dia === 28.5 &&
+        compat('dial', dl, { movement: 'm8215' }).level === 'ok' &&
+        compat('dial', dl, { movement: 'm9015' }).level === 'block';
+    }) &&
+    ['h_8215_baton', 'h_8215_mercedes', 'h_8215_leaf'].every((id) => {
+      const hd = CATALOG.hands.find((h) => h.id === id);
+      return hd && hd.family === 'miyota8215' &&
+        hd.bores.h === 1.52 && hd.bores.m === 1.00 && hd.bores.s === 0.17 &&
+        compat('hands', hd, { movement: 'm8215' }).level === 'ok' &&
+        compat('hands', hd, { movement: 'm9015' }).level === 'block';
+    }));
+const M8215_DIVER = { movement: 'm8215', case: 'c40sport_8215', dial: 'd_8215_blue_sun',
+  hands: 'h_8215_baton', bezel: 'b_dive_navy', crystal: 'x_sapph_dome',
+  crown: 'w_miyota', strap: 's_bracelet' };
+check('the Miyota 8215 diver build fits end to end with no note to fix',
+  blocking(M8215_DIVER).length === 0 && fitNotes(M8215_DIVER).length === 0,
+  fitNotes(M8215_DIVER).join(' | ') || 'clean');
+check('the Miyota 8215 dial spec names its two feet and the Miyota hole',
+  /Miyota 8215-33E drawing/.test(context.dialSpecText(context.customDialPart(context.defaultDialDesign(), M8215, null), M8215, null)) &&
+    /Dial feet[^\n]*5:39 and 10:48/.test(context.dialSpecText(context.customDialPart(context.defaultDialDesign(), M8215, null), M8215, null)),
+  (context.dialSpecText(context.customDialPart(context.defaultDialDesign(), M8215, null), M8215, null)
+    .match(/Dial feet[^\n]*/) || [''])[0]);
+
+/* ---------------- Miyota 9039, 9075, 8205, 2115 and 2035: added 29 December 2026 ---------------- */
+
+const M9039 = mvOf('m9039');
+const M9075 = mvOf('m9075');
+const M8205 = mvOf('m8205');
+const M2115 = mvOf('m2115');
+const M2035 = mvOf('m2035');
+
+check('the Miyota 9039 is listed as the no-date 9015 on the same mount',
+  M9039 && M9039.family === 'miyota9015' && M9039.mount === 'miyota9015' &&
+    M9039.dia === 26.0 && M9039.height === 3.90 && M9039.stack === 2.10 &&
+    M9039.date === 'none' &&
+    M9039.handBores.h === 1.52 && M9039.handBores.m === 1.00 && M9039.handBores.s === 0.17 &&
+    compat('movement', M9039, { movement: 'm9039' }).level === 'ok' &&
+    movementIds('dress').includes('m9039') && movementIds('diver').includes('m9039') &&
+    compat('case', CATALOG.cases.find((c) => c.id === 'c38miyota_dress'), { movement: 'm9039' }).level === 'ok',
+  M9039 ? M9039.spec : 'missing');
+check('the Miyota 9039 takes the no-date 9015 dials and blocks a date window',
+  ['d_miyota_blue_nd', 'd_miyota_white_nd'].every((id) => {
+    const dl = CATALOG.dials.find((d) => d.id === id);
+    return dl && dl.family === 'miyota9015' && dl.dia === 28.0 && dl.date === 'none' &&
+      compat('dial', dl, { movement: 'm9039' }).level === 'ok' &&
+      compat('dial', dl, { movement: 'm9015' }).level === 'ok';
+  }) &&
+    compat('dial', CATALOG.dials.find((d) => d.id === 'd_miyota_blue'), { movement: 'm9039' }).level === 'block',
+  compat('dial', CATALOG.dials.find((d) => d.id === 'd_miyota_blue'), { movement: 'm9039' }).msg);
+const M9039_DRESS = { movement: 'm9039', case: 'c38miyota_dress', dial: 'd_miyota_blue_nd',
+  hands: 'h_miyota', bezel: null, crystal: 'x_sapph_306', crown: 'w_miyota', strap: 's_leather_20' };
+check('the Miyota 9039 dress build fits end to end with no note to fix',
+  blocking(M9039_DRESS).length === 0 && fitNotes(M9039_DRESS).length === 0,
+  fitNotes(M9039_DRESS).join(' | ') || 'clean');
+
+check('the Miyota 9075 GMT is in the tray with its maker figures',
+  M9075 && M9075.family === 'miyota9075' && M9075.mount === 'miyota9075' &&
+    M9075.dia === 26.0 && M9075.height === 4.92 && M9075.stack === 2.70 &&
+    M9075.gmt === true && M9075.date === 'date3' &&
+    M9075.handBores.h === 1.52 && M9075.handBores.m === 1.00 && M9075.handBores.s === 0.17 &&
+    M9075.handBores.gmt === 2.00 &&
+    compat('movement', M9075, { movement: 'm9075' }).level === 'ok' &&
+    movementIds('gmt').includes('m9075') && !movementIds('dress').includes('m9075'),
+  M9075 ? M9075.spec : 'missing');
+check('the Miyota 9075 dial cut is Ø28.0 on a 2.50 mm hole with the 9015 feet',
+  context.DIAL_FIT.miyota9075 && context.DIAL_FIT.miyota9075.dia === 28.0 &&
+    context.DIAL_FIT.miyota9075.hole === 2.50 &&
+    context.DIAL_FIT.miyota9075.feetSet.count === 2 &&
+    context.DIAL_FIT.miyota9075.feetSet.positions.length === 2 &&
+    Math.abs(context.DIAL_FIT.miyota9075.feetSet.positions[0].deg - 76.6) < 0.05 &&
+    Math.abs(context.DIAL_FIT.miyota9075.feetSet.positions[1].deg - 252.0) < 0.05 &&
+    DIAL_DESIGNER_IDS.includes('m9075'),
+  context.DIAL_FIT.miyota9075 ? context.DIAL_FIT.miyota9075.holeNote : 'missing');
+check('the Miyota 9075 cases, GMT dials and GMT hands fit only its family',
+  ['c40gmt_9075', 'c39gmt_9075'].every((id) => {
+    const cs = CATALOG.cases.find((c) => c.id === id);
+    return cs && cs.family === 'miyota9075' && compat('case', cs, { movement: 'm9075' }).level === 'ok' &&
+      compat('case', cs, { movement: 'm9015' }).level === 'block';
+  }) &&
+    ['d_9075_blue_gmt', 'd_9075_black_gmt'].every((id) => {
+      const dl = CATALOG.dials.find((d) => d.id === id);
+      return dl && dl.family === 'miyota9075' && dl.dia === 28.0 && dl.date === 'date3' &&
+        dl.gmtTrack === true && compat('dial', dl, { movement: 'm9075' }).level === 'ok' &&
+        compat('dial', dl, { movement: 'm9015' }).level === 'block';
+    }) &&
+    ['h_9075_gmt_baton', 'h_9075_gmt_dauphine'].every((id) => {
+      const hd = CATALOG.hands.find((h) => h.id === id);
+      return hd && hd.family === 'miyota9075' &&
+        hd.bores.h === 1.52 && hd.bores.m === 1.00 && hd.bores.s === 0.17 && hd.bores.gmt === 2.00 &&
+        compat('hands', hd, { movement: 'm9075' }).level === 'ok' &&
+        compat('hands', hd, { movement: 'm9015' }).level === 'block';
+    }));
+const M9075_GMT = { movement: 'm9075', case: 'c40gmt_9075', dial: 'd_9075_blue_gmt',
+  hands: 'h_9075_gmt_baton', bezel: 'b_gmt_batman', crystal: 'x_sapph_flat',
+  crown: 'w_miyota', strap: 's_bracelet' };
+check('the Miyota 9075 GMT build fits end to end with no note to fix',
+  blocking(M9075_GMT).length === 0 && fitNotes(M9075_GMT).length === 0,
+  fitNotes(M9075_GMT).join(' | ') || 'clean');
+check('the Miyota 9075 dial spec names its two feet, the 2.50 hole and the date',
+  (() => {
+    const spec = context.dialSpecText(context.customDialPart(context.defaultDialDesign(), M9075, null), M9075, null);
+    return /Miyota 9075 drawing \(2\.50/.test(spec) && /Dial feet[^\n]*2:33 and 8:24/.test(spec) &&
+      /Feet to keep[^\n]*2:33 \/ 8:24/.test(spec);
+  })(),
+  (context.dialSpecText(context.customDialPart(context.defaultDialDesign(), M9075, null), M9075, null)
+    .match(/Centre hole[^\n]*/) || [''])[0]);
+
+check('the Miyota 8205 is the day-date 8215 on the same mount and hands',
+  M8205 && M8205.family === 'miyota8215' && M8205.mount === 'miyota8215' &&
+    M8205.dia === 26.0 && M8205.height === 5.67 && M8205.stack === 1.73 &&
+    M8205.date === 'daydate3' &&
+    M8205.handBores.h === 1.52 && M8205.handBores.m === 1.00 && M8205.handBores.s === 0.17 &&
+    compat('movement', M8205, { movement: 'm8205' }).level === 'ok' &&
+    movementIds('dress').includes('m8205') &&
+    compat('case', CATALOG.cases.find((c) => c.id === 'c40field_8215'), { movement: 'm8205' }).level === 'ok' &&
+    compat('hands', CATALOG.hands.find((h) => h.id === 'h_8215_baton'), { movement: 'm8205' }).level === 'ok',
+  M8205 ? M8205.spec : 'missing');
+check('the Miyota 8205 takes its day-date dials and blocks a date-only dial',
+  ['d_8205_black_daydate', 'd_8205_silver_daydate'].every((id) => {
+    const dl = CATALOG.dials.find((d) => d.id === id);
+    return dl && dl.family === 'miyota8215' && dl.dia === 28.5 && dl.date === 'daydate3' &&
+      compat('dial', dl, { movement: 'm8205' }).level === 'ok' &&
+      compat('dial', dl, { movement: 'm8215' }).level === 'block';
+  }) &&
+    compat('dial', CATALOG.dials.find((d) => d.id === 'd_8215_blue_sun'), { movement: 'm8205' }).level === 'block',
+  compat('dial', CATALOG.dials.find((d) => d.id === 'd_8215_blue_sun'), { movement: 'm8205' }).msg);
+const M8205_DAYDATE = { movement: 'm8205', case: 'c40field_8215', dial: 'd_8205_black_daydate',
+  hands: 'h_8215_baton', bezel: null, crystal: 'x_sapph_flat', crown: 'w_miyota', strap: 's_bracelet' };
+check('the Miyota 8205 field build fits end to end with no note to fix',
+  blocking(M8205_DAYDATE).length === 0 && fitNotes(M8205_DAYDATE).length === 0,
+  fitNotes(M8205_DAYDATE).join(' | ') || 'clean');
+check('the Miyota 8205 dial spec names the Miyota day-date cutout',
+  /Date aperture \.+ 3 o'clock — Miyota 8205 day-date cutout/.test(
+    context.dialSpecText(context.customDialPart(context.defaultDialDesign(), M8205, null), M8205, null)),
+  (context.dialSpecText(context.customDialPart(context.defaultDialDesign(), M8205, null), M8205, null)
+    .match(/Date aperture[^\n]*/) || [''])[0]);
+
+check('the Miyota 2115 quartz is in the tray with its maker figures',
+  M2115 && M2115.family === 'miyota2115' && M2115.mount === 'miyota2115' &&
+    M2115.dia === 23.7 && M2115.height === 4.15 && M2115.stack === 1.50 &&
+    M2115.date === 'date3' &&
+    M2115.handBores.h === 1.20 && M2115.handBores.m === 0.70 && M2115.handBores.s === 0.17 &&
+    compat('movement', M2115, { movement: 'm2115' }).level === 'ok' &&
+    movementIds('dress').includes('m2115') && movementIds('diver').includes('m2115'),
+  M2115 ? M2115.spec : 'missing');
+check('the Miyota 2115 dial cut is Ø27.5 on a 1.70 mm hole with the DH3 / DH4 feet',
+  context.DIAL_FIT.miyota2115 && context.DIAL_FIT.miyota2115.dia === 27.5 &&
+    context.DIAL_FIT.miyota2115.hole === 1.70 &&
+    context.DIAL_FIT.miyota2115.feetSet.count === 2 &&
+    context.DIAL_FIT.miyota2115.feetSet.positions.length === 2 &&
+    Math.abs(context.DIAL_FIT.miyota2115.feetSet.positions[0].deg - 141.8) < 0.05 &&
+    Math.abs(context.DIAL_FIT.miyota2115.feetSet.positions[1].deg - 317.7) < 0.05 &&
+    DIAL_DESIGNER_IDS.includes('m2115'),
+  context.DIAL_FIT.miyota2115 ? context.DIAL_FIT.miyota2115.holeNote : 'missing');
+check('the Miyota 2115 cases, dials and hands fit only its family',
+  ['c36dress_2115', 'c38sport_2115'].every((id) => {
+    const cs = CATALOG.cases.find((c) => c.id === id);
+    return cs && cs.family === 'miyota2115' && compat('case', cs, { movement: 'm2115' }).level === 'ok' &&
+      compat('case', cs, { movement: 'm2035' }).level === 'block';
+  }) &&
+    ['d_2115_white', 'd_2115_blue'].every((id) => {
+      const dl = CATALOG.dials.find((d) => d.id === id);
+      return dl && dl.family === 'miyota2115' && dl.dia === 27.5 && dl.date === 'date3' &&
+        compat('dial', dl, { movement: 'm2115' }).level === 'ok' &&
+        compat('dial', dl, { movement: 'm2035' }).level === 'block';
+    }) &&
+    ['h_2115_baton', 'h_2115_dauphine'].every((id) => {
+      const hd = CATALOG.hands.find((h) => h.id === id);
+      return hd && hd.family === 'miyota2115' &&
+        hd.bores.h === 1.20 && hd.bores.m === 0.70 && hd.bores.s === 0.17 &&
+        compat('hands', hd, { movement: 'm2115' }).level === 'ok' &&
+        compat('hands', hd, { movement: 'm2035' }).level === 'block';
+    }));
+const M2115_OWN = { movement: 'm2115', case: 'c36dress_2115', dial: 'd_2115_blue',
+  hands: 'h_2115_baton', bezel: null, crystal: 'x_sapph_flat30', crown: 'w_sii_plain', strap: 's_leather_18' };
+const M2115_QTZ = { movement: 'm2115', adapter: 'a_2115_qt25', case: 'c36quartz', dial: 'd_2115_white',
+  hands: 'h_2115_baton', bezel: null, crystal: 'x_sapph_flat30', crown: 'w_sii_plain', strap: 's_leather_18' };
+const M2115_NH = { movement: 'm2115', adapter: 'a_2115_nh35', case: 'c38field', dial: 'd_2115_white',
+  hands: 'h_2115_dauphine', bezel: null, crystal: 'x_sapph_305', crown: 'w_sii_plain', strap: 's_canvas_khaki' };
+check('the Miyota 2115 builds on its own cases with no note to fix',
+  blocking(M2115_OWN).length === 0 && fitNotes(M2115_OWN).length === 0,
+  fitNotes(M2115_OWN).join(' | ') || 'clean');
+check('the Miyota 2115 spacer rings seat it in the quartz and NH35 cases',
+  ['a_2115_qt25', 'a_2115_nh35'].every((id) => {
+    const ad = CATALOG.adapters.find((a) => a.id === id);
+    return ad && ad.from === 'miyota2115' && ad.dial === 'miyota2115' && ad.price > 0 && ad.checked === '2026-12-29';
+  }) &&
+    compat('adapter', CATALOG.adapters.find((a) => a.id === 'a_2115_qt25'), { movement: 'm2115' }).level === 'ok' &&
+    compat('adapter', CATALOG.adapters.find((a) => a.id === 'a_2115_qt25'), { movement: 'm2035' }).level === 'block' &&
+    blocking(M2115_QTZ).length === 0 && fitNotes(M2115_QTZ).length === 0 &&
+    blocking(M2115_NH).length === 0 && fitNotes(M2115_NH).length === 0 &&
+    compat('case', CATALOG.cases.find((c) => c.id === 'c36quartz'), { movement: 'm2115' }).level === 'block' &&
+    /2105\/2115-to-quartz spacer ring/.test(compat('case', CATALOG.cases.find((c) => c.id === 'c36quartz'),
+      { movement: 'm2115' }).msg),
+  [blocking(M2115_QTZ).join(' | '), fitNotes(M2115_QTZ).join(' | '),
+    blocking(M2115_NH).join(' | '), fitNotes(M2115_NH).join(' | ')].filter(Boolean).join(' / ') || 'clean');
+check('the Miyota 2115 dial spec names its two feet and the 1.70 hole',
+  (() => {
+    const spec = context.dialSpecText(context.customDialPart(context.defaultDialDesign(), M2115, null), M2115, null);
+    return /Miyota 2115 drawing \(1\.70/.test(spec) && /Dial feet[^\n]*4:44 and 10:36/.test(spec);
+  })(),
+  (context.dialSpecText(context.customDialPart(context.defaultDialDesign(), M2115, null), M2115, null)
+    .match(/Dial feet[^\n]*/) || [''])[0]);
+
+check('the Miyota 2035 quartz is in the tray with its maker figures',
+  M2035 && M2035.family === 'miyota2035' && M2035.mount === 'miyota2035' &&
+    M2035.dia === 18.5 && M2035.height === 3.15 && M2035.stack === 1.50 &&
+    M2035.date === 'none' &&
+    M2035.handBores.h === 1.20 && M2035.handBores.m === 0.70 && M2035.handBores.s === 0.17 &&
+    compat('movement', M2035, { movement: 'm2035' }).level === 'ok' &&
+    movementIds('dress').includes('m2035') && movementIds('diver').includes('m2035'),
+  M2035 ? M2035.spec : 'missing');
+check('the Miyota 2035 dial cut is Ø27.5 on a 1.70 mm hole with the DH1 / DH2 feet',
+  context.DIAL_FIT.miyota2035 && context.DIAL_FIT.miyota2035.dia === 27.5 &&
+    context.DIAL_FIT.miyota2035.hole === 1.70 &&
+    context.DIAL_FIT.miyota2035.feetSet.count === 2 &&
+    context.DIAL_FIT.miyota2035.feetSet.positions.length === 2 &&
+    Math.abs(context.DIAL_FIT.miyota2035.feetSet.positions[0].deg - 159.2) < 0.05 &&
+    Math.abs(context.DIAL_FIT.miyota2035.feetSet.positions[1].deg - 347.0) < 0.05 &&
+    DIAL_DESIGNER_IDS.includes('m2035'),
+  context.DIAL_FIT.miyota2035 ? context.DIAL_FIT.miyota2035.holeNote : 'missing');
+check('the Miyota 2035 cases, dials and hands fit only its family',
+  ['c34quartz_2035', 'c36gold_2035'].every((id) => {
+    const cs = CATALOG.cases.find((c) => c.id === id);
+    return cs && cs.family === 'miyota2035' && compat('case', cs, { movement: 'm2035' }).level === 'ok' &&
+      compat('case', cs, { movement: 'm2115' }).level === 'block';
+  }) &&
+    ['d_2035_white', 'd_2035_blue'].every((id) => {
+      const dl = CATALOG.dials.find((d) => d.id === id);
+      return dl && dl.family === 'miyota2035' && dl.dia === 27.5 && dl.date === 'none' &&
+        compat('dial', dl, { movement: 'm2035' }).level === 'ok' &&
+        compat('dial', dl, { movement: 'm2115' }).level === 'block';
+    }) &&
+    ['h_2035_baton', 'h_2035_pencil'].every((id) => {
+      const hd = CATALOG.hands.find((h) => h.id === id);
+      return hd && hd.family === 'miyota2035' &&
+        hd.bores.h === 1.20 && hd.bores.m === 0.70 && hd.bores.s === 0.17 &&
+        compat('hands', hd, { movement: 'm2035' }).level === 'ok' &&
+        compat('hands', hd, { movement: 'm2115' }).level === 'block';
+    }));
+const M2035_OWN = { movement: 'm2035', case: 'c34quartz_2035', dial: 'd_2035_blue',
+  hands: 'h_2035_baton', bezel: null, crystal: 'x_mineral30', crown: 'w_sii_plain', strap: 's_leather_18' };
+const M2035_NH = { movement: 'm2035', adapter: 'a_2035_nh35', case: 'c38field', dial: 'd_2035_white',
+  hands: 'h_2035_pencil', bezel: null, crystal: 'x_sapph_305', crown: 'w_sii_plain', strap: 's_canvas_khaki' };
+check('the Miyota 2035 builds on its own cases with no note to fix',
+  blocking(M2035_OWN).length === 0 && fitNotes(M2035_OWN).length === 0,
+  fitNotes(M2035_OWN).join(' | ') || 'clean');
+check('the Miyota 2035 spacer ring seats it in the NH35 cases',
+  (() => {
+    const ad = CATALOG.adapters.find((a) => a.id === 'a_2035_nh35');
+    return ad && ad.from === 'miyota2035' && ad.to === 'nh35' && ad.dial === 'miyota2035' &&
+      ad.price > 0 && ad.checked === '2026-12-29' &&
+      compat('adapter', ad, { movement: 'm2035' }).level === 'ok' &&
+      compat('adapter', ad, { movement: 'm2115' }).level === 'block' &&
+      blocking(M2035_NH).length === 0 && fitNotes(M2035_NH).length === 0 &&
+      compat('case', CATALOG.cases.find((c) => c.id === 'c38field'), { movement: 'm2035' }).level === 'block' &&
+      /2035-to-NH35 spacer ring/.test(compat('case', CATALOG.cases.find((c) => c.id === 'c38field'),
+        { movement: 'm2035' }).msg);
+  })(),
+  [blocking(M2035_NH).join(' | '), fitNotes(M2035_NH).join(' | ')].filter(Boolean).join(' / ') || 'clean');
+check('the Miyota 2035 dial spec names its two feet and the 1.70 hole',
+  (() => {
+    const spec = context.dialSpecText(context.customDialPart(context.defaultDialDesign(), M2035, null), M2035, null);
+    return /Miyota 2035 drawing \(1\.70/.test(spec) && /Dial feet[^\n]*5:18 and 11:34/.test(spec) &&
+      /Date aperture \.+ None/.test(spec);
+  })(),
+  (context.dialSpecText(context.customDialPart(context.defaultDialDesign(), M2035, null), M2035, null)
+    .match(/Dial feet[^\n]*/) || [''])[0]);
+
+
+/* ---------------- Bliger (bliger.com): added 29 December 2026 ---------------- */
+
+const bligerParts = (key) => CATALOG[key].filter((p) => p.supplier === 'Bliger');
+const BLIGER_C32 = CATALOG.cases.find((c) => c.id === 'c40chrono_bliger');
+check('Bliger joins the suppliers with a shop link and a search link, and its parts carry prices and dates',
+  context.SUPPLIER_SITES.Bliger && context.SUPPLIER_SITES.Bliger.site === 'https://www.bliger.com/' &&
+    /^https:\/\//.test(context.SUPPLIER_SITES.Bliger.search) &&
+    CATALOG.cases.filter((p) => p.supplier === 'Bliger').length === 3 &&
+    CATALOG.dials.filter((p) => p.supplier === 'Bliger').length === 38 &&
+    CATALOG.hands.filter((p) => p.supplier === 'Bliger').length === 42 &&
+    CATALOG.bezels.filter((p) => p.supplier === 'Bliger').length === 5 &&
+    CATALOG.straps.filter((p) => p.supplier === 'Bliger').length === 9 &&
+    ['cases', 'dials', 'hands', 'bezels', 'straps'].every((key) =>
+      bligerParts(key).every((p) => Number(p.price) > 0 && p.checked === '2026-12-29')),
+  ['cases', 'dials', 'hands', 'bezels', 'straps'].map((key) => key + '=' + bligerParts(key).length).join(' '));
+check('the Bliger cases carry their listing sizes, finish and movement family',
+  (() => {
+    const dv = CATALOG.cases.find((c) => c.id === 'c40diver_bliger');
+    const bz = CATALOG.cases.find((c) => c.id === 'c40bronze_bliger');
+    return dv && dv.family === 'nh35' && dv.finish === 'steel' && dv.dia === 40 && dv.height === 13.0 &&
+      dv.lugWidth === 20 && dv.crystalDia === 31.5 && dv.bezelRecess === 38.0 &&
+      dv.crownThread === 'sii-dt' && dv.crownTube === 'screw' && dv.gmtClear === true &&
+      bz && bz.family === 'nh35' && bz.finish === 'bronze' && bz.dia === 40 && bz.height === 11.8 &&
+      bz.bezelRecess === null && bz.crownTube === 'screw' && bz.gmtClear === true &&
+      BLIGER_C32 && BLIGER_C32.family === 'vk63' && BLIGER_C32.pushers === 2 &&
+      BLIGER_C32.dia === 40 && BLIGER_C32.height === 15.5 && BLIGER_C32.dialOpening === 31.7 &&
+      compat('case', dv, { movement: 'nh34' }).level === 'ok' &&
+      compat('case', bz, { movement: 'nh34' }).level === 'ok' &&
+      compat('case', BLIGER_C32, { movement: 'vk63' }).level === 'ok' &&
+      compat('case', BLIGER_C32, { movement: 'nh35' }).level === 'block';
+  })(),
+  BLIGER_C32 ? BLIGER_C32.spec : 'missing');
+const BLIGER_DIVE = { movement: 'nh35', case: 'c40diver_bliger', dial: 'd_bliger_nh35_swirl',
+  hands: 'h_bliger_nh35_snow', bezel: 'b_bliger_dive_blue', crystal: 'x_sapph_dome',
+  crown: 'w_sii_dt', strap: 's_bliger_oyster' };
+const BLIGER_BRONZE = { movement: 'nh34', case: 'c40bronze_bliger', dial: 'd_bliger_nh34_wave',
+  hands: 'h_bliger_nh34_snow', bezel: null, crystal: 'x_sapph_306', crown: 'w_sii_dt', strap: 's_bliger_bronze' };
+const BLIGER_GMT = { movement: 'nh34', case: 'c40gmt', dial: 'd_bliger_nh34_wave',
+  hands: 'h_bliger_nh34_snow', bezel: 'b_bliger_gmt_black', crystal: 'x_sapph_flat',
+  crown: 'w_sii_dt', strap: 's_bliger_oyster' };
+check('the Bliger dive case builds a clean NH35 dive watch with its blue insert',
+  blocking(BLIGER_DIVE).length === 0 && fitNotes(BLIGER_DIVE).length === 0,
+  fitNotes(BLIGER_DIVE).join(' | ') || 'clean');
+check('the Bliger bronze case builds a clean NH34 GMT watch with the Bliger wave dial and snowflake hands',
+  blocking(BLIGER_BRONZE).length === 0 && fitNotes(BLIGER_BRONZE).length === 0 &&
+    blocking(BLIGER_GMT).length === 0 && fitNotes(BLIGER_GMT).length === 0,
+  (fitNotes(BLIGER_BRONZE).concat(fitNotes(BLIGER_GMT)).join(' | ')) || 'clean');
+check('the Bliger bezel inserts are 38.0 outer and seat in a 38.0 recess, blue dive sloped and black GMT flat',
+  (() => {
+    const dive = CATALOG.bezels.find((b) => b.id === 'b_bliger_dive_blue');
+    const gmt = CATALOG.bezels.find((b) => b.id === 'b_bliger_gmt_black');
+    const recess = CATALOG.cases.find((c) => c.id === 'c40gmt');
+    const bare = CATALOG.cases.find((c) => c.id === 'c40field');
+    return dive && dive.outer === 38.0 && dive.opening === 30.5 && dive.profile === 'slope' &&
+      dive.material === 'ceramic' && dive.scale === 'dive' &&
+      gmt && gmt.outer === 38.0 && gmt.opening === 30.5 && gmt.profile === 'flat' &&
+      gmt.material === 'ceramic' && gmt.scale === 'gmtcity' &&
+      compat('bezel', dive, stateFor({ case: 'c40diver_bliger' })).level === 'ok' &&
+      compat('bezel', gmt, stateFor({ case: 'c40gmt' })).level === 'ok' &&
+      compat('bezel', gmt, stateFor({ case: 'c38field' })).level === 'block';
+  })());
+check('the Bliger VK63 dials carry their registers and hidden date, and the 31.5 dial only fits the Bliger chrono case',
+  (() => {
+    const bl = CATALOG.dials.find((d) => d.id === 'd_bliger_vk63_black');
+    const nd = CATALOG.dials.find((d) => d.id === 'd_bliger_vk63_nodate');
+    const cf = CATALOG.dials.find((d) => d.id === 'd_bliger_vk63_carbon');
+    const cfArt = cf ? context.dialFaceSvg(cf) : '';
+    const ndArt = nd ? context.dialFaceSvg(nd) : '';
+    const ch = CATALOG.dials.find((d) => d.id === 'd_bliger_vk63_nodate_31_champagne');
+    const chArt = ch ? context.dialFaceSvg(ch) : '';
+    const old = CATALOG.cases.find((c) => c.id === 'c40chrono');
+    return bl && bl.family === 'vk63' && bl.dia === 31.5 && bl.date === 'date430' && bl.subdials === '369' &&
+      compat('dial', bl, stateFor({ movement: 'vk63', case: 'c40chrono_bliger' })).level === 'ok' &&
+      compat('dial', bl, stateFor({ movement: 'vk63', case: 'c40chrono' })).level === 'block' &&
+      nd && nd.family === 'vk63' && nd.dia === 30.0 && nd.date === 'none' && nd.hideDate === true && nd.subdials === '369' &&
+      compat('dial', nd, stateFor({ movement: 'vk63', case: 'c40chrono' })).level === 'ok' &&
+      nd.subScale && nd.subScale.style === 'vk63nd' && nd.subScale.upright === true &&
+      (ndArt.match(/data-blg-sub-marker=/g) || []).length === 24 &&
+      (ndArt.match(/data-blg-sub-label=/g) || []).length === 12 &&
+      (ndArt.match(/data-blg-sub-spoke=/g) || []).length === 12 &&
+      (ndArt.match(/data-blg-sub-tick=/g) || []).length === 0 && />18<\/text>/.test(ndArt) &&
+      ch && ch.dia === 31.5 && ch.subScale && ch.subScale.style === 'vk63nd' &&
+      (chArt.match(/data-blg-sub-marker=/g) || []).length === 19 &&
+      (chArt.match(/data-blg-sub-label=/g) || []).length === 11 &&
+      (chArt.match(/data-blg-sub-tick=/g) || []).length === 24 &&
+      />30<\/text>/.test(chArt) && />20<\/text>/.test(chArt) &&
+      cf && cf.family === 'vk63' && cf.dia === 29.5 && cf.date === 'none' && cf.hideDate === true && cf.subdials === '369' &&
+      compat('dial', cf, stateFor({ movement: 'vk63', case: 'c40chrono' })).level === 'ok' &&
+      cf.subScale.style === 'ring' && cf.subScale.r === 3.8 &&
+      (cfArt.match(/data-blg-sub-tick=/g) || []).length === 25 &&
+      (cfArt.match(/data-blg-sub-label=/g) || []).length === 11 &&
+      (cfArt.match(/data-blg-square=/g) || []).length === 3;
+  })());
+const BLIGER_VK63 = { movement: 'vk63', case: 'c40chrono_bliger', dial: 'd_bliger_vk63_black',
+  hands: 'h_bliger_vk63_chrono', bezel: null, crystal: 'x_sapph_flat', crown: 'w_sii_dt', strap: 's_bliger_jubilee' };
+const BLIGER_VK63_ND = { movement: 'vk63', case: 'c40chrono', dial: 'd_bliger_vk63_nodate',
+  hands: 'h_bliger_vk63_chrono', bezel: null, crystal: 'x_sapph_flat', crown: 'w_sii_dt', strap: 's_bliger_oyster' };
+const BLIGER_VK64 = { movement: 'vk64', case: 'c40chrono', dial: 'd_bliger_vk64_white',
+  hands: 'h_bliger_vk64_snow', bezel: null, crystal: 'x_sapph_flat', crown: 'w_sii_dt', strap: 's_bliger_oyster' };
+check('the Bliger VK63 chrono case builds a clean watch with its 31.5 dial and chrono hands',
+  blocking(BLIGER_VK63).length === 0 && fitNotes(BLIGER_VK63).length === 0 &&
+    blocking(BLIGER_VK63_ND).length === 0 && fitNotes(BLIGER_VK63_ND).length === 0,
+  (fitNotes(BLIGER_VK63).concat(fitNotes(BLIGER_VK63_ND)).join(' | ')) || 'clean');
+check('the Bliger VK64 dial and snowflake hands build a clean bicompax watch on an existing case',
+  blocking(BLIGER_VK64).length === 0 && fitNotes(BLIGER_VK64).length === 0 &&
+    (() => {
+      const dl = CATALOG.dials.find((d) => d.id === 'd_bliger_vk64_white');
+      const art = dl ? context.dialFaceSvg(dl) : '';
+      const hd = CATALOG.hands.find((h) => h.id === 'h_bliger_vk64_snow');
+      const vk63Hands = CATALOG.hands.find((h) => h.id === 'h_bliger_vk63_chrono');
+      return dl && dl.family === 'vk64' && dl.dia === 30.0 && dl.date === 'date6' && dl.subdials === '39vk' &&
+        dl.subScale && dl.subScale.upright === true && dl.subScale.labelAt === 0.59 &&
+        (art.match(/data-blg-sub-tick=/g) || []).length === 120 &&
+        (art.match(/data-blg-sub-label=/g) || []).length === 7 &&
+        />18<\/text>/.test(art) && />8<\/text>/.test(art) && !/bars/.test(JSON.stringify(dl.subScale)) &&
+        hd && hd.family === 'vk64' && hd.bores.h === 1.50 && hd.bores.m === 0.90 &&
+        hd.bores.chrono === 0.20 && hd.bores.sub === 0.32 &&
+        compat('hands', hd, { movement: 'vk64' }).level === 'ok' &&
+        compat('hands', hd, { movement: 'vk63' }).level === 'block' &&
+        vk63Hands && vk63Hands.bores.s === 0.32 && vk63Hands.bores.chrono === 0.20 &&
+        compat('hands', vk63Hands, { movement: 'vk63' }).level === 'ok';
+    })(),
+  (fitNotes(BLIGER_VK64).join(' | ')) || 'clean');
+const BLIGER_8215 = { movement: 'm8215', case: 'c40sport_8215', dial: 'd_bliger_8215_blue',
+  hands: 'h_bliger_8215_baton', bezel: 'b_dive_navy', crystal: 'x_sapph_dome',
+  crown: 'w_miyota', strap: 's_bliger_oyster' };
+check('the Bliger 29.2 mm Miyota 8215 dial and 8215 hands build a clean watch and stay off the 9015',
+  blocking(BLIGER_8215).length === 0 && fitNotes(BLIGER_8215).length === 0 &&
+    (() => {
+      const dl = CATALOG.dials.find((d) => d.id === 'd_bliger_8215_blue');
+      const hd = CATALOG.hands.find((h) => h.id === 'h_bliger_8215_baton');
+      return dl && dl.family === 'miyota8215' && dl.dia === 29.2 && dl.date === 'date3' &&
+        compat('dial', dl, { movement: 'm8215' }).level === 'ok' &&
+        compat('dial', dl, { movement: 'm9015' }).level === 'block' &&
+        hd && hd.family === 'miyota8215' &&
+        hd.bores.h === 1.52 && hd.bores.m === 1.00 && hd.bores.s === 0.17 &&
+        compat('hands', hd, { movement: 'm8215' }).level === 'ok' &&
+        compat('hands', hd, { movement: 'm9015' }).level === 'block';
+    })(),
+  (fitNotes(BLIGER_8215).join(' | ')) || 'clean');
+check('the Bliger Ronda Roman dial fits a 29 mm quartz opening, and its GMT hand set matches the Ronda 515.24H',
+  (() => {
+    const dl = CATALOG.dials.find((d) => d.id === 'd_bliger_ronda_roman');
+    const hd = CATALOG.hands.find((h) => h.id === 'h_bliger_ronda_gmt');
+    return dl && dl.family === 'ronda515' && dl.dia === 29.0 && dl.date === 'date3' && dl.indices === 'roman' &&
+      compat('dial', dl, stateFor({ movement: 'r515', case: 'c38quartz' })).level === 'ok' &&
+      compat('dial', dl, stateFor({ movement: 'r515', case: 'c36quartz' })).level === 'block' &&
+      hd && hd.family === 'ronda515' && hd.bores.h === 1.20 && hd.bores.m === 0.70 &&
+      hd.bores.s === 0.20 && hd.bores.gmt === 0.20 &&
+      compat('hands', hd, { movement: 'r515_24h' }).level === 'ok' &&
+      compat('hands', hd, { movement: 'r515' }).level === 'warn';
+  })());
+check('the Bliger NH35 dials and hand sets fit their own family, with the Roman dial at 29 mm',
+  (() => {
+    const sw = CATALOG.dials.find((d) => d.id === 'd_bliger_nh35_swirl');
+    const rm = CATALOG.dials.find((d) => d.id === 'd_bliger_nh35_roman');
+    const sn = CATALOG.hands.find((h) => h.id === 'h_bliger_nh35_snow');
+    const bt = CATALOG.hands.find((h) => h.id === 'h_bliger_nh35_baton');
+    const dress = CATALOG.cases.find((c) => c.id === 'c39dress');
+    return sw && sw.family === 'nh35' && sw.dia === 28.5 && sw.date === 'date3' &&
+      rm && rm.family === 'nh35' && rm.dia === 29.0 && rm.date === 'date3' && rm.indices === 'roman' &&
+      compat('dial', rm, stateFor({ movement: 'nh35', case: 'c39dress' })).level === 'ok' &&
+      compat('dial', sw, stateFor({ movement: 'nh35', case: dress.id })).level === 'ok' &&
+      sn && sn.bores.h === 1.50 && sn.bores.m === 0.90 && sn.bores.s === 0.20 &&
+      compat('hands', sn, { movement: 'nh35' }).level === 'ok' &&
+      compat('hands', sn, { movement: 'm8215' }).level === 'block' &&
+      bt && bt.bores.h === 1.50 && bt.bores.m === 0.90 && bt.bores.s === 0.20 &&
+      compat('hands', bt, { movement: 'nh36' }).level === 'ok';
+  })());
+check('the Bliger bracelets are 20 mm with 20 mm buckles and fit a 20 mm case, not a 22 mm one',
+  ['s_bliger_oyster', 's_bliger_jubilee', 's_bliger_bronze'].every((id) => {
+    const sp = CATALOG.straps.find((s) => s.id === id);
+    return sp && sp.lugWidth === 20 && sp.buckleWidth === 20 && sp.type === 'bracelet' &&
+      ['oyster', 'jubilee'].includes(sp.weave) && sp.price > 0 &&
+      compat('strap', sp, stateFor({ case: 'c40diver_bliger' })).level === 'ok' &&
+      compat('strap', sp, stateFor({ case: 'c42pilot' })).level === 'block';
+  }));
+
+
+/* ---------------- Bliger colourways, bracelets and inserts ---------------- */
+
+check('the Bliger colourways are in the catalogue, and two-tone bracelets name both metals', (() => {
+  const dials = CATALOG.dials.filter((p) => p.supplier === 'Bliger');
+  const hands = CATALOG.hands.filter((p) => p.supplier === 'Bliger');
+  const straps = CATALOG.straps.filter((p) => p.supplier === 'Bliger');
+  const inserts = CATALOG.bezels.filter((p) => p.supplier === 'Bliger');
+  const has = (list, id) => !!list.find((p) => p.id === id);
+  const unique = (list) => new Set(list.map((p) => p.id)).size === list.length;
+  return dials.length === 38 && hands.length === 42 && straps.length === 9 && inserts.length === 5 &&
+    ['d_bliger_nh35_swirl_white', 'd_bliger_nh35_swirl_green', 'd_bliger_nh35_swirl_black',
+      'd_bliger_nh35_roman_white_gold', 'd_bliger_nh35_roman_gold', 'd_bliger_nh35_roman_red', 'd_bliger_nh35_roman_rose',
+      'd_bliger_nh34_wave_white', 'd_bliger_nh34_wave_black',
+      'd_bliger_8215_black', 'd_bliger_8215_white',
+      'd_bliger_ronda_roman_black', 'd_bliger_ronda_roman_white', 'd_bliger_ronda_roman_white_blue', 'd_bliger_ronda_roman_grey',
+      'd_bliger_vk63_white', 'd_bliger_vk63_champagne', 'd_bliger_vk63_green', 'd_bliger_vk63_white_red',
+      'd_bliger_vk63_nodate_black', 'd_bliger_vk63_nodate_31_champagne',
+      'd_bliger_vk64_gold', 'd_bliger_vk64_black', 'd_bliger_vk64_pink', 'd_bliger_vk64_blue', 'd_bliger_vk64_teal',
+      'd_bliger_vk63_carbon_red', 'd_bliger_vk63_carbon_multi', 'd_bliger_vk63_carbon_blue'
+    ].every((id) => has(dials, id)) &&
+    ['h_bliger_nh35_snow_gold', 'h_bliger_nh35_baton_silver', 'h_bliger_nh34_snow_blue', 'h_bliger_ronda_gmt_gold',
+      'h_bliger_vk63_chrono_red', 'h_bliger_vk64_snow_green', 'h_bliger_8215_baton_blue'
+    ].every((id) => has(hands, id)) &&
+    hands.filter((p) => p.secondColor).length === 5 &&
+    unique(dials) && unique(hands) && unique(straps) && unique(inserts) &&
+    straps.every((p) => /^#[0-9a-f]{6}$/i.test(p.color || '')) &&
+    straps.find((p) => p.id === 's_bliger_jubilee').accent === '#c9a45c' &&
+    straps.find((p) => p.id === 's_bliger_jubilee_silver_rose').accent === '#d9a089' &&
+    straps.filter((p) => p.accent).length === 2 &&
+    has(straps, 's_bliger_bronze_jubilee') &&
+    inserts.every((p) => p.scale !== 'gmt' || p.face2 === p.face) &&
+    has(inserts, 'b_bliger_dive_black') && has(inserts, 'b_bliger_gmt_red') && has(inserts, 'b_bliger_gmt_blue') &&
+    dials.filter((p) => p.subColor).length === 14 &&
+    dials.find((p) => p.id === 'd_bliger_vk63_white_red').accent === '#b5342d';
+})(), 'Bliger colourway rows');
+
 const gateSrc = (fs.readFileSync(path.join(RENDERER, 'app.js'), 'utf8')
   .match(/function designGate\(\) \{[\s\S]*?\n  \}/) || [''])[0];
 check('the desktop designer gate refuses a movement with no dial cut',
@@ -797,6 +1310,11 @@ const printedArabicArt = context.dialFaceSvg(CATALOG.dials.find((d) => d.id === 
 check('catalogue dials with printed numerals draw them as artwork, not as font text',
   printedDials.length >= 9 && printedDials.every((d) => {
     const art = context.dialFaceSvg(d);
+    if (d.blgKit === 'roman') {
+      return (art.match(/data-blg-roman=/g) || []).length === 6 &&
+        (art.match(/data-blg-baton=/g) || []).length === 5 &&
+        !/>XII<\/text>/.test(art) && !/>IX<\/text>/.test(art);
+    }
     const baked = (art.match(/<g transform="translate\([^)]*\) scale\([0-9.]+\) translate\(0 (350|355\.5)\)" fill="[^"]+"><path /g) || []).length;
     return baked >= 10 && !/>XII<\/text>/.test(art) && !/>11<\/text>/.test(art) && !/>III<\/text>/.test(art);
   }),

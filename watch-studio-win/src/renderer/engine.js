@@ -17,7 +17,7 @@ var KEY = {
 
 var CATEGORIES = [
   { key: 'movement', label: 'Movement', required: true,  hint: 'Choose the movement — it sets which cases, dials and hands fit.' },
-  { key: 'adapter',  label: 'Spacer adapter', required: false, hint: 'Optional — seats a VH31 or Ronda 515 in an NH35 / NH34 case; the VH31 adapter gives NH35 dial feet, the Ronda spacer keeps Ronda feet.' },
+  { key: 'adapter',  label: 'Spacer adapter', required: false, hint: 'Optional — seats a VH31, Ronda 515, Miyota 2115 or Miyota 2035 in another case mount; most keep the movement\'s own dial feet.' },
   { key: 'case',     label: 'Case',     required: true,  hint: 'Must take this movement footprint (and its pushers).' },
   { key: 'dial',     label: 'Dial',     required: true,  hint: 'Feet, centre hole, date window and subdial openings must match.' },
   { key: 'chapter',  label: 'Chapter ring', required: false, hint: 'Sits in the crystal seat between dial and glass — outside must meet the seat, inside must leave the dial readable.' },
@@ -40,6 +40,10 @@ function familyLabel(f) {
   if (f === 'nh35') return 'NH35 / 36 / 38';
   if (f === 'nh34') return 'NH34 GMT';
   if (f === 'miyota9015') return 'Miyota 9015';
+  if (f === 'miyota8215') return 'Miyota 8215';
+  if (f === 'miyota9075') return 'Miyota 9075 GMT';
+  if (f === 'miyota2115') return 'Miyota 2115 quartz';
+  if (f === 'miyota2035') return 'Miyota 2035 quartz';
   if (f === 'vk63') return 'VK63';
   if (f === 'vk64') return 'VK64';
   if (f === 'st1901') return 'ST1901';
@@ -61,6 +65,10 @@ function familyLabel(f) {
 function mountLabel(m) {
   if (m === 'nh35') return 'NH35 / 36 / 38 / 34 footprint';
   if (m === 'miyota9015') return 'Miyota 9015 footprint';
+  if (m === 'miyota8215') return 'Miyota 8215 footprint';
+  if (m === 'miyota9075') return 'Miyota 9075 footprint';
+  if (m === 'miyota2115') return 'Miyota 2115 footprint';
+  if (m === 'miyota2035') return 'Miyota 2035 footprint';
   if (m === 'vk63') return 'VK63 / VK64 footprint';
   if (m === 'st1901') return 'ST1901 footprint';
   if (m === 'v7750') return '7750 footprint';
@@ -747,7 +755,8 @@ function crystalSeat(cr) {
  * to 0 otherwise), so printed dials and catalogue dials keep their old clearance.
  *
  * The hand stack is the movement's own, from the maker drawings (2.267 mm for the NH35 / 36
- * / 38, 2.667 mm for the NH34's fourth pinion, 2.10 for the Miyota 9015), not a figure per
+ * / 38, 2.667 mm for the NH34's fourth pinion, 2.10 for the Miyota 9015, 1.73 for the Miyota
+ * 8215 from its 7.40 mm overall height), not a figure per
  * hand set: a set sits on those pinions, so its lume and shape add nothing the drawings
  * do not already have. */
 function handClearance(state) {

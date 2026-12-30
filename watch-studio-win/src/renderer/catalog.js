@@ -10,6 +10,12 @@
  * Movement figures come from maker drawings and supplier sheets:
  *   NH34A   Ø27.40 × 5.32 · hands 1.50 / 0.88 / 0.20 + 2.20 GMT · 28.5 dial, 2.7 centre hole
  *   NH35A   Ø27.40 × 5.32 · hands 1.50 / 0.90 / 0.20
+ *   Miyota 8215  Ø26.00 × 5.67 (7.40 overall) · hands 1.52 / 1.00 / 0.17 · date at 3 · 28.5 dial
+ *   Miyota 9039  Ø26.00 × 3.90 · hands 1.52 / 1.00 / 0.17 · no date · 28.0 dial, 2.00 centre hole
+ *   Miyota 9075  Ø26.00 × 4.92 · hands 1.52 / 1.00 / 0.17 + 2.00 GMT · date at 3 · 28.0 dial, 2.50 hole
+ *   Miyota 8205  Ø26.00 × 5.67 · hands 1.52 / 1.00 / 0.17 · day-date at 3 · 28.5 dial
+ *   Miyota 2115  Ø23.70 × 4.15 · quartz, date at 3 · hands 1.20 / 0.70 / 0.17 · 27.5 dial, 1.70 hole
+ *   Miyota 2035  15.30 × 18.50 × 3.15 · quartz, no date · hands 1.20 / 0.70 / 0.17 · 27.5 dial, 1.70 hole
  *   VK63    Ø30.80 × 5.10 · 13.5 ligne · 3-6-9 registers · date at 4:30 · 2 pushers
  *   VK64    Ø30.80 × 5.10 · 13.5 ligne · 24-hour at 3, 60-minute at 9 · date at 6 · 2 pushers
  *   ST1901  Ø31.30 × 5.85 · hands 1.40 / 0.95 / 0.28 / 0.29 / 0.25 · registers at 3 and 9
@@ -19,6 +25,10 @@
  *
  * AliExpress listings are cheap but dimensions vary between sellers: verify bores,
  * diameters and threads on the exact listing before ordering.
+ * Bliger listings (bliger.com) name one case for several calibres and one dial for several
+ * feet sets; each row here carries the single family the app can offer it as. The Bliger
+ * rows with a colour or finish suffix are the colourways the listing sells (checked
+ * 2026-12-29): a dial, hand set, insert or bracelet is one row per colour the shop shows.
  */
 
 /* Where each supplier's own search lives. The catalogue deliberately carries no product
@@ -41,7 +51,9 @@ var SUPPLIER_SITES = {
   'Tandorio':    { site: 'https://tandoriowatch.com/',    search: 'https://tandoriowatch.com/search?q=' },
   'Watchband-Shop': { site: 'https://www.watchband-shop.com/', search: 'https://www.watchband-shop.com/search?search=' },
   'SecTime':     { site: 'https://www.sectime.co.uk/',     search: 'https://www.sectime.co.uk/index.php?main_page=advanced_search_result&keyword=' },
-  'Meridiano':   { site: 'https://www.meridiano.fr/',      search: 'https://www.meridiano.fr/search?q=' }
+  'Meridiano':   { site: 'https://www.meridiano.fr/',      search: 'https://www.meridiano.fr/search?q=' },
+  'WR Accessories': { site: 'https://wraccessories.com/',   search: 'https://wraccessories.com/search?q=' },
+  'Bliger':      { site: 'https://www.bliger.com/',        search: 'https://www.bliger.com/products/search?keyword=' }
 };
 
 /* The day the prices below were read off the suppliers. The parts list, the copy-out and the
@@ -126,6 +138,69 @@ var CATALOG = {
       drawing: 'https://miyotamovement.com/uploads/product/product_GRZasplzcESHFnDKI0.pdf',
       price: 52.00, supplier: 'AliExpress',
       spec: 'Ø26.00 · 3.90 mm · 28,800 vph · date at 3'
+    },
+    {
+      /* Miyota 8215: the 11 1/2 ligne standard automatic. Miyota's drawing gives Ø26.00 ×
+       * 5.67 mm, 7.40 mm overall (hand stack 1.73), posts 1.52 / 1.00 / 0.17, a 2.00 mm centre
+       * hole, stem 065-212 and a 2.35 × 1.90 mm date window at 3 on the 33E (the 36E puts the
+       * window at 6). Price from Allwatchparts, checked 2026-12-28. */
+      id: 'm8215', name: 'Miyota 8215', family: 'miyota8215', mount: 'miyota8215', dia: 26.0, height: 5.67, stack: 1.73,
+      handBores: { h: 1.52, m: 1.00, s: 0.17 }, date: 'date3',
+      drawing: 'https://miyotamovement.com/uploads/product/product_LGuS8EY5DX03RiBaJH.pdf',
+      price: 48.95, supplier: 'Allwatchparts', checked: '2026-12-28',
+      spec: 'Ø26.00 · 5.67 mm · 21,600 vph · date at 3'
+    },
+    {
+      /* Miyota 9039: the no-date 9015. Same 26 mm frame, 3.90 mm thick, same foot and hand
+       * positions; Miyota's drawing gives a 2.00 mm dial hole and no date wheel. Price from
+       * WR Accessories, checked 2026-12-29. */
+      id: 'm9039', name: 'Miyota 9039', family: 'miyota9015', mount: 'miyota9015', dia: 26.0, height: 3.90, stack: 2.10,
+      handBores: { h: 1.52, m: 1.00, s: 0.17 }, date: 'none',
+      drawing: 'https://miyotamovement.com/uploads/product/product_2H8AEsfxUtpdGwhk9Y.pdf',
+      price: 129.90, supplier: 'WR Accessories', checked: '2026-12-29',
+      spec: 'Ø26.00 · 3.90 mm · 28,800 vph · no date'
+    },
+    {
+      /* Miyota 9075: the 90-series true GMT. Ø26.00 × 4.92 mm, hand bores 1.52 / 1.00 / 0.17
+       * plus a 2.00 mm GMT post, date at 3. The dial drawing gives a 2.50 mm centre hole and
+       * the DH11 / DH12 feet (2:33 and 8:24) shared with the 9015. The pinion stack is 2.70 mm
+       * from the drawing's hand-post heights (1.20 + 0.60 + 0.45 + 0.45), so it gets its own
+       * mount and taller cases. Price from WR Accessories, checked 2026-12-29. */
+      id: 'm9075', name: 'Miyota 9075 GMT', family: 'miyota9075', mount: 'miyota9075', dia: 26.0, height: 4.92, stack: 2.70,
+      gmt: true, handBores: { h: 1.52, m: 1.00, s: 0.17, gmt: 2.00 }, date: 'date3',
+      drawing: 'https://miyotamovement.com/uploads/product/product_q7oxcb0QX4ifOT9vmZ.pdf',
+      price: 239.00, supplier: 'WR Accessories', checked: '2026-12-29',
+      spec: 'Ø26.00 · 4.92 mm · 28,800 vph · true GMT · date at 3'
+    },
+    {
+      /* Miyota 8205: the day-date 8215. Same 26 mm frame, 5.67 mm thick, same hands and dial
+       * feet; the day and date show at 3. Price from Allwatchparts, checked 2026-12-29. */
+      id: 'm8205', name: 'Miyota 8205', family: 'miyota8215', mount: 'miyota8215', dia: 26.0, height: 5.67, stack: 1.73,
+      handBores: { h: 1.52, m: 1.00, s: 0.17 }, date: 'daydate3',
+      drawing: 'https://miyotamovement.com/uploads/product/product_8jT5DEdzRXAsaSN2Bu.pdf',
+      price: 47.95, supplier: 'Allwatchparts', checked: '2026-12-29',
+      spec: 'Ø26.00 · 5.67 mm · 21,600 vph · day-date at 3'
+    },
+    {
+      /* Miyota 2115: the 10 1/2 ligne quartz with date at 3. Ø23.70 × 4.15 mm, hands
+       * 1.20 / 0.70 / 0.17, a 1.70 mm dial hole and the DH3 / DH4 feet (4:44 and 10:36).
+       * GESMART case spacer rings seat it in existing quartz and NH35 cases. Price from
+       * Hps1source, checked 2026-12-29. */
+      id: 'm2115', name: 'Miyota 2115 quartz', family: 'miyota2115', mount: 'miyota2115', dia: 23.7, height: 4.15, stack: 1.50,
+      handBores: { h: 1.20, m: 0.70, s: 0.17 }, date: 'date3',
+      drawing: 'https://miyotamovement.com/uploads/product/product_FREtlepYo6sNq5XQZD.pdf',
+      price: 6.95, supplier: 'Hps1source', checked: '2026-12-29',
+      spec: 'Ø23.70 · 4.15 mm · quartz · date at 3'
+    },
+    {
+      /* Miyota 2035: the 6 3/4 × 8 ligne quartz, 15.30 × 18.50 × 3.15 mm. Hands
+       * 1.20 / 0.70 / 0.17, a 1.70 mm dial hole and the DH1 / DH2 feet (5:18 and 11:34); no
+       * date. Price from Allwatchparts, checked 2026-12-29. */
+      id: 'm2035', name: 'Miyota 2035 quartz', family: 'miyota2035', mount: 'miyota2035', dia: 18.5, height: 3.15, stack: 1.50,
+      handBores: { h: 1.20, m: 0.70, s: 0.17 }, date: 'none',
+      drawing: 'https://miyotamovement.com/uploads/product/product_pgSIG6yWb0akqcUhDf.pdf',
+      price: 4.50, supplier: 'Allwatchparts', checked: '2026-12-29',
+      spec: '15.30 × 18.50 mm · 3.15 mm · quartz · no date'
     },
     {
       id: 'vk63', name: 'TMI VK63 meca-quartz', family: 'vk63', mount: 'vk63', dia: 30.8, height: 5.10, stack: 1.50,
@@ -343,6 +418,24 @@ var CATALOG = {
       from: 'vh68', to: 'nh35',
       price: 3.00, supplier: 'Meridiano', checked: '2026-12-27',
       spec: 'Seats VH68 in an NH35 / NH36 / NH38 / NH70 / NH72 case · NH35 dial feet holes · moulded plastic · custom dial needs the subdials at 2, 6 and 10'
+    },
+    {
+      id: 'a_2115_qt25', name: 'Miyota 2105/2115-to-quartz spacer ring',
+      from: 'miyota2115', to: 'qt25', dial: 'miyota2115',
+      price: 13.00, supplier: 'GESMART', checked: '2026-12-29',
+      spec: 'Ø25.5 × 5.0 mm plastic case ring · seats Miyota 2105 / 2115 in a 25.6 mm quartz case · 2115 dial feet kept'
+    },
+    {
+      id: 'a_2115_nh35', name: 'Miyota 2105/2115-to-NH35 spacer ring',
+      from: 'miyota2115', to: 'nh35', dial: 'miyota2115',
+      price: 12.00, supplier: 'GESMART', checked: '2026-12-29',
+      spec: 'Ø28 × 4.8 mm plastic case ring · seats Miyota 2105 / 2115 in an NH35 / NH36 / NH38 / NH34 case · 2115 dial feet kept'
+    },
+    {
+      id: 'a_2035_nh35', name: 'Miyota 2035-to-NH35 spacer ring',
+      from: 'miyota2035', to: 'nh35', dial: 'miyota2035',
+      price: 15.00, supplier: 'GESMART', checked: '2026-12-29',
+      spec: 'Ø28 × 3.7 mm plastic case ring (3 per pack) · seats a Miyota 2035 in an NH35 / NH36 / NH38 / NH34 case · 2035 dial feet kept'
     }
   ],
 
@@ -684,6 +777,31 @@ var CATALOG = {
       spec: 'Ø39 · lug 20 · 31.5 crystal · plain bezel'
     },
 
+    /* ---- Miyota 8215: its own 26 mm mount because it stands 5.67 mm tall, so no slim case
+     * takes it; the same Miyota crown thread, and every case here clears the 1.73 mm hand
+     * stack by 0.4 mm or more. ---- */
+    {
+      id: 'c40sport_8215', name: '40 mm sport diver case, Miyota 8215', family: 'miyota8215', finish: 'steel',
+      dia: 40, height: 13.4, lugWidth: 20, crystalDia: 31.5, dialOpening: 30.0,
+      bezelRecess: 38.0, crownThread: 'miyota-std', crownTube: 'push',
+      price: 72.00, supplier: 'AliExpress', checked: '2026-12-28',
+      spec: 'Ø40 · lug 20 · 31.5 mm crystal · 38.0 bezel · push crown'
+    },
+    {
+      id: 'c38dress_8215', name: '38 mm dress case, Miyota 8215', family: 'miyota8215', finish: 'steel',
+      dia: 38, height: 11.0, lugWidth: 20, crystalDia: 30.6, dialOpening: 29.4,
+      bezelRecess: null, crownThread: 'miyota-std', crownTube: 'push',
+      price: 88.00, supplier: 'Esslinger', checked: '2026-12-28',
+      spec: 'Ø38 · lug 20 · 30.6 crystal · 11.0 mm'
+    },
+    {
+      id: 'c40field_8215', name: '40 mm field case, Miyota 8215, brushed', family: 'miyota8215', finish: 'brushed',
+      dia: 40, height: 11.8, lugWidth: 20, crystalDia: 31.5, dialOpening: 30.0,
+      bezelRecess: null, crownThread: 'miyota-std', crownTube: 'push',
+      price: 70.00, supplier: 'AliExpress', checked: '2026-12-28',
+      spec: 'Ø40 · lug 20 · 31.5 crystal · brushed finish'
+    },
+
     /* ---- VK63: every one takes the two pushers the calibre is built with ---- */
     {
       id: 'c40chrono_pvd', name: '40 mm chrono case, black PVD', family: 'vk63', finish: 'black-pvd', pushers: 2,
@@ -835,6 +953,83 @@ var CATALOG = {
       bezelRecess: null, crownThread: 'sii-dt',
       price: 42.00, supplier: 'Cousins UK',
       spec: 'Ø26 · lug 12 · 20.0 crystal · 17.3 opening · 7.0 thick · gold plate'
+    },
+
+    /* ---- Miyota 9075: true GMT on the 26 mm Miyota footprint, 4.92 mm tall with a 2.70 mm
+     * pinion stack. Its own mount, so no slim 9015 case is offered; every case here clears
+     * the stack by 1.0 mm or more. ---- */
+    {
+      id: 'c40gmt_9075', name: '40 mm GMT diver case, Miyota 9075', family: 'miyota9075', finish: 'steel',
+      dia: 40, height: 12.6, lugWidth: 20, crystalDia: 31.5, dialOpening: 30.0,
+      bezelRecess: 38.0, crownThread: 'miyota-std', crownTube: 'push',
+      price: 86.00, supplier: 'AliExpress', checked: '2026-12-29',
+      spec: 'Ø40 · lug 20 · 31.5 crystal · 38.0 bezel · GMT hand clearance'
+    },
+    {
+      id: 'c39gmt_9075', name: '39 mm traveller case, Miyota 9075', family: 'miyota9075', finish: 'steel',
+      dia: 39, height: 11.4, lugWidth: 20, crystalDia: 30.6, dialOpening: 29.4,
+      bezelRecess: null, crownThread: 'miyota-std', crownTube: 'push',
+      price: 92.00, supplier: 'Esslinger', checked: '2026-12-29',
+      spec: 'Ø39 · lug 20 · 30.6 crystal · no bezel · GMT hand clearance'
+    },
+
+    /* ---- Miyota 2115 quartz: 23.7 mm across, so its own cases take the movement directly
+     * and the GESMART spacer rings seat it in existing quartz and NH35 cases. ---- */
+    {
+      id: 'c36dress_2115', name: '36 mm dress case, Miyota 2115', family: 'miyota2115', finish: 'steel',
+      dia: 36, height: 9.4, lugWidth: 18, crystalDia: 30.0, dialOpening: 28.8,
+      bezelRecess: null, crownThread: 'sii-dt', crownTube: 'push',
+      price: 58.00, supplier: 'Cousins UK', checked: '2026-12-29',
+      spec: 'Ø36 · lug 18 · 30.0 crystal · quartz slim dress'
+    },
+    {
+      id: 'c38sport_2115', name: '38 mm quartz sport case, Miyota 2115', family: 'miyota2115', finish: 'steel',
+      dia: 38, height: 9.8, lugWidth: 20, crystalDia: 30.5, dialOpening: 29.0,
+      bezelRecess: null, crownThread: 'sii-dt', crownTube: 'push',
+      price: 52.00, supplier: 'AliExpress', checked: '2026-12-29',
+      spec: 'Ø38 · lug 20 · 30.5 crystal · plain bezel'
+    },
+
+    /* ---- Miyota 2035 quartz: 15.3 × 18.5 mm, so its cases carry a movement holder and take
+     * the standard Ø27.5 quartz dial; a GESMART ring seats it in NH35 cases. ---- */
+    {
+      id: 'c34quartz_2035', name: '34 mm slim quartz case, Miyota 2035', family: 'miyota2035', finish: 'steel',
+      dia: 34, height: 8.0, lugWidth: 18, crystalDia: 30.0, dialOpening: 28.6,
+      bezelRecess: null, crownThread: 'sii-dt', crownTube: 'push',
+      price: 44.00, supplier: 'AliExpress', checked: '2026-12-29',
+      spec: 'Ø34 · lug 18 · 30.0 crystal · slim quartz'
+    },
+    {
+      id: 'c36gold_2035', name: '36 mm quartz case, gold plate, Miyota 2035', family: 'miyota2035', finish: 'gold-plate',
+      dia: 36, height: 8.6, lugWidth: 18, crystalDia: 30.0, dialOpening: 28.8,
+      bezelRecess: null, crownThread: 'sii-dt', crownTube: 'push',
+      price: 49.00, supplier: 'Esslinger', checked: '2026-12-29',
+      spec: 'Ø36 · lug 18 · 30.0 crystal · gold plate'
+    },
+
+    /* ---- Bliger (bliger.com), checked 2026-12-29. Their cases take several calibres; each
+     * row here names the one family it is offered as. Crystal seats follow the listing's
+     * bezel and dial range and the standard crystals the catalogue already carries. ---- */
+    {
+      id: 'c40diver_bliger', name: 'Bliger 40 mm dive case, 316L', family: 'nh35', finish: 'steel', gmtClear: true,
+      dia: 40, height: 13.0, lugWidth: 20, crystalDia: 31.5, dialOpening: 29.6,
+      bezelRecess: 38.0, crownThread: 'sii-dt', crownTube: 'screw',
+      price: 27.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø40 · 13 mm · lug 20 · 38.0 bezel · 28.5–29.3 dial · screw-down crown'
+    },
+    {
+      id: 'c40bronze_bliger', name: 'Bliger 40 mm Explorer-style case, bronze', family: 'nh35', finish: 'bronze', gmtClear: true,
+      dia: 40, height: 11.8, lugWidth: 20, crystalDia: 30.6, dialOpening: 29.2,
+      bezelRecess: null, fixedBezel: { scale: 'gmt24', ink: '#261c10' }, crownThread: 'sii-dt', crownTube: 'screw',
+      price: 35.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø40 · 11.8 mm · lug 20 · 28.6–29.0 dial · 24 h engraved bezel · screw-down crown'
+    },
+    {
+      id: 'c40chrono_bliger', name: 'Bliger 40 mm tachymeter chrono case, 316L', family: 'vk63', finish: 'steel', pushers: 2,
+      dia: 40, height: 15.5, lugWidth: 20, crystalDia: 31.5, dialOpening: 31.7,
+      bezelRecess: null, fixedBezel: { scale: 'tachymetre', ink: '#1c2024', label: 'TACHYMÈTRE' }, crownThread: 'sii-dt', crownTube: 'screw',
+      price: 28.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø40 · 15.5 mm · lug 20 · 31.5 dial · fixed tachymeter bezel · 2 pushers · screw crown'
     }
   ],
 
@@ -919,13 +1114,13 @@ var CATALOG = {
     },
     {
       id: 'd_panda', name: 'Panda chrono dial', family: 'vk63', dia: 29.0,
-      date: 'date430', subdials: '369', color: '#ece9e1', accent: '#22262b', texture: 'matte', indices: 'baton',
+      date: 'date430', subdials: '369', color: '#ece9e1', subColor: '#1b1e22', accent: '#22262b', texture: 'matte', indices: 'baton',
       price: 38.00, supplier: 'AliExpress',
       spec: 'Ø29.0 · 3-6-9 registers · date at 4:30'
     },
     {
       id: 'd_revpanda', name: 'Reverse-panda chrono dial', family: 'vk63', dia: 29.0,
-      date: 'date430', subdials: '369', color: '#14181d', accent: '#e9e6de', texture: 'matte', indices: 'baton',
+      date: 'date430', subdials: '369', color: '#14181d', subColor: '#ece9e1', accent: '#e9e6de', texture: 'matte', indices: 'baton',
       price: 38.00, supplier: 'AliExpress',
       spec: 'Ø29.0 · 3-6-9 registers · date at 4:30'
     },
@@ -1034,7 +1229,7 @@ var CATALOG = {
     },
     {
       id: 'd_panda_gilt', name: 'Panda gilt chrono dial', family: 'vk63', dia: 29.0,
-      date: 'date430', subdials: '369', color: '#ece9e1', accent: '#b08d4f', texture: 'matte', indices: 'applied',
+      date: 'date430', subdials: '369', color: '#ece9e1', subColor: '#1b1e22', accent: '#b08d4f', texture: 'matte', indices: 'applied',
       price: 46.00, supplier: 'Esslinger',
       spec: 'Ø29.0 · 3-6-9 registers · date at 4:30 · gilt indices'
     },
@@ -1283,16 +1478,36 @@ var CATALOG = {
       spec: 'Ø28.0 · date at 3 · printed batons and track'
     },
 
+    /* ---- Miyota 8215, 28.5 mm: date at 3 for the 33E, feet as on the 33E drawing ---- */
+    {
+      id: 'd_8215_blue_sun', name: 'Miyota 8215 sunray blue dial', family: 'miyota8215', dia: 28.5,
+      date: 'date3', color: '#16365c', accent: '#dfe6ee', texture: 'sunray', indices: 'applied',
+      price: 30.00, supplier: 'AliExpress', checked: '2026-12-28',
+      spec: 'Ø28.5 · date at 3 · applied batons'
+    },
+    {
+      id: 'd_8215_black_sun', name: 'Miyota 8215 sunray black dial', family: 'miyota8215', dia: 28.5,
+      date: 'date3', color: '#0e1116', accent: '#e6e9ec', texture: 'sunray', indices: 'applied',
+      price: 29.00, supplier: 'AliExpress', checked: '2026-12-28',
+      spec: 'Ø28.5 · date at 3 · applied batons'
+    },
+    {
+      id: 'd_8215_white_mat', name: 'Miyota 8215 matte white dial', family: 'miyota8215', dia: 28.5,
+      date: 'date3', color: '#e9e6de', accent: '#2a2f36', texture: 'matte', indices: 'printed',
+      price: 24.00, supplier: 'AliExpress', checked: '2026-12-28',
+      spec: 'Ø28.5 · date at 3 · printed track'
+    },
+
     /* ---- VK63, 29.0 mm: 3-6-9 registers and a date at 4:30, which the calibre needs ---- */
     {
       id: 'd_chrono_yellow', name: 'Yellow panda chrono dial', family: 'vk63', dia: 29.0,
-      date: 'date430', subdials: '369', color: '#e8c34a', accent: '#22262b', texture: 'matte', indices: 'applied',
+      date: 'date430', subdials: '369', color: '#e8c34a', subColor: '#1b1e22', accent: '#22262b', texture: 'matte', indices: 'applied',
       price: 37.00, supplier: 'AliExpress', checked: '2026-12-10',
       spec: 'Ø29.0 · 3-6-9 registers · date at 4:30'
     },
     {
       id: 'd_chrono_blue_panda', name: 'Blue panda chrono dial', family: 'vk63', dia: 29.0,
-      date: 'date430', subdials: '369', color: '#1c3f6e', accent: '#ece9e1', texture: 'sunray', indices: 'applied',
+      date: 'date430', subdials: '369', color: '#1c3f6e', subColor: '#ece9e1', accent: '#ece9e1', texture: 'sunray', indices: 'applied',
       price: 39.00, supplier: 'AliExpress', checked: '2026-12-10',
       spec: 'Ø29.0 · 3-6-9 registers · date at 4:30'
     },
@@ -1330,13 +1545,13 @@ var CATALOG = {
     /* ---- VK64, 29.0 mm: 24-hour at 3 and 60-minute at 9, date at 6 ---- */
     {
       id: 'd_vk64_panda', name: 'VK64 bicompax panda dial', family: 'vk64', dia: 29.0,
-      date: 'date6', subdials: '39vk', color: '#ece9e1', accent: '#22262b', texture: 'matte', indices: 'baton',
+      date: 'date6', subdials: '39vk', color: '#ece9e1', subColor: '#1b1e22', accent: '#22262b', texture: 'matte', indices: 'baton',
       price: 39.00, supplier: 'AliExpress',
       spec: 'Ø29.0 · 24-h at 3 · 60-min at 9 · date at 6'
     },
     {
       id: 'd_vk64_revpanda', name: 'VK64 bicompax reverse-panda dial', family: 'vk64', dia: 29.0,
-      date: 'date6', subdials: '39vk', color: '#14181d', accent: '#e9e6de', texture: 'matte', indices: 'baton',
+      date: 'date6', subdials: '39vk', color: '#14181d', subColor: '#ece9e1', accent: '#e9e6de', texture: 'matte', indices: 'baton',
       price: 39.00, supplier: 'AliExpress',
       spec: 'Ø29.0 · 24-h at 3 · 60-min at 9 · date at 6'
     },
@@ -1368,7 +1583,7 @@ var CATALOG = {
     },
     {
       id: 'd_st19_panda', name: 'Two-register panda dial', family: 'st1901', dia: 30.0,
-      date: 'none', subdials: '39', color: '#ece9e1', accent: '#22262b', texture: 'matte', indices: 'printed',
+      date: 'none', subdials: '39', color: '#ece9e1', subColor: '#1b1e22', accent: '#22262b', texture: 'matte', indices: 'printed',
       price: 44.00, supplier: 'AliExpress', checked: '2026-12-10',
       spec: 'Ø30.0 · small sec at 9 · 30-min at 3'
     },
@@ -1412,7 +1627,7 @@ var CATALOG = {
     },
     {
       id: 'd_7750_panda', name: '7750 twelve-register panda, gilt', family: 'v7750', dia: 30.0,
-      date: 'date3', subdials: '6912', color: '#ece9e1', accent: '#b08d4f', texture: 'matte', indices: 'applied',
+      date: 'date3', subdials: '6912', color: '#ece9e1', subColor: '#1b1e22', accent: '#b08d4f', texture: 'matte', indices: 'applied',
       price: 52.00, supplier: 'Esslinger', checked: '2026-12-10',
       spec: 'Ø30.0 · 30-min at 12 · small sec at 9 · 12-hr at 6 · date at 3 · gilt indices'
     },
@@ -1575,7 +1790,7 @@ var CATALOG = {
     },
     {
       id: 'd_m6s21_panda', name: 'Miyota 6S21 panda chrono dial', family: 'miyota6s21', dia: 32.5,
-      date: 'date430', subdials: '39c', color: '#ece9e1', accent: '#22262b', texture: 'matte', indices: 'baton',
+      date: 'date430', subdials: '39c', color: '#ece9e1', subColor: '#1b1e22', accent: '#22262b', texture: 'matte', indices: 'baton',
       price: 34.00, supplier: 'AliExpress',
       spec: 'Ø32.5 · small sec at 3 · 60-min at 9 · date at 4:30'
     },
@@ -1608,6 +1823,347 @@ var CATALOG = {
       date: 'none', color: '#d8c9a8', accent: '#3a2418', texture: 'sunray', indices: 'applied',
       price: 19.00, supplier: 'Cousins UK',
       spec: 'Ø17.0 · no window · champagne sunray'
+    },
+
+    /* ---- Miyota 9039: no-date dials on the 9015 feet (also fit the 9015) ---- */
+    {
+      id: 'd_miyota_blue_nd', name: 'Miyota sunray blue dial, no date', family: 'miyota9015', dia: 28.0,
+      date: 'none', hideDate: true, color: '#16365c', accent: '#dfe6ee', texture: 'sunray', indices: 'applied',
+      price: 30.00, supplier: 'WR Accessories', checked: '2026-12-29',
+      spec: 'Ø28.0 · no date · applied batons'
+    },
+    {
+      id: 'd_miyota_white_nd', name: 'Miyota silver white dial, no date', family: 'miyota9015', dia: 28.0,
+      date: 'none', hideDate: true, color: '#e9e7e1', accent: '#22262b', texture: 'sunray', indices: 'applied',
+      price: 32.00, supplier: 'Namoki Mods', checked: '2026-12-29',
+      spec: 'Ø28.0 · no date · applied batons'
+    },
+
+    /* ---- Miyota 9075 GMT: Ø28.0, date at 3 and a 24-hour track, 2.50 mm centre hole ---- */
+    {
+      id: 'd_9075_blue_gmt', name: 'Miyota 9075 blue GMT dial', family: 'miyota9075', dia: 28.0,
+      date: 'date3', gmtTrack: true, color: '#123252', accent: '#e6c27a', texture: 'sunray', indices: 'applied',
+      price: 38.00, supplier: 'Namoki Mods', checked: '2026-12-29',
+      spec: 'Ø28.0 · 24 h track · date at 3'
+    },
+    {
+      id: 'd_9075_black_gmt', name: 'Miyota 9075 black GMT dial', family: 'miyota9075', dia: 28.0,
+      date: 'date3', gmtTrack: true, color: '#10141a', accent: '#dfe6ee', texture: 'matte', indices: 'baton',
+      price: 34.00, supplier: 'AliExpress', checked: '2026-12-29',
+      spec: 'Ø28.0 · 24 h track · date at 3'
+    },
+
+    /* ---- Miyota 8205: day-date dials on the 8215 feet ---- */
+    {
+      id: 'd_8205_black_daydate', name: 'Miyota 8205 black day-date dial', family: 'miyota8215', dia: 28.5,
+      date: 'daydate3', color: '#10141a', accent: '#e6e9ec', texture: 'sunray', indices: 'applied',
+      price: 31.00, supplier: 'AliExpress', checked: '2026-12-29',
+      spec: 'Ø28.5 · day-date at 3 · applied batons'
+    },
+    {
+      id: 'd_8205_silver_daydate', name: 'Miyota 8205 silver day-date dial', family: 'miyota8215', dia: 28.5,
+      date: 'daydate3', color: '#dcd9d1', accent: '#22262b', texture: 'sunray', indices: 'applied',
+      price: 33.00, supplier: 'Namoki Mods', checked: '2026-12-29',
+      spec: 'Ø28.5 · day-date at 3 · applied batons'
+    },
+
+    /* ---- Miyota 2115 quartz: Ø27.5 dials, date at 3 ---- */
+    {
+      id: 'd_2115_white', name: 'Miyota 2115 white dial, date', family: 'miyota2115', dia: 27.5,
+      date: 'date3', color: '#f0eee8', accent: '#2a2f36', texture: 'matte', indices: 'baton',
+      price: 18.00, supplier: 'AliExpress', checked: '2026-12-29',
+      spec: 'Ø27.5 · date at 3 · printed track'
+    },
+    {
+      id: 'd_2115_blue', name: 'Miyota 2115 sunray blue dial, date', family: 'miyota2115', dia: 27.5,
+      date: 'date3', color: '#16324f', accent: '#e6e9ec', texture: 'sunray', indices: 'applied',
+      price: 22.00, supplier: 'Namoki Mods', checked: '2026-12-29',
+      spec: 'Ø27.5 · date at 3 · applied batons'
+    },
+
+    /* ---- Miyota 2035 quartz: Ø27.5 no-date dials ---- */
+    {
+      id: 'd_2035_white', name: 'Miyota 2035 white dial', family: 'miyota2035', dia: 27.5,
+      date: 'none', hideDate: true, color: '#f1efe9', accent: '#22262b', texture: 'matte', indices: 'printed',
+      price: 15.00, supplier: 'AliExpress', checked: '2026-12-29',
+      spec: 'Ø27.5 · no date · printed batons'
+    },
+    {
+      id: 'd_2035_blue', name: 'Miyota 2035 sunray blue dial', family: 'miyota2035', dia: 27.5,
+      date: 'none', hideDate: true, color: '#16324f', accent: '#dfe6ee', texture: 'sunray', indices: 'applied',
+      price: 18.00, supplier: 'Namoki Mods', checked: '2026-12-29',
+      spec: 'Ø27.5 · no date · applied batons'
+    },
+
+    /* ---- Bliger dials, checked 2026-12-29. Sizes and date windows come from the listing,
+     * its colour selector and the variant photos; each dial is filed under the calibre its
+     * feet are cut for. Where the shop sells one colour with and without its logo, the row
+     * here is the unprinted face; where it sells separate colours, each has its own row. ---- */
+    {
+      id: 'd_bliger_nh35_swirl', name: 'Bliger swirl dial, blue', family: 'nh35', dia: 28.5,
+      date: 'date3', color: '#1f3f75', accent: '#e6e9ec', texture: 'sunray', indices: 'applied',
+      blgKit: 'swirl', track: false,
+      price: 10.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø28.5 · date at 3 · swirl field · framed markers: V at 12, wedges at 6 and 9, round batons · no minute track'
+    },
+    {
+      id: 'd_bliger_nh35_swirl_white', name: 'Bliger swirl dial, white', family: 'nh35', dia: 28.5,
+      date: 'date3', color: '#e9ebee', accent: '#b8bfc7', texture: 'sunray', indices: 'applied',
+      blgKit: 'swirl', track: false,
+      price: 10.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø28.5 · date at 3 · swirl field · framed markers: V at 12, wedges at 6 and 9, round batons · no minute track'
+    },
+    {
+      id: 'd_bliger_nh35_swirl_green', name: 'Bliger swirl dial, green', family: 'nh35', dia: 28.5,
+      date: 'date3', color: '#1f8a5c', accent: '#e6e9ec', texture: 'sunray', indices: 'applied',
+      blgKit: 'swirl', track: false,
+      price: 10.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø28.5 · date at 3 · swirl field · framed markers: V at 12, wedges at 6 and 9, round batons · no minute track'
+    },
+    {
+      id: 'd_bliger_nh35_swirl_black', name: 'Bliger swirl dial, black', family: 'nh35', dia: 28.5,
+      date: 'date3', color: '#17191d', accent: '#e6e9ec', texture: 'sunray', indices: 'applied',
+      blgKit: 'swirl', track: false,
+      price: 10.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø28.5 · date at 3 · swirl field · framed markers: V at 12, wedges at 6 and 9, round batons · no minute track'
+    },
+    {
+      id: 'd_bliger_nh35_roman', name: 'Bliger Roman sunburst dial, black/gold', family: 'nh35', dia: 29.0,
+      date: 'date3', color: '#0f1216', accent: '#d8b46a', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
+      blgKit: 'roman', blgTrack: 'railroad', track: true,
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø29.0 · date at 3 · sunburst · gold Roman numerals at even hours · plain batons at odd hours · railroad minute track · no lume'
+    },
+    {
+      id: 'd_bliger_nh35_roman_white_gold', name: 'Bliger Roman sunburst dial, white/gold', family: 'nh35', dia: 29.0,
+      date: 'date3', color: '#e9ecef', accent: '#c9a45c', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
+      blgKit: 'roman', blgTrack: 'railroad', track: true,
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø29.0 · date at 3 · sunburst · gold Roman numerals at even hours · plain batons at odd hours · railroad minute track · no lume'
+    },
+    {
+      id: 'd_bliger_nh35_roman_gold', name: 'Bliger Roman sunburst dial, gold', family: 'nh35', dia: 29.0,
+      date: 'date3', color: '#c19a4b', accent: '#e6c67a', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
+      blgKit: 'roman', blgTrack: 'railroad', track: true,
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø29.0 · date at 3 · sunburst · gold Roman numerals at even hours · plain batons at odd hours · railroad minute track · no lume'
+    },
+    {
+      id: 'd_bliger_nh35_roman_red', name: 'Bliger Roman sunburst dial, red/silver', family: 'nh35', dia: 29.0,
+      date: 'date3', color: '#8f1f24', accent: '#e4e7ea', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
+      blgKit: 'roman', blgTrack: 'railroad', track: true,
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø29.0 · date at 3 · sunburst · silver Roman numerals at even hours · plain batons at odd hours · railroad minute track · no lume'
+    },
+    {
+      id: 'd_bliger_nh35_roman_rose', name: 'Bliger Roman sunburst dial, white/rose', family: 'nh35', dia: 29.0,
+      date: 'date3', color: '#e9ecef', accent: '#cf947f', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
+      blgKit: 'roman', blgTrack: 'railroad', track: true,
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø29.0 · date at 3 · sunburst · rose-gold Roman numerals at even hours · plain batons at odd hours · railroad minute track · no lume'
+    },
+    {
+      id: 'd_bliger_nh34_wave', name: 'Bliger GMT wave dial, blue', family: 'nh34', dia: 29.0,
+      date: 'date3', gmtTrack: true, color: '#1f4d7d', accent: '#e6e9ec', texture: 'matte', indices: 'applied',
+      blgKit: 'wave', blgGmt: true, blgTrack: 'ticks', track: true,
+      price: 15.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø29.0 · date at 3 · 24 h numerals 2–22 · wave grain · double baton at 12, batons at 6 and 9, lume dots · minute ticks · green lume · listing also sells 31 mm fit for 3804 GMT cases'
+    },
+    {
+      id: 'd_bliger_nh34_wave_white', name: 'Bliger GMT wave dial, white', family: 'nh34', dia: 29.0,
+      date: 'date3', gmtTrack: true, color: '#e8e4d9', accent: '#8c939b', texture: 'matte', indices: 'applied',
+      blgKit: 'wave', blgGmt: true, blgTrack: 'ticks', track: true, ink: '#30363c',
+      price: 15.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø29.0 · date at 3 · 24 h numerals 2–22 · wave grain · double baton at 12, batons at 6 and 9, lume dots · minute ticks · green lume'
+    },
+    {
+      id: 'd_bliger_nh34_wave_black', name: 'Bliger GMT wave dial, black', family: 'nh34', dia: 29.0,
+      date: 'date3', gmtTrack: true, color: '#1c1f24', accent: '#e2e7ec', texture: 'matte', indices: 'applied',
+      blgKit: 'wave', blgGmt: true, blgTrack: 'ticks', track: true,
+      price: 15.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø29.0 · date at 3 · 24 h numerals 2–22 · wave grain · double baton at 12, batons at 6 and 9, lume dots · minute ticks · green lume'
+    },
+    {
+      id: 'd_bliger_8215_blue', name: 'Bliger 29.2 mm blue dial, date', family: 'miyota8215', dia: 29.2,
+      date: 'date3', color: '#1f3f86', accent: '#dfe6ee', texture: 'sunray', indices: 'applied',
+      blgKit: 'batons', blgTrack: 'railroad', track: true,
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø29.2 · date at 3 · sunray · lume batons · railroad minute track · green lume · logo or no-logo print'
+    },
+    {
+      id: 'd_bliger_8215_black', name: 'Bliger 29.2 mm black dial, date', family: 'miyota8215', dia: 29.2,
+      date: 'date3', color: '#15171b', accent: '#e0e5ea', texture: 'sunray', indices: 'applied',
+      blgKit: 'batons', blgTrack: 'railroad', track: true,
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø29.2 · date at 3 · sunray · lume batons · railroad minute track · green lume · logo or no-logo print'
+    },
+    {
+      id: 'd_bliger_8215_white', name: 'Bliger 29.2 mm white dial, date', family: 'miyota8215', dia: 29.2,
+      date: 'date3', color: '#e8e9e8', accent: '#b9bfc5', texture: 'sunray', indices: 'applied',
+      blgKit: 'batons', blgTrack: 'railroad', track: true,
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø29.2 · date at 3 · sunray · lume batons · railroad minute track · green lume · logo or no-logo print'
+    },
+    {
+      id: 'd_bliger_ronda_roman', name: 'Bliger Ronda Roman dial, blue', family: 'ronda515', dia: 29.0,
+      date: 'date3', color: '#2b47b0', accent: '#e6e9ec', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
+      blgKit: 'ronda', blgTrack: 'ronda', track: true,
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø29.0 · date at 3 · Roman numerals · 5–60 minute numerals and ticks · triangle at 12, batons at 6 and 9 · printed or clean lower half'
+    },
+    {
+      id: 'd_bliger_ronda_roman_black', name: 'Bliger Ronda Roman dial, black', family: 'ronda515', dia: 29.0,
+      date: 'date3', color: '#15171b', accent: '#e2e7ec', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
+      blgKit: 'ronda', blgTrack: 'ronda', track: true,
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø29.0 · date at 3 · Roman numerals · 5–60 minute numerals and ticks · triangle at 12, batons at 6 and 9'
+    },
+    {
+      id: 'd_bliger_ronda_roman_white', name: 'Bliger Ronda Roman dial, white', family: 'ronda515', dia: 29.0,
+      date: 'date3', color: '#e9e8e2', accent: '#bfc4c8', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
+      blgKit: 'ronda', blgTrack: 'ronda', track: true,
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø29.0 · date at 3 · Roman numerals · 5–60 minute numerals and ticks · triangle at 12, batons at 6 and 9'
+    },
+    {
+      id: 'd_bliger_ronda_roman_white_blue', name: 'Bliger Ronda Roman dial, white/blue', family: 'ronda515', dia: 29.0,
+      date: 'date3', color: '#ebeae4', accent: '#263f9e', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
+      blgKit: 'ronda', blgTrack: 'ronda', track: true,
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø29.0 · date at 3 · blue Roman numerals · 5–60 minute numerals and ticks · triangle at 12, batons at 6 and 9'
+    },
+    {
+      id: 'd_bliger_ronda_roman_grey', name: 'Bliger Ronda Roman dial, grey', family: 'ronda515', dia: 29.0,
+      date: 'date3', color: '#4c5258', accent: '#e2e7ec', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
+      blgKit: 'ronda', blgTrack: 'ronda', track: true,
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø29.0 · date at 3 · Roman numerals · 5–60 minute numerals and ticks · triangle at 12, batons at 6 and 9'
+    },
+    {
+      id: 'd_bliger_vk63_black', name: 'Bliger VK63 black chrono dial, 31.5', family: 'vk63', dia: 31.5,
+      date: 'date430', subdials: '369', color: '#15181c', subColor: '#1f2329', accent: '#e6e9ec', texture: 'sunray', indices: 'applied',
+      blgKit: 'vk63dots', blgTrack: 'ticks', track: true, subScale: { style: 'disc', ink: '#e8ecef', spots: { '3': { labels: [[0,'24'],[120,'8'],[240,'16']] }, '6': { labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']] }, '9': { labels: [[0,'60'],[120,'20'],[240,'40']] } } },
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø31.5 · 3-6-9 registers · date at 4:30 · minute ticks · lume batons · printed register scales · green lume · logo or no-logo print'
+    },
+    {
+      id: 'd_bliger_vk63_white', name: 'Bliger VK63 white chrono dial, 31.5', family: 'vk63', dia: 31.5,
+      date: 'date430', subdials: '369', color: '#ecebe5', subColor: '#e4e3dd', accent: '#23272d', texture: 'matte', indices: 'applied',
+      blgKit: 'vk63dots', blgTrack: 'ticks', track: true, trackInk: '#23272d', markMetal: '#d5dae0', subScale: { style: 'disc', ink: '#22262b', spots: { '3': { labels: [[0,'24'],[120,'8'],[240,'16']] }, '6': { labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']] }, '9': { labels: [[0,'60'],[120,'20'],[240,'40']] } } },
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø31.5 · 3-6-9 registers · date at 4:30 · minute ticks · lume batons · white registers with printed scales · green lume'
+    },
+    {
+      id: 'd_bliger_vk63_champagne', name: 'Bliger VK63 champagne chrono dial, 31.5', family: 'vk63', dia: 31.5,
+      date: 'date430', subdials: '369', color: '#cbbf98', subColor: '#17191d', accent: '#e9e4d2', texture: 'sunray', indices: 'applied',
+      blgKit: 'vk63dots', blgTrack: 'ticks', track: true, subScale: { style: 'disc', ink: '#e8ecef', spots: { '3': { labels: [[0,'24'],[120,'8'],[240,'16']] }, '6': { labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']] }, '9': { labels: [[0,'60'],[120,'20'],[240,'40']] } } },
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø31.5 · 3-6-9 registers · date at 4:30 · minute ticks · lume batons · black registers with printed scales · green lume · logo or no-logo print'
+    },
+    {
+      id: 'd_bliger_vk63_green', name: 'Bliger VK63 green chrono dial, 31.5', family: 'vk63', dia: 31.5,
+      date: 'date430', subdials: '369', color: '#245c45', subColor: '#12261d', accent: '#e6e9ec', texture: 'sunray', indices: 'applied',
+      blgKit: 'vk63dots', blgTrack: 'ticks', track: true, subScale: { style: 'disc', ink: '#e8ecef', spots: { '3': { labels: [[0,'24'],[120,'8'],[240,'16']] }, '6': { labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']] }, '9': { labels: [[0,'60'],[120,'20'],[240,'40']] } } },
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø31.5 · 3-6-9 registers · date at 4:30 · minute ticks · lume batons · dark registers with printed scales · green lume · logo or no-logo print'
+    },
+    {
+      id: 'd_bliger_vk63_white_red', name: 'Bliger VK63 white/red chrono dial, 31.5', family: 'vk63', dia: 31.5,
+      date: 'date430', subdials: '369', color: '#efeee8', subColor: '#1b1e22', accent: '#b5342d', texture: 'matte', indices: 'applied',
+      blgKit: 'vk63', track: true, markMetal: '#d9dee4', band: { color: '#101214', inner: 13.15, track: '#b5342d', double: true }, subScale: { style: 'disc', ink: '#e8ecef', bars: 12, cross: true, spots: { '3': { labels: [[0,'24'],[120,'8'],[240,'16']] }, '6': { labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']] }, '9': { labels: [[0,'60'],[120,'20'],[240,'40']] } } },
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø31.5 · 3-6-9 registers · date at 4:30 · black outer band with red double minute track · lume batons · dark registers with printed scales'
+    },
+    {
+      id: 'd_bliger_vk63_nodate', name: 'Bliger VK63 white dial, no date', family: 'vk63', dia: 30.0,
+      date: 'none', hideDate: true, subdials: '369', color: '#ece9e1', subColor: '#3b3f43', accent: '#22262b', texture: 'matte', indices: 'applied',
+      blgKit: 'vk63', track: true, markMetal: '#d5dae0', band: { color: '#111317', inner: 12.1, track: '#b5342d', double: false }, subScale: { style: 'vk63nd', upright: true, labelAt: 0.76, labelSize: 1.02, ink: '#e9eef2', spots: { '3': { labels: [[0,'24'],[90,'6'],[180,'12'],[270,'18']], markers: [30,60,120,150,210,240,300,330] }, '6': { labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']], markers: [30,60,120,150,210,240,300,330] }, '9': { labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']], markers: [30,60,120,150,210,240,300,330] } } },
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø30.0 · 3-6-9 registers · date hidden · black outer chapter ring with red minute ticks · lume batons · grey registers: 24/6/12/18 at 3, 60/15/30/45 at 6 and 9, square-and-stem markers, centre spokes · logo or no-logo print'
+    },
+    {
+      id: 'd_bliger_vk63_nodate_black', name: 'Bliger VK63 black dial, no date', family: 'vk63', dia: 30.0,
+      date: 'none', hideDate: true, subdials: '369', color: '#121418', subColor: '#d8ceb4', accent: '#dfe4e9', texture: 'matte', indices: 'applied',
+      blgKit: 'vk63', track: true, markMetal: '#d5dae0', band: { color: '#d8cdb2', inner: 12.1, track: '#b5342d', double: false }, subScale: { style: 'vk63nd', upright: true, labelAt: 0.76, labelSize: 1.02, ink: '#242320', spots: { '3': { labels: [[0,'24'],[90,'6'],[180,'12'],[270,'18']], markers: [30,60,120,150,210,240,300,330] }, '6': { labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']], markers: [30,60,120,150,210,240,300,330] }, '9': { labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']], markers: [30,60,120,150,210,240,300,330] } } },
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø30.0 · 3-6-9 registers · date hidden · cream outer chapter ring with red minute ticks · lume batons · cream registers: 24/6/12/18 at 3, 60/15/30/45 at 6 and 9, square-and-stem markers, centre spokes · logo or no-logo print'
+    },
+    {
+      id: 'd_bliger_vk63_nodate_31_champagne', name: 'Bliger VK63 champagne dial, no date, 31.5', family: 'vk63', dia: 31.5,
+      date: 'none', hideDate: true, subdials: '369', color: '#e8ddb8', subColor: '#34383b', accent: '#1b1d21', texture: 'matte', indices: 'applied',
+      blgKit: 'vk63', track: true, markMetal: '#d5dae0', band: { color: '#101214', inner: 12.95, track: '#b5342d', double: true }, subScale: { style: 'vk63nd', upright: true, labelAt: 0.76, labelSize: 1.02, ink: '#e8ecef', spots: { '3': { labels: [[0,'30'],[120,'10'],[240,'20']], markers: [60,180,300], ticks: 30 }, '6': { labels: [[0,'12'],[90,'3'],[180,'6'],[270,'9']], markers: [30,60,120,150,210,240,300,330] }, '9': { labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']], markers: [30,60,120,150,210,240,300,330] } } },
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø31.5 · 3-6-9 registers · date hidden · black outer chapter ring with red double minute ticks · lume batons · dark registers: 30/10/20 on a 30-tick 30-minute scale at 3, 12/3/6/9 at 6, 60/15/30/45 at 9, square-and-stem markers, centre spokes · logo or no-logo print'
+    },
+    {
+      id: 'd_bliger_vk64_white', name: 'Bliger VK64 white dial, 30', family: 'vk64', dia: 30.0,
+      date: 'date6', subdials: '39vk', color: '#e9e8e4', subColor: '#1b1e22', accent: '#c9c6be', texture: 'matte', indices: 'baton',
+      blgKit: 'vk64', blgTrack: 'ticks', track: true, markMetal: '#cfd4d8', trackInk: '#2e3338', subScale: { style: 'disc', upright: true, labelAt: 0.59, labelSize: 1.05, ink: '#e8ecef', spots: { '3': { labels: [[0,'24'],[120,'8'],[240,'18']] }, '9': { labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']] } } },
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø30.0 · 24-h at 3 · 60-min at 9 · date at 6 · triangle at 12, silver lume dot markers · minute ticks · dark registers with printed scales · green lume'
+    },
+    {
+      id: 'd_bliger_vk64_gold', name: 'Bliger VK64 gold dial, 30', family: 'vk64', dia: 30.0,
+      date: 'date6', subdials: '39vk', color: '#d6b44c', subColor: '#17191d', accent: '#17191d', texture: 'sunray', indices: 'baton',
+      blgKit: 'vk64', blgTrack: 'ticks', track: true, markMetal: '#d8b46a', trackInk: '#17191d', subScale: { style: 'disc', upright: true, labelAt: 0.59, labelSize: 1.05, ink: '#e8ecef', spots: { '3': { labels: [[0,'24'],[120,'8'],[240,'18']] }, '9': { labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']] } } },
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø30.0 · 24-h at 3 · 60-min at 9 · date at 6 · triangle at 12, gold lume dot markers · minute ticks · black registers with printed scales · green lume'
+    },
+    {
+      id: 'd_bliger_vk64_black', name: 'Bliger VK64 black dial, 30', family: 'vk64', dia: 30.0,
+      date: 'date6', subdials: '39vk', color: '#121417', subColor: '#d9d2bd', accent: '#d9c9a5', texture: 'matte', indices: 'baton',
+      blgKit: 'vk64', blgTrack: 'ticks', track: true, trackInk: '#d9c9a5', subScale: { style: 'disc', upright: true, labelAt: 0.59, labelSize: 1.05, ink: '#20242a', spots: { '3': { labels: [[0,'24'],[120,'8'],[240,'18']] }, '9': { labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']] } } },
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø30.0 · 24-h at 3 · 60-min at 9 · date at 6 · triangle at 12, black lume dot markers · minute ticks · cream registers with printed scales · green lume'
+    },
+    {
+      id: 'd_bliger_vk64_pink', name: 'Bliger VK64 pink dial, 30', family: 'vk64', dia: 30.0,
+      date: 'date6', subdials: '39vk', color: '#d98b98', subColor: '#22201f', accent: '#efe6d6', texture: 'matte', indices: 'baton',
+      blgKit: 'vk64', blgTrack: 'ticks', track: true, subScale: { style: 'disc', upright: true, labelAt: 0.59, labelSize: 1.05, ink: '#e8ecef', spots: { '3': { labels: [[0,'24'],[120,'8'],[240,'18']] }, '9': { labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']] } } },
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø30.0 · 24-h at 3 · 60-min at 9 · date at 6 · triangle at 12, pink lume dot markers · minute ticks · black registers with printed scales · green lume'
+    },
+    {
+      id: 'd_bliger_vk64_blue', name: 'Bliger VK64 blue dial, 30', family: 'vk64', dia: 30.0,
+      date: 'date6', subdials: '39vk', color: '#1b2554', subColor: '#dfdccb', accent: '#e6e2d2', texture: 'matte', indices: 'baton',
+      blgKit: 'vk64', blgTrack: 'ticks', track: true, subScale: { style: 'disc', upright: true, labelAt: 0.59, labelSize: 1.05, ink: '#20242a', spots: { '3': { labels: [[0,'24'],[120,'8'],[240,'18']] }, '9': { labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']] } } },
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø30.0 · 24-h at 3 · 60-min at 9 · date at 6 · triangle at 12, blue lume dot markers · minute ticks · cream registers with printed scales · green lume'
+    },
+    {
+      id: 'd_bliger_vk64_teal', name: 'Bliger VK64 blue-green dial, 30', family: 'vk64', dia: 30.0,
+      date: 'date6', subdials: '39vk', color: '#1aa6a0', subColor: '#222b2a', accent: '#e6e2c8', texture: 'matte', indices: 'baton',
+      blgKit: 'vk64', blgTrack: 'ticks', track: true, subScale: { style: 'disc', upright: true, labelAt: 0.59, labelSize: 1.05, ink: '#e8ecef', spots: { '3': { labels: [[0,'24'],[120,'8'],[240,'18']] }, '9': { labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']] } } },
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø30.0 · 24-h at 3 · 60-min at 9 · date at 6 · triangle at 12, blue-green lume dot markers · minute ticks · dark registers with printed scales · green lume'
+    },
+    {
+      id: 'd_bliger_vk63_carbon', name: 'Bliger carbon fibre chrono dial, gold accents', family: 'vk63', dia: 29.5,
+      date: 'none', hideDate: true, subdials: '369', color: '#141619', accent: '#e0b23c', texture: 'matte', indices: 'applied',
+      blgKit: 'carbon', blgTrack: 'ticks', track: true, trackInk: '#cdd4dc', markMetal: '#e2e6ea', subScale: { style: 'ring', r: 3.8, ink: '#eef0ee', spots: { '3': { ring: '#e0b23c', inner: '#e0b23c', ink: '#eef0ee', labels: [[0,'24'],[90,'6'],[180,'12'],[270,'18']] }, '6': { ring: '#e0b23c', inner: '#141619', ink: '#1e2126', labels: [[0,'60'],[120,'20'],[240,'40']] }, '9': { ring: '#e0b23c', inner: '#e0b23c', ink: '#eef0ee', labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']] } } },
+      price: 25.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø29.5 · 0.4 mm thick · 3-6-9 registers · date hidden · carbon fibre · triangle at 12, lume batons, square frames at 3, 6 and 9 · minute ticks · gold registers: gold eyes with white 30° scales at 3 and 9, gold ring with dark 30° scale at 6'
+    },
+    {
+      id: 'd_bliger_vk63_carbon_red', name: 'Bliger carbon fibre chrono dial, red accents', family: 'vk63', dia: 29.5,
+      date: 'none', hideDate: true, subdials: '369', color: '#141619', accent: '#d2332e', texture: 'matte', indices: 'applied',
+      blgKit: 'carbon', blgTrack: 'ticks', track: true, trackInk: '#cdd4dc', markMetal: '#e2e6ea', subScale: { style: 'ring', r: 3.8, ink: '#f2f3f0', spots: { '3': { ring: '#d2352e', inner: '#d2352e', ink: '#f2f3f0', labels: [[0,'24'],[90,'6'],[180,'12'],[270,'18']] }, '6': { ring: '#d2352e', inner: '#141619', ink: '#f2f3f0', labels: [[0,'60'],[120,'20'],[240,'40']] }, '9': { ring: '#d2352e', inner: '#d2352e', ink: '#f2f3f0', labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']] } } },
+      price: 25.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø29.5 · 0.4 mm thick · 3-6-9 registers · date hidden · carbon fibre · triangle at 12, lume batons, square frames at 3, 6 and 9 · minute ticks · red registers: red eyes with white 30° scales at 3 and 9, red ring with white 30° scale at 6'
+    },
+    {
+      id: 'd_bliger_vk63_carbon_multi', name: 'Bliger carbon fibre chrono dial, multi-colour accents', family: 'vk63', dia: 29.5,
+      date: 'none', hideDate: true, subdials: '369', color: '#141619', accent: '#4aa3d8', texture: 'matte', indices: 'applied',
+      blgKit: 'carbon', blgTrack: 'ticks', track: true, trackInk: '#cdd4dc', markMetal: '#e2e6ea', subScale: { style: 'ring', r: 3.8, ink: '#f5f1e6', spots: { '3': { ring: '#d9a23c', inner: '#b3448f', ink: '#f5f1e6', labels: [[0,'24'],[90,'6'],[180,'12'],[270,'18']] }, '6': { ring: '#d9a23c', inner: '#16181b', ink: '#1e2126', labels: [[0,'60'],[120,'20'],[240,'40']] }, '9': { ring: '#d9a23c', inner: '#3f8fc6', ink: '#f5f1e6', labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']] } } },
+      price: 25.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø29.5 · 0.4 mm thick · 3-6-9 registers · date hidden · carbon fibre · triangle at 12, lume batons, square frames at 3, 6 and 9 · minute ticks · mixed gold, blue and pink registers: blue and pink eyes with white 30° scales at 9 and 3, gold ring with dark 30° scale at 6'
+    },
+    {
+      id: 'd_bliger_vk63_carbon_blue', name: 'Bliger carbon fibre chrono dial, blue accents', family: 'vk63', dia: 29.5,
+      date: 'none', hideDate: true, subdials: '369', color: '#141619', accent: '#4a9fc7', texture: 'matte', indices: 'applied',
+      blgKit: 'carbon', blgTrack: 'ticks', track: true, trackInk: '#cdd4dc', markMetal: '#e2e6ea', subScale: { style: 'ring', r: 3.8, ink: '#eef0ee', spots: { '3': { ring: '#3f98c6', inner: '#3f98c6', ink: '#eef0ee', labels: [[0,'24'],[90,'6'],[180,'12'],[270,'18']] }, '6': { ring: '#3f98c6', inner: '#141619', ink: '#eef0ee', labels: [[0,'60'],[120,'20'],[240,'40']] }, '9': { ring: '#3f98c6', inner: '#3f98c6', ink: '#eef0ee', labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']] } } },
+      price: 25.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø29.5 · 0.4 mm thick · 3-6-9 registers · date hidden · carbon fibre · triangle at 12, lume batons, square frames at 3, 6 and 9 · minute ticks · blue registers: blue eyes with white 30° scales at 3 and 9, blue ring with white 30° scale at 6'
     }
   ],
 
@@ -1858,6 +2414,29 @@ var CATALOG = {
       style: 'baton', color: '#1d2126', len: { h: 8.0, m: 11.6, s: 11.4 },
       price: 21.00, supplier: 'AliExpress', checked: '2026-12-10',
       spec: 'Bores 1.52/1.00/0.17 · black finish · no lume'
+    },
+
+    /* ---- Miyota 8215: the same 1.52/1.00/0.17 posts as the 9015, on the 8215 family ---- */
+    {
+      id: 'h_8215_baton', name: 'Miyota 8215 baton hands, lume', family: 'miyota8215',
+      bores: { h: 1.52, m: 1.00, s: 0.17 },
+      style: 'baton', color: '#d7dce2', len: { h: 8.6, m: 12.4, s: 12.2 },
+      price: 26.00, supplier: 'AliExpress', checked: '2026-12-28',
+      spec: 'Bores 1.52/1.00/0.17 · lume'
+    },
+    {
+      id: 'h_8215_mercedes', name: 'Miyota 8215 Mercedes hands, lume', family: 'miyota8215',
+      bores: { h: 1.52, m: 1.00, s: 0.17 },
+      style: 'mercedes', color: '#d7dce2', len: { h: 8.6, m: 12.4, s: 12.2 },
+      price: 28.00, supplier: 'AliExpress', checked: '2026-12-28',
+      spec: 'Bores 1.52/1.00/0.17 · lume'
+    },
+    {
+      id: 'h_8215_leaf', name: 'Miyota 8215 leaf hands, blued', family: 'miyota8215',
+      bores: { h: 1.52, m: 1.00, s: 0.17 },
+      style: 'leaf', color: '#3b5b8c', len: { h: 8.0, m: 11.6, s: 11.4 },
+      price: 29.00, supplier: 'Namoki Mods', checked: '2026-12-28',
+      spec: 'Bores 1.52/1.00/0.17 · heat-blued leaf · no lume'
     },
 
     /* ---- VK63: 0.32 subdial pinion, 0.20 centre seconds, so a set is five hands ---- */
@@ -2136,6 +2715,378 @@ var CATALOG = {
       style: 'baton', color: '#d7dce2', len: { h: 5.0, m: 8.0, s: 9.0 },
       price: 10.40, supplier: 'Esslinger', checked: '2026-12-26',
       spec: '8/5 mm pair · 9 mm seconds · bores 0.90/0.45/0.20 · Esslinger 86.322.10 + 86.730.9'
+    },
+
+    /* ---- Hand sets for the Miyota 9075 GMT, 2115 and 2035 ---- */
+    {
+      id: 'h_9075_gmt_baton', name: 'Miyota 9075 GMT baton hands', family: 'miyota9075',
+      bores: { h: 1.52, m: 1.00, s: 0.17, gmt: 2.00 },
+      style: 'baton', color: '#dfe4e9', gmtColor: '#c0392b',
+      len: { h: 8.0, m: 11.6, s: 11.4, gmt: 10.6 },
+      price: 36.00, supplier: 'Namoki Mods', checked: '2026-12-29',
+      spec: 'Bores 1.52/1.00/0.17 + 2.00 GMT · lume'
+    },
+    {
+      id: 'h_9075_gmt_dauphine', name: 'Miyota 9075 GMT dauphine hands', family: 'miyota9075',
+      bores: { h: 1.52, m: 1.00, s: 0.17, gmt: 2.00 },
+      style: 'dauphine', color: '#e2e7ec', gmtColor: '#c0392b',
+      len: { h: 8.0, m: 11.6, s: 11.4, gmt: 10.6 },
+      price: 39.00, supplier: 'Esslinger', checked: '2026-12-29',
+      spec: 'Bores 1.52/1.00/0.17 + 2.00 GMT · polished · red GMT hand'
+    },
+    {
+      id: 'h_2115_baton', name: 'Miyota 2115 baton hands', family: 'miyota2115',
+      bores: { h: 1.20, m: 0.70, s: 0.17 },
+      style: 'baton', color: '#d7dce2', len: { h: 8.0, m: 11.2, s: 11.0 },
+      price: 14.50, supplier: 'Esslinger', checked: '2026-12-29',
+      spec: 'Bores 1.20/0.70/0.17 · lume'
+    },
+    {
+      id: 'h_2115_dauphine', name: 'Miyota 2115 dauphine hands', family: 'miyota2115',
+      bores: { h: 1.20, m: 0.70, s: 0.17 },
+      style: 'dauphine', color: '#e2e7ec', len: { h: 8.0, m: 11.2, s: 11.0 },
+      price: 16.00, supplier: 'Cousins UK', checked: '2026-12-29',
+      spec: 'Bores 1.20/0.70/0.17 · polished'
+    },
+    {
+      id: 'h_2035_baton', name: 'Miyota 2035 baton hands', family: 'miyota2035',
+      bores: { h: 1.20, m: 0.70, s: 0.17 },
+      style: 'baton', color: '#d7dce2', len: { h: 8.0, m: 11.2, s: 11.0 },
+      price: 11.50, supplier: 'GESMART', checked: '2026-12-29',
+      spec: 'Bores 1.20/0.70/0.17 · lume'
+    },
+    {
+      id: 'h_2035_pencil', name: 'Miyota 2035 pencil hands', family: 'miyota2035',
+      bores: { h: 1.20, m: 0.70, s: 0.17 },
+      style: 'pencil', color: '#f2f4f6', len: { h: 8.0, m: 11.2, s: 11.0 },
+      price: 10.00, supplier: 'AliExpress', checked: '2026-12-29',
+      spec: 'Bores 1.20/0.70/0.17 · white paint'
+    },
+
+    /* ---- Bliger hands, checked 2026-12-29. Bores come from the calibre the listing names;
+     * lengths follow the listing's figures, hour then minute then seconds. One row per
+     * colourway the shop shows; a set with a coloured seconds hand names it in `secondColor`
+     * and a GMT or chrono hand names its accent in `gmtColor` / `chronoColor`. ---- */
+    {
+      id: 'h_bliger_8215_baton', name: 'Bliger 8215 baton hands, lume', family: 'miyota8215',
+      bores: { h: 1.52, m: 1.00, s: 0.17 },
+      style: 'blg-8215', color: '#d7dce2', len: { h: 8.2, m: 12.2, s: 12.0 },
+      price: 5.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.52/1.00/0.17 · lume · listing also names NH35/NH36 — confirm bore'
+    },
+    {
+      id: 'h_bliger_8215_baton_blue', name: 'Bliger 8215 baton hands, blue seconds', family: 'miyota8215',
+      bores: { h: 1.52, m: 1.00, s: 0.17 },
+      style: 'blg-8215', color: '#dfe4e9', secondColor: '#2f6fb0', len: { h: 8.2, m: 12.2, s: 12.0 },
+      price: 5.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.52/1.00/0.17 · silver hands, blue seconds · lume · listing also names NH35/NH36 — confirm bore'
+    },
+    {
+      id: 'h_bliger_8215_baton_red', name: 'Bliger 8215 baton hands, red seconds', family: 'miyota8215',
+      bores: { h: 1.52, m: 1.00, s: 0.17 },
+      style: 'blg-8215', color: '#dfe4e9', secondColor: '#c0392b', len: { h: 8.2, m: 12.2, s: 12.0 },
+      price: 5.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.52/1.00/0.17 · silver hands, red seconds · lume · listing also names NH35/NH36 — confirm bore'
+    },
+    {
+      id: 'h_bliger_8215_baton_green', name: 'Bliger 8215 baton hands, green seconds', family: 'miyota8215',
+      bores: { h: 1.52, m: 1.00, s: 0.17 },
+      style: 'blg-8215', color: '#dfe4e9', secondColor: '#2d7a4f', len: { h: 8.2, m: 12.2, s: 12.0 },
+      price: 5.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.52/1.00/0.17 · silver hands, green seconds · lume · listing also names NH35/NH36 — confirm bore'
+    },
+    {
+      id: 'h_bliger_8215_baton_lime', name: 'Bliger 8215 baton hands, lime seconds', family: 'miyota8215',
+      bores: { h: 1.52, m: 1.00, s: 0.17 },
+      style: 'blg-8215', color: '#dfe4e9', secondColor: '#b5c23a', len: { h: 8.2, m: 12.2, s: 12.0 },
+      price: 5.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.52/1.00/0.17 · silver hands, lime seconds · lume · listing also names NH35/NH36 — confirm bore'
+    },
+    {
+      id: 'h_bliger_8215_baton_rose', name: 'Bliger 8215 baton hands, rose seconds', family: 'miyota8215',
+      bores: { h: 1.52, m: 1.00, s: 0.17 },
+      style: 'blg-8215', color: '#dfe4e9', secondColor: '#d8a089', len: { h: 8.2, m: 12.2, s: 12.0 },
+      price: 5.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.52/1.00/0.17 · silver hands, rose seconds · lume · listing also names NH35/NH36 — confirm bore'
+    },
+    {
+      id: 'h_bliger_8215_baton_gold', name: 'Bliger 8215 baton hands, gold', family: 'miyota8215',
+      bores: { h: 1.52, m: 1.00, s: 0.17 },
+      style: 'blg-8215', color: '#d8b46a', len: { h: 8.2, m: 12.2, s: 12.0 },
+      price: 5.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.52/1.00/0.17 · gold finish · lume · listing also names NH35/NH36 — confirm bore'
+    },
+    {
+      id: 'h_bliger_8215_baton_black', name: 'Bliger 8215 baton hands, black', family: 'miyota8215',
+      bores: { h: 1.52, m: 1.00, s: 0.17 },
+      style: 'blg-8215', color: '#2a2c30', len: { h: 8.2, m: 12.2, s: 12.0 },
+      price: 5.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.52/1.00/0.17 · black finish · lume · listing also names NH35/NH36 — confirm bore'
+    },
+    {
+      id: 'h_bliger_nh35_snow', name: 'Bliger NH35 snowflake hands, lume', family: 'nh35',
+      bores: { h: 1.50, m: 0.90, s: 0.20 },
+      style: 'blg-snow', color: '#dfe4e9', len: { h: 8.2, m: 12.0, s: 11.8 },
+      price: 7.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.50/0.90/0.20 · silver finish · lume · for 28.5–29 mm dials'
+    },
+    {
+      id: 'h_bliger_nh35_snow_gold', name: 'Bliger NH35 snowflake hands, gold', family: 'nh35',
+      bores: { h: 1.50, m: 0.90, s: 0.20 },
+      style: 'blg-snow', color: '#d8b46a', len: { h: 8.2, m: 12.0, s: 11.8 },
+      price: 7.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.50/0.90/0.20 · gold finish · lume · for 28.5–29 mm dials'
+    },
+    {
+      id: 'h_bliger_nh35_snow_rose', name: 'Bliger NH35 snowflake hands, rose gold', family: 'nh35',
+      bores: { h: 1.50, m: 0.90, s: 0.20 },
+      style: 'blg-snow', color: '#d8a089', len: { h: 8.2, m: 12.0, s: 11.8 },
+      price: 7.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.50/0.90/0.20 · rose-gold finish · lume · for 28.5–29 mm dials'
+    },
+    {
+      id: 'h_bliger_nh35_snow_black', name: 'Bliger NH35 snowflake hands, black', family: 'nh35',
+      bores: { h: 1.50, m: 0.90, s: 0.20 },
+      style: 'blg-snow', color: '#2a2c30', len: { h: 8.2, m: 12.0, s: 11.8 },
+      price: 7.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.50/0.90/0.20 · black finish · lume · for 28.5–29 mm dials'
+    },
+    {
+      id: 'h_bliger_nh35_baton', name: 'Bliger NH35 baton hands, gilt', family: 'nh35',
+      bores: { h: 1.50, m: 0.90, s: 0.20 },
+      style: 'blg-lancet', color: '#d8b46a', len: { h: 8.0, m: 12.5, s: 12.0 },
+      price: 7.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.50/0.90/0.20 · gilt finish · lume'
+    },
+    {
+      id: 'h_bliger_nh35_baton_rose', name: 'Bliger NH35 baton hands, rose gold', family: 'nh35',
+      bores: { h: 1.50, m: 0.90, s: 0.20 },
+      style: 'blg-lancet', color: '#d8a089', len: { h: 8.0, m: 12.5, s: 12.0 },
+      price: 7.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.50/0.90/0.20 · rose-gold finish · lume'
+    },
+    {
+      id: 'h_bliger_nh35_baton_silver', name: 'Bliger NH35 baton hands, silver', family: 'nh35',
+      bores: { h: 1.50, m: 0.90, s: 0.20 },
+      style: 'blg-lancet', color: '#dfe4e9', len: { h: 8.0, m: 12.5, s: 12.0 },
+      price: 7.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.50/0.90/0.20 · silver finish · lume'
+    },
+    {
+      id: 'h_bliger_nh34_snow', name: 'Bliger NH34 snowflake GMT hands', family: 'nh34',
+      bores: { h: 1.50, m: 0.88, s: 0.20, gmt: 2.20 },
+      style: 'blg-snow', color: '#dfe4e9', gmtColor: '#d8b46a',
+      len: { h: 8.2, m: 12.0, s: 11.8, gmt: 11.0 },
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.50/0.88/0.20 + 2.20 GMT · silver hands, gold GMT hand · lume · four hands'
+    },
+    {
+      id: 'h_bliger_nh34_snow_orange', name: 'Bliger NH34 snowflake GMT hands, orange GMT', family: 'nh34',
+      bores: { h: 1.50, m: 0.88, s: 0.20, gmt: 2.20 },
+      style: 'blg-snow', color: '#dfe4e9', gmtColor: '#e2731f',
+      len: { h: 8.2, m: 12.0, s: 11.8, gmt: 11.0 },
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.50/0.88/0.20 + 2.20 GMT · silver hands, orange GMT hand · lume · four hands'
+    },
+    {
+      id: 'h_bliger_nh34_snow_blue', name: 'Bliger NH34 snowflake GMT hands, blue GMT', family: 'nh34',
+      bores: { h: 1.50, m: 0.88, s: 0.20, gmt: 2.20 },
+      style: 'blg-snow', color: '#dfe4e9', gmtColor: '#2f6fb0',
+      len: { h: 8.2, m: 12.0, s: 11.8, gmt: 11.0 },
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.50/0.88/0.20 + 2.20 GMT · silver hands, blue GMT hand · lume · four hands'
+    },
+    {
+      id: 'h_bliger_nh34_snow_green', name: 'Bliger NH34 snowflake GMT hands, green GMT', family: 'nh34',
+      bores: { h: 1.50, m: 0.88, s: 0.20, gmt: 2.20 },
+      style: 'blg-snow', color: '#dfe4e9', gmtColor: '#2d7a4f',
+      len: { h: 8.2, m: 12.0, s: 11.8, gmt: 11.0 },
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.50/0.88/0.20 + 2.20 GMT · silver hands, green GMT hand · lume · four hands'
+    },
+    {
+      id: 'h_bliger_nh34_snow_red', name: 'Bliger NH34 snowflake GMT hands, red GMT', family: 'nh34',
+      bores: { h: 1.50, m: 0.88, s: 0.20, gmt: 2.20 },
+      style: 'blg-snow', color: '#dfe4e9', gmtColor: '#b03030',
+      len: { h: 8.2, m: 12.0, s: 11.8, gmt: 11.0 },
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.50/0.88/0.20 + 2.20 GMT · silver hands, red GMT hand · lume · four hands'
+    },
+    {
+      id: 'h_bliger_nh34_snow_silver', name: 'Bliger NH34 snowflake GMT hands, all silver', family: 'nh34',
+      bores: { h: 1.50, m: 0.88, s: 0.20, gmt: 2.20 },
+      style: 'blg-snow', color: '#dfe4e9', gmtColor: '#dfe4e9',
+      len: { h: 8.2, m: 12.0, s: 11.8, gmt: 11.0 },
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.50/0.88/0.20 + 2.20 GMT · all-silver finish · lume · four hands'
+    },
+    {
+      id: 'h_bliger_nh34_snow_gold', name: 'Bliger NH34 snowflake GMT hands, gold', family: 'nh34',
+      bores: { h: 1.50, m: 0.88, s: 0.20, gmt: 2.20 },
+      style: 'blg-snow', color: '#d8b46a', gmtColor: '#d8b46a',
+      len: { h: 8.2, m: 12.0, s: 11.8, gmt: 11.0 },
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.50/0.88/0.20 + 2.20 GMT · gold finish · lume · four hands'
+    },
+    {
+      id: 'h_bliger_nh34_snow_rose', name: 'Bliger NH34 snowflake GMT hands, rose gold', family: 'nh34',
+      bores: { h: 1.50, m: 0.88, s: 0.20, gmt: 2.20 },
+      style: 'blg-snow', color: '#d8a089', gmtColor: '#d8a089',
+      len: { h: 8.2, m: 12.0, s: 11.8, gmt: 11.0 },
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.50/0.88/0.20 + 2.20 GMT · rose-gold finish · lume · four hands'
+    },
+    {
+      id: 'h_bliger_nh34_snow_bronze', name: 'Bliger NH34 snowflake GMT hands, bronze', family: 'nh34',
+      bores: { h: 1.50, m: 0.88, s: 0.20, gmt: 2.20 },
+      style: 'blg-snow', color: '#a07d54', gmtColor: '#a07d54',
+      len: { h: 8.2, m: 12.0, s: 11.8, gmt: 11.0 },
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.50/0.88/0.20 + 2.20 GMT · bronze finish · lume · four hands'
+    },
+    {
+      id: 'h_bliger_nh34_snow_black', name: 'Bliger NH34 snowflake GMT hands, black', family: 'nh34',
+      bores: { h: 1.50, m: 0.88, s: 0.20, gmt: 2.20 },
+      style: 'blg-snow', color: '#2a2c30', gmtColor: '#2a2c30',
+      len: { h: 8.2, m: 12.0, s: 11.8, gmt: 11.0 },
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.50/0.88/0.20 + 2.20 GMT · black finish · lume · four hands'
+    },
+    {
+      id: 'h_bliger_ronda_gmt', name: 'Bliger Ronda GMT hands, four hands', family: 'ronda515',
+      bores: { h: 1.20, m: 0.70, s: 0.20, gmt: 0.20 },
+      style: 'blg-ronda', color: '#d7dce2', gmtColor: '#c0392b',
+      len: { h: 8.0, m: 12.5, s: 12.0, gmt: 13.0 },
+      price: 15.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.20/0.70/0.20 + 0.20 GMT · Ronda 515.24H · silver hands, red GMT hand · green lume'
+    },
+    {
+      id: 'h_bliger_ronda_gmt_blue', name: 'Bliger Ronda GMT hands, blue GMT', family: 'ronda515',
+      bores: { h: 1.20, m: 0.70, s: 0.20, gmt: 0.20 },
+      style: 'blg-ronda', color: '#d7dce2', gmtColor: '#2f6fb0',
+      len: { h: 8.0, m: 12.5, s: 12.0, gmt: 13.0 },
+      price: 15.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.20/0.70/0.20 + 0.20 GMT · Ronda 515.24H · silver hands, blue GMT hand · green lume'
+    },
+    {
+      id: 'h_bliger_ronda_gmt_green', name: 'Bliger Ronda GMT hands, green GMT', family: 'ronda515',
+      bores: { h: 1.20, m: 0.70, s: 0.20, gmt: 0.20 },
+      style: 'blg-ronda', color: '#d7dce2', gmtColor: '#2d7a4f',
+      len: { h: 8.0, m: 12.5, s: 12.0, gmt: 13.0 },
+      price: 15.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.20/0.70/0.20 + 0.20 GMT · Ronda 515.24H · silver hands, green GMT hand · green lume'
+    },
+    {
+      id: 'h_bliger_ronda_gmt_purple', name: 'Bliger Ronda GMT hands, purple GMT', family: 'ronda515',
+      bores: { h: 1.20, m: 0.70, s: 0.20, gmt: 0.20 },
+      style: 'blg-ronda', color: '#d7dce2', gmtColor: '#6b3fa0',
+      len: { h: 8.0, m: 12.5, s: 12.0, gmt: 13.0 },
+      price: 15.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.20/0.70/0.20 + 0.20 GMT · Ronda 515.24H · silver hands, purple GMT hand · green lume'
+    },
+    {
+      id: 'h_bliger_ronda_gmt_orange', name: 'Bliger Ronda GMT hands, orange GMT', family: 'ronda515',
+      bores: { h: 1.20, m: 0.70, s: 0.20, gmt: 0.20 },
+      style: 'blg-ronda', color: '#d7dce2', gmtColor: '#e2731f',
+      len: { h: 8.0, m: 12.5, s: 12.0, gmt: 13.0 },
+      price: 15.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.20/0.70/0.20 + 0.20 GMT · Ronda 515.24H · silver hands, orange GMT hand · green lume'
+    },
+    {
+      id: 'h_bliger_ronda_gmt_gold', name: 'Bliger Ronda GMT hands, gold', family: 'ronda515',
+      bores: { h: 1.20, m: 0.70, s: 0.20, gmt: 0.20 },
+      style: 'blg-ronda', color: '#d8b46a', gmtColor: '#d8b46a',
+      len: { h: 8.0, m: 12.5, s: 12.0, gmt: 13.0 },
+      price: 15.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.20/0.70/0.20 + 0.20 GMT · Ronda 515.24H · gold finish · green lume'
+    },
+    {
+      id: 'h_bliger_ronda_gmt_rose', name: 'Bliger Ronda GMT hands, rose gold', family: 'ronda515',
+      bores: { h: 1.20, m: 0.70, s: 0.20, gmt: 0.20 },
+      style: 'blg-ronda', color: '#d8a089', gmtColor: '#d8a089',
+      len: { h: 8.0, m: 12.5, s: 12.0, gmt: 13.0 },
+      price: 15.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.20/0.70/0.20 + 0.20 GMT · Ronda 515.24H · rose-gold finish · green lume'
+    },
+    {
+      id: 'h_bliger_ronda_gmt_black', name: 'Bliger Ronda GMT hands, black/orange', family: 'ronda515',
+      bores: { h: 1.20, m: 0.70, s: 0.20, gmt: 0.20 },
+      style: 'blg-ronda', color: '#2a2c30', gmtColor: '#e2731f',
+      len: { h: 8.0, m: 12.5, s: 12.0, gmt: 13.0 },
+      price: 15.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.20/0.70/0.20 + 0.20 GMT · Ronda 515.24H · black hands, orange GMT hand · green lume'
+    },
+    {
+      id: 'h_bliger_vk63_chrono', name: 'Bliger VK63 chrono hands, silver/orange', family: 'vk63',
+      bores: { h: 1.50, m: 0.90, s: 0.32, chrono: 0.20, sub: 0.32 },
+      style: 'blg-chrono', subHandColor: 'chrono', subStyle: 'paddle', color: '#dfe4e9', chronoColor: '#e2731f',
+      len: { h: 9.0, m: 12.8, s: 12.6 },
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.50/0.90 · subdial 0.32 · six hands · silver hands, orange centre · green lume'
+    },
+    {
+      id: 'h_bliger_vk63_chrono_red', name: 'Bliger VK63 chrono hands, silver/red', family: 'vk63',
+      bores: { h: 1.50, m: 0.90, s: 0.32, chrono: 0.20, sub: 0.32 },
+      style: 'blg-chrono', subHandColor: 'chrono', subStyle: 'paddle', color: '#dfe4e9', chronoColor: '#c0392b',
+      len: { h: 9.0, m: 12.8, s: 12.6 },
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.50/0.90 · subdial 0.32 · six hands · silver hands, red centre · green lume'
+    },
+    {
+      id: 'h_bliger_vk63_chrono_gold', name: 'Bliger VK63 chrono hands, silver/gold', family: 'vk63',
+      bores: { h: 1.50, m: 0.90, s: 0.32, chrono: 0.20, sub: 0.32 },
+      style: 'blg-chrono', subHandColor: 'chrono', subStyle: 'paddle', color: '#dfe4e9', chronoColor: '#d8b46a',
+      len: { h: 9.0, m: 12.8, s: 12.6 },
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.50/0.90 · subdial 0.32 · six hands · silver hands, gold centre · green lume'
+    },
+    {
+      id: 'h_bliger_vk63_chrono_silver', name: 'Bliger VK63 chrono hands, silver, red lollipop', family: 'vk63',
+      bores: { h: 1.50, m: 0.90, s: 0.32, chrono: 0.20, sub: 0.32 },
+      style: 'blg-chrono', subHandColor: 'base', subStyle: 'paddle', color: '#dfe4e9', chronoColor: '#c0392b',
+      len: { h: 9.0, m: 12.8, s: 12.6 },
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.50/0.90 · subdial 0.32 · six hands · silver hands, red lollipop and hub · green lume'
+    },
+    {
+      id: 'h_bliger_vk64_snow', name: 'Bliger VK64 snowflake hands, red centre', family: 'vk64',
+      bores: { h: 1.50, m: 0.90, chrono: 0.20, sub: 0.32 },
+      style: 'blg-vk64', subHandColor: 'base', subStyle: 'pin', color: '#dfe4e9', chronoColor: '#c0392b',
+      len: { h: 8.0, m: 12.2, s: 12.0 },
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.50/0.90 · chrono 0.20 · subdial 0.32 · five hands · silver hands, red centre · green lume'
+    },
+    {
+      id: 'h_bliger_vk64_snow_green', name: 'Bliger VK64 snowflake hands, green centre', family: 'vk64',
+      bores: { h: 1.50, m: 0.90, chrono: 0.20, sub: 0.32 },
+      style: 'blg-vk64', subHandColor: 'base', subStyle: 'pin', color: '#dfe4e9', chronoColor: '#2d7a4f',
+      len: { h: 8.0, m: 12.2, s: 12.0 },
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.50/0.90 · chrono 0.20 · subdial 0.32 · five hands · silver hands, green centre · green lume'
+    },
+    {
+      id: 'h_bliger_vk64_snow_gold', name: 'Bliger VK64 snowflake hands, gold', family: 'vk64',
+      bores: { h: 1.50, m: 0.90, chrono: 0.20, sub: 0.32 },
+      style: 'blg-vk64', subHandColor: 'base', subStyle: 'pin', color: '#d8b46a', chronoColor: '#c0392b',
+      len: { h: 8.0, m: 12.2, s: 12.0 },
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.50/0.90 · chrono 0.20 · subdial 0.32 · five hands · gold hands, red centre · green lume'
+    },
+    {
+      id: 'h_bliger_vk64_snow_black', name: 'Bliger VK64 snowflake hands, black', family: 'vk64',
+      bores: { h: 1.50, m: 0.90, chrono: 0.20, sub: 0.32 },
+      style: 'blg-vk64', subHandColor: 'base', subStyle: 'pin', color: '#2a2c30', chronoColor: '#dfe4e9',
+      len: { h: 8.0, m: 12.2, s: 12.0 },
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.50/0.90 · chrono 0.20 · subdial 0.32 · five hands · black hands, silver centre · green lume'
+    },
+    {
+      id: 'h_bliger_vk64_snow_silver', name: 'Bliger VK64 snowflake hands, all silver', family: 'vk64',
+      bores: { h: 1.50, m: 0.90, chrono: 0.20, sub: 0.32 },
+      style: 'blg-vk64', subHandColor: 'base', subStyle: 'pin', color: '#dfe4e9', chronoColor: '#dfe4e9',
+      len: { h: 8.0, m: 12.2, s: 12.0 },
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Bores 1.50/0.90 · chrono 0.20 · subdial 0.32 · five hands · all-silver finish · green lume'
     }
   ],
 
@@ -2190,7 +3141,7 @@ var CATALOG = {
     },
     {
       id: 'b_wm_skx_flat_black', name: 'SKX007 insert, flat black ceramic', outer: 38.0, opening: 31.5, profile: 'flat', material: 'ceramic', scale: 'dive',
-      face: '#0b0e12', accent: '#f0f2f4',
+      face: '#0b0e12', accent: '#f0f2f4', pip: false,
       price: 29.99, supplier: 'Watch-Modz', checked: '2026-12-25',
       spec: 'Ø38.0 · opening 31.5 · flat · 60-minute dive scale · no lume pip'
     },
@@ -2199,6 +3150,36 @@ var CATALOG = {
       face: '#0b0e12', accent: '#f0f2f4',
       price: 29.99, supplier: 'Watch-Modz', checked: '2026-12-25',
       spec: 'Ø38.0 · opening 30.6 · sloped · 60-minute dive scale'
+    },
+    {
+      id: 'b_bliger_dive_blue', name: 'Bliger dive insert, blue ceramic', outer: 38.0, opening: 30.5, profile: 'slope', material: 'ceramic', scale: 'dive',
+      face: '#17325e', accent: '#e8f0e6',
+      price: 20.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø38.0 · opening 30.5 · sloped ceramic · 60-minute dive scale · lume pip'
+    },
+    {
+      id: 'b_bliger_dive_black', name: 'Bliger dive insert, black ceramic', outer: 38.0, opening: 30.5, profile: 'slope', material: 'ceramic', scale: 'dive',
+      face: '#0b0d10', accent: '#e8f0e6',
+      price: 20.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø38.0 · opening 30.5 · sloped ceramic · 60-minute dive scale · lume pip'
+    },
+    {
+      id: 'b_bliger_gmt_black', name: 'Bliger GMT insert, black ceramic', outer: 38.0, opening: 30.5, profile: 'flat', material: 'ceramic', scale: 'gmtcity',
+      face: '#0b0e12', face2: '#0b0e12', accent: '#eef2f6',
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø38.0 · opening 30.5 · flat ceramic · 24 h world-time city scale · black'
+    },
+    {
+      id: 'b_bliger_gmt_red', name: 'Bliger GMT insert, red ceramic', outer: 38.0, opening: 30.5, profile: 'flat', material: 'ceramic', scale: 'gmtcity',
+      face: '#8e2328', face2: '#8e2328', accent: '#f0f2f4',
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø38.0 · opening 30.5 · flat ceramic · 24 h world-time city scale · red'
+    },
+    {
+      id: 'b_bliger_gmt_blue', name: 'Bliger GMT insert, blue ceramic', outer: 38.0, opening: 30.5, profile: 'flat', material: 'ceramic', scale: 'gmtcity',
+      face: '#1d2f7a', face2: '#1d2f7a', accent: '#f0f2f4',
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: 'Ø38.0 · opening 30.5 · flat ceramic · 24 h world-time city scale · blue'
     }
   ],
 
@@ -2507,6 +3488,69 @@ var CATALOG = {
       color: '#6d7378',
       price: 13.95, supplier: 'SecTime', checked: '2026-12-26',
       spec: '12 mm · 12 mm buckle · 2.0 mm · suede'
+    },
+    {
+      id: 's_bliger_oyster', name: 'Bliger 904L oyster bracelet, 20', lugWidth: 20, buckleWidth: 20, thickness: 3.5, quickRelease: false, type: 'bracelet',
+      weave: 'oyster',
+      color: '#c3cad2',
+      price: 25.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: '20 mm · 20 mm buckle · 3.5 mm thick · 904L solid links · 20 cm'
+    },
+    {
+      id: 's_bliger_jubilee', name: 'Bliger two-tone jubilee bracelet, gold centre, 20', lugWidth: 20, buckleWidth: 20, thickness: 3.0, quickRelease: false, type: 'bracelet',
+      weave: 'jubilee',
+      color: '#c3cad2', accent: '#c9a45c',
+      price: 25.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: '20 mm · 20 mm buckle · 3.0 mm thick · 904L · silver outer links, gold-tone centre links · screw links'
+    },
+    {
+      id: 's_bliger_jubilee_silver', name: 'Bliger jubilee bracelet, silver, 20', lugWidth: 20, buckleWidth: 20, thickness: 3.0, quickRelease: false, type: 'bracelet',
+      weave: 'jubilee',
+      color: '#c3cad2',
+      price: 25.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: '20 mm · 20 mm buckle · 3.0 mm thick · 904L · silver finish · screw links'
+    },
+    {
+      id: 's_bliger_jubilee_gold', name: 'Bliger jubilee bracelet, gold, 20', lugWidth: 20, buckleWidth: 20, thickness: 3.0, quickRelease: false, type: 'bracelet',
+      weave: 'jubilee',
+      color: '#c9a45c',
+      price: 25.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: '20 mm · 20 mm buckle · 3.0 mm thick · 904L · gold finish · screw links'
+    },
+    {
+      id: 's_bliger_jubilee_rose', name: 'Bliger jubilee bracelet, rose gold, 20', lugWidth: 20, buckleWidth: 20, thickness: 3.0, quickRelease: false, type: 'bracelet',
+      weave: 'jubilee',
+      color: '#d9a089',
+      price: 25.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: '20 mm · 20 mm buckle · 3.0 mm thick · 904L · rose-gold finish · screw links'
+    },
+    {
+      id: 's_bliger_jubilee_black', name: 'Bliger jubilee bracelet, black, 20', lugWidth: 20, buckleWidth: 20, thickness: 3.0, quickRelease: false, type: 'bracelet',
+      weave: 'jubilee',
+      color: '#1b1e22',
+      price: 25.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: '20 mm · 20 mm buckle · 3.0 mm thick · 904L · black finish · screw links'
+    },
+    {
+      id: 's_bliger_jubilee_silver_rose', name: 'Bliger two-tone jubilee bracelet, rose centre, 20', lugWidth: 20, buckleWidth: 20, thickness: 3.0, quickRelease: false, type: 'bracelet',
+      weave: 'jubilee',
+      color: '#c3cad2', accent: '#d9a089',
+      price: 25.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: '20 mm · 20 mm buckle · 3.0 mm thick · 904L · silver outer links, rose-gold centre links · screw links'
+    },
+    {
+      id: 's_bliger_bronze', name: 'Bliger bronze-tone bracelet, 20', lugWidth: 20, buckleWidth: 20, thickness: 3.0, quickRelease: false, type: 'bracelet',
+      weave: 'oyster',
+      color: '#8f7350',
+      price: 35.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: '20 mm · 20 mm buckle · 3.0 mm thick · 904L · bronze finish · solid oyster links'
+    },
+    {
+      id: 's_bliger_bronze_jubilee', name: 'Bliger bronze-tone jubilee bracelet, 20', lugWidth: 20, buckleWidth: 20, thickness: 3.0, quickRelease: false, type: 'bracelet',
+      weave: 'jubilee',
+      color: '#8f7350',
+      price: 35.00, supplier: 'Bliger', checked: '2026-12-29',
+      spec: '20 mm · 20 mm buckle · 3.0 mm thick · 904L · bronze finish · solid jubilee links'
     }
   ],
 
