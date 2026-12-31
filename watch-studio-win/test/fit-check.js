@@ -638,7 +638,7 @@ check('Bliger joins the suppliers with a shop link and a search link, and its pa
     CATALOG.bezels.filter((p) => p.supplier === 'Bliger').length === 5 &&
     CATALOG.straps.filter((p) => p.supplier === 'Bliger').length === 9 &&
     ['cases', 'dials', 'hands', 'bezels', 'straps'].every((key) =>
-      bligerParts(key).every((p) => Number(p.price) > 0 && p.checked === '2026-12-29')),
+      bligerParts(key).every((p) => Number(p.price) > 0 && (p.checked === '2026-12-29' || p.checked === '2026-12-31'))),
   ['cases', 'dials', 'hands', 'bezels', 'straps'].map((key) => key + '=' + bligerParts(key).length).join(' '));
 check('the Bliger cases carry their listing sizes, finish and movement family',
   (() => {
@@ -727,30 +727,41 @@ check('the Bliger VK63 dials carry their registers and hidden date, and the 31.5
     const ndArt = nd ? context.dialFaceSvg(nd) : '';
     const ch = CATALOG.dials.find((d) => d.id === 'd_bliger_vk63_nodate_31_champagne');
     const chArt = ch ? context.dialFaceSvg(ch) : '';
+    const wr = CATALOG.dials.find((d) => d.id === 'd_bliger_vk63_white_red');
+    const wrArt = wr ? context.dialFaceSvg(wr) : '';
     const old = CATALOG.cases.find((c) => c.id === 'c40chrono');
     const dated = CATALOG.dials.filter((d) => d.id.indexOf('d_bliger_vk63_') === 0 && d.date === 'date430');
     const datedArt = dated.map((d) => context.dialFaceSvg(d));
     const blArt = bl ? context.dialFaceSvg(bl) : '';
     const dateGroup = (blArt.match(/<g data-date="430"[^]*?<\/g>/) || [''])[0];
     const openRect = dateGroup.match(/<rect data-blg-date="aperture"[^>]*>/);
+    const apertureW = openRect ? Number((openRect[0].match(/width="([0-9.]+)"/) || [])[1]) : NaN;
+    const apertureH = openRect ? Number((openRect[0].match(/height="([0-9.]+)"/) || [])[1]) : NaN;
     const rrb = bl ? bl.dia / 2 : 0;
     const d430 = rrb * 0.515;
     const dateBox = bl ? context.dialLayoutDateBox(bl) : null;
     const halfBox = (3.3 + 2.1) / (2 * Math.SQRT2);
-    const dateOk = openRect && openRect[0].indexOf('width="3.3" height="2.1"') !== -1 &&
+    const dateOk = openRect && Math.abs(apertureW - 3.3) < 0.005 && Math.abs(apertureH - 2.1) < 0.005 &&
       dateGroup.indexOf('data-date-look="open"') !== -1 &&
       dateGroup.indexOf('rotate(45 ' + d430.toFixed(2) + ' ' + d430.toFixed(2) + ')') !== -1 &&
       Math.abs(Math.hypot(d430, d430) - rrb * 0.73) < 0.05 && !/<text/.test(dateGroup) &&
       dateBox && Math.abs(dateBox.left - (d430 - halfBox)) < 0.01 &&
       Math.abs(dateBox.right - (d430 + halfBox)) < 0.01 &&
       compat('dial', bl, stateFor({ movement: 'vk63', case: 'c40chrono_bliger' })).level === 'ok' &&
-      dated.length === 5 && dated.every((d) => d.dateLook === 'open') &&
+      dated.length === 4 && dated.every((d) => d.dateLook === 'open') &&
       datedArt.every((art) => /data-date-look="open"/.test(art) && /data-blg-date="aperture"/.test(art) &&
         /data-date="430"[^>]*transform="rotate\(45 /.test(art));
     return bl && bl.family === 'vk63' && bl.dia === 31.5 && bl.date === 'date430' && bl.dateLook === 'open' && bl.subdials === '369' && dateOk &&
       compat('dial', bl, stateFor({ movement: 'vk63', case: 'c40chrono' })).level === 'block' &&
       nd && nd.family === 'vk63' && nd.dia === 30.0 && nd.date === 'none' && nd.hideDate === true && nd.subdials === '369' &&
       compat('dial', nd, stateFor({ movement: 'vk63', case: 'c40chrono' })).level === 'ok' &&
+      wr && wr.family === 'vk63' && wr.dia === 31.5 && wr.date === 'none' && wr.hideDate === true && wr.subdials === '369' &&
+      wr.band && wr.band.pattern === 'weave' &&
+      compat('dial', wr, stateFor({ movement: 'vk63', case: 'c40chrono_bliger' })).level === 'ok' &&
+      wr.subScale && wr.subScale.style === 'vk63nd' &&
+      (wrArt.match(/data-blg-sub-label=/g) || []).length === 10 &&
+      (wrArt.match(/data-blg-sub-tick=/g) || []).length === 132 &&
+      /data-blg-print="chronograph"/.test(wrArt) &&
       nd.subScale && nd.subScale.style === 'vk63nd' && nd.subScale.upright === true &&
       (ndArt.match(/data-blg-sub-marker=/g) || []).length === 24 &&
       (ndArt.match(/data-blg-sub-label=/g) || []).length === 12 &&
@@ -899,7 +910,8 @@ check('the Bliger colourways are in the catalogue, and two-tone bracelets name b
     inserts.every((p) => p.scale !== 'gmt' || p.face2 === p.face) &&
     has(inserts, 'b_bliger_dive_black') && has(inserts, 'b_bliger_gmt_red') && has(inserts, 'b_bliger_gmt_blue') &&
     dials.filter((p) => p.supplier === 'Bliger' && p.subColor).length === 14 &&
-    dials.find((p) => p.id === 'd_bliger_vk63_white_red').accent === '#b5342d' &&
+    dials.find((p) => p.id === 'd_bliger_vk63_white_red').accent === '#e6e9e8' &&
+    dials.find((p) => p.id === 'd_bliger_vk63_white_red').band.pattern === 'weave' &&
     /* Only the Bliger photos and the verified Namoki Fumé green, Seiko 7N42 white, AliExpress brown Yacht-Master, AliExpress sterile day-date, AliExpress blue sunray and AliExpress black sunray dials show a bare open aperture. */
     CATALOG.dials.filter((p) => p.supplier !== 'Bliger' && p.id !== 'd_green_fume' && p.id !== 'd_fume_red' && p.id !== 'd_white_mat' && p.id !== 'd_gilt' && p.id !== 'd_daydate' && p.id !== 'd_blue_sun' && p.id !== 'd_black_sun').every((p) => !p.dateWindow);
 })(), 'Bliger colourway rows');
@@ -1377,6 +1389,10 @@ check('catalogue dials with printed numerals draw them as artwork, not as font t
     if (d.blgKit === 'roman') {
       return (art.match(/data-blg-roman=/g) || []).length === 6 &&
         (art.match(/data-blg-baton=/g) || []).length === 5 &&
+        !/>XII<\/text>/.test(art) && !/>IX<\/text>/.test(art);
+    }
+    if (d.blgKit === 'ronda') {
+      return (art.match(/data-blg-ronda-numeral=/g) || []).length === 8 &&
         !/>XII<\/text>/.test(art) && !/>IX<\/text>/.test(art);
     }
     const baked = (art.match(/<g transform="translate\([^)]*\) scale\([0-9.]+\) translate\(0 (350|355\.5)\)" fill="[^"]+"><path /g) || []).length;

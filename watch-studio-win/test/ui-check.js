@@ -3180,7 +3180,7 @@ async function run(cdp, profile) {
   check('the sheet carries the dial specs and the case opening',
     /Dial size/.test(sheet) && /Case opening/.test(sheet));
   check('the sheet names the marker layout',
-    /<tr><th>Markers<\/th><td>Arabic numerals at 3, 6 and 9 · applied batons between<\/td><\/tr>/.test(sheet),
+    /<tr><th>Markers<\/th><td>Arabic numerals at 3, 6 and 9 · nothing between<\/td><\/tr>/.test(sheet),
     (sheet.match(/Markers<\/th><td>([^<]*)</) || [])[1]);
   check("the sheet carries the 6 o'clock window and the overlay it needs",
     /<tr><th>Date window<\/th><td>At 6 o'clock · date-wheel overlay<\/td><\/tr>/.test(sheet),
