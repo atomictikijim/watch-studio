@@ -29,7 +29,7 @@ var CATEGORIES = [
 ];
 
 var TOL = { bore: 0.01, boreLoose: 0.03, crystal: 0.05, crystalMax: 0.2, bezel: 0.2, bezelMax: 0.5, lug: 1,
-  ring: 0.4, ringLoose: 0.1, ringCover: 1.0, ringGap: 0.8, ringShow: 1.0, handClear: 0.4, crownGuard: 6.5,
+  ring: 0.4, ringLoose: 0.1, ringCover: 1.0, ringGap: 1.3, ringShow: 0.8, handClear: 0.4, crownGuard: 6.5,
   crownShare: 0.20 };
 
 var BORE_NAME = {

@@ -500,6 +500,7 @@ var CATALOG = {
       id: 'c39gmt', name: '39 mm traveller case', family: 'nh35', finish: 'steel', gmtClear: true,
       dia: 39, height: 11.4, lugWidth: 20, crystalDia: 30.6, dialOpening: 29.4,
       bezelRecess: null, crownThread: 'sii-dt', crownTube: 'screw',
+      fixedBezel: { scale: 'gmt24', ink: '#1b2026' },
       price: 84.00, supplier: 'Cousins UK',
       spec: 'Ø39 · lug 20 · 30.6 crystal · no bezel · GMT clearance'
     },
@@ -542,11 +543,12 @@ var CATALOG = {
       id: 'c42cushion', name: '42 mm cushion diver case', family: 'nh35', finish: 'steel',
       dia: 42, height: 13.2, lugWidth: 22, crystalDia: 33.0, dialOpening: 31.5,
       bezelRecess: null, crownThread: 'sii-dt', shape: 'cushion', guards: true, crownTube: 'screw',
+      fixedBezel: { scale: 'dive', face: '#0c1014', accent: '#f2f4f6' },
       price: 82.00, supplier: 'AliExpress',
       spec: 'Ø42 · lug 22 · 33.0 crystal · cushion'
     },
     {
-      id: 'c36tonneau', name: '36 mm tonneau pilot case', family: 'nh35', finish: 'steel',
+      id: 'c36tonneau', name: '36 mm tonneau pilot case', family: 'nh35', finish: 'black-pvd',
       dia: 36, height: 11.2, lugWidth: 18, crystalDia: 30.5, dialOpening: 28.6,
       bezelRecess: null, crownThread: 'sii-dt', crownTube: 'push', shape: 'tonneau',
       price: 104.00, supplier: 'Namoki Mods',
@@ -569,7 +571,8 @@ var CATALOG = {
     {
       id: 'c40titanium', name: '40 mm titanium diver case', family: 'nh35', finish: 'titanium',
       dia: 40, height: 12.0, lugWidth: 20, crystalDia: 31.5, dialOpening: 30.0,
-      bezelRecess: 38.0, crownThread: 'sii-dt',
+      bezelRecess: 38.0, crownThread: 'sii-dt', crownTube: 'screw',
+      guards: true,
       price: 149.00, supplier: 'Esslinger',
       spec: 'Ø40 · lug 20 · 31.5 crystal · 38.0 bezel · titanium'
     },
@@ -969,6 +972,7 @@ var CATALOG = {
       id: 'c39gmt_9075', name: '39 mm traveller case, Miyota 9075', family: 'miyota9075', finish: 'steel',
       dia: 39, height: 11.4, lugWidth: 20, crystalDia: 30.6, dialOpening: 29.4,
       bezelRecess: null, crownThread: 'miyota-std', crownTube: 'push',
+      fixedBezel: { scale: 'gmt24', ink: '#1b2026' },
       price: 92.00, supplier: 'Esslinger', checked: '2026-12-29',
       spec: 'Ø39 · lug 20 · 30.6 crystal · no bezel · GMT hand clearance'
     },
@@ -1014,6 +1018,7 @@ var CATALOG = {
       id: 'c40diver_bliger', name: 'Bliger 40 mm dive case, 316L', family: 'nh35', finish: 'steel', gmtClear: true,
       dia: 40, height: 13.0, lugWidth: 20, crystalDia: 31.5, dialOpening: 29.6,
       bezelRecess: 38.0, crownThread: 'sii-dt', crownTube: 'screw',
+      guards: true,
       price: 27.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø40 · 13 mm · lug 20 · 38.0 bezel · 28.5–29.3 dial · screw-down crown'
     },
@@ -1035,64 +1040,97 @@ var CATALOG = {
 
   dials: [
     {
-      id: 'd_black_sun', name: 'Sunray black dial', family: 'nh35', dia: 28.5,
-      date: 'date3', color: '#10141a', accent: '#cfd6dd', texture: 'sunray', indices: 'applied',
-      price: 32.00, supplier: 'AliExpress',
-      spec: 'Ø28.5 · date at 3 · applied batons'
+      id: 'd_black_sun', name: 'Sunray black riveted S dial', family: 'nh35', dia: 28.5,
+      date: 'date3', dateLook: 'open', dateWindow: { r: 0.75, w: 3.0, h: 2.3, fw: 0.36, frame: '#dfe3e6', fill: '#c8b59b' },
+      color: '#171a1e', accent: '#eef0ee', ink: '#f1f2ee', texture: 'sunray', sunrayOpacity: 0.035, sheenOpacity: 0.26,
+      sunDiveKit: 'black', indices: 'none', track: false, lume: 'none',
+      price: 32.00, supplier: 'AliExpress', checked: '2026-12-30',
+      spec: 'Ø28.5 · date at 3 · black sunray · paired silver batons · white track · AUTOMATIC'
     },
     {
-      id: 'd_blue_sun', name: 'Sunray midnight blue', family: 'nh35', dia: 28.5,
-      date: 'date3', color: '#132a45', accent: '#dfe6ee', texture: 'sunray', indices: 'applied',
-      price: 29.00, supplier: 'AliExpress',
-      spec: 'Ø28.5 · date at 3 · applied batons'
+      id: 'd_blue_sun', name: 'Blue fumé sunray dive dial', family: 'nh35', dia: 28.5,
+      date: 'date3', dateLook: 'open', dateWindow: { r: 0.78, w: 3.7, h: 2.5, fw: 0.36, frame: '#dfe3e2', fill: '#f4f4ef' },
+      color: '#0806c8', accent: '#eef2ef', ink: '#f4f5f1', texture: 'fume',
+      fumeCore: '#0a04ea', fumeMid: '#09099c', fumeEdge: '#02030b', fumeStops: { core: 0.37, mid: 0.56, edge: 0.75 },
+      sunrayOpacity: 0.012, sheenOpacity: 0.1, sunDiveKit: 'blue', indices: 'none', track: false, lume: 'none',
+      price: 29.00, supplier: 'AliExpress', checked: '2026-12-30',
+      spec: 'Ø28.5 · date at 3 · blue fumé sunray · luminous capsules · white track · 660ft = 200m PROFESSIONAL'
     },
     {
-      id: 'd_green_fume', name: 'Fumé forest green', family: 'nh35', dia: 28.5,
-      date: 'date3', color: '#16342a', accent: '#c9a45c', texture: 'fume', indices: 'applied',
-      price: 39.00, supplier: 'Esslinger',
-      spec: 'Ø28.5 · date at 3 · gilt indices'
+      id: 'd_green_fume', name: 'Fumé green dial', family: 'nh35', dia: 28.5,
+      date: 'date3', dateLook: 'open', dateWindow: { r: 0.755, w: 2.85, h: 1.8, fw: 0.34, frame: '#dfe3e4', fill: '#ffffff' },
+      color: '#16211e', accent: '#e8ebea', ink: '#f3f5f2', texture: 'matte', indices: 'applied', lume: 'C3',
+      greenFumeKit: 'namoki', track: false,
+      price: 42.00, supplier: 'Namoki Mods', checked: '2026-12-31',
+      spec: 'Ø28.5 · date at 3 · emerald fumé fan · silver lume batons · white minute track · AUTOMATIC'
     },
     {
-      id: 'd_white_mat', name: 'Matte white dial', family: 'nh35', dia: 28.5,
-      date: 'date3', color: '#e9e6de', accent: '#2a2f36', texture: 'matte', indices: 'baton',
+      id: 'd_white_mat', name: 'Seiko 7N42 white dial', family: 'nh35', dia: 28.5,
+      date: 'date3', dateLook: 'open', dateWindow: { r: 0.82, w: 3.2, h: 2.5, fw: 0.24, frame: '#24272a', fill: '#fcfbf8' },
+      color: '#f6f6f7', accent: '#1f2225', ink: '#1f2225', texture: 'matte', indices: 'applied', lume: 'none',
+      guilloche: 'concentric', whiteMatKit: true,
+      batonWidth: 0.95, batonLength: 3.3, batonInset: 1.55, batonOutline: true, batonRound: true,
+      track: false, trackStyle: 'dot', trackInset: 1.85, trackSize: 135, trackDotUniform: true, checked: '2026-12-31',
+      textLines: [
+        { pos: '12', text: 'SEIKO', size: 76, ink: '#1f2225', bold: true, spacing: 0.16 },
+        { pos: '12', text: 'QUARTZ', size: 50, ink: '#1f2225', bold: true, spacing: 0.16 },
+        { pos: '6', text: "MOV'T JAPAN 7N42-7261 R 2", size: 34, ink: '#26292c', spacing: 0.1 }
+      ], subTextY: 13.2,
       price: 24.00, supplier: 'Cousins UK',
-      spec: 'Ø28.5 · date at 3 · printed track'
+      spec: 'Ø28.5 · date at 3 · white guilloché · black capsule markers · Seiko 7N42 quartz'
     },
     {
-      id: 'd_gilt', name: 'Gilt brown dial', family: 'nh35', dia: 28.5,
-      date: 'date3', color: '#3a2418', accent: '#c9a45c', texture: 'sunray', indices: 'applied',
-      price: 46.00, supplier: 'Namoki Mods',
-      spec: 'Ø28.5 · date at 3 · gilt indices'
+      id: 'd_gilt', name: 'Brown Yacht-Master dial', family: 'nh35', dia: 28.5,
+      date: 'date3', dateLook: 'open',
+      dateWindow: { r: 0.75, w: 2.9, h: 2.3, fw: 0.24, frame: '#c9a45c', fill: '#605d57' },
+      color: '#683622', accent: '#c9a45c', ink: '#ecd9b8', texture: 'sunray', indices: 'none',
+      track: false, lume: 'C3', giltKit: 'brown', giltLume: '#f3ecda',
+      textLines: [
+        { pos: '6', text: 'Yacht-Master', font: 'Brush Script MT', size: 160, ink: '#b2352c', bold: true, italic: true },
+        { pos: '6', text: 'SUPERLATIVE CHRONOMETER', size: 55, ink: '#f1e7d3', bold: true },
+        { pos: '6', text: 'OFFICIALLY CERTIFIED', size: 55, ink: '#f1e7d3', bold: true }
+      ], subTextY: 3.35,
+      price: 1.09, supplier: 'AliExpress', checked: '2026-12-30',
+      spec: 'Ø28.5 · date at 3 · brown sunray · cream lume triangle, batons and dots · red Yacht-Master print'
     },
     {
       id: 'd_node', name: 'No-date black dial', family: 'nh35', dia: 28.5,
-      date: 'none', color: '#0f1216', accent: '#e6e9ec', texture: 'matte', indices: 'baton',
-      price: 27.00, supplier: 'AliExpress',
-      spec: 'Ø28.5 · no window · printed track'
+      date: 'none', color: '#181817', accent: '#e6e9ec', texture: 'matte', indices: 'applied',
+      lume: 'none', batonWidth: 0.55, batonLength: 3.0, batonInset: 0.86, batonGap: 0.14,
+      batonOutline: true, batonPolished: true, doubleBaton12: true,
+      trackStyle: 'dot', trackInset: 0.98, trackDotUniform: true, trackSize: 112, matteGrain: true,
+      price: 27.00, supplier: 'AliExpress', checked: '2026-12-31',
+      spec: 'Ø28.5 · no window · polished silver batons at every hour, double at 12 · 60 white minute dots'
     },
     {
-      id: 'd_field_khaki', name: 'Khaki field dial', family: 'nh35', dia: 28.5,
-      date: 'date3', color: '#5b6146', accent: '#eae4d2', texture: 'matte', indices: 'arabic',
-      price: 34.00, supplier: 'Cousins UK',
-      spec: 'Ø28.5 · date at 3 · khaki matte, Arabic numerals'
+      id: 'd_field_khaki', name: 'Khaki Field white dial', family: 'nh35', dia: 28.5,
+      date: 'none', hideDate: true, color: '#e4e6ea', accent: '#1c1f21', ink: '#1c1f21', texture: 'matte',
+      indices: 'none', track: false, lume: 'C3', khakiKit: 'white',
+      price: 36.00, supplier: 'Namoki Mods', checked: '2026-12-30',
+      spec: 'Ø28.5 · no date · white matte · black Arabic numerals, 24-hour inner ring, patina lume triangles'
     },
     {
       id: 'd_field_green', name: 'Olive field dial, no date', family: 'nh35', dia: 28.5,
-      date: 'none', color: '#2f4034', accent: '#e3e0cf', texture: 'matte', indices: 'arabic',
-      price: 36.00, supplier: 'Namoki Mods',
-      spec: 'Ø28.5 · no window · olive matte, Arabic numerals'
+      date: 'none', hideDate: true, color: '#5c5014', accent: '#eef0ec', ink: '#eef0ec', texture: 'matte',
+      indices: 'none', track: false, lume: 'none', fieldKit: 'olive',
+      price: 36.00, supplier: 'Namoki Mods', checked: '2026-12-31',
+      spec: 'Ø28.5 · no window · olive matte · white Arabic 1–12 and inner 13–24 · pink-champagne hour triangles · long cream minute ticks'
     },
     {
-      id: 'd_daydate', name: 'Day-date charcoal dial', family: 'nh35', dia: 28.5,
-      date: 'daydate3', color: '#1b1f25', accent: '#d5dbe1', texture: 'sunray', indices: 'applied',
-      price: 36.00, supplier: 'AliExpress',
-      spec: 'Ø28.5 · day-date at 3 · applied batons'
+      id: 'd_daydate', name: 'Day-date black sterile dial', family: 'nh35', dia: 28.5,
+      date: 'daydate3', dateLook: 'open',
+      dateWindow: { r: 0.59, w: 7.4, h: 3.05, fw: 0.4, frame: '#4b565b', fill: '#161a1c' },
+      color: '#434c51', accent: '#7a868c', texture: 'matte', indices: 'none', track: false,
+      lume: 'C3', sterileKit: 'daydate', sterileLume: '#737e84',
+      price: 2.49, supplier: 'AliExpress', checked: '2026-12-31',
+      spec: 'Ø28.5 · day-date at 3 · sterile matte black · lume triangle, batons and dots'
     },
     {
-      id: 'd_ivory', name: 'Ivory dress dial', family: 'miyota9015', dia: 28.0,
-      date: 'date3', color: '#efe7d8', accent: '#b08d4f', texture: 'matte', indices: 'applied',
-      price: 34.00, supplier: 'Namoki Mods',
-      spec: 'Ø28.0 · date at 3 · gilt indices'
+      id: 'd_ivory', name: 'GS Dress cream enamel dial', family: 'nh35', dia: 28.5,
+      date: 'none', hideDate: true, color: '#ede8d8', accent: '#d5dadd', ink: '#1d1a15', texture: 'matte',
+      indices: 'none', track: false, lume: 'none', gsDressKit: 'silver',
+      price: 42.00, supplier: 'Namoki Mods', checked: '2026-12-30',
+      spec: 'Ø28.5 · no date · cream enamel · silver faceted batons, double at 12/3/6/9 · Namoki logo'
     },
     {
       id: 'd_salmon', name: 'Salmon dress dial', family: 'nh35', dia: 28.5,
@@ -1120,9 +1158,11 @@ var CATALOG = {
     },
     {
       id: 'd_revpanda', name: 'Reverse-panda chrono dial', family: 'vk63', dia: 29.0,
-      date: 'date430', subdials: '369', color: '#14181d', subColor: '#ece9e1', accent: '#e9e6de', texture: 'matte', indices: 'baton',
-      price: 38.00, supplier: 'AliExpress',
-      spec: 'Ø29.0 · 3-6-9 registers · date at 4:30'
+      date: 'date430', dateLook: 'open', date430: { r: 0.53, w: 2.95, h: 1.85, fw: 0.2, frame: '#b9c0c2', fill: '#434749' },
+      subdials: 'none', color: '#07090b', accent: '#e6eaec', ink: '#eef1f2', texture: 'matte', indices: 'applied', lume: 'C3',
+      revPandaKit: 'vk63', track: false,
+      price: 38.00, supplier: 'AliExpress', checked: '2026-12-31',
+      spec: 'Ø29.0 · 3-6-9 white-ring registers · date at 4:30 · lume batons · 1/5-second track'
     },
     {
       id: 'd_iceblue', name: 'Ice-blue Daytona dial', family: 'vk63', dia: 29.0,
@@ -1163,7 +1203,12 @@ var CATALOG = {
     },
     {
       id: 'd_square_black', name: 'Square black dial, no date', family: 'nh35', dia: 27.0, shape: 'square',
-      date: 'none', hideDate: true, color: '#14171b', accent: '#e6e9ec', texture: 'sunray', indices: 'baton',
+      date: 'none', hideDate: true, color: '#0e1013', accent: '#f2f4f6', texture: 'matte', indices: 'none',
+      pattern: 'squarewave',
+      patternSpacing: 2,
+      ink: '#f2f4f6',
+      numerals: 'roman',
+      layout: 'full',
       price: 32.00, supplier: 'AliExpress',
       spec: '27.0 mm square · no window · printed track'
     },
@@ -1223,9 +1268,10 @@ var CATALOG = {
     },
     {
       id: 'd_chrono_blue', name: 'Chrono sunray blue dial', family: 'vk63', dia: 29.0,
-      date: 'date430', subdials: '369', color: '#16324f', accent: '#e6e9ec', texture: 'sunray', indices: 'baton',
-      price: 39.00, supplier: 'AliExpress',
-      spec: 'Ø29.0 · 3-6-9 registers · date at 4:30'
+      date: 'none', hideDate: true, subdials: 'none', color: '#0f47b5', accent: '#f1f2ec', ink: '#eef1f4',
+      texture: 'sunray', indices: 'applied', lume: 'C3', chronoBlueKit: true, track: false,
+      price: 39.00, supplier: 'AliExpress', checked: '2026-12-31',
+      spec: 'Ø29.0 · 3-6-9 blue registers · no date window · cream lume leaf batons, squares at 3/6/9 · 60 white rim ticks'
     },
     {
       id: 'd_panda_gilt', name: 'Panda gilt chrono dial', family: 'vk63', dia: 29.0,
@@ -1254,8 +1300,9 @@ var CATALOG = {
     },
     {
       id: 'd_7750_silver', name: '7750 twelve-register dial, silver', family: 'v7750', dia: 30.0,
-      date: 'date3', subdials: '6912', color: '#e9e6de', accent: '#22262b', texture: 'sunray', indices: 'applied',
-      price: 46.00, supplier: 'Esslinger',
+      date: 'date3', hideDate: true, subdials: '6912', color: '#cfd8e3', accent: '#1f3f78', texture: 'sunray', indices: 'applied',
+      ink: '#15171a', subColor: '#e4e6e8', chrono7750Kit: true, track: false, lume: 'none',
+      price: 46.00, supplier: 'Esslinger', checked: '2026-12-31',
       spec: 'Ø30.0 · 30-min at 12 · small sec at 9 · 12-hr at 6 · date at 3'
     },
     {
@@ -1360,16 +1407,19 @@ var CATALOG = {
     },
     {
       id: 'd_exp_369', name: 'Explorer 3-6-9 dial', family: 'nh35', dia: 28.5,
-      date: 'none', hideDate: true, color: '#101317', accent: '#e3dcc4', texture: 'matte',
-      indices: 'printed', numerals: 'arabic', layout: 'explorer',
-      lume: 'C3', price: 38.00, supplier: 'Namoki Mods', checked: '2026-12-10',
-      spec: 'Ø28.5 · no window · 3-6-9 numerals, batons between'
+      date: 'none', hideDate: true, color: '#17181a', accent: '#f2f3f0', texture: 'matte',
+      indices: 'printed', numerals: 'arabic', layout: 'explorer', lume: 'none',
+      expKit: true, track: false, price: 38.00, supplier: 'Namoki Mods', checked: '2026-12-31',
+      ink: '#f2f3f0',
+      spec: 'Ø28.5 · no window · white 3-6-9 numerals, batons between, triangle at 12 · 60 line ticks · Namoki mark · AUTOMATIC 660ft = 200m'
     },
     {
       id: 'd_fume_red', name: 'Fumé red dial', family: 'nh35', dia: 28.5,
-      date: 'date3', color: '#5a1518', accent: '#e6d8c8', texture: 'fume', indices: 'applied',
-      price: 42.00, supplier: 'Namoki Mods', checked: '2026-12-10',
-      spec: 'Ø28.5 · date at 3 · red fumé, applied batons'
+      date: 'date3', dateLook: 'open', dateWindow: { r: 0.755, w: 2.85, h: 1.8, fw: 0.34, frame: '#dfe3e4', fill: '#ffffff' },
+      color: '#1a1416', accent: '#e8ebea', ink: '#f3f5f2', texture: 'matte', indices: 'applied', lume: 'C3',
+      greenFumeKit: 'red', track: false,
+      price: 42.00, supplier: 'Namoki Mods', checked: '2026-12-31',
+      spec: 'Ø28.5 · date at 3 · red fumé fan · silver lume batons · white minute track · AUTOMATIC'
     },
     {
       id: 'd_pr_black', name: 'Black sunray dial, silver print', family: 'nh35', dia: 28.5,
@@ -1519,9 +1569,10 @@ var CATALOG = {
     },
     {
       id: 'd_chrono_black_nd', name: 'Black chrono dial, no date', family: 'vk63', dia: 29.0,
-      date: 'none', hideDate: true, subdials: '369', color: '#12151a', accent: '#e6e9ec',
-      texture: 'sunray', indices: 'applied', price: 38.00, supplier: 'Namoki Mods', checked: '2026-12-10',
-      spec: 'Ø29.0 · 3-6-9 registers · date hidden'
+      date: 'none', hideDate: true, subdials: 'none', color: '#0a0c0d', accent: '#eef1f2', ink: '#f4f5f3',
+      texture: 'matte', indices: 'applied', lume: 'C3', chronoOnyxKit: true, track: false,
+      price: 38.00, supplier: 'Namoki Mods', checked: '2026-12-31',
+      spec: 'Ø29.0 · 3-6-9 grey sunray registers · tachy ring · silver lume batons, wide at 12 · no date'
     },
     {
       id: 'd_chrono_silver', name: 'Silver chrono dial', family: 'vk63', dia: 29.0,
@@ -1691,14 +1742,16 @@ var CATALOG = {
     },
     {
       id: 'd_weez_gold_radial', name: 'Brushed gold radial date dial', family: 'nh35', dia: 28.5,
-      date: 'date3', color: '#c8a24a', accent: '#f1e8cf', texture: 'sunray', indices: 'applied',
-      price: 25.00, supplier: 'Weezmods', checked: '2026-12-25',
+      date: 'date3', hideDate: true, color: '#b1965f', accent: '#f1e8cf', texture: 'radial', indices: 'none', track: false,
+      weezRadialKit: true, lume: 'none',
+      price: 25.00, supplier: 'Weezmods', checked: '2026-12-31',
       spec: 'Ø28.5 · date at 3 · radial brushed gold · no lume'
     },
     {
       id: 'd_weez_silver_daydate', name: 'Brushed silver radial day-date dial', family: 'nh35', dia: 28.5,
-      date: 'daydate3', color: '#c9ccd0', accent: '#2a2e33', texture: 'sunray', indices: 'applied',
-      price: 25.00, supplier: 'Weezmods', checked: '2026-12-25',
+      date: 'daydate3', hideDate: true, color: '#adaab0', accent: '#2a2e33', texture: 'radial', indices: 'none', track: false,
+      weezRadialKit: true, lume: 'none',
+      price: 25.00, supplier: 'Weezmods', checked: '2026-12-31',
       spec: 'Ø28.5 · day-date at 3 · radial brushed silver · no lume · NH36 / 4R36 only'
     },
 
@@ -1820,7 +1873,7 @@ var CATALOG = {
     },
     {
       id: 'd_1f21_champagne', name: '1F21 ladies champagne dial', family: '1f21', dia: 17.0,
-      date: 'none', color: '#d8c9a8', accent: '#3a2418', texture: 'sunray', indices: 'applied',
+      date: 'none', color: '#e5d39b', accent: '#5f4528', texture: 'matte', indices: 'applied',
       price: 19.00, supplier: 'Cousins UK',
       spec: 'Ø17.0 · no window · champagne sunray'
     },
@@ -1828,7 +1881,8 @@ var CATALOG = {
     /* ---- Miyota 9039: no-date dials on the 9015 feet (also fit the 9015) ---- */
     {
       id: 'd_miyota_blue_nd', name: 'Miyota sunray blue dial, no date', family: 'miyota9015', dia: 28.0,
-      date: 'none', hideDate: true, color: '#16365c', accent: '#dfe6ee', texture: 'sunray', indices: 'applied',
+      date: 'none', hideDate: true, color: '#1548a8', accent: '#e6e9ec', texture: 'sunray', indices: 'dots',
+      ink: '#e6e9ec',
       price: 30.00, supplier: 'WR Accessories', checked: '2026-12-29',
       spec: 'Ø28.0 · no date · applied batons'
     },
@@ -1856,7 +1910,8 @@ var CATALOG = {
     /* ---- Miyota 8205: day-date dials on the 8215 feet ---- */
     {
       id: 'd_8205_black_daydate', name: 'Miyota 8205 black day-date dial', family: 'miyota8215', dia: 28.5,
-      date: 'daydate3', color: '#10141a', accent: '#e6e9ec', texture: 'sunray', indices: 'applied',
+      date: 'daydate3', color: '#141619', accent: '#e6e9ec', texture: 'matte', indices: 'dots',
+      ink: '#e6e9ec',
       price: 31.00, supplier: 'AliExpress', checked: '2026-12-29',
       spec: 'Ø28.5 · day-date at 3 · applied batons'
     },
@@ -1908,7 +1963,7 @@ var CATALOG = {
     },
     {
       id: 'd_bliger_nh35_swirl_white', name: 'Bliger swirl dial, white', family: 'nh35', dia: 28.5,
-      date: 'date3', dateLook: 'open', dateWindow: { r: 0.75, w: 2.6, h: 1.7, fw: 0.22, frame: '#d6dade', fill: '#b4b7b9' }, color: '#e9ebee', accent: '#b8bfc7', texture: 'sunray', indices: 'applied',
+      date: 'date3', dateLook: 'open', dateWindow: { r: 0.75, w: 2.6, h: 1.7, fw: 0.22, frame: '#d6dade', fill: '#b4b7b9' }, color: '#e0e3ea', accent: '#b8bfc7', texture: 'sunray', indices: 'applied',
       blgKit: 'swirl', track: false,
       price: 10.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø28.5 · date at 3 · swirl field · framed markers: V at 12, wedges at 6 and 9, round batons · no minute track'
@@ -1943,14 +1998,14 @@ var CATALOG = {
     },
     {
       id: 'd_bliger_nh35_roman_gold', name: 'Bliger Roman sunburst dial, gold', family: 'nh35', dia: 29.0,
-      date: 'date3', dateLook: 'open', dateWindow: { r: 0.77, w: 3.1, h: 2.0, fw: 0.45, frame: '#e6c67a', fill: '#c4c5c2' }, color: '#c19a4b', accent: '#e6c67a', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
+      date: 'date3', dateLook: 'open', dateWindow: { r: 0.77, w: 3.1, h: 2.0, fw: 0.45, frame: '#e6c67a', fill: '#c4c5c2' }, color: '#d2be84', accent: '#e6c67a', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
       blgKit: 'roman', blgTrack: 'railroad', track: true,
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø29.0 · date at 3 · sunburst · gold Roman numerals at even hours · plain batons at odd hours · railroad minute track · no lume'
     },
     {
       id: 'd_bliger_nh35_roman_red', name: 'Bliger Roman sunburst dial, red/silver', family: 'nh35', dia: 29.0,
-      date: 'date3', dateLook: 'open', dateWindow: { r: 0.77, w: 3.1, h: 2.0, fw: 0.45, frame: '#e4e7ea', fill: '#c4c5c2' }, color: '#8f1f24', accent: '#e4e7ea', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
+      date: 'date3', dateLook: 'open', dateWindow: { r: 0.77, w: 3.1, h: 2.0, fw: 0.45, frame: '#e4e7ea', fill: '#c4c5c2' }, color: '#761811', accent: '#e4e7ea', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
       blgKit: 'roman', blgTrack: 'railroad', track: true,
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø29.0 · date at 3 · sunburst · silver Roman numerals at even hours · plain batons at odd hours · railroad minute track · no lume'
@@ -1964,115 +2019,117 @@ var CATALOG = {
     },
     {
       id: 'd_bliger_nh34_wave', name: 'Bliger GMT wave dial, blue', family: 'nh34', dia: 29.0,
-      date: 'date3', dateLook: 'open', dateWindow: { r: 0.76, w: 3.3, h: 2.2, fw: 0.45, frame: '#e6e9ec', fill: '#33373b' }, gmtTrack: true, color: '#1f4d7d', accent: '#e6e9ec', texture: 'matte', indices: 'applied',
+      date: 'date3', dateLook: 'open', dateWindow: { r: 0.76, w: 3.3, h: 2.2, fw: 0.45, frame: '#e6e9ec', fill: '#33373b' }, gmtTrack: true, color: '#28527f', accent: '#e6e9ec', texture: 'matte', indices: 'applied',
       blgKit: 'wave', blgGmt: true, blgTrack: 'ticks', track: true,
-      price: 15.00, supplier: 'Bliger', checked: '2026-12-29',
-      spec: 'Ø29.0 · date at 3 · 24 h numerals 2–22 · wave grain · double baton at 12, batons at 6 and 9, lume dots · minute ticks · green lume · listing also sells 31 mm fit for 3804 GMT cases'
+      price: 15.00, supplier: 'Bliger', checked: '2026-12-31',
+      spec: 'Ø29.0 · date at 3 · 24 h numerals 2–22 · wave grain · BLIGER emblem and wordmark · GMT/AUTOMATIC/WATER RESISTANT/100m/330ft print · double baton at 12, batons at 6 and 9, lume dots · minute ticks · green lume · listing also sells 31 mm fit for 3804 GMT cases'
     },
     {
       id: 'd_bliger_nh34_wave_white', name: 'Bliger GMT wave dial, white', family: 'nh34', dia: 29.0,
       date: 'date3', dateLook: 'open', dateWindow: { r: 0.76, w: 3.3, h: 2.2, fw: 0.45, frame: '#e6e9ec', fill: '#33373b' }, gmtTrack: true, color: '#e8e4d9', accent: '#8c939b', texture: 'matte', indices: 'applied',
       blgKit: 'wave', blgGmt: true, blgTrack: 'ticks', track: true, ink: '#30363c',
-      price: 15.00, supplier: 'Bliger', checked: '2026-12-29',
-      spec: 'Ø29.0 · date at 3 · 24 h numerals 2–22 · wave grain · double baton at 12, batons at 6 and 9, lume dots · minute ticks · green lume'
+      price: 15.00, supplier: 'Bliger', checked: '2026-12-31',
+      spec: 'Ø29.0 · date at 3 · 24 h numerals 2–22 · wave grain · BLIGER emblem and wordmark · GMT/AUTOMATIC/WATER RESISTANT/100m/330ft print · double baton at 12, batons at 6 and 9, lume dots · minute ticks · green lume'
     },
     {
       id: 'd_bliger_nh34_wave_black', name: 'Bliger GMT wave dial, black', family: 'nh34', dia: 29.0,
-      date: 'date3', dateLook: 'open', dateWindow: { r: 0.76, w: 3.3, h: 2.2, fw: 0.45, frame: '#e6e9ec', fill: '#33373b' }, gmtTrack: true, color: '#1c1f24', accent: '#e2e7ec', texture: 'matte', indices: 'applied',
+      date: 'date3', dateLook: 'open', dateWindow: { r: 0.76, w: 3.3, h: 2.2, fw: 0.45, frame: '#e6e9ec', fill: '#33373b' }, gmtTrack: true, color: '#272625', accent: '#e2e7ec', texture: 'matte', indices: 'applied',
       blgKit: 'wave', blgGmt: true, blgTrack: 'ticks', track: true,
-      price: 15.00, supplier: 'Bliger', checked: '2026-12-29',
-      spec: 'Ø29.0 · date at 3 · 24 h numerals 2–22 · wave grain · double baton at 12, batons at 6 and 9, lume dots · minute ticks · green lume'
+      price: 15.00, supplier: 'Bliger', checked: '2026-12-31',
+      spec: 'Ø29.0 · date at 3 · 24 h numerals 2–22 · wave grain · BLIGER emblem and wordmark · GMT/AUTOMATIC/WATER RESISTANT/100m/330ft print · double baton at 12, batons at 6 and 9, lume dots · minute ticks · green lume'
     },
     {
       id: 'd_bliger_8215_blue', name: 'Bliger 29.2 mm blue dial, date', family: 'miyota8215', dia: 29.2,
-      date: 'date3', dateLook: 'open', dateWindow: { r: 0.72, w: 2.1, h: 2.0, fw: 0.38, frame: '#1b2a6b', fill: '#7c817f' }, color: '#1f3f86', accent: '#dfe6ee', texture: 'sunray', indices: 'applied',
+      date: 'date3', dateLook: 'open', dateWindow: { r: 0.72, w: 2.1, h: 2.0, fw: 0.38, frame: '#1b2a6b', fill: '#7c817f' }, color: '#33428a', accent: '#dfe6ee', texture: 'sunray', indices: 'applied',
       blgKit: 'batons', blgTrack: 'railroad', track: true,
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø29.2 · date at 3 · sunray · lume batons · railroad minute track · green lume · logo or no-logo print'
     },
     {
       id: 'd_bliger_8215_black', name: 'Bliger 29.2 mm black dial, date', family: 'miyota8215', dia: 29.2,
-      date: 'date3', dateLook: 'open', dateWindow: { r: 0.72, w: 2.1, h: 2.0, fw: 0.38, frame: '#0c0e11', fill: '#7c817f' }, color: '#15171b', accent: '#e0e5ea', texture: 'sunray', indices: 'applied',
+      date: 'date3', dateLook: 'open', dateWindow: { r: 0.72, w: 2.1, h: 2.0, fw: 0.38, frame: '#0c0e11', fill: '#7c817f' }, color: '#1e2126', accent: '#e0e5ea', texture: 'sunray', indices: 'applied',
       blgKit: 'batons', blgTrack: 'railroad', track: true,
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø29.2 · date at 3 · sunray · lume batons · railroad minute track · green lume · logo or no-logo print'
     },
     {
       id: 'd_bliger_8215_white', name: 'Bliger 29.2 mm white dial, date', family: 'miyota8215', dia: 29.2,
-      date: 'date3', dateLook: 'open', dateWindow: { r: 0.72, w: 2.1, h: 2.0, fw: 0.38, frame: '#3a3f44', fill: '#7c817f' }, color: '#e8e9e8', accent: '#b9bfc5', texture: 'sunray', indices: 'applied',
+      date: 'date3', dateLook: 'open', dateWindow: { r: 0.72, w: 2.1, h: 2.0, fw: 0.38, frame: '#3a3f44', fill: '#7c817f' }, color: '#d6d9dd', accent: '#b9bfc5', texture: 'sunray', indices: 'applied',
       blgKit: 'batons', blgTrack: 'railroad', track: true,
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø29.2 · date at 3 · sunray · lume batons · railroad minute track · green lume · logo or no-logo print'
     },
     {
       id: 'd_bliger_ronda_roman', name: 'Bliger Ronda Roman dial, blue', family: 'ronda515', dia: 29.0,
-      date: 'date3', dateLook: 'open', dateWindow: { r: 0.75, w: 2.6, h: 2.4, fw: 0.35, frame: '#1a2f92', fill: '#bfc2c1' }, color: '#2b47b0', accent: '#e6e9ec', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
+      date: 'date3', dateLook: 'open', dateWindow: { r: 0.75, w: 2.6, h: 2.4, fw: 0.35, frame: '#1a2f92', fill: '#bfc2c1' }, color: '#4057b5', accent: '#e6e9ec', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
       blgKit: 'ronda', blgTrack: 'ronda', track: true,
-      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
-      spec: 'Ø29.0 · date at 3 · Roman numerals · 5–60 minute numerals and ticks · triangle at 12, batons at 6 and 9 · printed or clean lower half'
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-31',
+      spec: 'Ø29.0 · date at 3 · bold slab-serif Roman numerals · 5–60 minute numerals and ticks · triangle at 12, batons at 6 and 9 · printed or clean lower half'
     },
     {
       id: 'd_bliger_ronda_roman_black', name: 'Bliger Ronda Roman dial, black', family: 'ronda515', dia: 29.0,
       date: 'date3', dateLook: 'open', dateWindow: { r: 0.75, w: 2.6, h: 2.4, fw: 0.35, frame: '#0d0f12', fill: '#bfc2c1' }, color: '#15171b', accent: '#e2e7ec', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
       blgKit: 'ronda', blgTrack: 'ronda', track: true,
-      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
-      spec: 'Ø29.0 · date at 3 · Roman numerals · 5–60 minute numerals and ticks · triangle at 12, batons at 6 and 9'
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-31',
+      spec: 'Ø29.0 · date at 3 · bold slab-serif Roman numerals · 5–60 minute numerals and ticks · triangle at 12, batons at 6 and 9'
     },
     {
       id: 'd_bliger_ronda_roman_white', name: 'Bliger Ronda Roman dial, white', family: 'ronda515', dia: 29.0,
       date: 'date3', dateLook: 'open', dateWindow: { r: 0.75, w: 2.6, h: 2.4, fw: 0.35, frame: '#3b3f43', fill: '#bfc2c1' }, color: '#e9e8e2', accent: '#bfc4c8', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
       blgKit: 'ronda', blgTrack: 'ronda', track: true,
-      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
-      spec: 'Ø29.0 · date at 3 · Roman numerals · 5–60 minute numerals and ticks · triangle at 12, batons at 6 and 9'
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-31',
+      spec: 'Ø29.0 · date at 3 · bold slab-serif Roman numerals · 5–60 minute numerals and ticks · triangle at 12, batons at 6 and 9'
     },
     {
       id: 'd_bliger_ronda_roman_white_blue', name: 'Bliger Ronda Roman dial, white/blue', family: 'ronda515', dia: 29.0,
       date: 'date3', dateLook: 'open', dateWindow: { r: 0.75, w: 2.6, h: 2.4, fw: 0.35, frame: '#232a3f', fill: '#bfc2c1' }, color: '#ebeae4', accent: '#263f9e', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
       blgKit: 'ronda', blgTrack: 'ronda', track: true,
-      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
-      spec: 'Ø29.0 · date at 3 · blue Roman numerals · 5–60 minute numerals and ticks · triangle at 12, batons at 6 and 9'
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-31',
+      spec: 'Ø29.0 · date at 3 · blue slab-serif Roman numerals · 5–60 minute numerals and ticks · triangle at 12, batons at 6 and 9'
     },
     {
       id: 'd_bliger_ronda_roman_grey', name: 'Bliger Ronda Roman dial, grey', family: 'ronda515', dia: 29.0,
-      date: 'date3', dateLook: 'open', dateWindow: { r: 0.75, w: 2.6, h: 2.4, fw: 0.35, frame: '#2f3338', fill: '#bfc2c1' }, color: '#4c5258', accent: '#e2e7ec', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
+      date: 'date3', dateLook: 'open', dateWindow: { r: 0.75, w: 2.6, h: 2.4, fw: 0.35, frame: '#2f3338', fill: '#bfc2c1' }, color: '#686d70', accent: '#e2e7ec', texture: 'sunray', indices: 'roman', romanFour: 'IIII',
       blgKit: 'ronda', blgTrack: 'ronda', track: true,
-      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
-      spec: 'Ø29.0 · date at 3 · Roman numerals · 5–60 minute numerals and ticks · triangle at 12, batons at 6 and 9'
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-31',
+      spec: 'Ø29.0 · date at 3 · bold slab-serif Roman numerals · 5–60 minute numerals and ticks · triangle at 12, batons at 6 and 9'
     },
     {
       id: 'd_bliger_vk63_black', name: 'Bliger VK63 black chrono dial, 31.5', family: 'vk63', dia: 31.5,
-      date: 'date430', dateLook: 'open', subdials: '369', color: '#15181c', subColor: '#1f2329', accent: '#e6e9ec', texture: 'sunray', indices: 'applied',
+      date: 'date430', dateLook: 'open', subdials: '369', color: '#24272c', subColor: '#1f2329', accent: '#e6e9ec', texture: 'sunray', indices: 'applied',
       blgKit: 'vk63dots', blgTrack: 'ticks', track: true, subScale: { style: 'disc', ink: '#e8ecef', spots: { '3': { labels: [[0,'24'],[120,'8'],[240,'16']] }, '6': { labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']] }, '9': { labels: [[0,'60'],[120,'20'],[240,'40']] } } },
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø31.5 · 3-6-9 registers · date at 4:30 · minute ticks · lume batons · printed register scales · green lume · logo or no-logo print'
     },
     {
       id: 'd_bliger_vk63_white', name: 'Bliger VK63 white chrono dial, 31.5', family: 'vk63', dia: 31.5,
-      date: 'date430', dateLook: 'open', subdials: '369', color: '#ecebe5', subColor: '#e4e3dd', accent: '#23272d', texture: 'matte', indices: 'applied',
+      date: 'date430', dateLook: 'open', subdials: '369', color: '#e4e3df', subColor: '#e4e3dd', accent: '#23272d', texture: 'matte', indices: 'applied',
       blgKit: 'vk63dots', blgTrack: 'ticks', track: true, trackInk: '#23272d', markMetal: '#d5dae0', subScale: { style: 'disc', ink: '#22262b', spots: { '3': { labels: [[0,'24'],[120,'8'],[240,'16']] }, '6': { labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']] }, '9': { labels: [[0,'60'],[120,'20'],[240,'40']] } } },
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø31.5 · 3-6-9 registers · date at 4:30 · minute ticks · lume batons · white registers with printed scales · green lume'
     },
     {
       id: 'd_bliger_vk63_champagne', name: 'Bliger VK63 champagne chrono dial, 31.5', family: 'vk63', dia: 31.5,
-      date: 'date430', dateLook: 'open', subdials: '369', color: '#cbbf98', subColor: '#17191d', accent: '#e9e4d2', texture: 'sunray', indices: 'applied',
+      date: 'date430', dateLook: 'open', subdials: '369', color: '#a8a692', subColor: '#17191d', accent: '#e9e4d2', texture: 'sunray', indices: 'applied',
       blgKit: 'vk63dots', blgTrack: 'ticks', track: true, subScale: { style: 'disc', ink: '#e8ecef', spots: { '3': { labels: [[0,'24'],[120,'8'],[240,'16']] }, '6': { labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']] }, '9': { labels: [[0,'60'],[120,'20'],[240,'40']] } } },
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø31.5 · 3-6-9 registers · date at 4:30 · minute ticks · lume batons · black registers with printed scales · green lume · logo or no-logo print'
     },
     {
       id: 'd_bliger_vk63_green', name: 'Bliger VK63 green chrono dial, 31.5', family: 'vk63', dia: 31.5,
-      date: 'date430', dateLook: 'open', subdials: '369', color: '#245c45', subColor: '#12261d', accent: '#e6e9ec', texture: 'sunray', indices: 'applied',
+      date: 'date430', dateLook: 'open', subdials: '369', color: '#294f43', subColor: '#12261d', accent: '#e6e9ec', texture: 'sunray', indices: 'applied',
       blgKit: 'vk63dots', blgTrack: 'ticks', track: true, subScale: { style: 'disc', ink: '#e8ecef', spots: { '3': { labels: [[0,'24'],[120,'8'],[240,'16']] }, '6': { labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']] }, '9': { labels: [[0,'60'],[120,'20'],[240,'40']] } } },
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø31.5 · 3-6-9 registers · date at 4:30 · minute ticks · lume batons · dark registers with printed scales · green lume · logo or no-logo print'
     },
     {
       id: 'd_bliger_vk63_white_red', name: 'Bliger VK63 white/red chrono dial, 31.5', family: 'vk63', dia: 31.5,
-      date: 'date430', dateLook: 'open', subdials: '369', color: '#efeee8', subColor: '#1b1e22', accent: '#b5342d', texture: 'matte', indices: 'applied',
-      blgKit: 'vk63', track: true, markMetal: '#d9dee4', band: { color: '#101214', inner: 13.15, track: '#b5342d', double: true }, subScale: { style: 'disc', ink: '#e8ecef', bars: 12, cross: true, spots: { '3': { labels: [[0,'24'],[120,'8'],[240,'16']] }, '6': { labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']] }, '9': { labels: [[0,'60'],[120,'20'],[240,'40']] } } },
-      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
-      spec: 'Ø31.5 · 3-6-9 registers · date at 4:30 · black outer band with red double minute track · lume batons · dark registers with printed scales'
+      date: 'none', hideDate: true, subdials: '369', color: '#17191c', subColor: '#23272a', accent: '#e6e9e8', lume: 'C3', lumeColor: '#efeee2', texture: 'matte', indices: 'applied',
+      blgKit: 'vk63', track: false, markMetal: '#d9dee4', blgBatonW: 1.05, blg12Dots: true, blgChronoPrint: true,
+      band: { pattern: 'weave', inner: 12.72, mid: 14.07, outer: 15.28, red: '#c2413e', white: '#eae8e2', base: '#0f1012' },
+      subScale: { style: 'vk63nd', upright: true, labelAt: 0.64, labelSize: 1.15, ink: '#dde1e1', spots: { '3': { labels: [[0,'24'],[90,'06'],[180,'12'],[270,'18']], ticks: 12, tickLabels: true, longTicks: true, softRim: true, rings: true }, '6': { labels: [[0,'60'],[120,'20'],[240,'40']], ticks: 60, tickLabels: true, longTicks: true, softRim: true, rings: true }, '9': { labels: [[0,'60'],[120,'20'],[240,'40']], ticks: 60, tickLabels: true, longTicks: true, softRim: true, rings: true } } },
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-31',
+      spec: 'Ø31.5 · 3-6-9 registers · no date window · black dial · red/white woven outer ring · CHRONOGRAPH print · silver lume batons, twin lume dots at 12 · dark registers: 24/06/12/18 at 3, 60/40/20 at 6 and 9 · green lume'
     },
     {
       id: 'd_bliger_vk63_nodate', name: 'Bliger VK63 white dial, no date', family: 'vk63', dia: 30.0,
@@ -2090,10 +2147,12 @@ var CATALOG = {
     },
     {
       id: 'd_bliger_vk63_nodate_31_champagne', name: 'Bliger VK63 champagne dial, no date, 31.5', family: 'vk63', dia: 31.5,
-      date: 'none', hideDate: true, subdials: '369', color: '#e8ddb8', subColor: '#34383b', accent: '#1b1d21', texture: 'matte', indices: 'applied',
-      blgKit: 'vk63', track: true, markMetal: '#d5dae0', band: { color: '#101214', inner: 12.95, track: '#b5342d', double: true }, subScale: { style: 'vk63nd', upright: true, labelAt: 0.76, labelSize: 1.02, ink: '#e8ecef', spots: { '3': { labels: [[0,'30'],[120,'10'],[240,'20']], markers: [60,180,300], ticks: 30 }, '6': { labels: [[0,'12'],[90,'3'],[180,'6'],[270,'9']], markers: [30,60,120,150,210,240,300,330] }, '9': { labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']], markers: [30,60,120,150,210,240,300,330] } } },
-      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
-      spec: 'Ø31.5 · 3-6-9 registers · date hidden · black outer chapter ring with red double minute ticks · lume batons · dark registers: 30/10/20 on a 30-tick 30-minute scale at 3, 12/3/6/9 at 6, 60/15/30/45 at 9, square-and-stem markers, centre spokes · logo or no-logo print'
+      date: 'none', hideDate: true, subdials: '369', color: '#dfe0c3', subColor: '#33373a', accent: '#3b4040', ink: '#3b4040', texture: 'matte', indices: 'applied',
+      blgKit: 'vk63', blgHourBlocks: true, blgPrint: 'bliger', blgRegGrad: true, blgCentreHole: true, track: true, markMetal: '#d5dae0',
+      band: { color: '#231e23', inner: 13.22, track: '#8a4f5a', dense: true, circle: 13.52 },
+      subScale: { style: 'vk63nd', upright: true, labelAt: 0.76, labelSize: 1.5, r: 4.8, ink: '#e6e9ea', spots: { '3': { labels: [[0,'30'],[120,'10'],[240,'20']], markers: [60,180,300], ticks: 30 }, '6': { labels: [[0,'12'],[90,'3'],[180,'6'],[270,'9']], markers: [30,60,120,150,210,240,300,330] }, '9': { labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']], markers: [30,60,120,150,210,240,300,330] } } },
+      price: 12.00, supplier: 'Bliger', checked: '2026-12-31',
+      spec: 'Ø31.5 · 3-6-9 registers · date hidden · black outer chapter ring · 300 red ticks · 12 silver hour blocks · silver/grey registers · BLIGER emblem and print · centre hole'
     },
     {
       id: 'd_bliger_vk64_white', name: 'Bliger VK64 white dial, 30', family: 'vk64', dia: 30.0,
@@ -2104,7 +2163,7 @@ var CATALOG = {
     },
     {
       id: 'd_bliger_vk64_gold', name: 'Bliger VK64 gold dial, 30', family: 'vk64', dia: 30.0,
-      date: 'date6', dateLook: 'open', dateWindow: { r: 0.80, w: 2.7, h: 3.6, fw: 0.30, frame: '#c9a84a', fill: '#a8a8a5' }, subdials: '39vk', color: '#d6b44c', subColor: '#17191d', accent: '#17191d', texture: 'sunray', indices: 'baton',
+      date: 'date6', dateLook: 'open', dateWindow: { r: 0.80, w: 2.7, h: 3.6, fw: 0.30, frame: '#c9a84a', fill: '#a8a8a5' }, subdials: '39vk', color: '#e4cb74', subColor: '#17191d', accent: '#17191d', texture: 'sunray', indices: 'baton',
       blgKit: 'vk64', blgTrack: 'ticks', track: true, markMetal: '#d8b46a', trackInk: '#17191d', subScale: { style: 'disc', upright: true, labelAt: 0.59, labelSize: 1.05, ink: '#e8ecef', spots: { '3': { labels: [[0,'24'],[120,'8'],[240,'18']] }, '9': { labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']] } } },
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø30.0 · 24-h at 3 · 60-min at 9 · date at 6 · triangle at 12, gold lume dot markers · minute ticks · black registers with printed scales · green lume'
@@ -2118,49 +2177,49 @@ var CATALOG = {
     },
     {
       id: 'd_bliger_vk64_pink', name: 'Bliger VK64 pink dial, 30', family: 'vk64', dia: 30.0,
-      date: 'date6', dateLook: 'open', dateWindow: { r: 0.80, w: 2.7, h: 3.6, fw: 0.30, frame: '#c47c89', fill: '#6e7375' }, subdials: '39vk', color: '#d98b98', subColor: '#22201f', accent: '#efe6d6', texture: 'matte', indices: 'baton',
+      date: 'date6', dateLook: 'open', dateWindow: { r: 0.80, w: 2.7, h: 3.6, fw: 0.30, frame: '#c47c89', fill: '#6e7375' }, subdials: '39vk', color: '#d3a0b8', subColor: '#22201f', accent: '#efe6d6', texture: 'matte', indices: 'baton',
       blgKit: 'vk64', blgTrack: 'ticks', track: true, subScale: { style: 'disc', upright: true, labelAt: 0.59, labelSize: 1.05, ink: '#e8ecef', spots: { '3': { labels: [[0,'24'],[120,'8'],[240,'18']] }, '9': { labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']] } } },
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø30.0 · 24-h at 3 · 60-min at 9 · date at 6 · triangle at 12, pink lume dot markers · minute ticks · black registers with printed scales · green lume'
     },
     {
       id: 'd_bliger_vk64_blue', name: 'Bliger VK64 blue dial, 30', family: 'vk64', dia: 30.0,
-      date: 'date6', dateLook: 'open', dateWindow: { r: 0.80, w: 2.7, h: 3.6, fw: 0.30, frame: '#2a3566', fill: '#d0cec4' }, subdials: '39vk', color: '#1b2554', subColor: '#dfdccb', accent: '#e6e2d2', texture: 'matte', indices: 'baton',
+      date: 'date6', dateLook: 'open', dateWindow: { r: 0.80, w: 2.7, h: 3.6, fw: 0.30, frame: '#2a3566', fill: '#d0cec4' }, subdials: '39vk', color: '#17203f', subColor: '#d9dcde', accent: '#e6e2d2', texture: 'matte', indices: 'baton',
       blgKit: 'vk64', blgTrack: 'ticks', track: true, subScale: { style: 'disc', upright: true, labelAt: 0.59, labelSize: 1.05, ink: '#20242a', spots: { '3': { labels: [[0,'24'],[120,'8'],[240,'18']] }, '9': { labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']] } } },
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø30.0 · 24-h at 3 · 60-min at 9 · date at 6 · triangle at 12, blue lume dot markers · minute ticks · cream registers with printed scales · green lume'
     },
     {
       id: 'd_bliger_vk64_teal', name: 'Bliger VK64 blue-green dial, 30', family: 'vk64', dia: 30.0,
-      date: 'date6', dateLook: 'open', dateWindow: { r: 0.80, w: 2.7, h: 3.6, fw: 0.30, frame: '#17908a', fill: '#7f8585' }, subdials: '39vk', color: '#1aa6a0', subColor: '#222b2a', accent: '#e6e2c8', texture: 'matte', indices: 'baton',
+      date: 'date6', dateLook: 'open', dateWindow: { r: 0.80, w: 2.7, h: 3.6, fw: 0.30, frame: '#17908a', fill: '#7f8585' }, subdials: '39vk', color: '#0faab2', subColor: '#222b2a', accent: '#e6e2c8', texture: 'matte', indices: 'baton',
       blgKit: 'vk64', blgTrack: 'ticks', track: true, subScale: { style: 'disc', upright: true, labelAt: 0.59, labelSize: 1.05, ink: '#e8ecef', spots: { '3': { labels: [[0,'24'],[120,'8'],[240,'18']] }, '9': { labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']] } } },
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø30.0 · 24-h at 3 · 60-min at 9 · date at 6 · triangle at 12, blue-green lume dot markers · minute ticks · dark registers with printed scales · green lume'
     },
     {
       id: 'd_bliger_vk63_carbon', name: 'Bliger carbon fibre chrono dial, gold accents', family: 'vk63', dia: 29.5,
-      date: 'none', hideDate: true, subdials: '369', color: '#141619', accent: '#e0b23c', texture: 'matte', indices: 'applied',
+      date: 'none', hideDate: true, subdials: '369', color: '#4d5254', accent: '#e0b23c', texture: 'matte', indices: 'applied',
       blgKit: 'carbon', blgTrack: 'ticks', track: true, trackInk: '#cdd4dc', markMetal: '#e2e6ea', subScale: { style: 'ring', r: 3.8, ink: '#eef0ee', spots: { '3': { ring: '#e0b23c', inner: '#e0b23c', ink: '#eef0ee', labels: [[0,'24'],[90,'6'],[180,'12'],[270,'18']] }, '6': { ring: '#e0b23c', inner: '#141619', ink: '#1e2126', labels: [[0,'60'],[120,'20'],[240,'40']] }, '9': { ring: '#e0b23c', inner: '#e0b23c', ink: '#eef0ee', labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']] } } },
       price: 25.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø29.5 · 0.4 mm thick · 3-6-9 registers · date hidden · carbon fibre · triangle at 12, lume batons, square frames at 3, 6 and 9 · minute ticks · gold registers: gold eyes with white 30° scales at 3 and 9, gold ring with dark 30° scale at 6'
     },
     {
       id: 'd_bliger_vk63_carbon_red', name: 'Bliger carbon fibre chrono dial, red accents', family: 'vk63', dia: 29.5,
-      date: 'none', hideDate: true, subdials: '369', color: '#141619', accent: '#d2332e', texture: 'matte', indices: 'applied',
+      date: 'none', hideDate: true, subdials: '369', color: '#54585a', accent: '#d2332e', texture: 'matte', indices: 'applied',
       blgKit: 'carbon', blgTrack: 'ticks', track: true, trackInk: '#cdd4dc', markMetal: '#e2e6ea', subScale: { style: 'ring', r: 3.8, ink: '#f2f3f0', spots: { '3': { ring: '#d2352e', inner: '#d2352e', ink: '#f2f3f0', labels: [[0,'24'],[90,'6'],[180,'12'],[270,'18']] }, '6': { ring: '#d2352e', inner: '#141619', ink: '#f2f3f0', labels: [[0,'60'],[120,'20'],[240,'40']] }, '9': { ring: '#d2352e', inner: '#d2352e', ink: '#f2f3f0', labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']] } } },
       price: 25.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø29.5 · 0.4 mm thick · 3-6-9 registers · date hidden · carbon fibre · triangle at 12, lume batons, square frames at 3, 6 and 9 · minute ticks · red registers: red eyes with white 30° scales at 3 and 9, red ring with white 30° scale at 6'
     },
     {
       id: 'd_bliger_vk63_carbon_multi', name: 'Bliger carbon fibre chrono dial, multi-colour accents', family: 'vk63', dia: 29.5,
-      date: 'none', hideDate: true, subdials: '369', color: '#141619', accent: '#4aa3d8', texture: 'matte', indices: 'applied',
+      date: 'none', hideDate: true, subdials: '369', color: '#45484b', accent: '#4aa3d8', texture: 'matte', indices: 'applied',
       blgKit: 'carbon', blgTrack: 'ticks', track: true, trackInk: '#cdd4dc', markMetal: '#e2e6ea', subScale: { style: 'ring', r: 3.8, ink: '#f5f1e6', spots: { '3': { ring: '#d9a23c', inner: '#b3448f', ink: '#f5f1e6', labels: [[0,'24'],[90,'6'],[180,'12'],[270,'18']] }, '6': { ring: '#d9a23c', inner: '#16181b', ink: '#1e2126', labels: [[0,'60'],[120,'20'],[240,'40']] }, '9': { ring: '#d9a23c', inner: '#3f8fc6', ink: '#f5f1e6', labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']] } } },
       price: 25.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø29.5 · 0.4 mm thick · 3-6-9 registers · date hidden · carbon fibre · triangle at 12, lume batons, square frames at 3, 6 and 9 · minute ticks · mixed gold, blue and pink registers: blue and pink eyes with white 30° scales at 9 and 3, gold ring with dark 30° scale at 6'
     },
     {
       id: 'd_bliger_vk63_carbon_blue', name: 'Bliger carbon fibre chrono dial, blue accents', family: 'vk63', dia: 29.5,
-      date: 'none', hideDate: true, subdials: '369', color: '#141619', accent: '#4a9fc7', texture: 'matte', indices: 'applied',
+      date: 'none', hideDate: true, subdials: '369', color: '#45484b', accent: '#4a9fc7', texture: 'matte', indices: 'applied',
       blgKit: 'carbon', blgTrack: 'ticks', track: true, trackInk: '#cdd4dc', markMetal: '#e2e6ea', subScale: { style: 'ring', r: 3.8, ink: '#eef0ee', spots: { '3': { ring: '#3f98c6', inner: '#3f98c6', ink: '#eef0ee', labels: [[0,'24'],[90,'6'],[180,'12'],[270,'18']] }, '6': { ring: '#3f98c6', inner: '#141619', ink: '#eef0ee', labels: [[0,'60'],[120,'20'],[240,'40']] }, '9': { ring: '#3f98c6', inner: '#3f98c6', ink: '#eef0ee', labels: [[0,'60'],[90,'15'],[180,'30'],[270,'45']] } } },
       price: 25.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø29.5 · 0.4 mm thick · 3-6-9 registers · date hidden · carbon fibre · triangle at 12, lume batons, square frames at 3, 6 and 9 · minute ticks · blue registers: blue eyes with white 30° scales at 3 and 9, blue ring with white 30° scale at 6'
@@ -2170,9 +2229,9 @@ var CATALOG = {
   hands: [
     {
       id: 'h_mercedes', name: 'Mercedes hands, steel', family: 'nh35', bores: { h: 1.50, m: 0.90, s: 0.20 },
-      style: 'mercedes', color: '#d7dce2', len: { h: 8.6, m: 12.4, s: 12.2 },
-      price: 26.00, supplier: 'AliExpress',
-      spec: 'Bores 1.50/0.90/0.20 · lume'
+      style: 'mercedes', color: '#d7dce2', len: { h: 9.0, m: 12.5, s: 13.0 },
+      price: 25.00, supplier: 'Namoki Mods', checked: '2026-12-30',
+      spec: 'Bores 1.50/0.90/0.20 · lume · 9/12.5/13 mm'
     },
     {
       id: 'h_baton', name: 'Lumed baton hands', family: 'nh35', bores: { h: 1.50, m: 0.90, s: 0.20 },
@@ -2221,7 +2280,7 @@ var CATALOG = {
     {
       id: 'h_gmt_snow', name: 'GMT snowflake set', family: 'nh34',
       bores: { h: 1.50, m: 0.88, s: 0.20, gmt: 2.20 },
-      style: 'snowflake', color: '#dfe4e9', gmtColor: '#dfe4e9',
+      style: 'snowflake', color: '#dfe4e9', gmtColor: '#2b4a82',
       len: { h: 8.2, m: 12.0, s: 11.8, gmt: 11.0 },
       price: 41.00, supplier: 'Esslinger',
       spec: 'Bores 1.50/0.88/0.20 + 2.20 GMT · lume'
@@ -2237,8 +2296,9 @@ var CATALOG = {
     {
       id: 'h_chrono_gold', name: 'Chrono baton set, gilt', family: 'vk63',
       bores: { h: 1.50, m: 0.90, s: 0.32, chrono: 0.20, sub: 0.32 },
-      style: 'baton', color: '#d8b46a', chronoColor: '#c0392b',
+      style: 'baton', color: '#d8b46a', chronoColor: '#d8b46a',
       len: { h: 9.0, m: 12.8, s: 12.6 },
+      subHandColor: 'base',
       price: 42.00, supplier: 'Namoki Mods',
       spec: 'Bores 1.50/0.90 · subdial 0.32 · gilt finish'
     },
@@ -2298,7 +2358,7 @@ var CATALOG = {
     },
     {
       id: 'h_baton_gilt', name: 'Lumed baton hands, gilt', family: 'nh35', bores: { h: 1.50, m: 0.90, s: 0.20 },
-      style: 'baton', color: '#d8b46a', len: { h: 8.8, m: 12.6, s: 12.4 },
+      style: 'baton', color: '#dfba5f', len: { h: 8.8, m: 12.6, s: 12.4 },
       price: 28.00, supplier: 'Esslinger', checked: '2026-12-10',
       spec: 'Bores 1.50/0.90/0.20 · gilt finish · lume'
     },
@@ -2365,7 +2425,7 @@ var CATALOG = {
     {
       id: 'h_gmt_pencil', name: 'GMT pencil set, blued', family: 'nh34',
       bores: { h: 1.50, m: 0.88, s: 0.20, gmt: 2.20 },
-      style: 'pencil', color: '#3b5b8c', gmtColor: '#c0392b',
+      style: 'pencil', color: '#2446b8', gmtColor: '#dfe4e9',
       len: { h: 8.9, m: 12.7, s: 12.5, gmt: 11.6 },
       price: 36.00, supplier: 'Cousins UK', checked: '2026-12-10',
       spec: 'Bores 1.50/0.88/0.20 + 2.20 GMT · heat-blued · no lume'
@@ -2451,16 +2511,18 @@ var CATALOG = {
     {
       id: 'h_chrono_baton_white', name: 'Chrono baton set, white', family: 'vk63',
       bores: { h: 1.50, m: 0.90, s: 0.32, chrono: 0.20, sub: 0.32 },
-      style: 'baton', color: '#f2f4f6', chronoColor: '#c0392b',
+      style: 'blg-chrono', color: '#f2f4f6', chronoColor: '#f2f4f6',
       len: { h: 9.0, m: 12.8, s: 12.6 },
+      subHandColor: 'base',
       price: 30.00, supplier: 'AliExpress', checked: '2026-12-10',
       spec: 'Bores 1.50/0.90 · subdial 0.32 · white paint · red centre hand'
     },
     {
       id: 'h_chrono_baton_black', name: 'Chrono baton set, black', family: 'vk63',
       bores: { h: 1.50, m: 0.90, s: 0.32, chrono: 0.20, sub: 0.32 },
-      style: 'baton', color: '#1d2126', chronoColor: '#e6e9ec',
+      style: 'blg-chrono', color: '#1d2126', chronoColor: '#1d2126',
       len: { h: 9.0, m: 12.8, s: 12.6 },
+      subHandColor: 'base',
       price: 32.00, supplier: 'Esslinger', checked: '2026-12-10',
       spec: 'Bores 1.50/0.90 · subdial 0.32 · black finish · silver centre hand'
     },
@@ -2545,8 +2607,9 @@ var CATALOG = {
     {
       id: 'h_7750_gilt', name: '7750 hands, gilt', family: 'v7750',
       bores: { h: 2.00, m: 1.20, s: 0.25, chrono: 0.25, sub: 0.20 },
-      style: 'baton', color: '#d8b46a', chronoColor: '#c0392b',
+      style: 'baton', color: '#d8b46a', chronoColor: '#d8b46a',
       len: { h: 9.6, m: 13.4, s: 13.2 },
+      subHandColor: 'base',
       price: 52.00, supplier: 'Esslinger', checked: '2026-12-10',
       spec: 'Bores 2.00/1.20/0.25 · chrono 0.25/0.20 · gilt finish'
     },
@@ -2751,7 +2814,7 @@ var CATALOG = {
     {
       id: 'h_2035_baton', name: 'Miyota 2035 baton hands', family: 'miyota2035',
       bores: { h: 1.20, m: 0.70, s: 0.17 },
-      style: 'baton', color: '#d7dce2', len: { h: 8.0, m: 11.2, s: 11.0 },
+      style: 'baton', color: '#1d2126', len: { h: 8.0, m: 11.2, s: 11.0 },
       price: 11.50, supplier: 'GESMART', checked: '2026-12-29',
       spec: 'Bores 1.20/0.70/0.17 · lume'
     },
@@ -3093,21 +3156,21 @@ var CATALOG = {
   bezels: [
     {
       id: 'b_dive_black', name: 'Dive insert, black', outer: 38.0, opening: 30.6, profile: 'slope', material: 'ceramic', scale: 'dive',
-      face: '#0b0e12', accent: '#e8ebe6',
+      face: '#0b0e12', accent: '#aeb3b7',
       price: 19.00, supplier: 'AliExpress',
       spec: 'Ø38.0 · 60-minute dive scale'
     },
     {
       id: 'b_dive_navy', name: 'Dive insert, navy', outer: 38.0, opening: 31.5, profile: 'flat', material: 'aluminium', scale: 'dive',
-      face: '#173052', accent: '#e8ebe6',
+      face: '#26558f', accent: '#e8ebe6',
       price: 21.00, supplier: 'AliExpress',
       spec: 'Ø38.0 · 60-minute dive scale'
     },
     {
       id: 'b_bronze', name: 'Bronze-tone dive insert', outer: 38.0, opening: 31.5, profile: 'flat', material: 'aluminium', scale: 'dive',
-      face: '#4a3524', accent: '#e2c89a',
+      face: '#4a3d3c', accent: '#d2c0b8', lume: '#dde0de',
       price: 27.00, supplier: 'Namoki Mods',
-      spec: 'Ø38.0 · gilt print'
+      spec: 'Ø38.0 · cream print'
     },
     {
       id: 'b_coin', name: 'Coin-edge steel bezel', outer: 38.0, profile: 'flat', material: 'steel', scale: 'none',
@@ -3123,9 +3186,10 @@ var CATALOG = {
     },
     {
       id: 'b_gmt_batman', name: 'GMT insert, Batman', outer: 38.0, opening: 31.5, profile: 'flat', material: 'ceramic', scale: 'gmt',
-      face: '#0b1220', face2: '#1c3f6e', accent: '#eef2f6',
+      face: '#1854b0', face2: '#17191c', accent: '#f0f2f5', lume: '#dfe4e8',
+      gmtDots: true, gmtBold: true, gmtTriLume: true, pip: false, gmtSheen: true,
       price: 34.00, supplier: 'Namoki Mods',
-      spec: 'Ø38.0 · 24 h · blue / black halves'
+      spec: 'Ø38.0 · 24 h · black top / blue bottom halves · dot markers · lume triangle'
     },
     {
       id: 'b_tach_steel', name: 'Tachymeter bezel, steel', outer: 38.0, opening: 31.5, profile: 'flat', material: 'steel', scale: 'tach',
@@ -3141,12 +3205,12 @@ var CATALOG = {
     },
     {
       id: 'b_wm_skx_flat_black', name: 'SKX007 insert, flat black ceramic', outer: 38.0, opening: 31.5, profile: 'flat', material: 'ceramic', scale: 'dive',
-      face: '#0b0e12', accent: '#f0f2f4', pip: false,
+      face: '#0b0e12', accent: '#f0f2f4', pip: true,
       price: 29.99, supplier: 'Watch-Modz', checked: '2026-12-25',
-      spec: 'Ø38.0 · opening 31.5 · flat · 60-minute dive scale · no lume pip'
+      spec: 'Ø38.0 · opening 31.5 · flat · 60-minute dive scale · lume pip'
     },
     {
-      id: 'b_wm_hydro_slope_black', name: 'HydroConquest insert, sloped black ceramic', outer: 38.0, opening: 30.6, profile: 'slope', material: 'ceramic', scale: 'dive',
+      id: 'b_wm_hydro_slope_black', name: 'HydroConquest insert, sloped black ceramic', outer: 38.0, opening: 30.6, profile: 'slope', material: 'ceramic', scale: 'hydro',
       face: '#0b0e12', accent: '#f0f2f4',
       price: 29.99, supplier: 'Watch-Modz', checked: '2026-12-25',
       spec: 'Ø38.0 · opening 30.6 · sloped · 60-minute dive scale'
@@ -3166,18 +3230,21 @@ var CATALOG = {
     {
       id: 'b_bliger_gmt_black', name: 'Bliger GMT insert, black ceramic', outer: 38.0, opening: 30.5, profile: 'flat', material: 'ceramic', scale: 'gmtcity',
       face: '#0b0e12', face2: '#0b0e12', accent: '#eef2f6',
+      numInk: '#eef2f6',
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø38.0 · opening 30.5 · flat ceramic · 24 h world-time city scale · black'
     },
     {
       id: 'b_bliger_gmt_red', name: 'Bliger GMT insert, red ceramic', outer: 38.0, opening: 30.5, profile: 'flat', material: 'ceramic', scale: 'gmtcity',
       face: '#8e2328', face2: '#8e2328', accent: '#f0f2f4',
+      numInk: '#f0f2f4',
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø38.0 · opening 30.5 · flat ceramic · 24 h world-time city scale · red'
     },
     {
       id: 'b_bliger_gmt_blue', name: 'Bliger GMT insert, blue ceramic', outer: 38.0, opening: 30.5, profile: 'flat', material: 'ceramic', scale: 'gmtcity',
       face: '#1d2f7a', face2: '#1d2f7a', accent: '#f0f2f4',
+      numInk: '#f0f2f4',
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Ø38.0 · opening 30.5 · flat ceramic · 24 h world-time city scale · blue'
     }
@@ -3192,8 +3259,9 @@ var CATALOG = {
       spec: 'Ø31.5 / 29.7 · printed minute track'
     },
     {
-      id: 'ch_31_lume', name: 'Lumed minute ring, 31.5', od: 31.5, inner: 28.2, scale: 'minutes', face: '#20262c', lumed: true,
+      id: 'ch_31_lume', name: 'Lumed minute ring, 31.5', od: 31.5, inner: 29.7, scale: 'minutes', face: 'url(#finishBrushed)', lumed: true,
       ink: '#e8ebe6', price: 24.00, supplier: 'Namoki Mods',
+      lumeStyle: 'circle',
       spec: 'Ø31.5 / 29.7 · C3 pips at every five minutes'
     },
     {
@@ -3222,12 +3290,12 @@ var CATALOG = {
       spec: 'Ø30.6 / 29.0 · printed track'
     },
     {
-      id: 'ch_33_24h', name: '24-hour chapter ring, 33.0', od: 33.0, inner: 30.6, scale: '24h', face: '#11151a',
-      ink: '#f0f2f4', price: 26.00, supplier: 'Namoki Mods',
+      id: 'ch_33_24h', name: '24-hour chapter ring, 33.0', od: 33.0, inner: 31.2, scale: '24h', face: '#07090c',
+      ink: '#f5f7fa', price: 26.00, supplier: 'Namoki Mods',
       spec: 'Ø33.0 / 31.2 · 24 h numerals, two-tone'
     },
     {
-      id: 'ch_284_slim', name: 'Slim chapter ring, 28.4 (SKX013)', od: 28.4, inner: 24.4, scale: 'minutes', face: '#20262c',
+      id: 'ch_284_slim', name: 'Slim chapter ring, 28.4 (SKX013)', od: 28.4, inner: 25.6, scale: 'minutes', face: '#20262c',
       ink: '#dfe4e8', price: 22.00, supplier: 'Cousins UK',
       spec: 'Ø28.4 / 25.6 · slim ring, more dial shows'
     },
@@ -3367,7 +3435,7 @@ var CATALOG = {
     },
     {
       id: 's_canvas_khaki', name: 'Khaki canvas strap, 20', lugWidth: 20, buckleWidth: 18, thickness: 2.0, quickRelease: false, type: 'canvas', look: 'canvas',
-      color: '#8a7a55',
+      color: '#635a44',
       price: 24.00, supplier: 'Cousins UK',
       spec: '20 mm · two-piece canvas · stitched'
     },
@@ -3410,7 +3478,7 @@ var CATALOG = {
     },
     {
       id: 's_suede18', name: 'Grey suede strap, 18', lugWidth: 18, buckleWidth: 16, thickness: 2.0, quickRelease: false, type: 'leather', look: 'suede',
-      color: '#6d7378',
+      color: '#908f87',
       price: 36.00, supplier: 'Cousins UK',
       spec: '18 mm · 16 mm buckle · suede lined'
     },
@@ -3429,13 +3497,13 @@ var CATALOG = {
     },
     {
       id: 's_perlon', name: 'Perlon weave, 20', lugWidth: 20, buckleWidth: 20, thickness: 1.2, quickRelease: false, type: 'nato', look: 'perlon',
-      color: '#2b3036',
+      color: '#626168',
       price: 18.00, supplier: 'Esslinger',
       spec: '20 mm · woven perlon · polished hardware'
     },
     {
       id: 's_leather_tan', name: 'Tan rally leather, 20', lugWidth: 20, buckleWidth: 18, thickness: 3.0, quickRelease: false, type: 'leather', look: 'rally',
-      color: '#8a6a45',
+      color: '#98724b',
       price: 33.00, supplier: 'Cousins UK',
       spec: '20 mm · 18 mm buckle · perforated'
     },
@@ -3447,7 +3515,7 @@ var CATALOG = {
     },
     {
       id: 's_nato_bond', name: 'Bond NATO, 20', lugWidth: 20, buckleWidth: 20, thickness: 1.2, quickRelease: false, type: 'nato', look: 'stripe',
-      color: '#2c3136',
+      color: '#1e2125',
       price: 16.00, supplier: 'AliExpress',
       spec: '20 mm · nylon, grey stripe · brushed hardware'
     },
@@ -3473,7 +3541,7 @@ var CATALOG = {
     },
     {
       id: 's_nato22', name: 'Olive NATO, 22', lugWidth: 22, buckleWidth: 22, thickness: 1.4, quickRelease: false, type: 'nato', look: 'nato',
-      color: '#5c6247',
+      color: '#636d45',
       price: 17.00, supplier: 'AliExpress',
       spec: '22 mm · nylon · brushed hardware'
     },
@@ -3485,7 +3553,7 @@ var CATALOG = {
     },
     {
       id: 's_suede12', name: 'Grey suede strap, 12', lugWidth: 12, buckleWidth: 12, thickness: 2.0, quickRelease: false, type: 'leather', look: 'suede',
-      color: '#6d7378',
+      color: '#c7c8a8',
       price: 13.95, supplier: 'SecTime', checked: '2026-12-26',
       spec: '12 mm · 12 mm buckle · 2.0 mm · suede'
     },
@@ -3589,7 +3657,7 @@ var BUILDS = [
   },
   {
     id: 'field', name: 'Field',
-    blurb: '38 mm brushed field case, khaki dial with date, canvas strap',
+    blurb: '38 mm brushed field case, white khaki field dial, canvas strap',
     needs: 'three',
     parts: {
       movement: 'nh35', case: 'c38field', dial: 'd_field_khaki', hands: 'h_pencil',

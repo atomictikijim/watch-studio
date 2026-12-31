@@ -497,6 +497,10 @@
       '<linearGradient id="gold" x1="0" y1="0" x2="0.3" y2="1">' +
         '<stop offset="0" stop-color="#f0dba8"/><stop offset=".5" stop-color="#c9a45c"/>' +
         '<stop offset="1" stop-color="#8d6f39"/></linearGradient>' +
+      '<linearGradient id="bezelCeramicGloss" x1="0" y1="0" x2="0.55" y2="1">' +
+        '<stop offset="0" stop-color="#ffffff" stop-opacity=".13"/>' +
+        '<stop offset=".42" stop-color="#ffffff" stop-opacity=".03"/>' +
+        '<stop offset=".7" stop-color="#ffffff" stop-opacity="0"/></linearGradient>' +
 
       '<linearGradient id="rehaut" x1="0" y1="0" x2="0" y2="1">' +
         '<stop offset="0" stop-color="#2e353d"/><stop offset=".5" stop-color="#0d1115"/>' +
@@ -799,6 +803,18 @@
         s += '<line x1="' + gx + '" y1="' + gy + '" x2="' + (gx + 0.9) + '" y2="' + (gy + 0.25) +
           '" stroke="' + (i % 3 ? '#000' : light) + '" stroke-opacity=".09" stroke-width=".22"/>';
       }
+      if (st.emboss === 'croc') {
+        for (i = 0; i < 26; i++) {
+          y = top + 2 + i * 3.05;
+          var coff = (i % 2) * 1.45;
+          for (var cx = -half + 0.4 + coff; cx < half - 0.6; cx += 2.9) {
+            s += '<rect x="' + cx.toFixed(2) + '" y="' + y.toFixed(2) + '" width="2.55" height="2.65" rx="1.05" fill="none" stroke="' + dark +
+              '" stroke-opacity=".38" stroke-width=".26"/>';
+            s += '<path d="M' + (cx + 0.4).toFixed(2) + ' ' + (y + 0.55).toFixed(2) + ' Q' + (cx + 1.2).toFixed(2) + ' ' + (y + 0.1).toFixed(2) + ' ' +
+              (cx + 2.0).toFixed(2) + ' ' + (y + 0.55).toFixed(2) + '" fill="none" stroke="' + light + '" stroke-opacity=".26" stroke-width=".2"/>';
+          }
+        }
+      }
     }
     s += '</g>';
 
@@ -815,6 +831,9 @@
             band += '<path d="M' + (-half + 0.8) + ',' + (row + 0.7) + ' L0,' + (row - 1.2) + ' L' +
               (half - 0.8) + ',' + (row + 0.7) + '" fill="none" stroke="#000" stroke-opacity=".45"' +
               ' stroke-width=".45"/>';
+            for (var tx = -half + 2.1; tx < half - 1.6; tx += 2.4) {
+              band += '<circle cx="' + tx.toFixed(2) + '" cy="' + (row - 0.25).toFixed(2) + '" r=".42" fill="#000" fill-opacity=".42"/>';
+            }
           });
         }
       } else if (look === 'pilot') {
@@ -856,12 +875,19 @@
       d = '<path d="M ' + x + ' ' + (-h / 2) + ' C ' + (x + w * 0.95) + ' ' + (-h * 0.42) + ' ' +
         (x + w * 1.08) + ' ' + (-h * 0.16) + ' ' + (x + w * 1.08) + ' 0 C ' + (x + w * 1.08) + ' ' + (h * 0.16) + ' ' +
         (x + w * 0.95) + ' ' + (h * 0.42) + ' ' + x + ' ' + (h / 2) + ' Z" fill="' + paint + '"/>';
-      for (var o = 1; o < 6; o++) {
-        var oy = -h / 2 + o * h / 6;
-        var out = w * (1.08 - 0.16 * Math.abs(oy) / (h / 2));
-        d += '<line x1="' + x + '" y1="' + oy.toFixed(2) + '" x2="' + (x + out).toFixed(2) + '" y2="' +
-          oy.toFixed(2) + '" stroke="#000" stroke-opacity=".3" stroke-width="' + (0.12 * k).toFixed(3) + '"/>';
+      /* Radial fluting wraps over the swollen middle of the dome. */
+      for (var o = 0; o <= 8; o++) {
+        var oy = -h / 2 + 0.35 * k + o * (h - 0.7 * k) / 8;
+        var bulge = Math.sqrt(Math.max(0, 1 - Math.pow(oy / (h / 2), 2)));
+        var out = w * (0.78 + 0.29 * bulge);
+        d += '<line x1="' + (x + 0.25 * k).toFixed(2) + '" y1="' + oy.toFixed(2) + '" x2="' + (x + out).toFixed(2) + '" y2="' +
+          oy.toFixed(2) + '" stroke="#000" stroke-opacity=".26" stroke-width="' + (0.11 * k).toFixed(3) + '"/>';
+        d += '<line x1="' + (x + 0.3 * k).toFixed(2) + '" y1="' + (oy - 0.07 * k).toFixed(2) + '" x2="' + (x + out * 0.96).toFixed(2) + '" y2="' +
+          (oy - 0.07 * k).toFixed(2) + '" stroke="#fff" stroke-opacity=".22" stroke-width="' + (0.07 * k).toFixed(3) + '"/>';
       }
+      d += '<path d="M ' + (x + w * 0.98).toFixed(2) + ' ' + (-h * 0.34).toFixed(2) + ' Q ' +
+        (x + w * 1.16).toFixed(2) + ' 0 ' + (x + w * 0.98).toFixed(2) + ' ' + (h * 0.34).toFixed(2) +
+        '" fill="none" stroke="#000" stroke-opacity=".26" stroke-width="' + (0.18 * k).toFixed(3) + '"/>';
       d += '<line x1="' + (x + w * 1.08) + '" y1="' + (-h * 0.16) + '" x2="' + (x + w * 1.08) + '" y2="' +
         (h * 0.16) + '" stroke="#fff" stroke-opacity=".55" stroke-width="' + (0.3 * k).toFixed(3) + '"/>';
       return d;
@@ -884,6 +910,17 @@
       d += '<line x1="' + gx + '" y1="' + (-h / 2 + 0.4 * k).toFixed(2) + '" x2="' + gx + '" y2="' +
         (h / 2 - 0.4 * k).toFixed(2) + '" stroke="#000" stroke-opacity="' + (shape === 'coin' ? '.42' : '.3') +
         '" stroke-width="' + ((shape === 'coin' ? 0.34 : 0.12) * k).toFixed(3) + '"/>';
+      if (shape === 'knurled') {
+        var ghx = (x + g * w / grooves + 0.22 * k).toFixed(2);
+        d += '<line x1="' + ghx + '" y1="' + (-h / 2 + 0.55 * k).toFixed(2) + '" x2="' + ghx + '" y2="' +
+          (h / 2 - 0.55 * k).toFixed(2) + '" stroke="#fff" stroke-opacity=".25" stroke-width="' + (0.08 * k).toFixed(3) + '"/>';
+      }
+    }
+    if (shape === 'knurled') {
+      /* A softly domed cap closes the knurled cylinder. */
+      d += '<path d="M ' + (x + w + 0.55 * k).toFixed(2) + ' ' + (-h / 2 + 0.85 * k).toFixed(2) + ' Q ' +
+        (x + w + 1.25 * k).toFixed(2) + ' 0 ' + (x + w + 0.55 * k).toFixed(2) + ' ' + (h / 2 - 0.85 * k).toFixed(2) +
+        '" fill="' + paint + '" stroke="#000" stroke-opacity=".22" stroke-width="' + (0.14 * k).toFixed(3) + '"/>';
     }
     d += '<rect x="' + (x + w) + '" y="' + (-h / 2 + 0.5 * k).toFixed(2) + '" width="' + (0.9 * k).toFixed(2) +
       '" height="' + (h - k).toFixed(2) + '" rx="' + (0.4 * k).toFixed(2) + '" fill="' + paint + '"/>';
@@ -1039,6 +1076,21 @@
       }
       s += body(3.2, 'fill="none" stroke="#59626c" stroke-opacity=".45" stroke-width="0.22"');
     }
+    /* Crown guards: two sculpted shoulders either side of the crown at 3 o'clock. */
+    if (cs.guards && shape === 'round') {
+      var gx = r - 1.9, gw = 2.5, gap = 1.85, gH = 2.15;
+      [-1, 1].forEach(function (sd) {
+        var gy = sd < 0 ? -(gap + gH) : gap;
+        s += '<path d="M' + gx.toFixed(2) + ' ' + (gy + (sd < 0 ? gH : 0)).toFixed(2) +
+          ' Q' + (gx + gw + 0.55).toFixed(2) + ' ' + (gy + (sd < 0 ? gH : 0)).toFixed(2) + ' ' +
+          (gx + gw).toFixed(2) + ' ' + (gy + (sd < 0 ? gH - 0.35 : 0.35)).toFixed(2) +
+          ' L' + (gx + gw).toFixed(2) + ' ' + (gy + (sd < 0 ? 0 : gH)).toFixed(2) +
+          ' Q' + (gx + gw * 0.55).toFixed(2) + ' ' + (gy + (sd < 0 ? 0 : gH)).toFixed(2) + ' ' + gx.toFixed(2) + ' ' + gy.toFixed(2) + ' Z" fill="' + paint + '"/>';
+        s += '<path d="M' + (gx + 0.3).toFixed(2) + ' ' + (gy + (sd < 0 ? gH - 0.35 : 0.35)).toFixed(2) +
+          ' L' + (gx + gw - 0.15).toFixed(2) + ' ' + (gy + (sd < 0 ? gH - 0.35 : 0.35)).toFixed(2) +
+          '" stroke="#f6f9fb" stroke-opacity=".4" stroke-width=".24"/>';
+      });
+    }
     s += '</g>';
     return s;
   }
@@ -1081,9 +1133,22 @@
           (major ? '.95' : '.62') + '" stroke-width="' + (major ? '.22' : '.14') + '"/>';
       }
       if (ch.lumed) {
-        for (i = 0; i < 12; i++) {
-          s += '<circle cx="0" cy="' + (-(rTxt + width * 0.04)) + '" r="' + Math.min(0.42, width * 0.2) +
-            '" fill="#cddcae" opacity=".9" transform="rotate(' + (i * 30) + ')"/>';
+        if (ch.lumeStyle === 'circle') {
+          /* A circle-style ring: 12 large circular pips with four small round dots between. */
+          for (i = 0; i < 60; i++) {
+            if (i % 5 === 0) {
+              s += '<circle cx="0" cy="' + (-rTxt).toFixed(2) + '" r="' + Math.min(0.52, width * 0.3).toFixed(2) +
+                '" fill="#cddcae" stroke="' + ink + '" stroke-opacity=".55" stroke-width=".12" transform="rotate(' + (i * 6) + ')"/>';
+            } else {
+              s += '<circle cx="0" cy="' + (-rTxt).toFixed(2) + '" r="' + Math.min(0.16, width * 0.085).toFixed(2) +
+                '" fill="' + ink + '" opacity=".85" transform="rotate(' + (i * 6) + ')"/>';
+            }
+          }
+        } else {
+          for (i = 0; i < 12; i++) {
+            s += '<circle cx="0" cy="' + (-(rTxt + width * 0.04)) + '" r="' + Math.min(0.42, width * 0.2) +
+              '" fill="#cddcae" opacity=".9" transform="rotate(' + (i * 30) + ')"/>';
+          }
         }
       }
     }
@@ -1091,25 +1156,37 @@
     if (ch.scale === '0560') {
       for (i = 1; i <= 12; i++) {
         s += '<g transform="rotate(' + (i * 30) + ')"><text y="' + (-rTxt) +
-          '" text-anchor="middle" dominant-baseline="middle" font-size="' + Math.min(1.7, width * 0.74) +
-          '" font-family="ui-sans-serif,system-ui" fill="' + ink + '">' +
+          '" text-anchor="middle" dominant-baseline="middle" font-size="' + Math.min(2.05, width * 0.92).toFixed(2) +
+          '" font-family="Arial Narrow, Liberation Sans Narrow, ui-sans-serif, system-ui" font-weight="700" fill="' + ink + '">' +
           (i === 12 ? '60' : (i * 5 < 10 ? '0' : '') + (i * 5)) + '</text></g>';
       }
     }
 
     if (ch.scale === '24h') {
-      for (i = 0; i < 24; i++) {
-        major = i % 2 === 0;
-        s += '<line x1="0" y1="' + (-(outer - 0.1)) + '" x2="0" y2="' +
-          (-(outer - 0.1 - (major ? Math.min(1.2, width * 0.45) : Math.min(0.6, width * 0.22)))) +
-          '" transform="rotate(' + (i * 15) + ')" stroke="' + ink + '" stroke-opacity="' +
-          (major ? '.85' : '.4') + '" stroke-width="' + (major ? '.18' : '.1') + '"/>';
+      /* Three tall bars between each pair of even-hour numerals, with none under the numerals.
+       * The middle bar is a little heavier. */
+      var barOuter = outer - 0.10;
+      for (i = 0; i < 48; i++) {
+        if (i % 4 === 0) continue;
+        major = i % 4 === 2;
+        var barLen = Math.min(major ? 0.8 : 0.64, width * (major ? 0.82 : 0.68));
+        s += '<line x1="0" y1="' + (-barOuter) + '" x2="0" y2="' +
+          (-(barOuter - barLen)).toFixed(2) +
+          '" transform="rotate(' + (i * 7.5) + ')" stroke="' + ink + '" stroke-opacity="' +
+          (major ? '.95' : '.86') + '" stroke-width="' + (major ? '.2' : '.13') + '"/>';
       }
       for (i = 2; i <= 24; i += 2) {
         s += '<g transform="rotate(' + ((i % 24) * 15) + ')"><text y="' + (-rTxt) +
-          '" text-anchor="middle" dominant-baseline="middle" font-size="' + Math.min(1.5, width * 0.66) +
-          '" font-family="ui-sans-serif,system-ui" fill="' + ink + '">' + i + '</text></g>';
+          '" transform="scale(.82 1)" text-anchor="middle" dominant-baseline="middle" font-size="' +
+          Math.min(2.4, width * 1.12).toFixed(2) +
+          '" font-family="Arial Narrow, Liberation Sans Narrow, ui-sans-serif, system-ui" font-weight="700" fill="' + ink + '">' + i + '</text></g>';
       }
+    }
+
+    /* Plain polished steel rings show a bright bevel on the outer edge and a dark seat inside. */
+    if (ch.scale === 'plain') {
+      s += '<circle r="' + (outer - 0.25).toFixed(2) + '" fill="none" stroke="#fff" stroke-opacity=".34" stroke-width=".2"/>';
+      s += '<circle r="' + (inner + 0.22).toFixed(2) + '" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width=".16"/>';
     }
 
     s += '<circle r="' + outer + '" fill="none" stroke="#f4f7fa" stroke-opacity=".3" stroke-width="0.24"/>';
@@ -1244,17 +1321,80 @@
           '" text-anchor="middle" dominant-baseline="middle" font-size="' + tLabelFs.toFixed(2) +
           '" font-family="ui-sans-serif,system-ui" font-weight="700" fill="' + tInk + '">' + tLabel[i] + '</text></g>';
       }
+    } else if (bz.scale === 'hydro') {
+      var hyBand = rOut - rIn;
+      var hyInk = bz.accent || '#f2f4f6';
+      var hyLume = bz.lume || '#d8e6b8';
+      s += ring(rOut, rIn, bz.face || '#0b0e12');
+      s += '<circle r="' + rIn.toFixed(2) + '" fill="none" stroke="#000" stroke-opacity=".3" stroke-width=".24"/>';
+      var hyDotR = rOut - hyBand * 0.19;
+      for (i = 0; i < 60; i++) {
+        if (i % 5 === 0) {
+          s += '<line x1="0" y1="' + (-(rOut - 0.3)).toFixed(2) + '" x2="0" y2="' + (-(rOut - 0.3 - Math.min(0.85, hyBand * 0.26))).toFixed(2) +
+            '" transform="rotate(' + (i * 6) + ')" stroke="' + hyInk + '" stroke-width=".16"/>';
+        } else {
+          s += '<circle cx="0" cy="' + (-hyDotR).toFixed(2) + '" r="' + Math.min(0.23, hyBand * 0.075).toFixed(2) +
+            '" transform="rotate(' + (i * 6) + ')" fill="' + hyInk + '"/>';
+        }
+      }
+      [15, 30, 45].forEach(function (n) {
+        s += '<g transform="rotate(' + (n * 6) + ')"><text y="' + (-(rIn + hyBand * 0.46)).toFixed(2) +
+          '" text-anchor="middle" dominant-baseline="middle" font-size="' + Math.min(3.05, hyBand * 1.02).toFixed(2) +
+          '" font-family="Arial Narrow, Liberation Sans Narrow, ui-sans-serif, system-ui" font-weight="700" fill="' + hyInk + '">' + n + '</text></g>';
+      });
+      var hyTriH = Math.min(2.1, hyBand * 0.70), hyTriW = Math.min(1.75, hyBand * 0.58);
+      var hyTriBase = rOut - Math.min(0.3, hyBand * 0.10);
+      s += '<polygon points="' + (-hyTriW).toFixed(2) + ',' + (-hyTriBase).toFixed(2) + ' ' +
+        hyTriW.toFixed(2) + ',' + (-hyTriBase).toFixed(2) + ' 0,' + (-(hyTriBase - hyTriH)).toFixed(2) +
+        '" fill="' + hyInk + '" stroke="#151a20" stroke-opacity=".35" stroke-width=".1"/>';
+      s += '<circle cy="' + (-(hyTriBase - hyTriH * 0.42)).toFixed(2) + '" r="' +
+        Math.min(0.55, hyTriH * 0.29).toFixed(2) + '" fill="' + hyLume + '" stroke="#151a20" stroke-opacity=".5" stroke-width=".12"/>';
     } else if (bz.scale === 'gmt') {
+      var gmtBand = rOut - rIn;
+      var gmtInk = bz.accent || '#f0f2f4';
+      var gmtLume = bz.lume || '#d8e6b8';
       s += halfRing(rOut, rIn, bz.face2 || '#7a1f1c', 'top');
       s += halfRing(rOut, rIn, bz.face || '#0b0e12', 'bottom');
-      for (i = 0; i < 24; i++) {
-        var gm = i % 2 === 0;
-        s += '<line x1="0" y1="' + (-(rOut - 0.45)) + '" x2="0" y2="' + (-(rOut - 0.45 - (gm ? 1.9 : 1.05))) + '" transform="rotate(' + (i * 15) + ')" stroke="' + (bz.accent || '#f0f2f4') + '" stroke-opacity="' + (gm ? '.95' : '.5') + '" stroke-width="' + (gm ? '.26' : '.14') + '"/>';
+      if (bz.gmtSheen) s += ring(rOut, rIn, 'url(#bezelCeramicGloss)');
+      if (bz.gmtDots) {
+        /* Odd hours are round dots set toward the inner edge, with no radial ticks. */
+        for (i = 1; i < 24; i += 2) {
+          s += '<circle cx="0" cy="' + (-(rIn + gmtBand * 0.30)).toFixed(2) + '" r="' +
+            Math.min(0.38, gmtBand * 0.125).toFixed(2) + '" transform="rotate(' + (i * 15) + ')" fill="' + gmtInk + '"/>';
+        }
+      } else {
+        for (i = 1; i < 24; i++) {
+          var gm = i % 2 === 0;
+          s += '<line x1="0" y1="' + (-(rOut - 0.45)) + '" x2="0" y2="' + (-(rOut - 0.45 - (gm ? 1.9 : 1.05))) + '" transform="rotate(' + (i * 15) + ')" stroke="' + gmtInk + '" stroke-opacity="' + (gm ? '.95' : '.5') + '" stroke-width="' + (gm ? '.26' : '.14') + '"/>';
+        }
       }
-      for (i = 2; i <= 24; i += 2) {
-        s += '<g transform="rotate(' + (((i % 24) * 15)) + ')"><text y="' + (-rTxt) + '" text-anchor="middle" dominant-baseline="middle" font-size="1.85" font-family="ui-sans-serif,system-ui" fill="' + (bz.accent || '#f0f2f4') + '">' + i + '</text></g>';
+      for (i = 2; i <= 22; i += 2) {
+        var gmtFs = bz.gmtBold ? Math.min(2.85, gmtBand * 0.96) : Math.min(1.98, gmtBand * 0.66);
+        var gmtFw = bz.gmtBold ? '700' : '600';
+        var gmtFam = bz.gmtBold ? 'Arial, Liberation Sans, ui-sans-serif, system-ui' : 'ui-sans-serif,system-ui';
+        s += '<g transform="rotate(' + (((i % 24) * 15)) + ')"><text y="' + (-rTxt) + '" text-anchor="middle" dominant-baseline="middle" font-size="' + gmtFs.toFixed(2) + '" font-family="' + gmtFam + '" font-weight="' + gmtFw + '" fill="' + gmtInk + '">' + i + '</text></g>';
       }
-    } else if (bz.scale === 'tach') {
+      var gmTriH = bz.gmtBold ? Math.min(2.2, gmtBand * 0.74) : Math.min(2.0, gmtBand * 0.68);
+      var gmTriW = bz.gmtBold ? Math.min(1.78, gmtBand * 0.60) : Math.min(1.65, gmtBand * 0.56);
+      var gmTriBase = rOut - Math.min(0.32, gmtBand * 0.11);
+      var gmTriApex = gmTriBase - gmTriH;
+      s += '<polygon points="' + (-gmTriW).toFixed(2) + ',' + (-gmTriBase).toFixed(2) + ' ' +
+        gmTriW.toFixed(2) + ',' + (-gmTriBase).toFixed(2) + ' 0,' + (-gmTriApex).toFixed(2) +
+        '" fill="' + gmtInk + '" stroke="#151a20" stroke-opacity=".35" stroke-width=".1"/>';
+      if (bz.gmtTriLume) {
+        /* Lume-filled triangle: a pale inset triangle inside a solid white border. */
+        var gmCy = -(2 * gmTriBase + gmTriApex) / 3;
+        var gmS = 0.58;
+        var gmPts = [[-gmTriW, -gmTriBase], [gmTriW, -gmTriBase], [0, -gmTriApex]].map(function (pt) {
+          return [(pt[0] * gmS).toFixed(2), (gmCy + (pt[1] - gmCy) * gmS).toFixed(2)].join(',');
+        }).join(' ');
+        s += '<polygon points="' + gmPts + '" fill="' + gmtLume + '"/>';
+      }
+      if (bz.pip !== false) {
+        s += '<circle cy="' + (-(gmTriBase - gmTriH * 0.42)).toFixed(2) + '" r="' +
+          Math.min(0.54, gmTriH * 0.29).toFixed(2) + '" fill="' + gmtLume + '" stroke="#151a20" stroke-opacity=".5" stroke-width=".12"/>';
+      }
+    } else if (bz.scale === 'tach' || bz.scale === 'tachymetre') {
       s += ring(rOut, rIn, bz.face || '#c7ced6');
       for (i = 0; i < 60; i++) {
         var tm = i % 5 === 0;
@@ -1268,7 +1408,7 @@
     } else {
       s += ring(rOut, rIn, bz.face || '#0b0e12');
       var dvInk = bz.accent || '#e8ebe6';
-      var dvLume = '#d8e6b8';
+      var dvLume = bz.lume || '#d8e6b8';
       var dvBand = rOut - rIn;
       var tickTop = rOut - Math.min(1.15, dvBand * 0.40);
       var tickLen = Math.min(0.78, dvBand * 0.27);
@@ -1277,7 +1417,7 @@
         s += '<line x1="0" y1="' + (-tickTop).toFixed(2) + '" x2="0" y2="' + (-(tickTop - tickLen)).toFixed(2) +
           '" transform="rotate(' + (i * 6) + ')" stroke="' + dvInk + '" stroke-opacity=".92" stroke-width=".16"/>';
       }
-      [5, 10, 15, 25, 35, 45, 55].forEach(function (min) {
+      [5, 15, 25, 35, 45, 55].forEach(function (min) {
         var bw = Math.min(1.0, dvBand * 0.34);
         var bh = Math.min(1.85, dvBand * 0.66);
         var by = -(rOut - Math.min(0.64, dvBand * 0.22));
@@ -1288,7 +1428,7 @@
             '" width="' + (bw - 0.44).toFixed(2) + '" height="' + (bh - 0.56).toFixed(2) + '" rx=".11" fill="' + dvLume + '"/>') +
           '</g>';
       });
-      [20, 30, 40, 50].forEach(function (n) {
+      [10, 20, 30, 40, 50].forEach(function (n) {
         s += '<g transform="rotate(' + (n * 6) + ')"><text y="' + (-rTxt).toFixed(2) +
           '" text-anchor="middle" dominant-baseline="middle" font-size="' + Math.min(2.25, dvBand * 0.78).toFixed(2) +
           '" font-family="ui-sans-serif,system-ui" font-weight="600" fill="' + dvInk + '">' + n + '</text></g>';
@@ -1333,8 +1473,8 @@
   /* Bliger hand sets draw their own shapes: the product photos show lancet, snowflake,
    * spade, wheel and skeleton hands, not one generic blade per style. `role` is 'h' or 'm'
    * because a set's hour and minute hands are different shapes. */
-  function handShape(len, style, color, k, role) {
-    var w = 1.9 * k, lume = '#cfd6b2';
+  function handShape(len, style, color, k, role, lumeHex) {
+    var w = 1.9 * k, lume = lumeHex || '#cfd6b2', glow = lumeHex || '';
     var s = '<g stroke="#1b2229" stroke-opacity=".55" stroke-width=".18" stroke-linejoin="round">';
     function poly(pts) {
       return pts.map(function (p) { return p[0].toFixed(2) + ',' + p[1].toFixed(2); }).join(' ');
@@ -1449,25 +1589,57 @@
         s += '<path fill-rule="evenodd" d="' + outerV + ' ' + slotV + '" fill="' + color + '"/>';
       }
     } else if (style === 'mercedes') {
-      s += '<rect x="' + (-w * 0.32) + '" y="' + (-len) + '" width="' + (w * 0.64) + '" height="' + (len + 1.6) + '" rx="' + (w * 0.2) + '" fill="' + color + '"/>';
-      s += '<circle cy="' + (-len * 0.6) + '" r="' + (w * 0.62) + '" fill="' + color + '" stroke="#000" stroke-opacity=".3" stroke-width="0.14"/>';
-      s += '<circle cy="' + (-len * 0.6) + '" r="' + (w * 0.28) + '" fill="none" stroke="#000" stroke-opacity=".24" stroke-width="0.13"/>';
+      var mcy = -len * 0.60, mr = w * 0.66;
+      s += '<rect x="' + (-w * 0.32).toFixed(2) + '" y="' + (-len).toFixed(2) + '" width="' + (w * 0.64).toFixed(2) + '" height="' + (len + 1.6).toFixed(2) + '" rx="' + (w * 0.2).toFixed(2) + '" fill="' + color + '"/>';
+      s += '<circle cy="' + mcy.toFixed(2) + '" r="' + mr.toFixed(2) + '" fill="' + color + '" stroke="#000" stroke-opacity=".3" stroke-width="0.14"/>';
+      s += '<circle cy="' + mcy.toFixed(2) + '" r="' + (mr * 0.72).toFixed(2) + '" fill="none" stroke="#000" stroke-opacity=".22" stroke-width="0.12"/>';
+      if (glow) {
+        var mCirc = 2 * Math.PI * mr * 0.45;
+        s += '<circle cy="' + mcy.toFixed(2) + '" r="' + (mr * 0.45).toFixed(2) + '" fill="none" stroke="' + glow + '" stroke-width="' + (mr * 0.38).toFixed(2) +
+          '" stroke-dasharray="' + (mCirc / 3 * 0.72).toFixed(2) + ' ' + (mCirc / 3 * 0.28).toFixed(2) + '"/>';
+        s += '<rect x="' + (-w * 0.12).toFixed(2) + '" y="' + (-len * 0.9).toFixed(2) + '" width="' + (w * 0.24).toFixed(2) + '" height="' + (len * 0.55).toFixed(2) + '" fill="' + glow + '"/>';
+      }
     } else if (style === 'snowflake') {
-      s += '<rect x="' + (-w * 0.34) + '" y="' + (-len + 2.2) + '" width="' + (w * 0.68) + '" height="' + (len + 0.4) + '" fill="' + color + '"/>';
-      s += '<rect x="' + (-w * 0.58) + '" y="' + (-len) + '" width="' + (w * 1.16) + '" height="2.7" rx="0.16" fill="' + color + '"/>';
-      s += '<circle cy="' + (-len + 1.35) + '" r="0.48" fill="#cddcae"/>';
+      if (role === 'h') {
+        var sfY = -len * 0.42, sfC = (-len + sfY) / 2;
+        var sfHead = [[-0.46 * k, sfY], [-1.55 * k, sfY - 0.10 * len], [-1.55 * k, sfY - 0.34 * len],
+          [-0.68 * k, sfY - 0.50 * len], [-0.38 * k, -len], [0.38 * k, -len], [0.68 * k, sfY - 0.50 * len],
+          [1.55 * k, sfY - 0.34 * len], [1.55 * k, sfY - 0.10 * len], [0.46 * k, sfY]];
+        s += '<rect x="' + (-0.4 * k).toFixed(2) + '" y="' + sfY.toFixed(2) + '" width="' + (0.8 * k).toFixed(2) + '" height="' + (1.2 - sfY).toFixed(2) + '" fill="' + color + '"/>';
+        s += '<polygon points="' + poly(sfHead) + '" fill="' + color + '"/>';
+        if (glow) {
+          var sfInner = sfHead.map(function (p) { return [p[0] * 0.6, sfC + (p[1] - sfC) * 0.6]; });
+          s += '<polygon points="' + poly(sfInner) + '" fill="' + glow + '"/>';
+          s += '<rect x="' + (-0.2 * k).toFixed(2) + '" y="' + (sfY + 0.55 * k).toFixed(2) + '" width="' + (0.4 * k).toFixed(2) + '" height="' + (-(sfY + 0.55 * k) - 0.55 * k).toFixed(2) + '" fill="' + glow + '"/>';
+        }
+      } else {
+        var sfW = 0.72 * k;
+        var sfBlade = [[-0.4 * k, 1.2], [-0.4 * k, -len * 0.1], [-sfW, -len * 0.18], [-sfW, -len * 0.86], [0, -len],
+          [sfW, -len * 0.86], [sfW, -len * 0.18], [0.4 * k, -len * 0.1], [0.4 * k, 1.2]];
+        s += '<polygon points="' + poly(sfBlade) + '" fill="' + color + '"/>';
+        if (glow) {
+          s += '<rect x="' + (-sfW * 0.5).toFixed(2) + '" y="' + (-len * 0.82).toFixed(2) + '" width="' + (sfW).toFixed(2) + '" height="' + (len * 0.60).toFixed(2) + '" fill="' + glow + '"/>';
+        }
+      }
     } else if (style === 'pencil') {
       s += '<rect x="' + (-w * 0.22) + '" y="' + (-len) + '" width="' + (w * 0.44) + '" height="' + (len + 1.4) + '" rx="' + (w * 0.22) + '" fill="' + color + '"/>';
     } else if (style === 'dauphine') {
       s += '<polygon points="0,' + (-len) + ' ' + (w * 0.5) + ',1.4 ' + (w * 0.14) + ',2.0 ' + (-w * 0.14) + ',2.0 ' + (-w * 0.5) + ',1.4" fill="' + color + '"/>';
       s += '<polygon points="0,' + (-len) + ' ' + (w * 0.5) + ',1.4 ' + (w * 0.1) + ',1.8 0,1.2" fill="#000" opacity=".16"/>';
     } else if (style === 'leaf') {
-      s += '<path d="M0,' + (-len) + ' C' + (w * 0.58) + ',' + (-len * 0.52) + ' ' + (w * 0.46) + ',1.2 0,2.2 C' +
-        (-w * 0.46) + ',1.2 ' + (-w * 0.58) + ',' + (-len * 0.52) + ' 0,' + (-len) + ' Z" fill="' + color + '"/>';
-      s += '<path d="M0,' + (-len + 0.9) + ' C' + (w * 0.3) + ',' + (-len * 0.5) + ' ' + (w * 0.22) + ',0.6 0,1.2 Z" fill="#000" opacity=".14"/>';
+      s += '<path d="M0,' + (-len) + ' C' + (w * 0.66) + ',' + (-len * 0.56) + ' ' + (w * 0.54) + ',1.2 0,2.2 C' +
+        (-w * 0.54) + ',1.2 ' + (-w * 0.66) + ',' + (-len * 0.56) + ' 0,' + (-len) + ' Z" fill="' + color + '"/>';
+      if (glow) {
+        s += '<path d="M0,' + (-len + 0.9) + ' C' + (w * 0.42) + ',' + (-len * 0.54) + ' ' + (w * 0.34) + ',0.4 0,1.2 C' +
+          (-w * 0.34) + ',0.4 ' + (-w * 0.42) + ',' + (-len * 0.54) + ' 0,' + (-len + 0.9) + ' Z" fill="' + glow + '"/>';
+      } else {
+        s += '<path d="M0,' + (-len + 0.9) + ' C' + (w * 0.3) + ',' + (-len * 0.5) + ' ' + (w * 0.22) + ',0.6 0,1.2 Z" fill="#000" opacity=".14"/>';
+      }
     } else {
       s += '<rect x="' + (-w * 0.3) + '" y="' + (-len) + '" width="' + (w * 0.6) + '" height="' + (len + 1.6) + '" rx="0.12" fill="' + color + '"/>';
-      s += '<rect x="' + (-w * 0.15) + '" y="' + (-len + 1.1) + '" width="' + (w * 0.3) + '" height="' + (len - 3.2) + '" fill="#cddcae" opacity=".9"/>';
+      if (glow) {
+        s += '<rect x="' + (-w * 0.15) + '" y="' + (-len + 1.1) + '" width="' + (w * 0.3) + '" height="' + (len - 3.2) + '" fill="' + glow + '" opacity=".95"/>';
+      }
     }
     return s + '</g>';
   }
@@ -1499,15 +1671,24 @@
     return dialSubHandsSvg(h, dl, time, GMT_OFFSET);
   }
 
+  function handLumeOf(h) {
+    if (!h) return '';
+    if (/^#[0-9a-fA-F]{3,8}$/.test(String(h.lume || ''))) return h.lume;
+    if (/no lume/i.test(h.spec || '')) return '';
+    if (/lume/i.test(h.spec || '')) return '#d7dfbd';
+    return '';
+  }
+
   function handsSvg(h, dl, mv, time) {
     if (!h) return '';
     var ha = (time.h % 12) * 30 + time.m * 0.5;
     var ma = time.m * 6;
     var sa = (time.s || 0) * 6;
     var isChrono = !!(mv && mv.chrono);
+    var hl = handLumeOf(h);
     var s = '<g filter="url(#handShadow)">';
-    s += '<g transform="rotate(' + ha + ')">' + handShape(h.len.h, h.style, h.color, 1.05, 'h') + '</g>';
-    s += '<g transform="rotate(' + ma + ')">' + handShape(h.len.m, h.style, h.color, 0.8, 'm') + '</g>';
+    s += '<g transform="rotate(' + ha + ')">' + handShape(h.len.h, h.style, h.color, 1.05, 'h', hl) + '</g>';
+    s += '<g transform="rotate(' + ma + ')">' + handShape(h.len.m, h.style, h.color, 0.8, 'm', hl) + '</g>';
     var dark = '#1b2229';
 
     if (isChrono) {

@@ -3927,7 +3927,7 @@ async function run(cdp, profile) {
         ':' + (g.querySelector('path') ? 'path' : 'rect') : 'none'; })()`));
   }
   check('each crown is drawn to its own shape',
-    crownDrawn.join(' ') === 'coin:4:rect knurled:11:rect onion:6:path diamond:2:path',
+    crownDrawn.join(' ') === 'coin:4:rect knurled:22:path onion:19:path diamond:2:path',
     crownDrawn.join(' '));
   /* The drawing is the crown's own size: it is as tall as the declared diameter, so a 5.5 mm
    * crown draws smaller than a 6 mm one and an 8 mm one bigger, in millimetres of the canvas. */

@@ -889,7 +889,7 @@ check('the Bliger colourways are in the catalogue, and two-tone bracelets name b
     ['h_bliger_nh35_snow_gold', 'h_bliger_nh35_baton_silver', 'h_bliger_nh34_snow_blue', 'h_bliger_ronda_gmt_gold',
       'h_bliger_vk63_chrono_red', 'h_bliger_vk64_snow_green', 'h_bliger_8215_baton_blue'
     ].every((id) => has(hands, id)) &&
-    hands.filter((p) => p.secondColor).length === 5 &&
+    hands.filter((p) => p.supplier === 'Bliger' && p.secondColor).length === 5 &&
     unique(dials) && unique(hands) && unique(straps) && unique(inserts) &&
     straps.every((p) => /^#[0-9a-f]{6}$/i.test(p.color || '')) &&
     straps.find((p) => p.id === 's_bliger_jubilee').accent === '#c9a45c' &&
@@ -898,9 +898,10 @@ check('the Bliger colourways are in the catalogue, and two-tone bracelets name b
     has(straps, 's_bliger_bronze_jubilee') &&
     inserts.every((p) => p.scale !== 'gmt' || p.face2 === p.face) &&
     has(inserts, 'b_bliger_dive_black') && has(inserts, 'b_bliger_gmt_red') && has(inserts, 'b_bliger_gmt_blue') &&
-    dials.filter((p) => p.subColor).length === 14 &&
+    dials.filter((p) => p.supplier === 'Bliger' && p.subColor).length === 14 &&
     dials.find((p) => p.id === 'd_bliger_vk63_white_red').accent === '#b5342d' &&
-    CATALOG.dials.filter((p) => p.supplier !== 'Bliger').every((p) => !p.dateWindow);
+    /* Only the Bliger photos and the verified Namoki Fumé green, Seiko 7N42 white, AliExpress brown Yacht-Master, AliExpress sterile day-date, AliExpress blue sunray and AliExpress black sunray dials show a bare open aperture. */
+    CATALOG.dials.filter((p) => p.supplier !== 'Bliger' && p.id !== 'd_green_fume' && p.id !== 'd_fume_red' && p.id !== 'd_white_mat' && p.id !== 'd_gilt' && p.id !== 'd_daydate' && p.id !== 'd_blue_sun' && p.id !== 'd_black_sun').every((p) => !p.dateWindow);
 })(), 'Bliger colourway rows');
 
 const gateSrc = (fs.readFileSync(path.join(RENDERER, 'app.js'), 'utf8')
@@ -1369,7 +1370,7 @@ check('a dial saved in the old format still numbers every position',
  * the hour numerals as outline paths. Custom dials keep their chosen font as live text. */
 const printedDials = CATALOG.dials.filter((d) => d.indices === 'roman' || d.indices === 'arabic');
 const printedRomanArt = context.dialFaceSvg(CATALOG.dials.find((d) => d.id === 'd_roman_cream'));
-const printedArabicArt = context.dialFaceSvg(CATALOG.dials.find((d) => d.id === 'd_field_khaki'));
+const printedArabicArt = context.dialFaceSvg(CATALOG.dials.find((d) => d.id === 'd_charcoal_arabic'));
 check('catalogue dials with printed numerals draw them as artwork, not as font text',
   printedDials.length >= 9 && printedDials.every((d) => {
     const art = context.dialFaceSvg(d);
@@ -1392,7 +1393,7 @@ check('the Explorer 3-6-9 catalogue dial prints only 3, 6 and 9 as artwork with 
   explorerDial.indices + ' / ' + explorerDial.layout + ' / ' + explorerDialBaked + ' baked numerals');
 check('catalogue Roman and Arabic numerals carry their outline glyphs',
   /translate\(0 350\)" fill="#2a2f36"><path /.test(printedRomanArt) &&
-    /translate\(0 355\.5\)" fill="#eae4d2"><path /.test(printedArabicArt));
+    /translate\(0 355\.5\)" fill="#e6e0cd"><path /.test(printedArabicArt));
 check('custom dials still set their numerals as live font text',
   />12<\/text>/.test(sizeArt) && !/translate\(0 355\.5\)/.test(sizeArt));
 const fullAppliedArt = markerDial({ layout: 'full' });

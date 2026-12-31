@@ -418,6 +418,7 @@ function feetPairs(fs) {
 
 var DIAL_FINISHES = [
   { v: 'sunray', label: 'Sunray brushed' },
+  { v: 'radial', label: 'Radial brushed' },
   { v: 'matte', label: 'Matte' },
   { v: 'fume', label: 'Fumé' }
 ];
@@ -1414,10 +1415,22 @@ function dialDesignFromCatalogue(dl, base) {
   if (dl.name) d.name = dl.name;
   if (dl.color) d.color = dl.color;
   if (dl.accent) d.metal = dl.accent;
-  d.finish = dl.texture === 'fume' ? 'fume' : dl.texture === 'matte' ? 'matte' : 'sunray';
+  d.finish = dl.texture === 'fume' ? 'fume' : dl.texture === 'matte' ? 'matte' : dl.texture === 'radial' ? 'radial' : 'sunray';
   d.indices = dl.indices === 'applied' ? 'applied' : dl.indices === 'none' ? 'none' : 'printed';
   if (dl.lume) d.lume = dl.lume;
   if (dl.track === false) d.track = false;
+  if (dl.trackStyle) d.trackStyle = dl.trackStyle;
+  if (dl.trackInset != null) d.trackInset = dl.trackInset;
+  if (dl.trackSize != null) d.trackSize = dl.trackSize;
+  if (dl.trackDotUniform) d.trackDotUniform = true;
+  if (dl.batonWidth != null) d.batonWidth = dl.batonWidth;
+  if (dl.batonLength != null) d.batonLength = dl.batonLength;
+  if (dl.batonInset != null) d.batonInset = dl.batonInset;
+  if (dl.batonGap != null) d.batonGap = dl.batonGap;
+  if (dl.doubleBaton12) d.doubleBaton12 = true;
+  if (dl.batonOutline) d.batonOutline = true;
+  if (dl.batonPolished) d.batonPolished = true;
+  if (dl.matteGrain) d.matteGrain = true;
   d.dateHidden = false;
   d.datePos = dl.date === 'date6' ? '6' : '3';
   if (dl.shape === 'square') d.shape = 'square';
@@ -1862,6 +1875,10 @@ function dialSubHandsSvg(h, dl, time, gmtOffset) {
   if (!h || !dl || !dl.subdials) return '';
   var gmt = typeof gmtOffset === 'number' ? gmtOffset : 2;
   var regs = dialRegisters(dl);
+  if (dl.chrono7750Kit) {
+    regs = { r: 4.45, dist: 8, spots: [
+      { deg: 0, x: 0, y: -8 }, { deg: 270, x: -8, y: 0 }, { deg: 180, x: 0, y: 8 }] };
+  }
   var rSub = regs.r;
   var dist = regs.dist;
   function at(deg) {
@@ -1942,6 +1959,7 @@ function dialSubHandsSvg(h, dl, time, gmtOffset) {
 
 function dialSubdialsSvg(dl) {
   if (!dl || !dl.subdials) return '';
+  if (dl.chrono7750Kit) return '';
   if (dl.subScale) return dialBlgSubdialsSvg(dl);
   var regs = dialRegisters(dl);
   var rSub = regs.r;
@@ -2017,7 +2035,7 @@ function dialExtraWindowSvg(dl, rr) {
  * draws the bare open aperture the Bliger photos show, with no date numeral. */
 function dialDateWindow(dl, rr) {
   var dw = dl && dl.dateWindow;
-  if (!dw || !dl || dl.dateLook !== 'open' || (dl.date !== 'date3' && dl.date !== 'date6')) return null;
+  if (!dw || !dl || dl.dateLook !== 'open' || (dl.date !== 'date3' && dl.date !== 'date6' && dl.date !== 'daydate3')) return null;
   var r = Number(dw.r), w = Number(dw.w), h = Number(dw.h);
   if (!isFinite(r) || !isFinite(w) || !isFinite(h) || r <= 0 || r >= 0.98 || w <= 0 || h <= 0) return null;
   var fw = dw.fw == null ? 0 : Math.max(0, Number(dw.fw) || 0);
@@ -2054,6 +2072,7 @@ function dialDateWindowSvg(dl, dw) {
 }
 
 function dialDateSvg(dl, rr) {
+  if (dl && (dl.chrono7750Kit || dl.whiteMatKit || dl.weezRadialKit)) return '';
   var s = '';
   var dw = dialDateWindow(dl, rr);
   if (dw) return dialDateWindowSvg(dl, dw);
@@ -2078,15 +2097,29 @@ function dialDateSvg(dl, rr) {
      * out and turns 45 degrees so its long side follows the 4:30 radial line. Bliger
      * dials are photographed as a bare dial with an open grey aperture, so dateLook
      * 'open' draws that aperture with no date-wheel numeral. */
-    var wx = rr * 0.515, wy = rr * 0.515;
+    var d4 = dl.date430 && typeof dl.date430 === 'object' ? dl.date430 : null;
+    var d4r = d4 && isFinite(Number(d4.r)) && Number(d4.r) > 0 ? Number(d4.r) : 0.515;
+    var wx = rr * d4r, wy = rr * d4r;
     var dateOpen = dl.dateLook === 'open';
     s += '<g data-date="430" data-date-look="' + (dateOpen ? 'open' : 'disc') +
       '" transform="rotate(45 ' + wx.toFixed(2) + ' ' + wy.toFixed(2) + ')">';
     if (dateOpen) {
-      s += '<rect data-blg-date="aperture" x="' + (wx - 1.65).toFixed(2) + '" y="' + (wy - 1.05).toFixed(2) +
-        '" width="3.3" height="2.1" rx="0.16" fill="#6b6f72" stroke="#0c0e10" stroke-opacity=".65" stroke-width=".18"/>';
-      s += '<rect x="' + (wx - 1.49).toFixed(2) + '" y="' + (wy - 0.89).toFixed(2) +
-        '" width="2.98" height="1.78" rx="0.1" fill="none" stroke="#a3a7aa" stroke-opacity=".3" stroke-width=".12"/>';
+      var d4w = d4 && isFinite(Number(d4.w)) && Number(d4.w) > 0 ? Number(d4.w) : 3.3;
+      var d4h = d4 && isFinite(Number(d4.h)) && Number(d4.h) > 0 ? Number(d4.h) : 2.1;
+      var d4fw = d4 && isFinite(Number(d4.fw)) && Number(d4.fw) > 0 ? Number(d4.fw) : 0;
+      var d4fill = d4 && dialInkHex(d4.fill) || '#6b6f72';
+      var d4frame = d4 && dialInkHex(d4.frame) || '#d9dddf';
+      if (d4fw > 0) {
+        s += '<rect x="' + (wx - d4w / 2 - d4fw).toFixed(2) + '" y="' + (wy - d4h / 2 - d4fw).toFixed(2) +
+          '" width="' + (d4w + 2 * d4fw).toFixed(2) + '" height="' + (d4h + 2 * d4fw).toFixed(2) +
+          '" rx="0.2" fill="' + d4frame + '" stroke="#111517" stroke-opacity=".8" stroke-width=".12"/>';
+      }
+      s += '<rect data-blg-date="aperture" x="' + (wx - d4w / 2).toFixed(2) + '" y="' + (wy - d4h / 2).toFixed(2) +
+        '" width="' + d4w.toFixed(2) + '" height="' + d4h.toFixed(2) + '" rx="0.14" fill="' + d4fill +
+        '" stroke="#0c0e10" stroke-opacity=".75" stroke-width=".18"/>';
+      s += '<rect x="' + (wx - d4w / 2 + 0.16).toFixed(2) + '" y="' + (wy - d4h / 2 + 0.16).toFixed(2) +
+        '" width="' + (d4w - 0.32).toFixed(2) + '" height="' + (d4h - 0.32).toFixed(2) +
+        '" rx="0.08" fill="none" stroke="#cfd5d6" stroke-opacity=".32" stroke-width=".12"/>';
     } else {
       s += '<rect x="' + (wx - 1.65).toFixed(2) + '" y="' + (wy - 1.05).toFixed(2) +
         '" width="3.3" height="2.1" rx="0.25" fill="#f1efe8" stroke="#000" stroke-opacity=".4" stroke-width="0.16"/>';
@@ -2450,12 +2483,15 @@ function dialIndexShapeKind(dl, i, rim, kind, st) {
         baked: dialUsesBakedNumerals(dl), art: null }, box: box };
   }
   var applied = kind === 'applied' || (kind === 'baton' && st.base === 'applied');
-  var bw = r3((applied ? 1.05 : 0.7) * mScale);
-  var len = r3((applied ? 2.6 : 2.0) * mScale);
-  var baseY = r3(-(rim - 1.5) + mSpread);
+  var bw = r3((applied && dl && dl.batonWidth != null ? Number(dl.batonWidth) : (applied ? 1.05 : 0.7)) * mScale);
+  var len = r3((applied && dl && dl.batonLength != null ? Number(dl.batonLength) : (applied ? 2.6 : 2.0)) * mScale);
+  var batonInset = applied && dl && dl.batonInset != null ? Number(dl.batonInset) : 1.5;
+  var baseY = r3(-(rim - batonInset) + mSpread);
+  var double = applied && i === 0 && dl && dl.doubleBaton12 === true;
+  var gap = dl && dl.batonGap != null ? Number(dl.batonGap) : 0.22;
   var rect = [[-bw / 2, baseY - len], [bw / 2, baseY - len], [bw / 2, baseY], [-bw / 2, baseY]];
   return { kind: kind, shape: 'poly', deg: deg,
-    points: rotated(rect), baton: { w: bw, len: len, baseY: baseY, applied: applied } };
+    points: rotated(rect), baton: { w: bw, len: len, baseY: baseY, applied: applied, double: double, gap: gap } };
 }
 
 function dialIndexShape(dl, i, rim, st) {
@@ -2628,13 +2664,24 @@ function dialIndexMarkerSvg(marker, dl, accent, ink, lume) {
     return raised ? '<g data-raised-art="1" data-raised-finish="' + dialArtFinish(dl) + '">' + out + '</g>' : out;
   }
   var b = marker.baton;
-  var lw = Math.max(0.1, b.w - 0.44);
-  var lh = Math.max(0.2, b.len - 0.9);
-  return '<g transform="rotate(' + marker.deg + ')">' +
-    '<rect x="' + (-b.w / 2) + '" y="' + (b.baseY - b.len) + '" width="' + b.w + '" height="' + b.len + '" rx="0.14" fill="' + (b.applied ? dialIndexPaint(dl, accent) : ink) + '"' +
-    (b.applied ? ' data-raised-index="1" data-raised-finish="' + dialIndexFinish(dl) + '"' : '') + '/>' +
-    (b.applied && lume ? '<rect x="' + (-lw / 2) + '" y="' + (b.baseY - b.len + (b.len - lh) / 2) + '" width="' + lw + '" height="' + lh + '" fill="' + lume + '" opacity=".9"/>' : '') +
-    '</g>';
+  var polish = b.applied && dl && dl.batonPolished;
+  var fill = polish ? 'url(#dialBatonSilver)' : (b.applied ? dialIndexPaint(dl, accent) : ink);
+  var stroke = b.applied && dl && dl.batonOutline ? ' stroke="#0b0e12" stroke-opacity=".6" stroke-width=".12"' : '';
+  function batonBar(bx, ww) {
+    var lw = Math.max(0.1, ww - 0.44);
+    var lh = Math.max(0.2, b.len - 0.9);
+    var out = '<rect x="' + (bx - ww / 2) + '" y="' + (b.baseY - b.len) + '" width="' + ww + '" height="' + b.len + '" rx="' + (b.applied && dl && dl.batonRound ? dialRound3(ww * 0.48) : 0.14) + '" fill="' + fill + '"' +
+      (b.applied ? ' data-raised-index="1" data-raised-finish="' + dialIndexFinish(dl) + '"' : '') + stroke + '/>';
+    if (b.applied && lume) {
+      out += '<rect x="' + dialRound3(bx - lw / 2) + '" y="' + dialRound3(b.baseY - b.len + (b.len - lh) / 2) + '" width="' + lw + '" height="' + lh + '" fill="' + lume + '" opacity=".9"/>';
+    }
+    return out;
+  }
+  if (b.double) {
+    var off = (b.w + (b.gap != null ? b.gap : 0.22)) / 2;
+    return '<g transform="rotate(' + marker.deg + ')">' + batonBar(-off, b.w) + batonBar(off, b.w) + '</g>';
+  }
+  return '<g transform="rotate(' + marker.deg + ')">' + batonBar(0, b.w) + '</g>';
 }
 
 /* One extra marker group at one hour: the same geometry as a base marker, with the group's
@@ -2697,7 +2744,1254 @@ function dialIndexHeightSpec(part) {
   return dialIndexHeight(part).toFixed(2) + ' mm above the dial — subtracted from hand clearance';
 }
 
+/* Namoki Khaki Field White: all dial marks in one kit. Minute ticks and patina triangles sit
+ * on the outer track; large black numerals mark 12 and 2 to 10; upright black bars stand at
+ * 1 and 11; small upright numerals 13 to 24 form the inner 24-hour ring. */
+function dialKhakiMarkersSvg(dl) {
+  var ink = dialPrintInk(dl);
+  var lume = dl.khakiLume || '#bf9b84';
+  var edge = '#5a4636';
+  var face = "'Arial Rounded MT Bold', 'Nunito', 'Segoe UI', sans-serif";
+  var s = '';
+  var i;
+  for (i = 0; i < 60; i++) {
+    if (i % 5 === 0) continue;
+    s += '<g transform="rotate(' + (i * 6) + ')"><line x1="0" y1="-12.35" x2="0" y2="-11.1" stroke="' +
+      ink + '" stroke-width=".30" stroke-linecap="round"/></g>';
+  }
+  for (i = 0; i < 12; i++) {
+    s += '<g transform="rotate(' + (i * 30) + ')" data-khaki-triangle="' + i + '">' +
+      '<polygon points="-0.82,-13.25 0.82,-13.25 0,-11.8" fill="' + lume + '" stroke="' + edge +
+      '" stroke-width=".10" stroke-linejoin="round"/></g>';
+  }
+  function bar(x) {
+    return '<rect x="' + (x - 0.28).toFixed(2) + '" y="-9.80" width=".56" height="2.65" rx=".28" fill="' +
+      ink + '"/>';
+  }
+  s += bar(5.23) + bar(-5.46) + bar(-4.28);
+  var big = { 0: '12', 2: '2', 3: '3', 4: '4', 5: '5', 6: '6', 7: '7', 8: '8', 9: '9', 10: '10' };
+  Object.keys(big).forEach(function (h) {
+    var a = h * 30 * Math.PI / 180;
+    var x = Math.sin(a) * 9.8, y = -Math.cos(a) * 9.8;
+    s += '<text x="' + x.toFixed(2) + '" y="' + y.toFixed(2) + '" text-anchor="middle" dominant-baseline="central" font-family="' +
+      face + '" font-weight="700" font-size="3.75" stroke="' + ink + '" stroke-width=".04" fill="' + ink + '">' + big[h] + '</text>';
+  });
+  for (i = 13; i <= 24; i++) {
+    var b = (i - 24) * 30 * Math.PI / 180;
+    var x2 = Math.sin(b) * 7.05, y2 = -Math.cos(b) * 7.05;
+    s += '<text x="' + x2.toFixed(2) + '" y="' + y2.toFixed(2) + '" text-anchor="middle" dominant-baseline="central" font-family="' +
+      face + '" font-weight="700" font-size="1.9" stroke="' + ink + '" stroke-width=".02" fill="' + ink + '">' + i + '</text>';
+  }
+  /* Namoki mark above the centre hole: a diagonal capsule with a dot each side. */
+  s += '<g data-khaki="namoki" fill="' + ink + '">' +
+    '<line x1="-0.35" y1="-4.78" x2="0.55" y2="-3.42" stroke="' + ink + '" stroke-width=".42" stroke-linecap="round"/>' +
+    '<circle cx="0.72" cy="-4.68" r=".21"/>' +
+    '<circle cx="-0.52" cy="-3.52" r=".21"/></g>';
+  return s;
+}
+
+/* AliExpress brown Yacht-Master dial: 48 cream minute ticks, a cream lume triangle at 12
+ * (point inward), batons at 6 and 9, round lume dots at the other hours, each edged in gold. */
+function dialGiltMarkersSvg(dl, rr) {
+  var k = rr / 14.25;
+  var lume = dl.giltLume || '#f3ecda';
+  var gold = '#c9a45c';
+  var ink = dialPrintInk(dl);
+  var s = '';
+  var i;
+  for (i = 0; i < 60; i++) {
+    if (i % 5 === 0) continue;
+    s += '<g transform="rotate(' + (i * 6) + ')"><line x1="0" y1="' + (-13.55 * k).toFixed(2) + '" x2="0" y2="' +
+      (-12.55 * k).toFixed(2) + '" stroke="' + ink + '" stroke-width="' + (0.2 * k).toFixed(2) +
+      '" stroke-linecap="round" stroke-opacity=".9"/></g>';
+  }
+  [1, 2, 4, 5, 7, 8, 10, 11].forEach(function (h) {
+    var a = h * 30 * Math.PI / 180;
+    var x = Math.sin(a) * 11.15 * k, y = -Math.cos(a) * 11.15 * k;
+    s += '<g data-gilt-dot="' + h + '"><circle cx="' + x.toFixed(2) + '" cy="' + y.toFixed(2) + '" r="' +
+      (1.12 * k).toFixed(2) + '" fill="' + lume + '" stroke="' + gold + '" stroke-width="' + (0.18 * k).toFixed(2) + '"/></g>';
+  });
+  [6, 9].forEach(function (h) {
+    s += '<g transform="rotate(' + (h * 30) + ')" data-gilt-baton="' + h + '"><rect x="' + (-0.95 * k).toFixed(2) +
+      '" y="' + (-11.8 * k).toFixed(2) + '" width="' + (1.9 * k).toFixed(2) + '" height="' + (3.65 * k).toFixed(2) +
+      '" rx="' + (0.18 * k).toFixed(2) + '" fill="' + lume + '" stroke="' + gold + '" stroke-width="' + (0.18 * k).toFixed(2) + '"/></g>';
+  });
+  s += '<polygon data-gilt-triangle="12" points="' + (-1.72 * k).toFixed(2) + ',' + (-12.4 * k).toFixed(2) + ' ' +
+    (1.72 * k).toFixed(2) + ',' + (-12.4 * k).toFixed(2) + ' 0,' + (-8.85 * k).toFixed(2) + '" fill="' + lume +
+    '" stroke="' + gold + '" stroke-width="' + (0.2 * k).toFixed(2) + '" stroke-linejoin="round"/>';
+  return s;
+}
+
+/* Reverse-panda VK63 chrono dial (d_revpanda): black face, 1/5-second white tick track
+ * (60 long ticks with four short ticks between), lume-filled silver batons at every hour
+ * except 3, 6 and 9 (square lume markers there), three brushed white-ring registers on
+ * black centres at 3, 6 and 9 with black numerals and 30-degree ticks, dark centre hole,
+ * red SPORTS print below centre and white JAPAN / MOV'T print near 6. */
+function dialRevPandaMarkersSvg(dl, rr) {
+  var k = rr / 14.5;
+  var ink = dl.ink || '#eef1f2';
+  var s = '<defs>' +
+    '<linearGradient id="rpSilver" x1="0" y1="0" x2="1" y2="0">' +
+    '<stop offset="0" stop-color="#62696c"/><stop offset=".18" stop-color="#cfd4d5"/>' +
+    '<stop offset=".42" stop-color="#f4f5f4"/><stop offset=".62" stop-color="#8b9295"/>' +
+    '<stop offset=".84" stop-color="#c0c6c7"/><stop offset="1" stop-color="#585f63"/></linearGradient>' +
+    '<linearGradient id="rpSubRing" x1="0" y1="0" x2="1" y2="1">' +
+    '<stop offset="0" stop-color="#fafbf9"/><stop offset=".25" stop-color="#c3c9ca"/>' +
+    '<stop offset=".5" stop-color="#f2f3f1"/><stop offset=".75" stop-color="#aeb4b6"/>' +
+    '<stop offset="1" stop-color="#f6f7f5"/></linearGradient></defs>';
+  var n;
+  for (n = 0; n < 300; n++) {
+    var major = n % 5 === 0;
+    s += '<g transform="rotate(' + (n * 1.2).toFixed(1) + ')" data-rp-tick="' + n + '"><line x1="0" y1="' +
+      (-13.72 * k).toFixed(2) + '" x2="0" y2="' + ((major ? -12.86 : -13.24) * k).toFixed(2) +
+      '" stroke="' + ink + '" stroke-width="' + ((major ? 0.16 : 0.095) * k).toFixed(2) +
+      '" stroke-linecap="round"/></g>';
+  }
+  function rpBaton() {
+    return '<polygon points="' + (-0.3 * k).toFixed(2) + ',' + (-12.5 * k).toFixed(2) + ' ' +
+      (-0.22 * k).toFixed(2) + ',' + (-12.58 * k).toFixed(2) + ' ' + (0.22 * k).toFixed(2) + ',' +
+      (-12.58 * k).toFixed(2) + ' ' + (0.3 * k).toFixed(2) + ',' + (-12.5 * k).toFixed(2) + ' ' +
+      (0.44 * k).toFixed(2) + ',' + (-12.3 * k).toFixed(2) + ' ' + (0.44 * k).toFixed(2) + ',' +
+      (-9.44 * k).toFixed(2) + ' 0,' + (-8.94 * k).toFixed(2) + ' ' + (-0.44 * k).toFixed(2) + ',' +
+      (-9.44 * k).toFixed(2) + ' ' + (-0.44 * k).toFixed(2) + ',' + (-12.3 * k).toFixed(2) +
+      '" fill="url(#rpSilver)" stroke="#101517" stroke-width="' + (0.1 * k).toFixed(2) + '" stroke-linejoin="round"/>' +
+      '<polygon points="' + (-0.18 * k).toFixed(2) + ',' + (-12.26 * k).toFixed(2) + ' ' +
+      (-0.12 * k).toFixed(2) + ',' + (-12.35 * k).toFixed(2) + ' ' + (0.12 * k).toFixed(2) + ',' +
+      (-12.35 * k).toFixed(2) + ' ' + (0.18 * k).toFixed(2) + ',' + (-12.26 * k).toFixed(2) + ' ' +
+      (0.28 * k).toFixed(2) + ',' + (-12.12 * k).toFixed(2) + ' ' + (0.28 * k).toFixed(2) + ',' +
+      (-9.6 * k).toFixed(2) + ' 0,' + (-9.28 * k).toFixed(2) + ' ' + (-0.28 * k).toFixed(2) + ',' +
+      (-9.6 * k).toFixed(2) + ' ' + (-0.28 * k).toFixed(2) + ',' + (-12.12 * k).toFixed(2) +
+      '" fill="#d5e0e3" stroke="#788286" stroke-width="' + (0.05 * k).toFixed(2) + '" stroke-linejoin="round"/>' +
+      '<line x1="' + (-0.36 * k).toFixed(2) + '" y1="' + (-12.18 * k).toFixed(2) + '" x2="' +
+      (-0.36 * k).toFixed(2) + '" y2="' + (-9.62 * k).toFixed(2) + '" stroke="#ffffff" stroke-opacity=".7" stroke-width="' +
+      (0.07 * k).toFixed(2) + '" stroke-linecap="round"/>';
+  }
+  [0, 30, 60, 120, 150, 210, 240, 300, 330].forEach(function (deg) {
+    var hr = deg === 0 ? 12 : deg / 30;
+    s += '<g transform="rotate(' + deg + ')" data-rp-baton="' + hr + '">' + rpBaton() + '</g>';
+  });
+  [90, 180, 270].forEach(function (deg) {
+    s += '<g transform="rotate(' + deg + ')" data-rp-square="' + (deg / 30) + '">' +
+      '<rect x="' + (-0.49 * k).toFixed(2) + '" y="' + (-12.58 * k).toFixed(2) + '" width="' +
+      (0.98 * k).toFixed(2) + '" height="' + (1.1 * k).toFixed(2) + '" rx="' + (0.1 * k).toFixed(2) +
+      '" fill="url(#rpSilver)" stroke="#101517" stroke-width="' + (0.1 * k).toFixed(2) + '"/>' +
+      '<rect x="' + (-0.33 * k).toFixed(2) + '" y="' + (-12.42 * k).toFixed(2) + '" width="' +
+      (0.66 * k).toFixed(2) + '" height="' + (0.78 * k).toFixed(2) + '" rx="' + (0.06 * k).toFixed(2) +
+      '" fill="#d5e0e3" stroke="#788286" stroke-width="' + (0.05 * k).toFixed(2) + '"/></g>';
+  });
+  function rpSubdial(x, y, labels, ring) {
+    var g = '<g data-rp-subdial="' + ring + '" transform="translate(' + (x * k).toFixed(2) + ',' + (y * k).toFixed(2) + ')">' +
+      '<circle r="' + (4.24 * k).toFixed(2) + '" fill="url(#rpSubRing)" stroke="#14191b" stroke-width="' + (0.18 * k).toFixed(2) + '"/>' +
+      '<circle r="' + (4.06 * k).toFixed(2) + '" fill="none" stroke="#ffffff" stroke-opacity=".45" stroke-width="' + (0.07 * k).toFixed(2) + '"/>' +
+      '<circle r="' + (2.82 * k).toFixed(2) + '" fill="#090b0e" stroke="#232829" stroke-width="' + (0.12 * k).toFixed(2) + '"/>';
+    for (var q = 0; q < 12; q++) {
+      var lab = labels[String(q)];
+      if (lab) {
+        var lx = 0, ly = -3.66, rot = 0;
+        if (ring === '24h') {
+          if (q === 3) { lx = 3.66; ly = 0; rot = 90; }
+          else if (q === 6) { lx = 0; ly = 3.66; rot = 0; }
+          else if (q === 9) { lx = -3.66; ly = 0; rot = -90; }
+        } else if (q === 4) { lx = 3.17; ly = 1.83; rot = 120; }
+        else if (q === 8) { lx = -3.17; ly = 1.83; rot = 240; }
+        g += '<g transform="translate(' + (lx * k).toFixed(2) + ',' + (ly * k).toFixed(2) + ') rotate(' + rot +
+          ')" data-rp-subnum="' + lab + '"><text x="0" y="0" text-anchor="middle" dominant-baseline="middle" ' +
+          'font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="' + (0.99 * k).toFixed(2) +
+          '" letter-spacing="' + (-0.02 * k).toFixed(2) + '" fill="#22282a">' + lab + '</text></g>';
+      } else {
+        g += '<g transform="rotate(' + (q * 30) + ')"><line x1="0" y1="' + (-3.98 * k).toFixed(2) +
+          '" x2="0" y2="' + (-2.94 * k).toFixed(2) + '" stroke="#24282a" stroke-width="' + (0.12 * k).toFixed(2) +
+          '" stroke-linecap="round"/></g>';
+      }
+    }
+    g += '<circle r="' + (0.36 * k).toFixed(2) + '" fill="#c8cdce" stroke="#2c3133" stroke-width="' + (0.1 * k).toFixed(2) + '"/>' +
+      '<circle r="' + (0.17 * k).toFixed(2) + '" fill="#6c7273"/>' +
+      '<circle cx="0" cy="' + (-0.46 * k).toFixed(2) + '" r="' + (0.06 * k).toFixed(2) + '" fill="#8b9192"/></g>';
+    return g;
+  }
+  s += rpSubdial(-7.22, 0, { '0': '60', '4': '20', '8': '40' }, 'min');
+  s += rpSubdial(0, 7.22, { '0': '60', '4': '20', '8': '40' }, 'min');
+  s += rpSubdial(7.22, 0, { '0': '24', '3': '6', '6': '12', '9': '18' }, '24h');
+  s += '<g data-rp-hole="centre"><circle r="' + (1.02 * k).toFixed(2) + '" fill="#4e5352" stroke="#232829" stroke-width="' + (0.08 * k).toFixed(2) + '"/>';
+  var speck = [[-0.42, -0.28, 0.16], [0.3, -0.44, 0.12], [0.52, 0.12, 0.15], [-0.16, 0.4, 0.13],
+    [-0.56, 0.26, 0.1], [0.18, 0.56, 0.11], [0.46, -0.22, 0.09], [-0.28, -0.56, 0.1]];
+  speck.forEach(function (d) {
+    s += '<circle cx="' + (d[0] * k).toFixed(2) + '" cy="' + (d[1] * k).toFixed(2) + '" r="' +
+      (d[2] * k).toFixed(2) + '" fill="#8a908f" opacity=".55"/>';
+  });
+  s += '</g>';
+  s += '<text data-rp-text="SPORTS" x="0" y="' + (2.6 * k).toFixed(2) +
+    '" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" ' +
+    'font-weight="700" font-style="italic" font-size="' + (0.84 * k).toFixed(2) + '" letter-spacing="' +
+    (0.06 * k).toFixed(2) + '" fill="#9a3937">SPORTS</text>';
+  s += '<text data-rp-text="JAPAN" x="' + (-3.1 * k).toFixed(2) + '" y="' + (11.72 * k).toFixed(2) +
+    '" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" ' +
+    'font-weight="700" font-size="' + (0.68 * k).toFixed(2) + '" letter-spacing="' + (0.08 * k).toFixed(2) +
+    '" fill="' + ink + '">JAPAN</text>';
+  s += '<text data-rp-text="MOVT" x="' + (2.85 * k).toFixed(2) + '" y="' + (11.72 * k).toFixed(2) +
+    '" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" ' +
+    'font-weight="700" font-size="' + (0.68 * k).toFixed(2) + '" letter-spacing="' + (0.08 * k).toFixed(2) +
+    '" fill="' + ink + '">MOV\'T</text>';
+  return s;
+}
+
+/* Weezmods radial brushed dials (d_weez_gold_radial, d_weez_silver_daydate): plain
+ * concentric-brushed metal face with fine rings, a soft two-lobe sheen, and the open date
+ * (or wide day-date) aperture at 3 with no frame and no numeral. */
+function dialWeezRadialMarkersSvg(dl, rr) {
+  var k = rr / 14.25;
+  var gold = dl.id === 'd_weez_gold_radial';
+  var hi = gold ? '#fff1cc' : '#ffffff';
+  var dk = gold ? '#4f3f1c' : '#2a2830';
+  var vMax = gold ? '.58' : '.36';
+  var vMid = gold ? '.3' : '.18';
+  var holeTop = gold ? '#cfc8b3' : '#d4d7dc';
+  var holeMid = gold ? '#fbfaf6' : '#ffffff';
+  var ringHi = gold ? '.075' : '.062';
+  var ringDk = gold ? '.06' : '.05';
+  var s = '<defs>' +
+    '<linearGradient id="cbWzV" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="' + dk + '" stop-opacity="' + vMax + '"/>' +
+    '<stop offset=".17" stop-color="' + dk + '" stop-opacity="' + vMid + '"/>' +
+    '<stop offset=".42" stop-color="' + dk + '" stop-opacity="0"/>' +
+    '<stop offset=".58" stop-color="' + dk + '" stop-opacity="0"/>' +
+    '<stop offset=".83" stop-color="' + dk + '" stop-opacity="' + vMid + '"/>' +
+    '<stop offset="1" stop-color="' + dk + '" stop-opacity="' + vMax + '"/></linearGradient>' +
+    '<radialGradient id="cbWzL" cx=".5" cy=".5" r=".5">' +
+    '<stop offset="0" stop-color="' + hi + '" stop-opacity=".34"/>' +
+    '<stop offset=".55" stop-color="' + hi + '" stop-opacity=".13"/>' +
+    '<stop offset="1" stop-color="' + hi + '" stop-opacity="0"/></radialGradient>' +
+    '<radialGradient id="cbWzR" cx=".5" cy=".5" r=".5">' +
+    '<stop offset="0" stop-color="' + hi + '" stop-opacity=".38"/>' +
+    '<stop offset=".55" stop-color="' + hi + '" stop-opacity=".14"/>' +
+    '<stop offset="1" stop-color="' + hi + '" stop-opacity="0"/></radialGradient>' +
+    '<linearGradient id="cbWzHole" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="' + holeTop + '"/><stop offset=".3" stop-color="' + holeMid + '"/>' +
+    '<stop offset="1" stop-color="' + holeMid + '"/></linearGradient>' +
+    '<radialGradient id="cbWzD" cx=".5" cy=".5" r=".5">' +
+    '<stop offset="0" stop-color="' + dk + '" stop-opacity=".66"/>' +
+    '<stop offset=".45" stop-color="' + dk + '" stop-opacity=".34"/>' +
+    '<stop offset="1" stop-color="' + dk + '" stop-opacity="0"/></radialGradient>' +
+    '</defs>';
+  var i;
+  /* Two-lobe sheen and dark top/bottom edges. */
+  s += '<ellipse cx="' + (-6.4 * k).toFixed(2) + '" cy="0" rx="' + (11.5 * k).toFixed(2) + '" ry="' +
+    (11.2 * k).toFixed(2) + '" fill="url(#cbWzL)"/>';
+  s += '<ellipse cx="' + (8.4 * k).toFixed(2) + '" cy="0" rx="' + (9.6 * k).toFixed(2) + '" ry="' +
+    (9.4 * k).toFixed(2) + '" fill="url(#cbWzR)"/>';
+  /* Fine concentric brushing rings. */
+  s += '<g data-cbweez="rings" fill="none">';
+  for (i = 0; i < 116; i++) {
+    var r = 0.55 + i * 0.119;
+    s += '<circle r="' + (r * k).toFixed(2) + '" stroke="' + (i % 2 ? hi : dk) +
+      '" stroke-opacity="' + (i % 2 ? ringHi : ringDk) + '" stroke-width="' + (0.065 * k).toFixed(2) + '"/>';
+  }
+  s += '</g>';
+  /* Subtle radial fan streaks around the centre. */
+  s += '<g data-cbweez="rays">';
+  for (i = 0; i < 48; i++) {
+    s += '<line x1="0" y1="' + (-1.1 * k).toFixed(2) + '" x2="0" y2="' + (-14.1 * k).toFixed(2) +
+      '" transform="rotate(' + (i * 7.5) + ')" stroke="' + (i % 2 ? hi : dk) + '" stroke-opacity="' +
+      (i % 2 ? '.04' : '.035') + '" stroke-width="' + (0.1 * k).toFixed(2) + '"/>';
+  }
+  s += '</g>';
+  s += '<rect x="' + (-rr).toFixed(2) + '" y="' + (-rr).toFixed(2) + '" width="' + (2 * rr).toFixed(2) +
+    '" height="' + (2 * rr).toFixed(2) + '" fill="url(#cbWzV)"/>';
+  if (!gold) {
+    s += '<ellipse cx="0" cy="' + (-12.6 * k).toFixed(2) + '" rx="' + (8.2 * k).toFixed(2) + '" ry="' +
+      (5.8 * k).toFixed(2) + '" fill="url(#cbWzD)"/>';
+    s += '<ellipse cx="0" cy="' + (12.6 * k).toFixed(2) + '" rx="' + (8.2 * k).toFixed(2) + '" ry="' +
+      (5.8 * k).toFixed(2) + '" fill="url(#cbWzD)"/>';
+  }
+  /* Open aperture at 3. */
+  if (dl.date === 'daydate3') {
+    var dayW = 6.6, dayH = 2.15, dayCx = 8.2;
+    s += '<g data-cbweez="aperture" data-date-look="open">' +
+      '<rect x="' + ((dayCx - dayW / 2) * k).toFixed(2) + '" y="' + (-dayH / 2 * k).toFixed(2) + '" width="' +
+      (dayW * k).toFixed(2) + '" height="' + (dayH * k).toFixed(2) + '" rx="' + (0.18 * k).toFixed(2) +
+      '" fill="url(#cbWzHole)" stroke="' + dk + '" stroke-opacity=".42" stroke-width="' + (0.11 * k).toFixed(2) + '"/>' +
+      '<rect x="' + ((dayCx - dayW / 2 + 0.09) * k).toFixed(2) + '" y="' + (-(dayH / 2 - 0.09) * k).toFixed(2) + '" width="' +
+      ((dayW - 0.18) * k).toFixed(2) + '" height="' + ((dayH - 0.18) * k).toFixed(2) + '" rx="' + (0.1 * k).toFixed(2) +
+      '" fill="none" stroke="' + dk + '" stroke-opacity=".16" stroke-width="' + (0.06 * k).toFixed(2) + '"/></g>';
+  } else {
+    var aW = 3.15, aH = 2.05, aCx = 10.2;
+    s += '<g data-cbweez="aperture" data-date-look="open">' +
+      '<rect x="' + ((aCx - aW / 2) * k).toFixed(2) + '" y="' + (-aH / 2 * k).toFixed(2) + '" width="' +
+      (aW * k).toFixed(2) + '" height="' + (aH * k).toFixed(2) + '" rx="' + (0.1 * k).toFixed(2) +
+      '" fill="url(#cbWzHole)" stroke="' + dk + '" stroke-opacity=".42" stroke-width="' + (0.11 * k).toFixed(2) + '"/>' +
+      '<rect x="' + ((aCx - aW / 2 + 0.09) * k).toFixed(2) + '" y="' + (-(aH / 2 - 0.09) * k).toFixed(2) + '" width="' +
+      ((aW - 0.18) * k).toFixed(2) + '" height="' + ((aH - 0.18) * k).toFixed(2) + '" rx="' + (0.06 * k).toFixed(2) +
+      '" fill="none" stroke="' + dk + '" stroke-opacity=".16" stroke-width="' + (0.06 * k).toFixed(2) + '"/></g>';
+  }
+  return s;
+}
+
+/* Seiko 7N42 white dial (d_white_mat): white matte face with concentric wavy guilloche,
+ * 60 black minute dots, 11 glossy black capsule markers in silver frames (all hours but 3),
+ * SEIKO / QUARTZ at 12, an open rounded date window at 3, curved MOV'T JAPAN 7N42-7261 R 2
+ * along the bottom rim and the tiny T mark at 3. */
+function dialWhiteMatMarkersSvg(dl, rr) {
+  var k = rr / 14.25;
+  var ink = dl.ink || '#1f2225';
+  var s = '<defs>' +
+    '<linearGradient id="cbWmFrame" x1="0" y1="0" x2="0.4" y2="1">' +
+    '<stop offset="0" stop-color="#d6d4cc"/><stop offset=".28" stop-color="#96938a"/>' +
+    '<stop offset=".55" stop-color="#706d64"/><stop offset=".8" stop-color="#b5b2a8"/>' +
+    '<stop offset="1" stop-color="#5f5d55"/></linearGradient>' +
+    '<linearGradient id="cbWmBlack" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="#25282b"/><stop offset=".35" stop-color="#101214"/>' +
+    '<stop offset=".75" stop-color="#050607"/><stop offset="1" stop-color="#0d0e10"/></linearGradient>' +
+    '<linearGradient id="cbWmDate" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="#d9d9d5"/><stop offset=".18" stop-color="#f7f6f3"/>' +
+    '<stop offset="1" stop-color="#fcfbf8"/></linearGradient>' +
+    '</defs>';
+  /* Concentric wavy guilloche rings inside the marker ring. */
+  var ri, a;
+  s += '<g data-cbwhite="guilloche" fill="none" stroke="#c9cbca" stroke-width="' +
+    (0.095 * k).toFixed(2) + '" stroke-opacity=".42">';
+  for (ri = 0; ri < 32; ri++) {
+    var rad = 1.9 + ri * 0.3;
+    var dpath = '';
+    for (a = 0; a <= 360; a += 5) {
+      var wa = a * Math.PI / 180;
+      var wr = rad + 0.11 * Math.sin(wa * 24 + rad * 1.7);
+      var px = Math.sin(wa) * wr * k, py = -Math.cos(wa) * wr * k;
+      dpath += (a === 0 ? 'M' : 'L') + px.toFixed(2) + ',' + py.toFixed(2) + ' ';
+    }
+    s += '<path d="' + dpath + 'Z"/>';
+  }
+  s += '</g>';
+  /* 60 black minute dots at 13.05 mm. */
+  s += '<g data-cbwhite="dots">';
+  for (ri = 0; ri < 60; ri++) {
+    var da = ri * 6 * Math.PI / 180;
+    s += '<circle cx="' + (Math.sin(da) * 13.05 * k).toFixed(2) + '" cy="' +
+      (-Math.cos(da) * 13.05 * k).toFixed(2) + '" r="' + (0.15 * k).toFixed(2) + '" fill="#1b1d20"/>';
+  }
+  s += '</g>';
+  /* Glossy black capsule markers with metal frames at every hour except 3. */
+  [0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11].forEach(function (hr) {
+    s += '<g transform="rotate(' + (hr * 30) + ')" data-cbwhite-marker="' + (hr === 0 ? 12 : hr) + '">' +
+      '<rect x="' + (-0.75 * k).toFixed(2) + '" y="' + (-12.89 * k).toFixed(2) + '" width="' +
+      (1.5 * k).toFixed(2) + '" height="' + (3.48 * k).toFixed(2) + '" rx="' + (0.75 * k).toFixed(2) +
+      '" fill="url(#cbWmFrame)" stroke="#44443f" stroke-width="' + (0.08 * k).toFixed(2) + '"/>' +
+      '<rect x="' + (-0.63 * k).toFixed(2) + '" y="' + (-12.76 * k).toFixed(2) + '" width="' +
+      (1.26 * k).toFixed(2) + '" height="' + (3.22 * k).toFixed(2) + '" rx="' + (0.63 * k).toFixed(2) +
+      '" fill="url(#cbWmBlack)" stroke="#050607" stroke-width="' + (0.06 * k).toFixed(2) + '"/>' +
+      '<line x1="' + (-0.43 * k).toFixed(2) + '" y1="' + (-12.35 * k).toFixed(2) + '" x2="' +
+      (-0.43 * k).toFixed(2) + '" y2="' + (-9.95 * k).toFixed(2) + '" stroke="#ffffff" stroke-opacity=".1" stroke-width="' +
+      (0.07 * k).toFixed(2) + '" stroke-linecap="round"/></g>';
+  });
+  /* Open rounded date window at 3 mm. */
+  var dcx = 11.685, dw = 3.2, dh = 2.5;
+  s += '<g data-cbwhite="date">' +
+    '<rect x="' + ((dcx - dw / 2) * k).toFixed(2) + '" y="' + (-dh / 2 * k).toFixed(2) + '" width="' +
+    (dw * k).toFixed(2) + '" height="' + (dh * k).toFixed(2) + '" rx="' + (0.28 * k).toFixed(2) +
+    '" fill="url(#cbWmDate)" stroke="#282a2c" stroke-width="' + (0.13 * k).toFixed(2) + '"/>' +
+    '<rect x="' + ((dcx - dw / 2 + 0.16) * k).toFixed(2) + '" y="' + (-(dh / 2 - 0.16) * k).toFixed(2) + '" width="' +
+    ((dw - 0.32) * k).toFixed(2) + '" height="' + ((dh - 0.32) * k).toFixed(2) + '" rx="' + (0.18 * k).toFixed(2) +
+    '" fill="none" stroke="#bcbdb9" stroke-width="' + (0.08 * k).toFixed(2) + '"/></g>';
+  /* SEIKO / QUARTZ. */
+  s += '<text x="0" y="' + (-6.15 * k).toFixed(2) +
+    '" text-anchor="middle" font-family="Georgia, Times New Roman, serif" font-weight="700" font-size="' +
+    (1.95 * k).toFixed(2) + '" textLength="' + (5.05 * k).toFixed(2) + '" lengthAdjust="spacingAndGlyphs" fill="' +
+    ink + '">SEIKO</text>';
+  s += '<text x="0" y="' + (-4.78 * k).toFixed(2) +
+    '" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="' +
+    (1.34 * k).toFixed(2) + '" letter-spacing="' + (0.14 * k).toFixed(2) +
+    '" textLength="' + (4.3 * k).toFixed(2) + '" lengthAdjust="spacingAndGlyphs" fill="' + ink + '">QUARTZ</text>';
+  /* Curved bottom text along the rim, split into two arcs either side of 6. */
+  function arcText(str, rMm, aFrom, aTo, size) {
+    var out = '';
+    for (var c = 0; c < str.length; c++) {
+      var ang = aFrom + (aTo - aFrom) * (c / Math.max(1, str.length - 1));
+      var th = ang * Math.PI / 180;
+      var gx = Math.sin(th) * rMm * k, gy = -Math.cos(th) * rMm * k;
+      var rot = ang - 180;
+      out += '<text x="' + gx.toFixed(2) + '" y="' + gy.toFixed(2) + '" transform="rotate(' + rot.toFixed(2) +
+        ' ' + gx.toFixed(2) + ' ' + gy.toFixed(2) + ')" text-anchor="middle" dominant-baseline="middle" ' +
+        'font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="' + (size * k).toFixed(2) +
+        '" fill="' + ink + '">' + str.charAt(c) + '</text>';
+    }
+    return out;
+  }
+  s += '<g data-cbwhite="text6">' + arcText("MOV'T JAPAN", 13.5, 203.5, 185.5, 0.58) +
+    arcText('7N42-7261 R 2', 13.5, 175.5, 154.8, 0.58) + '</g>';
+  s += '<text x="' + (13.68 * k).toFixed(2) + '" y="' + (0.28 * k).toFixed(2) +
+    '" text-anchor="middle" font-family="Georgia, Times New Roman, serif" font-weight="700" font-size="' +
+    (0.82 * k).toFixed(2) + '" fill="' + ink + '">T</text>';
+  return s;
+}
+
+/* Dolmy 7750 dial (d_7750_silver): silver sunray face, printed tachymeter ring with dense
+ * ticks and standard values (60 TACHYMETRE 500 ... 120 ... 80 ... 60), blue applied rectangular
+ * markers at 1/2/4/5/7/8/10/11, three silver registers at 12/6/9 with printed scales (30-min
+ * at 12, small sec at 9, 12-hr at 6) and blue triangles, Dolmy script logo, CHRONOGRAPHE
+ * and the wide double day-date window in its silver frame. */
+function dialChrono7750MarkersSvg(dl, rr) {
+  var k = rr / 15;
+  var ink = dl.ink || '#15171a';
+  var s = '<defs>' +
+    '<linearGradient id="cb7750Blue" x1="0" y1="0" x2="0.35" y2="1">' +
+    '<stop offset="0" stop-color="#2a5897"/><stop offset=".45" stop-color="#1a3f76"/>' +
+    '<stop offset="1" stop-color="#0e2850"/></linearGradient>' +
+    '<linearGradient id="cb7750Chrome" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="#ffffff"/><stop offset=".22" stop-color="#e2e5e7"/>' +
+    '<stop offset=".5" stop-color="#aab1b6"/><stop offset=".74" stop-color="#f0f2f3"/>' +
+    '<stop offset="1" stop-color="#8d959a"/></linearGradient>' +
+    '<linearGradient id="cb7750Brass" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="#64522f"/><stop offset=".2" stop-color="#b0955a"/>' +
+    '<stop offset=".55" stop-color="#9d824f"/><stop offset=".85" stop-color="#bfa366"/>' +
+    '<stop offset="1" stop-color="#75603a"/></linearGradient>' +
+    '<radialGradient id="cb7750Sub" cx=".5" cy=".5" r=".56">' +
+    '<stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#e9edf2"/>' +
+    '<stop offset="1" stop-color="#c9d0d8"/></radialGradient>' +
+    '<radialGradient id="cb7750Plate" cx=".42" cy=".38" r=".68">' +
+    '<stop offset="0" stop-color="#f7f8f6"/><stop offset=".55" stop-color="#e8e9e6"/>' +
+    '<stop offset="1" stop-color="#d4d7d6"/></radialGradient>' +
+    '<clipPath id="cb7750PlateClip"><ellipse cx="' + (8.2 * k).toFixed(2) + '" cy="0" rx="' +
+    (4.35 * k).toFixed(2) + '" ry="' + (4.35 * k).toFixed(2) + '"/></clipPath>' +
+    '</defs>';
+  var i;
+  /* Fine radial sunray brushing over the silver face. */
+  for (i = 0; i < 180; i++) {
+    s += '<line x1="0" y1="0" x2="0" y2="' + (-14.4 * k).toFixed(2) + '" transform="rotate(' +
+      (i * 2) + ')" stroke="' + (i % 2 ? '#ffffff' : '#5c6670') + '" stroke-opacity="' +
+      (i % 2 ? '.1' : '.05') + '" stroke-width="' + (0.12 * k).toFixed(2) + '"/>';
+  }
+  /* Tachymeter ring: outer and inner printed circles, dense ticks, standard values. */
+  s += '<g data-cb7750="tach">';
+  s += '<ellipse rx="' + (14.48 * k).toFixed(2) + '" ry="' + (14.48 * k).toFixed(2) +
+    '" fill="none" stroke="' + ink + '" stroke-width="' + (0.075 * k).toFixed(2) + '" stroke-opacity=".88"/>';
+  s += '<ellipse rx="' + (12.72 * k).toFixed(2) + '" ry="' + (12.72 * k).toFixed(2) +
+    '" fill="none" stroke="' + ink + '" stroke-width="' + (0.075 * k).toFixed(2) + '" stroke-opacity=".88"/>';
+  for (i = 0; i < 240; i++) {
+    var tkIn = i % 12 === 0 ? 12.72 : (i % 4 === 0 ? 12.95 : 13.12);
+    var tkW = i % 12 === 0 ? 0.095 : (i % 4 === 0 ? 0.075 : 0.06);
+    s += '<line x1="0" y1="' + (-13.45 * k).toFixed(2) + '" x2="0" y2="' + (-tkIn * k).toFixed(2) +
+      '" transform="rotate(' + (i * 1.5).toFixed(2) + ')" stroke="' + ink + '" stroke-width="' +
+      (tkW * k).toFixed(2) + '" stroke-opacity=".82"/>';
+  }
+  var tachVals = [[500, 36], [400, 54], [300, 72], [240, 90], [200, 108], [180, 120],
+    [170, 127.1], [160, 135], [150, 144], [140, 154.3], [130, 166.2], [120, 180],
+    [110, 196.4], [100, 216], [90, 240], [80, 270], [75, 288], [70, 308.6], [65, 331.8], [60, 351]];
+  tachVals.forEach(function (v) {
+    s += '<g transform="rotate(' + v[1] + ')"><text y="' + (-13.98 * k).toFixed(2) +
+      '" text-anchor="middle" dominant-baseline="middle" font-family="Arial Narrow, Arial, Helvetica, sans-serif" ' +
+      'font-weight="700" font-size="' + (1.0 * k).toFixed(2) + '" fill="' + ink + '">' + v[0] + '</text></g>';
+  });
+  var tachWord = 'TACHYMETRE';
+  for (i = 0; i < tachWord.length; i++) {
+    var wa = 4.2 + i * (26.4 / (tachWord.length - 1));
+    s += '<g transform="rotate(' + wa.toFixed(2) + ')"><text y="' + (-13.98 * k).toFixed(2) +
+      '" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" ' +
+      'font-weight="700" font-size="' + (0.95 * k).toFixed(2) + '" fill="' + ink + '">' +
+      tachWord.charAt(i) + '</text></g>';
+  }
+  s += '</g>';
+  /* Applied blue rectangular markers at 1, 2, 4, 5, 7, 8, 10 and 11. */
+  [1, 2, 4, 5, 7, 8, 10, 11].forEach(function (hr) {
+    s += '<g transform="rotate(' + (hr * 30) + ')" data-cb7750-marker="' + hr + '">' +
+      '<rect x="' + (-0.43 * k).toFixed(2) + '" y="' + (-11.68 * k).toFixed(2) + '" width="' +
+      (0.86 * k).toFixed(2) + '" height="' + (2.25 * k).toFixed(2) + '" rx="' + (0.25 * k).toFixed(2) +
+      '" fill="url(#cb7750Blue)" stroke="#0a1c36" stroke-width="' + (0.08 * k).toFixed(2) + '"/>' +
+      '<rect x="' + (-0.31 * k).toFixed(2) + '" y="' + (-11.49 * k).toFixed(2) + '" width="' +
+      (0.62 * k).toFixed(2) + '" height="' + (1.87 * k).toFixed(2) + '" rx="' + (0.18 * k).toFixed(2) +
+      '" fill="none" stroke="#8fb3dc" stroke-opacity=".32" stroke-width="' + (0.07 * k).toFixed(2) + '"/></g>';
+  });
+  /* Raised round date plate with Dolmy, the wide double window and CHRONOGRAPHE. */
+  s += '<ellipse cx="' + (8.2 * k).toFixed(2) + '" cy="0" rx="' + (4.35 * k).toFixed(2) + '" ry="' +
+    (4.35 * k).toFixed(2) + '" fill="url(#cb7750Plate)" stroke="#a9adae" stroke-width="' +
+    (0.07 * k).toFixed(2) + '"/>';
+  s += '<g clip-path="url(#cb7750PlateClip)">';
+  for (i = 0; i < 48; i++) {
+    s += '<line x1="' + (8.2 * k).toFixed(2) + '" y1="0" x2="' + (8.2 * k).toFixed(2) + '" y2="' +
+      (-4.4 * k).toFixed(2) + '" transform="rotate(' + (i * 7.5) + ' ' + (8.2 * k).toFixed(2) +
+      ' 0)" stroke="#ffffff" stroke-opacity="' + (i % 2 ? '.22' : '.05') + '" stroke-width="' +
+      (0.16 * k).toFixed(2) + '"/>';
+  }
+  s += '</g>';
+  s += '<text x="' + (8.25 * k).toFixed(2) + '" y="' + (-1.86 * k).toFixed(2) +
+    '" text-anchor="middle" font-family="Brush Script MT, Segoe Script, cursive" font-style="italic" ' +
+    'font-size="' + (2.72 * k).toFixed(2) + '" fill="#111316">Dolmy</text>';
+  var dx0 = 4.25, dy0 = -1.55, dw0 = 8.0, dh0 = 3.1;
+  s += '<rect x="' + (dx0 * k).toFixed(2) + '" y="' + (dy0 * k).toFixed(2) + '" width="' +
+    (dw0 * k).toFixed(2) + '" height="' + (dh0 * k).toFixed(2) + '" rx="' + (0.13 * k).toFixed(2) +
+    '" fill="url(#cb7750Chrome)" stroke="#202428" stroke-width="' + (0.1 * k).toFixed(2) + '"/>';
+  s += '<rect x="' + (4.68 * k).toFixed(2) + '" y="' + (-1.07 * k).toFixed(2) + '" width="' +
+    (7.14 * k).toFixed(2) + '" height="' + (2.14 * k).toFixed(2) + '" fill="#1d1914"/>';
+  [[4.72, 3.28], [8.5, 3.28]].forEach(function (ap) {
+    s += '<rect x="' + (ap[0] * k).toFixed(2) + '" y="' + (-1.03 * k).toFixed(2) + '" width="' +
+      (ap[1] * k).toFixed(2) + '" height="' + (2.06 * k).toFixed(2) + '" fill="url(#cb7750Brass)" stroke="#0d0b08" stroke-width="' +
+      (0.12 * k).toFixed(2) + '"/>';
+    s += '<rect x="' + ((ap[0] + 0.12) * k).toFixed(2) + '" y="' + (-0.91 * k).toFixed(2) + '" width="' +
+      ((ap[1] - 0.24) * k).toFixed(2) + '" height="' + (1.82 * k).toFixed(2) + '" fill="none" stroke="#ffffff" stroke-opacity=".16" stroke-width="' +
+      (0.07 * k).toFixed(2) + '"/>';
+  });
+  s += '<rect x="' + (8.0 * k).toFixed(2) + '" y="' + (-1.09 * k).toFixed(2) + '" width="' +
+    (0.5 * k).toFixed(2) + '" height="' + (2.18 * k).toFixed(2) + '" fill="url(#cb7750Chrome)" stroke="#1d2023" stroke-width="' +
+    (0.07 * k).toFixed(2) + '"/>';
+  s += '<text x="' + (8.25 * k).toFixed(2) + '" y="' + (2.62 * k).toFixed(2) +
+    '" text-anchor="middle" font-family="Arial Narrow, Arial, Helvetica, sans-serif" font-weight="700" ' +
+    'font-size="' + (0.84 * k).toFixed(2) + '" letter-spacing="' + (0.15 * k).toFixed(2) +
+    '" fill="#15171a">CHRONOGRAPHE</text>';
+  /* Registers at 12, 9 and 6. Each main disc is a real circle at its own centre (so the
+   * 7750 UI check reads them at 12, 6 and 9); every other round shape is an ellipse. */
+  function reg(textR, cx, cy, kind) {
+    var R = 4.45, g = '<g transform="translate(' + cx + ',' + cy + ')">';
+    for (var q = 0; q < 60; q++) {
+      g += '<line x1="0" y1="' + (0.55 * k).toFixed(2) + '" x2="0" y2="' + (4.3 * k).toFixed(2) +
+        '" transform="rotate(' + (q * 6) + ')" stroke="#ffffff" stroke-opacity="' +
+        (q % 2 ? '.18' : '.04') + '" stroke-width="' + (0.1 * k).toFixed(2) + '"/>';
+    }
+    g += '<ellipse rx="' + (4.37 * k).toFixed(2) + '" ry="' + (4.37 * k).toFixed(2) +
+      '" fill="none" stroke="' + ink + '" stroke-width="' + (0.09 * k).toFixed(2) + '"/>';
+    function tick(deg, short) {
+      var y1 = -4.31 * k, y2 = -(short ? 3.58 : 3.14) * k;
+      return '<line x1="0" y1="' + y1.toFixed(2) + '" x2="0" y2="' + y2.toFixed(2) +
+        '" transform="rotate(' + deg + ')" stroke="' + ink + '" stroke-width="' +
+        ((short ? 0.07 : 0.1) * k).toFixed(2) + '"/>';
+    }
+    if (kind === 'sec') {
+      for (var q1 = 0; q1 < 60; q1++) g += tick(q1 * 6, q1 % 5 !== 0);
+      [['60', 0, 2.75], ['20', 120, 2.75], ['40', 240, 2.75]].forEach(function (L) {
+        var a = L[1] * Math.PI / 180;
+        g += '<text x="' + (Math.sin(a) * L[2] * k).toFixed(2) + '" y="' + (-Math.cos(a) * L[2] * k).toFixed(2) +
+          '" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="' +
+          (1.3 * k).toFixed(2) + '" fill="' + ink + '">' + L[0] + '</text>';
+      });
+    } else if (kind === 'min') {
+      for (var q2 = 0; q2 < 30; q2++) g += tick(q2 * 12, q2 % 5 !== 0);
+      [['30', 0, 2.98], ['10', 120, 2.72], ['20', 240, 2.72]].forEach(function (L2) {
+        var a2 = L2[1] * Math.PI / 180;
+        g += '<text x="' + (Math.sin(a2) * L2[2] * k).toFixed(2) + '" y="' + (-Math.cos(a2) * L2[2] * k).toFixed(2) +
+          '" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="' +
+          (1.3 * k).toFixed(2) + '" fill="' + ink + '">' + L2[0] + '</text>';
+      });
+      g += '<polygon points="' + (-0.58 * k).toFixed(2) + ',' + (-2.38 * k).toFixed(2) + ' ' +
+        (0.58 * k).toFixed(2) + ',' + (-2.38 * k).toFixed(2) + ' 0,' + (-1.16 * k).toFixed(2) +
+        '" fill="url(#cb7750Blue)" stroke="#0b1d3a" stroke-width="' + (0.08 * k).toFixed(2) + '"/>';
+    } else {
+      for (var q3 = 0; q3 < 12; q3++) g += tick(q3 * 30, false);
+      [['12', 0, 2.7], ['4', 120, 2.65], ['8', 240, 2.65]].forEach(function (L3) {
+        var a3 = L3[1] * Math.PI / 180;
+        g += '<text x="' + (Math.sin(a3) * L3[2] * k).toFixed(2) + '" y="' + (-Math.cos(a3) * L3[2] * k).toFixed(2) +
+          '" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="' +
+          (1.32 * k).toFixed(2) + '" fill="' + ink + '">' + L3[0] + '</text>';
+      });
+      g += '<polygon points="' + (-0.58 * k).toFixed(2) + ',' + (2.38 * k).toFixed(2) + ' ' +
+        (0.58 * k).toFixed(2) + ',' + (2.38 * k).toFixed(2) + ' 0,' + (1.16 * k).toFixed(2) +
+        '" fill="url(#cb7750Blue)" stroke="#0b1d3a" stroke-width="' + (0.08 * k).toFixed(2) + '"/>';
+    }
+    g += '<circle r="' + (0.42 * k).toFixed(2) + '" fill="#3b332a" stroke="#eff1f2" stroke-width="' +
+      (0.14 * k).toFixed(2) + '"/></g>';
+    s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="url(#cb7750Sub)" stroke="#7c8288" stroke-width="' +
+      (0.1 * k).toFixed(2) + '" data-cb7750-reg="' + kind + '"/>' + g;
+  }
+  reg('min', 0, -8, 'min');
+  reg('sec', -8, 0, 'sec');
+  reg('hr', 0, 8, 'hr');
+  s += '<circle r="' + (1.05 * k).toFixed(2) + '" fill="#3d3428" stroke="#cfd3d5" stroke-width="' +
+    (0.12 * k).toFixed(2) + '"/>';
+  return s;
+}
+
+/* Blue sunray VK63 chrono dial (d_chrono_blue): bright blue sunray face, 60 white rim
+ * ticks (longer every 5), applied silver-framed cream lume leaf batons at 12/1/2/4/5/7/8/10/11,
+ * square lume markers at 3/6/9, and three registers at 3/6/9 with a bright outer ring, navy
+ * chapter ring with white ticks and numerals, blue sunray centre disc and dark centre pin. */
+function dialChronoBlueMarkersSvg(dl, rr) {
+  var k = rr / 14.5;
+  var ink = dl.ink || '#eef1f4';
+  var i;
+  var s = '<defs>' +
+    '<linearGradient id="cbSilver" x1="0" y1="0" x2="1" y2="1">' +
+    '<stop offset="0" stop-color="#ffffff"/><stop offset=".32" stop-color="#eef2f4"/>' +
+    '<stop offset=".55" stop-color="#ffffff"/><stop offset=".78" stop-color="#c9d1d7"/>' +
+    '<stop offset="1" stop-color="#f8fafb"/></linearGradient>' +
+    '<linearGradient id="cbLume" x1="0" y1="0" x2="1" y2="1">' +
+    '<stop offset="0" stop-color="#f2f3e8"/><stop offset=".55" stop-color="#e6e9d8"/>' +
+    '<stop offset="1" stop-color="#d7dcc6"/></linearGradient>' +
+    '<radialGradient id="cbChapter" cx=".5" cy=".5" r=".5">' +
+    '<stop offset=".72" stop-color="#55649a"/><stop offset=".9" stop-color="#44548a"/>' +
+    '<stop offset="1" stop-color="#364675"/></radialGradient>' +
+    '<radialGradient id="cbDisc" cx=".5" cy=".5" r=".5">' +
+    '<stop offset="0" stop-color="#4f9cf0"/><stop offset=".55" stop-color="#3482e4"/>' +
+    '<stop offset="1" stop-color="#2868cc"/></radialGradient>' +
+    '<clipPath id="cbRegClip"><circle cx="0" cy="0" r="' + (3.0 * k).toFixed(2) + '"/></clipPath>' +
+    '</defs>';
+  for (i = 0; i < 60; i++) {
+    var major = i % 5 === 0;
+    s += '<g transform="rotate(' + (i * 6) + ')" data-cb-tick="' + i + '"><line x1="0" y1="' +
+      (-(major ? 14.05 : 13.95) * k).toFixed(2) + '" x2="0" y2="' +
+      (-(major ? 12.95 : 13.45) * k).toFixed(2) + '" stroke="' + ink + '" stroke-width="' +
+      ((major ? 0.14 : 0.1) * k).toFixed(2) + '" stroke-linecap="round" stroke-opacity=".9"/></g>';
+  }
+  function cbLeaf(yOut, yIn, w) {
+    var mid = (yOut + yIn) / 2, h = (yIn - yOut) / 2, cx = w * 0.78;
+    return 'M0,' + (-yOut * k).toFixed(2) +
+      ' C' + (cx * 0.5 * k).toFixed(2) + ',' + (-(mid - h * 1.12) * k).toFixed(2) + ' ' +
+      (cx * k).toFixed(2) + ',' + (-(mid - h * 0.7) * k).toFixed(2) + ' ' +
+      (cx * k).toFixed(2) + ',' + (-mid * k).toFixed(2) +
+      ' C' + (cx * k).toFixed(2) + ',' + (-(mid + h * 0.7) * k).toFixed(2) + ' ' +
+      (cx * 0.5 * k).toFixed(2) + ',' + (-(mid + h * 1.12) * k).toFixed(2) + ' 0,' + (-yIn * k).toFixed(2) +
+      ' C' + (-cx * 0.5 * k).toFixed(2) + ',' + (-(mid + h * 1.12) * k).toFixed(2) + ' ' +
+      (-cx * k).toFixed(2) + ',' + (-(mid + h * 0.7) * k).toFixed(2) + ' ' +
+      (-cx * k).toFixed(2) + ',' + (-mid * k).toFixed(2) +
+      ' C' + (-cx * k).toFixed(2) + ',' + (-(mid - h * 0.7) * k).toFixed(2) + ' ' +
+      (-cx * 0.5 * k).toFixed(2) + ',' + (-(mid - h * 1.12) * k).toFixed(2) + ' 0,' + (-yOut * k).toFixed(2) + ' Z';
+  }
+  [0, 30, 60, 120, 150, 210, 240, 300, 330].forEach(function (deg) {
+    var hr = deg === 0 ? 12 : deg / 30;
+    s += '<g transform="rotate(' + deg + ')" data-cb-baton="' + hr + '">' +
+      '<path d="' + cbLeaf(13.62, 10.72, 1.28) + '" fill="url(#cbSilver)" stroke="#121922" stroke-width="' +
+      (0.12 * k).toFixed(2) + '"/>' +
+      '<path d="' + cbLeaf(13.28, 11.06, 0.84) + '" fill="url(#cbLume)" stroke="#8d9284" stroke-width="' +
+      (0.06 * k).toFixed(2) + '"/></g>';
+  });
+  [90, 180, 270].forEach(function (deg) {
+    s += '<g transform="rotate(' + deg + ')" data-cb-square="' + (deg / 30) + '">' +
+      '<rect x="' + (-0.8 * k).toFixed(2) + '" y="' + (-14.05 * k).toFixed(2) + '" width="' +
+      (1.6 * k).toFixed(2) + '" height="' + (1.6 * k).toFixed(2) + '" rx="' + (0.14 * k).toFixed(2) +
+      '" fill="url(#cbSilver)" stroke="#121922" stroke-width="' + (0.12 * k).toFixed(2) + '"/>' +
+      '<rect x="' + (-0.54 * k).toFixed(2) + '" y="' + (-13.79 * k).toFixed(2) + '" width="' +
+      (1.08 * k).toFixed(2) + '" height="' + (1.08 * k).toFixed(2) + '" rx="' + (0.07 * k).toFixed(2) +
+      '" fill="url(#cbLume)" stroke="#8d9284" stroke-width="' + (0.06 * k).toFixed(2) + '"/></g>';
+  });
+  function cbReg(x, y, kind) {
+    var R = 4.31 * k;
+    var g = '<g data-cb-reg="' + kind + '" transform="translate(' + (x * k).toFixed(2) + ',' + (y * k).toFixed(2) + ')">' +
+      '<circle r="' + (4.17 * k).toFixed(2) + '" fill="url(#cbChapter)" stroke="#1b2747" stroke-width="' + (0.08 * k).toFixed(2) + '"/>' +
+      '<circle r="' + (3.0 * k).toFixed(2) + '" fill="url(#cbDisc)" stroke="#a4b6d6" stroke-width="' + (0.06 * k).toFixed(2) + '"/>';
+    var rays = '';
+    for (var q = 0; q < 36; q++) {
+      rays += '<line x1="0" y1="' + (-0.32 * k).toFixed(2) + '" x2="0" y2="' + (-2.94 * k).toFixed(2) +
+        '" transform="rotate(' + (q * 10) + ')" stroke="#8fc0ff" stroke-opacity=".12" stroke-width="' +
+        (0.05 * k).toFixed(2) + '"/>';
+    }
+    g += '<g clip-path="url(#cbRegClip)">' + rays + '</g>';
+    g += '<circle r="' + R.toFixed(2) + '" fill="none" stroke="url(#cbSilver)" stroke-width="' + (0.36 * k).toFixed(2) + '"/>';
+    g += '<circle r="' + (4.49 * k).toFixed(2) + '" fill="none" stroke="#2a3a63" stroke-opacity=".55" stroke-width="' + (0.05 * k).toFixed(2) + '"/>';
+    var q2, ang;
+    if (kind === '24') {
+      var labels24 = { 0: '24', 4: '8', 8: '16' };
+      for (q2 = 0; q2 < 24; q2++) {
+        if (q2 % 2 === 0 && labels24[q2 / 2]) continue;
+        ang = q2 * 15;
+        g += '<line x1="0" y1="' + (-3.12 * k).toFixed(2) + '" x2="0" y2="' + (-4.08 * k).toFixed(2) +
+          '" transform="rotate(' + ang + ')" stroke="' + ink + '" stroke-width="' + (0.07 * k).toFixed(2) +
+          '" stroke-linecap="round" stroke-opacity=".88"/>';
+      }
+      [0, 4, 8].forEach(function (idx) {
+        var a = idx * 30 * Math.PI / 180, rl = 3.5 * k;
+        g += '<text x="' + (Math.sin(a) * rl).toFixed(2) + '" y="' + (-Math.cos(a) * rl).toFixed(2) +
+          '" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" ' +
+          'font-weight="600" font-size="' + (0.9 * k).toFixed(2) + '" fill="' + ink + '" fill-opacity=".88">' + labels24[idx] + '</text>';
+      });
+    } else {
+      var lab = kind === 'min' ? { 0: '60', 4: '20', 8: '40' }
+        : { 0: '60', 3: '15', 6: '30', 9: '45' };
+      for (q2 = 0; q2 < 12; q2++) {
+        if (lab[q2]) continue;
+        ang = q2 * 30;
+        g += '<line x1="0" y1="' + (-3.12 * k).toFixed(2) + '" x2="0" y2="' + (-4.08 * k).toFixed(2) +
+          '" transform="rotate(' + ang + ')" stroke="' + ink + '" stroke-width="' + (0.085 * k).toFixed(2) +
+          '" stroke-linecap="round" stroke-opacity=".88"/>';
+      }
+      Object.keys(lab).forEach(function (key) {
+        var a2 = Number(key) * 30 * Math.PI / 180, rl2 = 3.5 * k;
+        g += '<text x="' + (Math.sin(a2) * rl2).toFixed(2) + '" y="' + (-Math.cos(a2) * rl2).toFixed(2) +
+          '" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" ' +
+          'font-weight="600" font-size="' + (0.92 * k).toFixed(2) + '" fill="' + ink + '" fill-opacity=".88">' + lab[key] + '</text>';
+      });
+    }
+    g += '<circle r="' + (0.46 * k).toFixed(2) + '" fill="#172238" stroke="#3d4c6b" stroke-width="' + (0.07 * k).toFixed(2) + '"/></g>';
+    return g;
+  }
+  s += cbReg(-8, 0, 'min');
+  s += cbReg(8, 0, '24');
+  s += cbReg(0, 8, 'sec');
+  s += '<circle data-cb-hole="centre" r="' + (1.04 * k).toFixed(2) + '" fill="#6a6e70" stroke="#171c21" stroke-width="' + (0.1 * k).toFixed(2) + '"/>';
+  return s;
+}
+
+/* Namoki 1016 Explorer dial (d_exp_369): charcoal matte face, 60 white printed line ticks
+ * at the rim, printed white batons at every hour except 3, 6, 9 and 12, a white inverted
+ * triangle at 12, white printed 3, 6 and 9 numerals, white Namoki mark below the triangle,
+ * AUTOMATIC and 660ft = 200m print above 6, and a white centre hole. */
+function dialExplorerMarkersSvg(dl, rr) {
+  var k = rr / 14.25;
+  var ink = dl.ink || '#f2f3f0';
+  var i;
+  var s = '';
+  for (i = 0; i < 60; i++) {
+    s += '<g transform="rotate(' + (i * 6) + ')" data-exp-tick="' + i + '"><line x1="0" y1="' +
+      (-13.13 * k).toFixed(2) + '" x2="0" y2="' + (-11.92 * k).toFixed(2) + '" stroke="' + ink +
+      '" stroke-width="' + (0.21 * k).toFixed(2) + '" stroke-linecap="round"/></g>';
+  }
+  [1, 2, 4, 5, 7, 8, 10, 11].forEach(function (h) {
+    s += '<g transform="rotate(' + (h * 30) + ')" data-exp-baton="' + h + '"><rect x="' +
+      (-0.33 * k).toFixed(2) + '" y="' + (-11.45 * k).toFixed(2) + '" width="' +
+      (0.66 * k).toFixed(2) + '" height="' + (2.65 * k).toFixed(2) + '" rx="' +
+      (0.05 * k).toFixed(2) + '" fill="' + ink + '"/></g>';
+  });
+  s += '<polygon data-exp-triangle="12" points="' + (-1.10 * k).toFixed(2) + ',' +
+    (-11.40 * k).toFixed(2) + ' ' + (1.10 * k).toFixed(2) + ',' + (-11.40 * k).toFixed(2) +
+    ' 0,' + (-8.80 * k).toFixed(2) + '" fill="' + ink + '" stroke="' + ink +
+    '" stroke-width="' + (0.06 * k).toFixed(2) + '" stroke-linejoin="round"/>';
+  [[3, 10.62, -0.08], [6, 0.07, 10.18], [9, -10.62, -0.08]].forEach(function (n) {
+    var num = dialBakedNumeralSvg(String(n[0]), 'arabic', 2.8, n[1], n[2], ink)
+      .replace(/<path /g, '<path stroke="' + ink + '" stroke-width="55" stroke-linejoin="round" ');
+    s += '<g data-exp-numeral="' + n[0] + '" transform="translate(' + n[1] + ' ' + n[2] + ') ' +
+      'scale(1.25 1.08) translate(' + (-n[1]) + ' ' + (-n[2]) + ')">' + num + '</g>';
+  });
+  s += '<g data-exp-logo="namoki" transform="translate(0,' + (-5.96 * k).toFixed(2) + ')">' +
+    '<line x1="' + (-0.42 * k).toFixed(2) + '" y1="' + (-0.42 * k).toFixed(2) + '" x2="' +
+    (0.42 * k).toFixed(2) + '" y2="' + (0.42 * k).toFixed(2) + '" stroke="' + ink +
+    '" stroke-width="' + (0.5 * k).toFixed(2) + '" stroke-linecap="round"/>' +
+    '<circle cx="' + (0.53 * k).toFixed(2) + '" cy="' + (-0.53 * k).toFixed(2) + '" r="' +
+    (0.34 * k).toFixed(2) + '" fill="' + ink + '"/>' +
+    '<circle cx="' + (-0.53 * k).toFixed(2) + '" cy="' + (0.53 * k).toFixed(2) + '" r="' +
+    (0.34 * k).toFixed(2) + '" fill="' + ink + '"/></g>';
+  s += '<text data-exp-text="automatic" x="0" y="' + (4.80 * k).toFixed(2) + '" text-anchor="middle" ' +
+    'dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="' +
+    (1.02 * k).toFixed(2) + '" textLength="' + (5.2 * k).toFixed(2) + '" lengthAdjust="spacingAndGlyphs" ' +
+    'fill="' + ink + '">AUTOMATIC</text>';
+  s += '<text data-exp-text="depth" x="0" y="' + (5.68 * k).toFixed(2) + '" text-anchor="middle" ' +
+    'dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" font-weight="400" font-size="' +
+    (0.86 * k).toFixed(2) + '" textLength="' + (5.35 * k).toFixed(2) + '" lengthAdjust="spacingAndGlyphs" ' +
+    'fill="' + ink + '">660ft = 200m</text>';
+  s += '<circle data-exp-hole="centre" r="' + (1.12 * k).toFixed(2) + '" fill="#f5f5f2" stroke="#55585a" stroke-width="' + (0.06 * k).toFixed(2) + '"/>';
+  return s;
+}
+
+/* Namoki Vantage Tricompax Onyx chrono dial (d_chrono_black_nd): black face, grey outer
+ * tachymeter ring with white ticks and numerals, silver-framed lume batons at every hour
+ * except 3, 6 and 9 (double at 12), white Namoki mark at 12, white centre hole, and three
+ * grey sunray registers on black centres at 3, 6 and 9 with white edge ticks, white numerals
+ * (24h at 3, 60-sec at 6, 60-min at 9) and white centre dots. */
+function dialChronoOnyxMarkersSvg(dl, rr) {
+  var k = rr / 14.5;
+  var ink = dl.ink || '#f4f5f3';
+  var rIn = 12.55;
+  var s = '<defs>' +
+    '<radialGradient id="coRing" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="' + rr.toFixed(2) + '">' +
+    '<stop offset=".86" stop-color="#61605d"/><stop offset=".95" stop-color="#7c7b78"/>' +
+    '<stop offset="1" stop-color="#61605d"/></radialGradient>' +
+    '<linearGradient id="coSilver" x1="0" y1="0" x2="1" y2="0">' +
+    '<stop offset="0" stop-color="#6f767a"/><stop offset=".18" stop-color="#d5dadd"/>' +
+    '<stop offset=".42" stop-color="#f0f2f2"/><stop offset=".62" stop-color="#9aa1a4"/>' +
+    '<stop offset=".84" stop-color="#dfe3e4"/><stop offset="1" stop-color="#6c7377"/></linearGradient>' +
+    '<radialGradient id="coDisc" cx=".5" cy=".5" r=".5">' +
+    '<stop offset="0" stop-color="#8d8f8f"/><stop offset=".55" stop-color="#7c7f80"/>' +
+    '<stop offset=".86" stop-color="#56595b"/><stop offset="1" stop-color="#3b3e40"/></radialGradient>' +
+    '<radialGradient id="coFanLight" cx=".5" cy=".5" r=".5">' +
+    '<stop offset="0" stop-color="#ffffff" stop-opacity=".34"/><stop offset=".55" stop-color="#ffffff" stop-opacity=".12"/>' +
+    '<stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>' +
+    '<linearGradient id="coDiscShade" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="#050607" stop-opacity=".95"/><stop offset=".16" stop-color="#0a0b0c" stop-opacity=".78"/>' +
+    '<stop offset=".34" stop-color="#1a1b1c" stop-opacity=".35"/><stop offset=".5" stop-color="#000000" stop-opacity="0"/>' +
+    '<stop offset=".66" stop-color="#1a1b1c" stop-opacity=".35"/><stop offset=".84" stop-color="#0a0b0c" stop-opacity=".78"/>' +
+    '<stop offset="1" stop-color="#050607" stop-opacity=".95"/></linearGradient>' +
+    '<clipPath id="coClip"><circle cx="0" cy="0" r="' + (3.72 * k).toFixed(2) + '"/></clipPath>' +
+    '<path id="coTachyArc" d="M' + (Math.sin(8 * Math.PI / 180) * 13.86).toFixed(2) + ' ' +
+    (-Math.cos(8 * Math.PI / 180) * 13.86).toFixed(2) + ' A13.86 13.86 0 0 1 ' +
+    (Math.sin(50 * Math.PI / 180) * 13.86).toFixed(2) + ' ' +
+    (-Math.cos(50 * Math.PI / 180) * 13.86).toFixed(2) + '"/></defs>';
+  s += '<path fill-rule="evenodd" fill="url(#coRing)" d="' + dialBlgCirclePath(rr) + dialBlgCirclePath(rIn) + '"/>';
+  s += '<circle r="' + (rr - 0.06).toFixed(2) + '" fill="none" stroke="#4d4e4d" stroke-width=".1"/>';
+  s += '<circle r="' + rIn.toFixed(2) + '" fill="none" stroke="#121415" stroke-width=".16"/>';
+  var i;
+  for (i = 0; i < 90; i++) {
+    s += '<g transform="rotate(' + (i * 4) + ')"><line x1="0" y1="' + (-12.72 * k).toFixed(2) + '" x2="0" y2="' +
+      (-13.0 * k).toFixed(2) + '" stroke="' + ink + '" stroke-width=".06" stroke-linecap="round" stroke-opacity=".7"/></g>';
+  }
+  var tachy = [[400, 54], [300, 72], [240, 90], [200, 108], [180, 120], [160, 135], [150, 144],
+    [140, 154.3], [130, 166.2], [120, 180], [110, 196.4], [100, 216], [90, 240], [80, 270],
+    [75, 288], [70, 308.6], [65, 332.3], [60, 0]];
+  tachy.forEach(function (t) {
+    s += '<g transform="rotate(' + t[1] + ')" data-co-tachy="' + t[0] + '"><line x1="0" y1="' +
+      (-12.68 * k).toFixed(2) + '" x2="0" y2="' + (-13.38 * k).toFixed(2) + '" stroke="' + ink +
+      '" stroke-width=".1" stroke-linecap="round"/><text x="0" y="' + (-13.76 * k).toFixed(2) +
+      '" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" ' +
+      'font-weight="700" font-size="' + (0.55 * k).toFixed(2) + '" fill="' + ink + '">' + t[0] + '</text></g>';
+  });
+  s += '<text font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="' +
+    (0.56 * k).toFixed(2) + '" letter-spacing="' + (0.09 * k).toFixed(2) + '" fill="' + ink +
+    '"><textPath href="#coTachyArc" startOffset="50%" text-anchor="middle">TACHYMETRE</textPath></text>';
+  function coBaton(dx, w, len, outR) {
+    var lw = w * 0.55;
+    return '<rect x="' + ((dx - w / 2) * k).toFixed(2) + '" y="' + (-outR * k).toFixed(2) + '" width="' +
+      (w * k).toFixed(2) + '" height="' + (len * k).toFixed(2) + '" rx="' + (0.07 * k).toFixed(2) +
+      '" fill="url(#coSilver)" stroke="#0a0c0d" stroke-width="' + (0.12 * k).toFixed(2) + '"/>' +
+      '<rect x="' + ((dx - lw / 2) * k).toFixed(2) + '" y="' + ((-outR + 0.16) * k).toFixed(2) + '" width="' +
+      (lw * k).toFixed(2) + '" height="' + ((len - 0.32) * k).toFixed(2) + '" rx="' + (0.04 * k).toFixed(2) +
+      '" fill="#e6eaea" stroke="#9aa1a4" stroke-width="' + (0.05 * k).toFixed(2) + '"/>' +
+      '<line x1="' + ((dx - w / 2 + 0.08) * k).toFixed(2) + '" y1="' + ((-outR + 0.18) * k).toFixed(2) +
+      '" x2="' + ((dx - w / 2 + 0.08) * k).toFixed(2) + '" y2="' + ((-outR + len - 0.18) * k).toFixed(2) +
+      '" stroke="#ffffff" stroke-opacity=".7" stroke-width="' + (0.06 * k).toFixed(2) + '" stroke-linecap="round"/>';
+  }
+  [30, 60, 120, 150, 210, 240, 300, 330].forEach(function (deg) {
+    s += '<g transform="rotate(' + deg + ')" data-co-baton="' + (deg / 30) + '">' + coBaton(0, 1.02, 2.22, 11.92) + '</g>';
+  });
+  s += '<g data-co-double="12">' + coBaton(0, 1.68, 2.24, 11.92) +
+    '<line x1="0" y1="' + ((-11.92 + 0.3) * k).toFixed(2) + '" x2="0" y2="' + ((-11.92 + 2.24 - 0.3) * k).toFixed(2) +
+    '" stroke="#8f9698" stroke-width="' + (0.07 * k).toFixed(2) + '" stroke-opacity=".75"/></g>';
+  s += '<g data-co-logo="namoki" transform="translate(0,' + (-6.88 * k).toFixed(2) + ')">' +
+    '<line x1="' + (-0.34 * k).toFixed(2) + '" y1="' + (-0.34 * k).toFixed(2) + '" x2="' +
+    (0.34 * k).toFixed(2) + '" y2="' + (0.34 * k).toFixed(2) + '" stroke="' + ink + '" stroke-width="' +
+    (0.44 * k).toFixed(2) + '" stroke-linecap="round"/>' +
+    '<circle cx="' + (0.44 * k).toFixed(2) + '" cy="' + (-0.44 * k).toFixed(2) + '" r="' + (0.27 * k).toFixed(2) +
+    '" fill="' + ink + '"/>' +
+    '<circle cx="' + (-0.44 * k).toFixed(2) + '" cy="' + (0.44 * k).toFixed(2) + '" r="' + (0.27 * k).toFixed(2) +
+    '" fill="' + ink + '"/></g>';
+  s += '<circle data-co-hole="centre" r="' + (1.28 * k).toFixed(2) + '" fill="#f1f2ef" stroke="#8b8f90" stroke-width=".09"/>';
+  function coReg(x, y, kind) {
+    var R = 3.72 * k;
+    var g = '<g data-co-reg="' + kind + '" transform="translate(' + (x * k).toFixed(2) + ',' + (y * k).toFixed(2) + ')">' +
+      '<circle r="' + R.toFixed(2) + '" fill="url(#coDisc)" stroke="#101213" stroke-width=".12"/>' +
+      '<g clip-path="url(#coClip)"><rect x="' + (-R).toFixed(2) + '" y="' + (-R).toFixed(2) + '" width="' +
+      (2 * R).toFixed(2) + '" height="' + (2 * R).toFixed(2) + '" fill="url(#coDiscShade)"/>' +
+      '<ellipse cx="0" cy="0" rx="' + (R * 0.97).toFixed(2) + '" ry="' + (R * 0.36).toFixed(2) +
+      '" fill="url(#coFanLight)"/></g>' +
+      '<circle r="' + (R * 0.86).toFixed(2) + '" fill="none" stroke="#d0d2d1" stroke-opacity=".22" stroke-width=".13"/>';
+    var q, lab, ang;
+    if (kind === '24') {
+      var labels24 = { 0: '24', 4: '8', 8: '16' };
+      for (q = 0; q < 24; q++) {
+        if (q % 2 === 0 && labels24[q / 2]) continue;
+        ang = q * 15;
+        g += '<line x1="0" y1="' + (-R * 0.78).toFixed(2) + '" x2="0" y2="' + (-R * 1.12).toFixed(2) +
+          '" transform="rotate(' + ang + ')" stroke="' + ink + '" stroke-width=".09" stroke-linecap="round"/>';
+      }
+      [0, 4, 8].forEach(function (idx) {
+        var a = idx * 30 * Math.PI / 180, rl = R * 0.66;
+        g += '<text x="' + (Math.sin(a) * rl).toFixed(2) + '" y="' + (-Math.cos(a) * rl).toFixed(2) +
+          '" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" ' +
+          'font-weight="700" font-size="' + (1.15 * k).toFixed(2) + '" fill="' + ink + '">' + labels24[idx] + '</text>';
+      });
+    } else {
+      for (q = 0; q < 12; q++) {
+        ang = q * 30;
+        g += '<line x1="0" y1="' + (-R * 0.78).toFixed(2) + '" x2="0" y2="' + (-R * 1.14).toFixed(2) +
+          '" transform="rotate(' + ang + ')" stroke="' + ink + '" stroke-width=".12" stroke-linecap="round"/>';
+      }
+      lab = kind === 'min' ? { 0: '60', 4: '20', 8: '40' }
+        : { 0: '60', 3: '15', 6: '30', 9: '45' };
+      Object.keys(lab).forEach(function (key) {
+        var a2 = Number(key) * 30 * Math.PI / 180, rl2 = R * 0.68;
+        g += '<text x="' + (Math.sin(a2) * rl2).toFixed(2) + '" y="' + (-Math.cos(a2) * rl2).toFixed(2) +
+          '" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" ' +
+          'font-weight="700" font-size="' + (1.2 * k).toFixed(2) + '" fill="' + ink + '">' + lab[key] + '</text>';
+      });
+    }
+    g += '<circle r="' + (0.34 * k).toFixed(2) + '" fill="' + ink + '" stroke="#7c8284" stroke-width="' + (0.04 * k).toFixed(2) + '"/></g>';
+    return g;
+  }
+  s += coReg(-7.08, 0, 'min');
+  s += coReg(7.08, 0, '24');
+  s += coReg(0, 7.08, 'sec');
+  return s;
+}
+
+/* Namoki Fumé green dial (d_green_fume): near-black green face with an emerald fan of
+ * light along the 12-6 axis, fine sunray lines, polished silver-framed lume batons with a
+ * separate lume square at the rim at every hour (double baton at 12), 48 white minute
+ * ticks, white centre dot, silver Namoki mark above centre and white AUTOMATIC below. */
+function dialGreenFumeMarkersSvg(dl, rr) {
+  var k = rr / 14.25;
+  var ink = dl.ink || '#f3f5f2';
+  var red = dl.greenFumeKit === 'red';
+  var baseFill = red ? '#140f11' : '#131a19';
+  var side1 = red ? '#171114' : '#192221';
+  var side2 = red ? '#181216' : '#1a2221';
+  var side3 = red ? '#191316' : '#1b2020';
+  var rayLight = red ? '#ffd6d6' : '#b9ffdf';
+  var coreStops = red
+    ? '<stop offset="0" stop-color="#ec282e"/><stop offset=".18" stop-color="#e6252c"/>' +
+      '<stop offset=".36" stop-color="#eb272e"/><stop offset=".5" stop-color="#d82128"/>' +
+      '<stop offset=".58" stop-color="#aa1a20"/><stop offset=".68" stop-color="#6e161b"/>' +
+      '<stop offset=".82" stop-color="#371317"/><stop offset="1" stop-color="#160f11"/>'
+    : '<stop offset="0" stop-color="#0aa564"/><stop offset=".24" stop-color="#08a05f"/>' +
+      '<stop offset=".42" stop-color="#077c48"/><stop offset=".58" stop-color="#124536"/>' +
+      '<stop offset=".74" stop-color="#1a2a26"/><stop offset="1" stop-color="#1d2020"/>';
+  var sideX = red ? 4.5 : 2.5;
+  var sideStops = red
+    ? '<stop offset="0" stop-color="' + side1 + '" stop-opacity="0"/><stop offset=".35" stop-color="' + side1 + '" stop-opacity=".18"/>' +
+      '<stop offset=".72" stop-color="' + side2 + '" stop-opacity=".42"/><stop offset="1" stop-color="' + side3 + '" stop-opacity=".62"/>'
+    : '<stop offset="0" stop-color="' + side1 + '" stop-opacity="0"/><stop offset=".35" stop-color="' + side1 + '" stop-opacity=".5"/>' +
+      '<stop offset=".72" stop-color="' + side2 + '" stop-opacity=".85"/><stop offset="1" stop-color="' + side3 + '" stop-opacity=".95"/>';
+  var i;
+  var s = '<defs>' +
+    '<radialGradient id="gfCore" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="' + rr.toFixed(2) + '">' +
+    coreStops + '</radialGradient>' +
+    '<linearGradient id="gfSideL" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="' + (-sideX * k).toFixed(2) + '" y2="0">' +
+    sideStops + '</linearGradient>' +
+    '<linearGradient id="gfSideR" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="' + (sideX * k).toFixed(2) + '" y2="0">' +
+    sideStops + '</linearGradient>' +
+    '<linearGradient id="gfSilver" x1="0" y1="0" x2="1" y2="0">' +
+    '<stop offset="0" stop-color="#5d6468"/><stop offset=".15" stop-color="#e8ebea"/>' +
+    '<stop offset=".4" stop-color="#ffffff"/><stop offset=".6" stop-color="#7d8488"/>' +
+    '<stop offset=".82" stop-color="#d9dddc"/><stop offset="1" stop-color="#555c60"/></linearGradient>' +
+    '<clipPath id="gfClip"><circle r="' + rr.toFixed(2) + '"/></clipPath></defs>';
+  s += '<g data-gf-face="fume" clip-path="url(#gfClip)">' +
+    '<rect x="' + (-rr).toFixed(2) + '" y="' + (-rr).toFixed(2) + '" width="' + (2 * rr).toFixed(2) +
+    '" height="' + (2 * rr).toFixed(2) + '" fill="' + baseFill + '"/>' +
+    '<circle r="' + rr.toFixed(2) + '" fill="url(#gfCore)"/>' +
+    '<rect x="' + (-rr).toFixed(2) + '" y="' + (-rr).toFixed(2) + '" width="' + rr.toFixed(2) + '" height="' +
+    (2 * rr).toFixed(2) + '" fill="url(#gfSideL)"/>' +
+    '<rect x="0" y="' + (-rr).toFixed(2) + '" width="' + rr.toFixed(2) + '" height="' +
+    (2 * rr).toFixed(2) + '" fill="url(#gfSideR)"/></g>';
+  for (i = 0; i < 72; i++) {
+    s += '<g clip-path="url(#gfClip)"><line x1="0" y1="0" x2="0" y2="' + (-rr).toFixed(2) +
+      '" transform="rotate(' + (i * 5) + ')" stroke="' + rayLight + '" stroke-opacity=".018" stroke-width="' +
+      (0.32 * k).toFixed(2) + '"/></g>';
+  }
+  for (i = 0; i < 72; i++) {
+    s += '<g clip-path="url(#gfClip)"><line x1="0" y1="0" x2="0" y2="' + (-rr).toFixed(2) +
+      '" transform="rotate(' + (i * 5 + 2.5) + ')" stroke="#000000" stroke-opacity=".055" stroke-width="' +
+      (0.42 * k).toFixed(2) + '"/></g>';
+  }
+  for (i = 0; i < 60; i++) {
+    if (i % 5 === 0) continue;
+    s += '<g transform="rotate(' + (i * 6) + ')" data-gf-tick="' + i + '"><line x1="0" y1="' +
+      (-12.9 * k).toFixed(2) + '" x2="0" y2="' + (-12.15 * k).toFixed(2) + '" stroke="' + ink +
+      '" stroke-width="' + (0.2 * k).toFixed(2) + '" stroke-linecap="round"/></g>';
+  }
+  for (i = 0; i < 12; i++) {
+    s += '<g transform="rotate(' + (i * 30) + ')" data-gf-pip="' + i + '">' +
+      '<rect x="' + (-0.34 * k).toFixed(2) + '" y="' + (-13.34 * k).toFixed(2) + '" width="' +
+      (0.68 * k).toFixed(2) + '" height="' + (0.78 * k).toFixed(2) + '" rx="' + (0.12 * k).toFixed(2) +
+      '" fill="#1d2423" stroke="#0b0f0e" stroke-width="' + (0.07 * k).toFixed(2) + '"/>' +
+      '<rect x="' + (-0.27 * k).toFixed(2) + '" y="' + (-13.26 * k).toFixed(2) + '" width="' +
+      (0.54 * k).toFixed(2) + '" height="' + (0.62 * k).toFixed(2) + '" rx="' + (0.07 * k).toFixed(2) +
+      '" fill="#f0f2ee" stroke="#b3bab7" stroke-width="' + (0.05 * k).toFixed(2) + '"/></g>';
+  }
+  function gfBaton(dx) {
+    return '<g transform="translate(' + (dx * k).toFixed(2) + ',0)">' +
+      '<rect x="' + (-0.46 * k).toFixed(2) + '" y="' + (-12.29 * k).toFixed(2) + '" width="' +
+      (0.92 * k).toFixed(2) + '" height="' + (3.98 * k).toFixed(2) + '" rx="' + (0.09 * k).toFixed(2) +
+      '" fill="url(#gfSilver)" stroke="#111615" stroke-width="' + (0.11 * k).toFixed(2) + '"/>' +
+      '<rect x="' + (-0.27 * k).toFixed(2) + '" y="' + (-12.14 * k).toFixed(2) + '" width="' +
+      (0.54 * k).toFixed(2) + '" height="' + (3.66 * k).toFixed(2) + '" rx="' + (0.04 * k).toFixed(2) +
+      '" fill="#f0f2ef" stroke="#8e9694" stroke-width="' + (0.05 * k).toFixed(2) + '"/></g>';
+  }
+  [1, 2, 4, 5, 6, 7, 8, 9, 10, 11].forEach(function (h) {
+    s += '<g transform="rotate(' + (h * 30) + ')" data-gf-marker="' + h + '">' + gfBaton(0) + '</g>';
+  });
+  s += '<g data-gf-double="12">' + gfBaton(-0.56) + gfBaton(0.56) + '</g>';
+  s += '<circle data-gf-dot="centre" cx="0" cy="0" r="' + (1.02 * k).toFixed(2) +
+    '" fill="#f3f5f2" stroke="#aab2b0" stroke-width="' + (0.08 * k).toFixed(2) + '"/>';
+  s += '<g data-gf-logo="namoki" transform="translate(0,' + (-5.95 * k).toFixed(2) + ')">' +
+    '<line x1="' + (-0.55 * k).toFixed(2) + '" y1="' + (-0.55 * k).toFixed(2) + '" x2="' +
+    (0.55 * k).toFixed(2) + '" y2="' + (0.55 * k).toFixed(2) + '" stroke="#3f4648" stroke-width="' +
+    (0.62 * k).toFixed(2) + '" stroke-linecap="round"/>' +
+    '<line x1="' + (-0.55 * k).toFixed(2) + '" y1="' + (-0.55 * k).toFixed(2) + '" x2="' +
+    (0.55 * k).toFixed(2) + '" y2="' + (0.55 * k).toFixed(2) + '" stroke="#c9cfd0" stroke-width="' +
+    (0.46 * k).toFixed(2) + '" stroke-linecap="round"/>' +
+    '<line x1="' + (-0.5 * k).toFixed(2) + '" y1="' + (-0.57 * k).toFixed(2) + '" x2="' +
+    (0.22 * k).toFixed(2) + '" y2="' + (0.15 * k).toFixed(2) + '" stroke="#ffffff" stroke-width="' +
+    (0.1 * k).toFixed(2) + '" stroke-linecap="round"/>' +
+    '<circle cx="' + (0.64 * k).toFixed(2) + '" cy="' + (-0.52 * k).toFixed(2) + '" r="' +
+    (0.36 * k).toFixed(2) + '" fill="#e2e5e4" stroke="#3f4648" stroke-width="' + (0.12 * k).toFixed(2) + '"/>' +
+    '<circle cx="' + (-0.64 * k).toFixed(2) + '" cy="' + (0.52 * k).toFixed(2) + '" r="' +
+    (0.36 * k).toFixed(2) + '" fill="#e2e5e4" stroke="#3f4648" stroke-width="' + (0.12 * k).toFixed(2) + '"/>' +
+    '<circle cx="' + (0.59 * k).toFixed(2) + '" cy="' + (-0.57 * k).toFixed(2) + '" r="' +
+    (0.12 * k).toFixed(2) + '" fill="#ffffff"/>' +
+    '<circle cx="' + (-0.68 * k).toFixed(2) + '" cy="' + (0.47 * k).toFixed(2) + '" r="' +
+    (0.12 * k).toFixed(2) + '" fill="#ffffff"/></g>';
+  s += '<text data-gf-text="AUTOMATIC" x="0" y="' + ((red ? 5.24 : 5.18) * k).toFixed(2) +
+    '" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" ' +
+    'font-weight="700" font-size="' + ((red ? 0.84 : 0.8) * k).toFixed(2) + '" letter-spacing="' +
+    ((red ? 0.09 : 0.1) * k).toFixed(2) + '" fill="' + ink + '">AUTOMATIC</text>';
+  return s;
+}
+
+/* Namoki Khaki Field olive green dial (d_field_green): matte olive face, white minute ticks
+ * with champagne inward triangles at every hour, large white Arabic hour numerals 1-12,
+ * small white inner 13-24 numerals, white centre dot and the pale printed Namoki mark
+ * above the centre. No date, no lume, no automatic print. */
+function dialFieldMarkersSvg(dl, rr) {
+  var k = rr / 14.25;
+  var ink = dl.ink || '#eef0ec';
+  var i;
+  var s = '';
+  for (i = 0; i < 60; i++) {
+    if (i % 5 === 0) continue;
+    s += '<g transform="rotate(' + (i * 6) + ')" data-field-tick="' + i + '"><line x1="0" y1="' +
+      (-13.28 * k).toFixed(2) + '" x2="0" y2="' + (-11.88 * k).toFixed(2) + '" stroke="#f3f2e6" ' +
+      'stroke-width="' + (0.2 * k).toFixed(2) + '" stroke-linecap="round"/></g>';
+  }
+  for (i = 0; i < 12; i++) {
+    s += '<g transform="rotate(' + (i * 30) + ')" data-field-triangle="' + i + '">' +
+      '<polygon points="' + (-0.7 * k).toFixed(2) + ',' + (-13.34 * k).toFixed(2) + ' ' +
+      (0.7 * k).toFixed(2) + ',' + (-13.34 * k).toFixed(2) + ' 0,' + (-11.88 * k).toFixed(2) +
+      '" fill="#d4c0b0" stroke="#a08d7b" stroke-width="' + (0.06 * k).toFixed(2) +
+      '" stroke-linejoin="round"/></g>';
+  }
+  var hours = [['12', 0, -9.72], ['1', 5.02, -8.38], ['2', 8.63, -4.9], ['3', 10.06, 0],
+    ['4', 8.63, 4.9], ['5', 4.98, 8.58], ['6', 0, 9.86], ['7', -4.9, 8.58],
+    ['8', -8.52, 4.9], ['9', -10.04, 0], ['10', -7.96, -4.96], ['11', -5.54, -8.38]];
+  var hw = { '1': 1.22, '2': 1.86, '3': 1.86, '4': 1.86, '5': 1.86, '6': 1.86, '7': 1.8,
+    '8': 1.86, '9': 1.8, '10': 2.5, '11': 2.0, '12': 2.8 };
+  hours.forEach(function (h) {
+    s += '<text data-field-hour="' + h[0] + '" x="' + (h[1] * k).toFixed(2) + '" y="' +
+      ((h[2] + 0.36) * k).toFixed(2) + '" text-anchor="middle" dominant-baseline="middle" ' +
+      'font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="' +
+      (3.6 * k).toFixed(2) + '" textLength="' + ((hw[h[0]] || 1.86) * k).toFixed(2) +
+      '" lengthAdjust="spacingAndGlyphs" fill="' + ink + '" stroke="' + ink + '" stroke-width="' +
+      (0.08 * k).toFixed(2) + '" stroke-linejoin="round">' + h[0] + '</text>';
+  });
+  var inner = ['24', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23'];
+  var iw = { '13': 1.3, '14': 1.35, '15': 1.35, '16': 1.32, '17': 1.32, '18': 1.35, '19': 1.28,
+    '20': 1.72, '21': 1.48, '22': 1.68, '23': 1.62, '24': 2.0 };
+  inner.forEach(function (label, n) {
+    var a = n * 30 * Math.PI / 180;
+    var x = Math.sin(a) * 6.98, y = -Math.cos(a) * 6.98;
+    s += '<text data-field-inner="' + label + '" x="' + (x * k).toFixed(2) + '" y="' +
+      ((y + 0.18) * k).toFixed(2) + '" text-anchor="middle" dominant-baseline="middle" ' +
+      'font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="' +
+      (2.0 * k).toFixed(2) + '" textLength="' + ((iw[label] || 1.5) * k).toFixed(2) +
+      '" lengthAdjust="spacingAndGlyphs" fill="' + ink + '">' + label + '</text>';
+  });
+  s += '<circle data-field-dot="centre" cx="0" cy="0" r="' + (1.08 * k).toFixed(2) +
+    '" fill="#efeee8" stroke="#b9b8ab" stroke-width="' + (0.06 * k).toFixed(2) + '"/>';
+  /* Printed Namoki mark: pale diagonal capsule with a dot above right and below left. */
+  s += '<g data-field-logo="namoki" transform="translate(0,' + (-4.04 * k).toFixed(2) + ')">' +
+    '<line x1="' + (-0.55 * k).toFixed(2) + '" y1="' + (-0.53 * k).toFixed(2) + '" x2="' +
+    (0.55 * k).toFixed(2) + '" y2="' + (0.53 * k).toFixed(2) + '" stroke="#6e6e62" stroke-width="' +
+    (0.46 * k).toFixed(2) + '" stroke-linecap="round"/>' +
+    '<line x1="' + (-0.55 * k).toFixed(2) + '" y1="' + (-0.53 * k).toFixed(2) + '" x2="' +
+    (0.55 * k).toFixed(2) + '" y2="' + (0.53 * k).toFixed(2) + '" stroke="#f3f3ee" stroke-width="' +
+    (0.38 * k).toFixed(2) + '" stroke-linecap="round"/>' +
+    '<line x1="' + (-0.46 * k).toFixed(2) + '" y1="' + (-0.55 * k).toFixed(2) + '" x2="' +
+    (0.24 * k).toFixed(2) + '" y2="' + (0.22 * k).toFixed(2) + '" stroke="#ffffff" stroke-width="' +
+    (0.09 * k).toFixed(2) + '" stroke-linecap="round"/>' +
+    '<circle cx="' + (0.6 * k).toFixed(2) + '" cy="' + (-0.55 * k).toFixed(2) + '" r="' +
+    (0.31 * k).toFixed(2) + '" fill="#f3f3ee" stroke="#6e6e62" stroke-width="' + (0.06 * k).toFixed(2) + '"/>' +
+    '<circle cx="' + (-0.6 * k).toFixed(2) + '" cy="' + (0.55 * k).toFixed(2) + '" r="' +
+    (0.31 * k).toFixed(2) + '" fill="#f3f3ee" stroke="#6e6e62" stroke-width="' + (0.06 * k).toFixed(2) + '"/>' +
+    '<circle cx="' + (0.57 * k).toFixed(2) + '" cy="' + (-0.58 * k).toFixed(2) + '" r="' +
+    (0.12 * k).toFixed(2) + '" fill="#ffffff"/>' +
+    '<circle cx="' + (-0.63 * k).toFixed(2) + '" cy="' + (0.52 * k).toFixed(2) + '" r="' +
+    (0.12 * k).toFixed(2) + '" fill="#ffffff"/></g>';
+  return s;
+}
+
+/* Sunray dive dials from AliExpress (d_black_sun and d_blue_sun).
+ * Black: charcoal sunray face, 60 white minute ticks, paired polished silver bars at every
+ * hour except 12 and 3, twin luminous 12 wings flanking a slim silver bar, silver open
+ * date frame and white AUTOMATIC print at 6.
+ * Blue: blue-to-black fumé sunray face, 60 white minute ticks, cream luminous capsule
+ * markers (double at 12), silver open date frame and white two-line dive print at 6. */
+function dialSunDiveMarkersSvg(dl, rr) {
+  var k = rr / 14.25;
+  var blue = dl.sunDiveKit === 'blue';
+  var ink = dl.ink || '#f2f3ee';
+  var i;
+  var s = '<defs><linearGradient id="sunDiveSilver" x1="0" y1="0" x2="1" y2="0">' +
+    '<stop offset="0" stop-color="#4a5157"/><stop offset=".16" stop-color="#c9ced0"/>' +
+    '<stop offset=".4" stop-color="#ffffff"/><stop offset=".6" stop-color="#7a8187"/>' +
+    '<stop offset=".82" stop-color="#c3c8ca"/><stop offset="1" stop-color="#555c62"/>' +
+    '</linearGradient></defs>';
+  var tickIn = blue ? 12.45 : 13.14;
+  var tickOut = blue ? 13.3 : 13.78;
+  for (i = 0; i < 60; i++) {
+    s += '<g transform="rotate(' + (i * 6) + ')" data-sun-tick="' + i + '"><line x1="0" y1="' +
+      (-tickOut * k).toFixed(2) + '" x2="0" y2="' + (-tickIn * k).toFixed(2) + '" stroke="' + ink +
+      '" stroke-width="' + ((blue ? 0.23 : 0.2) * k).toFixed(2) + '" stroke-linecap="round"/></g>';
+  }
+  if (blue) {
+    function capsule(dx) {
+      var w = 0.98, len = 4.15, y0 = -13.12, r = w / 2;
+      return '<g transform="translate(' + (dx * k).toFixed(2) + ',0)">' +
+        '<rect x="' + ((-w / 2 + 0.03) * k).toFixed(2) + '" y="' + ((y0 + 0.04) * k).toFixed(2) +
+        '" width="' + ((w + 0.1) * k).toFixed(2) + '" height="' + ((len + 0.06) * k).toFixed(2) +
+        '" rx="' + ((r + 0.04) * k).toFixed(2) + '" fill="#0a1116" opacity=".85"/>' +
+        '<rect x="' + (-w / 2 * k).toFixed(2) + '" y="' + (y0 * k).toFixed(2) + '" width="' +
+        (w * k).toFixed(2) + '" height="' + (len * k).toFixed(2) + '" rx="' + (r * k).toFixed(2) +
+        '" fill="#eef1ea" stroke="#c5ccc8" stroke-width="' + (0.06 * k).toFixed(2) + '"/>' +
+        '<line x1="' + ((-w / 2 + 0.22) * k).toFixed(2) + '" y1="' + ((y0 + 0.55) * k).toFixed(2) +
+        '" x2="' + ((-w / 2 + 0.22) * k).toFixed(2) + '" y2="' + ((y0 + len - 0.55) * k).toFixed(2) +
+        '" stroke="#ffffff" stroke-opacity=".8" stroke-width="' + (0.15 * k).toFixed(2) +
+        '" stroke-linecap="round"/></g>';
+    }
+    [1, 2, 4, 5, 6, 7, 8, 9, 10, 11].forEach(function (h) {
+      s += '<g transform="rotate(' + (h * 30) + ')" data-sun-marker="' + h + '">' + capsule(0) + '</g>';
+    });
+    s += '<g data-sun-double="12">' + capsule(-0.61) + capsule(0.61) + '</g>';
+    s += '<text data-sun-text="depth" x="0" y="' + (4.27 * k).toFixed(2) +
+      '" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" ' +
+      'font-weight="700" font-size="' + (1.02 * k).toFixed(2) + '" letter-spacing="' +
+      (0.12 * k).toFixed(2) + '" fill="' + ink + '">660' +
+      '<tspan font-family="Georgia, Times New Roman, serif" font-style="italic" font-size="' +
+      (1.26 * k).toFixed(2) + '" dy="' + (-0.03 * k).toFixed(2) + '">ft</tspan>' +
+      '<tspan font-family="Arial, Helvetica, sans-serif" font-style="normal" font-size="' +
+      (1.02 * k).toFixed(2) + '" dy="' + (0.03 * k).toFixed(2) + '"> = 200</tspan>' +
+      '<tspan font-size="' + (0.84 * k).toFixed(2) + '">m</tspan></text>';
+    s += '<text data-sun-text="professional" x="0" y="' + (5.52 * k).toFixed(2) +
+      '" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" ' +
+      'font-weight="700" font-size="' + (0.98 * k).toFixed(2) + '" letter-spacing="' +
+      (0.13 * k).toFixed(2) + '" fill="' + ink + '">PROFESSIONAL</text>';
+    return s;
+  }
+  /* Black dial: paired polished silver bars at every hour except 12 and 3. */
+  function silverBar(dx) {
+    var w = 0.5, y0 = -12.44, len = 4.02;
+    return '<g transform="translate(' + (dx * k).toFixed(2) + ',0)">' +
+      '<polygon points="' + (-w / 2 * k).toFixed(2) + ',' + ((y0 + 0.16) * k).toFixed(2) + ' ' +
+      ((-(w / 2 - 0.16)) * k).toFixed(2) + ',' + (y0 * k).toFixed(2) + ' ' +
+      (((w / 2 - 0.16)) * k).toFixed(2) + ',' + (y0 * k).toFixed(2) + ' ' +
+      (w / 2 * k).toFixed(2) + ',' + ((y0 + 0.16) * k).toFixed(2) + ' ' +
+      (w / 2 * k).toFixed(2) + ',' + ((y0 + len - 0.12) * k).toFixed(2) + ' ' +
+      ((w / 2 - 0.12) * k).toFixed(2) + ',' + ((y0 + len) * k).toFixed(2) + ' ' +
+      ((-(w / 2 - 0.12)) * k).toFixed(2) + ',' + ((y0 + len) * k).toFixed(2) + ' ' +
+      (-w / 2 * k).toFixed(2) + ',' + ((y0 + len - 0.12) * k).toFixed(2) +
+      '" fill="url(#sunDiveSilver)" stroke="#0a0c0e" stroke-width="' + (0.08 * k).toFixed(2) + '"/>' +
+      '<line x1="' + ((-w / 2 + 0.14) * k).toFixed(2) + '" y1="' + ((y0 + 0.36) * k).toFixed(2) +
+      '" x2="' + ((-w / 2 + 0.14) * k).toFixed(2) + '" y2="' + ((y0 + len - 0.38) * k).toFixed(2) +
+      '" stroke="#ffffff" stroke-opacity=".8" stroke-width="' + (0.09 * k).toFixed(2) + '"/></g>';
+  }
+  [1, 2, 4, 5, 6, 7, 8, 9, 10, 11].forEach(function (h) {
+    s += '<g transform="rotate(' + (h * 30) + ')" data-sun-marker="' + h + '">' +
+      silverBar(-0.315) + silverBar(0.315) + '</g>';
+  });
+  /* 12: twin luminous wings with a slim polished silver bar between them. */
+  s += '<g data-sun-double="12">' +
+    '<polygon points="' + (-1.76 * k).toFixed(2) + ',' + (-12.66 * k).toFixed(2) + ' ' +
+    (-0.44 * k).toFixed(2) + ',' + (-12.66 * k).toFixed(2) + ' ' + (-0.44 * k).toFixed(2) + ',' +
+    (-9.28 * k).toFixed(2) + ' ' + (-1.06 * k).toFixed(2) + ',' + (-9.28 * k).toFixed(2) +
+    '" fill="#efeeea" stroke="#0b0d0f" stroke-width="' + (0.09 * k).toFixed(2) + '" stroke-linejoin="round"/>' +
+    '<polygon points="' + (1.76 * k).toFixed(2) + ',' + (-12.66 * k).toFixed(2) + ' ' +
+    (0.44 * k).toFixed(2) + ',' + (-12.66 * k).toFixed(2) + ' ' + (0.44 * k).toFixed(2) + ',' +
+    (-9.28 * k).toFixed(2) + ' ' + (1.06 * k).toFixed(2) + ',' + (-9.28 * k).toFixed(2) +
+    '" fill="#efeeea" stroke="#0b0d0f" stroke-width="' + (0.09 * k).toFixed(2) + '" stroke-linejoin="round"/>' +
+    '<line x1="' + (-0.84 * k).toFixed(2) + '" y1="' + (-12.22 * k).toFixed(2) + '" x2="' +
+    (-0.75 * k).toFixed(2) + '" y2="' + (-9.62 * k).toFixed(2) + '" stroke="#ffffff" stroke-opacity=".65" stroke-width="' +
+    (0.16 * k).toFixed(2) + '" stroke-linecap="round"/>' +
+    '<line x1="' + (0.84 * k).toFixed(2) + '" y1="' + (-12.22 * k).toFixed(2) + '" x2="' +
+    (0.88 * k).toFixed(2) + '" y2="' + (-9.62 * k).toFixed(2) + '" stroke="#ffffff" stroke-opacity=".5" stroke-width="' +
+    (0.16 * k).toFixed(2) + '" stroke-linecap="round"/>' +
+    '<rect x="' + (-0.21 * k).toFixed(2) + '" y="' + (-13.82 * k).toFixed(2) + '" width="' +
+    (0.42 * k).toFixed(2) + '" height="' + (4.76 * k).toFixed(2) + '" rx="' + (0.21 * k).toFixed(2) +
+    '" fill="url(#sunDiveSilver)" stroke="#0a0c0e" stroke-width="' + (0.08 * k).toFixed(2) + '"/>' +
+    '<line x1="' + (-0.07 * k).toFixed(2) + '" y1="' + (-13.5 * k).toFixed(2) + '" x2="' +
+    (-0.07 * k).toFixed(2) + '" y2="' + (-9.4 * k).toFixed(2) + '" stroke="#ffffff" stroke-opacity=".8" stroke-width="' +
+    (0.08 * k).toFixed(2) + '"/></g>';
+  s += '<text data-sun-text="automatic" x="0" y="' + (5.48 * k).toFixed(2) +
+    '" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" ' +
+    'font-weight="700" font-size="' + (0.93 * k).toFixed(2) + '" letter-spacing="' +
+    (0.02 * k).toFixed(2) + '" fill="' + ink + '">AUTOMATIC</text>';
+  return s;
+}
+
+/* AliExpress sterile day-date dial: matte black face, no print and no minute track.
+ * Lume-filled triangle at 12 (stem inward), capsule batons at 6 and 9 with short inner
+ * stems, and round lume dots at the other hours except 3, each in a dark recessed rim. */
+function dialSterileMarkersSvg(dl, rr) {
+  var k = rr / 14.25;
+  var lume = dl.sterileLume || '#9ba6aa';
+  var rim = '#333c41';
+  var lip = '#5c686e';
+  var lumeFill = 'url(#stLume)';
+  var s = '<defs><radialGradient id="stLume" cx=".38" cy=".32" r=".82">' +
+    '<stop offset="0" stop-color="#8e999f"/><stop offset="1" stop-color="' + lume + '"/></radialGradient></defs>';
+  [1, 2, 4, 5, 7, 8, 10, 11].forEach(function (h) {
+    var a = h * 30 * Math.PI / 180;
+    var x = Math.sin(a) * 10.65 * k, y = -Math.cos(a) * 10.65 * k;
+    s += '<g data-sterile-dot="' + h + '"><circle cx="' + x.toFixed(2) + '" cy="' + y.toFixed(2) + '" r="' +
+      (1.55 * k).toFixed(2) + '" fill="' + rim + '" stroke="' + lip + '" stroke-width="' + (0.16 * k).toFixed(2) + '"/>' +
+      '<circle cx="' + x.toFixed(2) + '" cy="' + y.toFixed(2) + '" r="' + (1.2 * k).toFixed(2) + '" fill="' + lumeFill + '"/></g>';
+  });
+  [6, 9].forEach(function (h) {
+    s += '<g transform="rotate(' + (h * 30) + ')" data-sterile-baton="' + h + '">' +
+      '<line x1="0" y1="' + (-7.0 * k).toFixed(2) + '" x2="0" y2="' + (-5.95 * k).toFixed(2) + '" stroke="' + rim +
+      '" stroke-width="' + (0.42 * k).toFixed(2) + '" stroke-linecap="round"/>' +
+      '<rect x="' + (-1.78 * k).toFixed(2) + '" y="' + (-11.95 * k).toFixed(2) + '" width="' + (3.56 * k).toFixed(2) +
+      '" height="' + (5.5 * k).toFixed(2) + '" rx="' + (1.78 * k).toFixed(2) + '" fill="' + rim +
+      '" stroke="' + lip + '" stroke-width="' + (0.16 * k).toFixed(2) + '"/>' +
+      '<rect x="' + (-1.4 * k).toFixed(2) + '" y="' + (-11.55 * k).toFixed(2) + '" width="' + (2.8 * k).toFixed(2) +
+      '" height="' + (4.7 * k).toFixed(2) + '" rx="' + (1.4 * k).toFixed(2) + '" fill="' + lumeFill + '"/></g>';
+  });
+  s += '<g data-sterile-triangle="12">' +
+    '<line x1="0" y1="' + (-8.75 * k).toFixed(2) + '" x2="0" y2="' + (-7.45 * k).toFixed(2) + '" stroke="' + rim +
+    '" stroke-width="' + (0.42 * k).toFixed(2) + '" stroke-linecap="round"/>' +
+    '<polygon points="' + (-2.2 * k).toFixed(2) + ',' + (-12.55 * k).toFixed(2) + ' ' + (2.2 * k).toFixed(2) + ',' +
+    (-12.55 * k).toFixed(2) + ' 0,' + (-8.45 * k).toFixed(2) + '" fill="' + rim + '" stroke="' + lip +
+    '" stroke-width="' + (0.16 * k).toFixed(2) + '" stroke-linejoin="round"/>' +
+    '<polygon points="' + (-1.65 * k).toFixed(2) + ',' + (-12.0 * k).toFixed(2) + ' ' + (1.65 * k).toFixed(2) + ',' +
+    (-12.0 * k).toFixed(2) + ' 0,' + (-9.05 * k).toFixed(2) + '" fill="' + lumeFill + '"/></g>';
+  return s;
+}
+
+/* Namoki GS Dress Enamel Cream with silver indices: polished faceted silver batons,
+ * double bars at 12, 3, 6 and 9, single bars at the other hours, black minute ticks,
+ * the silver Namoki mark below 12 and black AUTOMATIC print at 6. No lume, no date. */
+function dialGsDressMarkersSvg(dl, rr) {
+  var k = rr / 14.25;
+  var ink = dl.ink || '#1d1a15';
+  var s = '';
+  var i;
+  for (i = 0; i < 60; i++) {
+    if (i % 5 === 0) continue;
+    s += '<g transform="rotate(' + (i * 6) + ')"><line x1="0" y1="' + (-13.23 * k).toFixed(2) + '" x2="0" y2="' +
+      (-12.68 * k).toFixed(2) + '" stroke="' + ink + '" stroke-width="' + (0.22 * k).toFixed(2) +
+      '" stroke-linecap="round"/></g>';
+  }
+  function gsBaton(dx) {
+    var y0 = -13.18, y1 = -9.38, sh = -12.68, si = -9.9, w = 0.46;
+    return '<g transform="translate(' + (dx * k).toFixed(2) + ',0)">' +
+      '<polygon points="' + (-w * k).toFixed(2) + ',' + (sh * k).toFixed(2) + ' ' + (-w * k).toFixed(2) + ',' +
+      (si * k).toFixed(2) + ' 0,' + (y1 * k).toFixed(2) + ' 0,' + (y0 * k).toFixed(2) +
+      '" fill="#f5f5f2" stroke="#666d72" stroke-width="' + (0.07 * k).toFixed(2) + '" stroke-linejoin="round"/>' +
+      '<polygon points="' + (w * k).toFixed(2) + ',' + (sh * k).toFixed(2) + ' ' + (w * k).toFixed(2) + ',' +
+      (si * k).toFixed(2) + ' 0,' + (y1 * k).toFixed(2) + ' 0,' + (y0 * k).toFixed(2) +
+      '" fill="#aeb4b8" stroke="#666d72" stroke-width="' + (0.07 * k).toFixed(2) + '" stroke-linejoin="round"/>' +
+      '<line x1="' + (-(w - 0.1) * k).toFixed(2) + '" y1="' + (sh * k).toFixed(2) + '" x2="' + (-(w - 0.1) * k).toFixed(2) +
+      '" y2="' + (si * k).toFixed(2) + '" stroke="#ffffff" stroke-width="' + (0.09 * k).toFixed(2) +
+      '" stroke-linecap="round" stroke-opacity=".85"/></g>';
+  }
+  [1, 2, 4, 5, 7, 8, 10, 11].forEach(function (h) {
+    s += '<g transform="rotate(' + (h * 30) + ')" data-gs-baton="' + h + '">' + gsBaton(0) + '</g>';
+  });
+  [12, 3, 6, 9].forEach(function (h) {
+    s += '<g transform="rotate(' + (h * 30) + ')" data-gs-double="' + h + '">' + gsBaton(-0.56) + gsBaton(0.56) + '</g>';
+  });
+  /* Namoki mark: polished diagonal capsule with a round dot above right and below left. */
+  s += '<g data-gs-logo="namoki" transform="translate(0,' + (-6.12 * k).toFixed(2) + ')">' +
+    '<line x1="' + (-0.48 * k).toFixed(2) + '" y1="' + (-0.48 * k).toFixed(2) + '" x2="' + (0.48 * k).toFixed(2) +
+    '" y2="' + (0.48 * k).toFixed(2) + '" stroke="#6d7479" stroke-width="' + (0.58 * k).toFixed(2) + '" stroke-linecap="round"/>' +
+    '<line x1="' + (-0.48 * k).toFixed(2) + '" y1="' + (-0.48 * k).toFixed(2) + '" x2="' + (0.48 * k).toFixed(2) +
+    '" y2="' + (0.48 * k).toFixed(2) + '" stroke="#b9c0c4" stroke-width="' + (0.42 * k).toFixed(2) + '" stroke-linecap="round"/>' +
+    '<line x1="' + (-0.44 * k).toFixed(2) + '" y1="' + (-0.5 * k).toFixed(2) + '" x2="' + (0.25 * k).toFixed(2) +
+    '" y2="' + (0.19 * k).toFixed(2) + '" stroke="#f7f7f5" stroke-width="' + (0.1 * k).toFixed(2) + '" stroke-linecap="round"/>' +
+    '<circle cx="' + (0.6 * k).toFixed(2) + '" cy="' + (-0.56 * k).toFixed(2) + '" r="' + (0.34 * k).toFixed(2) +
+    '" fill="#b9c0c4" stroke="#6d7479" stroke-width="' + (0.1 * k).toFixed(2) + '"/>' +
+    '<circle cx="' + (-0.6 * k).toFixed(2) + '" cy="' + (0.56 * k).toFixed(2) + '" r="' + (0.34 * k).toFixed(2) +
+    '" fill="#b9c0c4" stroke="#6d7479" stroke-width="' + (0.1 * k).toFixed(2) + '"/>' +
+    '<circle cx="' + (0.54 * k).toFixed(2) + '" cy="' + (-0.62 * k).toFixed(2) + '" r="' + (0.09 * k).toFixed(2) + '" fill="#ffffff"/>' +
+    '<circle cx="' + (-0.66 * k).toFixed(2) + '" cy="' + (0.5 * k).toFixed(2) + '" r="' + (0.09 * k).toFixed(2) + '" fill="#ffffff"/></g>';
+  s += '<text data-gs-text="AUTOMATIC" x="0" y="' + (5.74 * k).toFixed(2) +
+    '" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="' + (1.0 * k).toFixed(2) +
+    '" letter-spacing="' + (0.11 * k).toFixed(2) + '" fill="' + ink + '">AUTOMATIC</text>';
+  return s;
+}
+
 function dialIndexSvg(dl, rr) {
+  if (dl.gsDressKit) return dialGsDressMarkersSvg(dl, rr);
+  if (dl.greenFumeKit) return dialGreenFumeMarkersSvg(dl, rr);
+  if (dl.revPandaKit) return dialRevPandaMarkersSvg(dl, rr);
+  if (dl.chronoOnyxKit) return dialChronoOnyxMarkersSvg(dl, rr);
+  if (dl.chronoBlueKit) return dialChronoBlueMarkersSvg(dl, rr);
+  if (dl.chrono7750Kit) return dialChrono7750MarkersSvg(dl, rr);
+  if (dl.whiteMatKit) return dialWhiteMatMarkersSvg(dl, rr);
+  if (dl.weezRadialKit) return dialWeezRadialMarkersSvg(dl, rr);
+  if (dl.fieldKit) return dialFieldMarkersSvg(dl, rr);
+  if (dl.expKit) return dialExplorerMarkersSvg(dl, rr);
+  if (dl.sunDiveKit) return dialSunDiveMarkersSvg(dl, rr);
+  if (dl.sterileKit) return dialSterileMarkersSvg(dl, rr);
+  if (dl.giltKit) return dialGiltMarkersSvg(dl, rr);
+  if (dl.khakiKit) return dialKhakiMarkersSvg(dl);
   if (dl.blgKit) return dialBlgMarkersSvg(dl, rr);
   var st = dialMarkerStyle(dl);
   var accent = dl.accent;
@@ -2706,7 +4000,15 @@ function dialIndexSvg(dl, rr) {
   var hidden = dialIndexHidden(dl);
   var rim = dialIndexRim(dl, rr);
   var regs = dl.subdials ? dialRegisters(dl) : null;
-  var s = '';
+  var s = (dl && dl.batonPolished)
+    ? '<defs><linearGradient id="dialBatonSilver" x1="0" y1="0" x2="1" y2="0">' +
+      '<stop offset="0" stop-color="#23282c"/><stop offset=".14" stop-color="#6a727a"/>' +
+      '<stop offset=".28" stop-color="#d8dde1"/><stop offset=".4" stop-color="#4e565d"/>' +
+      '<stop offset=".52" stop-color="#262b30"/><stop offset=".66" stop-color="#767e85"/>' +
+      '<stop offset=".8" stop-color="#e4e8eb"/><stop offset=".92" stop-color="#596168"/>' +
+      '<stop offset="1" stop-color="#22272b"/>' +
+      '</linearGradient></defs>'
+    : '';
   for (var i = 0; i < 12; i++) {
     var base = dialIndexBaseShape(dl, i, rim, st);
     if (base && !dialMarkerHitsRegisters(dl, base, regs)) {
@@ -3451,6 +4753,7 @@ function dialReadabilityHtml(notes) {
 /* Text at 6 sits above a 6 o'clock date window: the default sub line would otherwise print
  * straight across the aperture. The 6-9-12 face already moves both lines outside its cluster. */
 function dialSubTextY(dl, rr) {
+  if (dl && dl.subTextY != null && isFinite(Number(dl.subTextY))) return Number(dl.subTextY);
   var regs = dl && dl.subdials === '6912' ? dialRegisters(dl) : null;
   if (regs) return regs.dist + regs.r + rr * 0.06;
   if (dl && dl.date === 'date6') return rr * 0.28;
@@ -3506,6 +4809,7 @@ function dialCurvedTextBoxes(text, radius, size, spacing, top) {
 }
 
 function dialTextSvg(dl, rr) {
+  if (dl && dl.whiteMatKit) return '';
   var lines = dialTextPlacements(dl, rr);
   var raised = dialProductionMethod(dl, 'text') === 'applied';
   var paint = raised ? dialArtPaint(dl) : null;
@@ -3679,6 +4983,43 @@ function dialPatternBasket(rr, step) {
   return d;
 }
 
+/* Bliger GMT wave dials: a dense horizontal wavy guilloche over the face. One wave
+ * period wide and one row tall repeats across the dial, so the whole field is a tile.
+ * A dark line and a light line just above it give the embossed look of the photo. The
+ * tile has spare height around the wave so the strokes are not clipped, and the wave
+ * path runs past both tile edges so the line joins cleanly. Light faces get a soft
+ * shade; dark faces get a bright crest. */
+function dialBlgWaveFieldSvg(dl, rr) {
+  if (dl.blgKit !== 'wave') return '';
+  var wave = 1.29;
+  var row = 0.61;
+  var amp = 0.16;
+  var step = wave / 12;
+  var d = '';
+  for (var i = -2; i <= 14; i++) {
+    var x = i * step;
+    d += (i === -2 ? 'M' : 'L') + x.toFixed(2) + ' ' +
+      (row / 2 + amp * Math.sin(2 * Math.PI * x / wave)).toFixed(2);
+  }
+  var lum = dialLuminance(dl.color);
+  var lightFace = lum !== null && lum > 0.5;
+  var darkFace = lum !== null && lum < 0.035;
+  var dark = dialShade(dl.color, lightFace ? -0.36 : (darkFace ? -0.5 : -0.42));
+  var hi = dialShade(dl.color, lightFace ? 0.4 : (darkFace ? 0.8 : 0.58));
+  var darkOp = lightFace ? '.78' : (darkFace ? '.95' : '.9');
+  var hiOp = lightFace ? '.8' : '1';
+  return '<defs>' +
+    '<clipPath id="blgWaveClip">' + dialOutlineSvg(dl) + '</clipPath>' +
+    '<pattern id="blgWavePat" width="' + wave + '" height="' + row + '" patternUnits="userSpaceOnUse">' +
+    '<path d="' + d + '" fill="none" stroke="' + hi + '" stroke-opacity="' + hiOp +
+    '" stroke-width=".12" transform="translate(0 -.065)"/>' +
+    '<path d="' + d + '" fill="none" stroke="' + dark + '" stroke-opacity="' + darkOp +
+    '" stroke-width=".17"/></pattern></defs>' +
+    '<g data-blg-wave="field" clip-path="url(#blgWaveClip)">' +
+    '<rect x="' + (-rr) + '" y="' + (-rr) + '" width="' + (2 * rr) + '" height="' + (2 * rr) +
+    '" fill="url(#blgWavePat)"/></g>';
+}
+
 /* A Cartier-style square dial: a sunburst inner square bounded by a square 60-minute rail
  * track, with the outer band left for the numerals. The track follows the minute track switch,
  * so turning the track off leaves the sunburst panel on its own. */
@@ -3810,7 +5151,7 @@ function dialFaceImageSvg(dl, rr) {
  * `blgKit` / `blgTrack` / `subScale`; the drawing reads those fields only, so every other
  * dial keeps the original look. */
 function dialBlgLume(dl) {
-  return dialLumeColor(dl && dl.lume) || '#d3e2b4';
+  return (dl && dl.lumeColor) || dialLumeColor(dl && dl.lume) || '#d3e2b4';
 }
 function dialBlgMetal(dl) {
   return (dl && dl.markMetal) || (dl && dl.accent) || '#dfe4e9';
@@ -3822,7 +5163,38 @@ function dialBlgCirclePath(r) {
 }
 function dialBlgBandSvg(dl, rr) {
   var b = dl && dl.band;
-  if (!b || !b.color || !(Number(b.inner) > 0)) return '';
+  if (!b) return '';
+  if (b.pattern === 'weave') {
+    /* Weave outer ring: two rows of blocks, 60 blocks around. Outer and inner rows take
+     * opposite colours in every block, and each block holds three thin radial bars with
+     * dark gaps. The top black rim keeps the dial edge. */
+    var wIn = Number(b.inner) || 12.72;
+    var wMid = Number(b.mid) || 14.07;
+    var wOut = Number(b.outer) || rr - 0.47;
+    var wRed = b.red || '#c2413e', wWhite = b.white || '#eae8e2';
+    var wGap = b.base || '#0f1012';
+    function wPt(r, deg) {
+      var a = deg * Math.PI / 180;
+      return (Math.sin(a) * r).toFixed(2) + ' ' + (-Math.cos(a) * r).toFixed(2);
+    }
+    function wSector(r1, r2, a0, a1) {
+      return '<path d="M' + wPt(r2, a0) + 'A' + r2.toFixed(2) + ' ' + r2.toFixed(2) + ' 0 0 1 ' + wPt(r2, a1) +
+        'L' + wPt(r1, a1) + 'A' + r1.toFixed(2) + ' ' + r1.toFixed(2) + ' 0 0 0 ' + wPt(r1, a0) + 'Z"/>';
+    }
+    var w = '<path fill-rule="evenodd" fill="' + wGap + '" d="' + dialBlgCirclePath(wOut) +
+      dialBlgCirclePath(wIn) + '"/>';
+    var wBar = 1.45, wSep = 0.42, wLead = (6 - (3 * wBar + 2 * wSep)) / 2;
+    for (var k = 0; k < 60; k++) {
+      var oWhite = k % 2 === 0;
+      for (var j = 0; j < 3; j++) {
+        var a0 = k * 6 + wLead + j * (wBar + wSep);
+        w += '<g fill="' + (oWhite ? wWhite : wRed) + '">' + wSector(wMid + 0.05, wOut, a0, a0 + wBar) + '</g>';
+        w += '<g fill="' + (oWhite ? wRed : wWhite) + '">' + wSector(wIn, wMid - 0.05, a0, a0 + wBar) + '</g>';
+      }
+    }
+    return w;
+  }
+  if (!b.color || !(Number(b.inner) > 0)) return '';
   return '<path fill-rule="evenodd" fill="' + b.color + '" d="' +
     dialBlgCirclePath(rr) + dialBlgCirclePath(Number(b.inner)) + '"/>';
 }
@@ -3834,6 +5206,18 @@ function dialBlgTrackSvg(dl, rr) {
     var bInk = b.track;
     var rOut = rr - 0.55;
     var rIn = Number(b.inner) + 0.5;
+    if (b.dense) {
+      for (i = 0; i < 300; i++) {
+        var dMajor = i % 5 === 0;
+        var dLen = dMajor ? 1.55 : 1.05;
+        s += '<line x1="0" y1="' + (-rOut).toFixed(2) + '" x2="0" y2="' + (-(rOut - dLen)).toFixed(2) +
+          '" transform="rotate(' + (i * 1.2).toFixed(1) + ')" stroke="' + bInk + '" stroke-width="' +
+          (dMajor ? '.12' : '.075') + '" stroke-opacity="' + (dMajor ? '.95' : '.82') + '"/>';
+      }
+      s += '<circle r="' + (Number(b.circle) || (Number(b.inner) + 0.3)).toFixed(2) + '" fill="none" stroke="' +
+        bInk + '" stroke-width=".09" stroke-opacity=".85"/>';
+      return s;
+    }
     for (i = 0; i < 60; i++) {
       var bMajor = i % 5 === 0;
       var lenO = bMajor ? 1.0 : 0.68;
@@ -3871,18 +5255,21 @@ function dialBlgTrackSvg(dl, rr) {
     return s;
   }
   if (style === 'ronda') {
+    /* The Ronda dial carries 48 ticks and 12 minute numerals in the same outer band. Each
+     * numeral takes the place of the tick at that minute. */
+    var rEdge = rr - 0.76;
     for (i = 0; i < 60; i++) {
-      var nMajor = i % 5 === 0;
-      var nLen = nMajor ? 0.8 : 0.5;
-      s += '<line x1="0" y1="' + (-edge).toFixed(2) + '" x2="0" y2="' + (-(edge - nLen)).toFixed(2) +
-        '" transform="rotate(' + (i * 6) + ')" stroke="' + ink + '" stroke-width="' +
-        (nMajor ? '.17' : '.1') + '" stroke-opacity="' + (nMajor ? '.9' : '.68') + '"/>';
+      if (i % 5 === 0) continue;
+      s += '<line x1="0" y1="' + (-rEdge).toFixed(2) + '" x2="0" y2="' + (-(rEdge - 0.5)).toFixed(2) +
+        '" transform="rotate(' + (i * 6) + ')" stroke="' + ink + '" stroke-width=".12" stroke-opacity=".85"/>';
     }
-    var nr = edge - 1.55;
+    var nr = rr - 1.34;
     for (i = 1; i <= 12; i++) {
       var val = i === 12 ? '60' : String(i * 5);
       s += '<g transform="rotate(' + ((i % 12) * 30) + ')">' +
-        dialBakedNumeralSvg(val, 'arabic', 1.55, 0, -nr, ink, null, 1) + '</g>';
+        '<text x="0" y="' + (-nr).toFixed(2) + '" text-anchor="middle" dominant-baseline="central" ' +
+        'font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="1.06" fill="' + ink +
+        '">' + val + '</text></g>';
     }
     return s;
   }
@@ -3949,6 +5336,47 @@ function dialBlgTriangleIn(rim, metal, lume, baseIn) {
   }
   return s;
 }
+/* Bliger floral emblem, drawn in the print ink. The caller scales and places it. */
+function dialBlgEmblemSvg(ink) {
+  return '<g data-blg-print="emblem" fill="none" stroke="' + ink +
+    '" stroke-width=".15" stroke-linejoin="round">' +
+    '<path d="M0,-1.3 L.32,-1.0 L.96,-1.0 L.96,-.32 L1.3,0 L.96,.32 L.96,1.0 L.32,1.0 L0,1.3 ' +
+    'L-.32,1.0 L-.96,1.0 L-.96,.32 L-1.3,0 L-.96,-.32 L-.96,-1.0 L-.32,-1.0 Z"/>' +
+    '<rect x="-.34" y="-.34" width=".68" height=".68" transform="rotate(45)"/>' +
+    '<path d="M0,-.28 C.34,-.42 .34,-.82 0,-1.0 C-.34,-.82 -.34,-.42 0,-.28Z" transform="rotate(45)"/>' +
+    '<path d="M0,-.28 C.34,-.42 .34,-.82 0,-1.0 C-.34,-.82 -.34,-.42 0,-.28Z" transform="rotate(135)"/>' +
+    '<path d="M0,-.28 C.34,-.42 .34,-.82 0,-1.0 C-.34,-.82 -.34,-.42 0,-.28Z" transform="rotate(225)"/>' +
+    '<path d="M0,-.28 C.34,-.42 .34,-.82 0,-1.0 C-.34,-.82 -.34,-.42 0,-.28Z" transform="rotate(315)"/>' +
+    '</g>';
+}
+
+/* Bliger GMT wave dial print: the floral emblem and BLIGER wordmark at 12, then the
+ * four-line GMT / AUTOMATIC / WATER RESISTANT / 100m/330ft block at 6. The GMT line is
+ * copper-gold; the other lines use the dial print ink. */
+function dialBlgWavePrintSvg(dl, ink) {
+  var lightFace = (dialLuminance(dl.color) || 0) > 0.5;
+  var gmtInk = lightFace ? '#b47743' : '#d5a66d';
+  var lines = [
+    ['GMT', 3.65, 1.12, gmtInk, 2.2],
+    ['AUTOMATIC', 4.55, 1.12, ink, 6.7],
+    ['WATER RESISTANT', 5.45, 1.12, ink, 10.4],
+    ['100m/330ft', 6.33, 1.12, ink, 5.9]
+  ];
+  var s = '<g data-blg-wave-print="logo" transform="translate(0,-7.9)">' +
+    '<g transform="scale(.95)">' + dialBlgEmblemSvg(ink) + '</g>' +
+    '<text data-blg-print="brand" x="0" y="2.55" text-anchor="middle" dominant-baseline="middle" ' +
+    'font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="1.7" letter-spacing=".1" ' +
+    'textLength="6.2" lengthAdjust="spacingAndGlyphs" fill="' + ink + '">BLIGER</text></g>';
+  s += '<g data-blg-wave-print="text6">';
+  lines.forEach(function (L) {
+    s += '<text data-blg-print="' + L[0] + '" x="0" y="' + L[1] + '" text-anchor="middle" ' +
+      'dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" ' +
+      'font-size="' + L[2] + '" textLength="' + L[4] + '" lengthAdjust="spacingAndGlyphs" fill="' +
+      L[3] + '">' + L[0] + '</text>';
+  });
+  return s + '</g>';
+}
+
 function dialBlgMarkersSvg(dl, rr) {
   var kit = dl.blgKit;
   if (!kit) return '';
@@ -4056,18 +5484,67 @@ function dialBlgMarkersSvg(dl, rr) {
     }
     return s;
   }
+  if (kit === 'vk63' && dl.blgHourBlocks) {
+    s += '<defs>' +
+      '<linearGradient id="blgBlockMetal" x1="0" y1="0" x2="1" y2="0">' +
+      '<stop offset="0" stop-color="#5d6469"/><stop offset=".22" stop-color="#e3e6e7"/>' +
+      '<stop offset=".45" stop-color="#f8f8f7"/><stop offset=".62" stop-color="#8d9498"/>' +
+      '<stop offset=".82" stop-color="#eef0f0"/><stop offset="1" stop-color="#666d72"/></linearGradient>' +
+      '<radialGradient id="blgRegGrad" cx=".36" cy=".3" r=".85">' +
+      '<stop offset="0" stop-color="#6f7374"/><stop offset=".35" stop-color="#4c5052"/>' +
+      '<stop offset=".72" stop-color="#323638"/><stop offset="1" stop-color="#1d2124"/></radialGradient>' +
+      '<radialGradient id="blgHoleGrad" cx=".4" cy=".35" r=".8">' +
+      '<stop offset="0" stop-color="#8e9291"/><stop offset=".6" stop-color="#6a6e6d"/>' +
+      '<stop offset="1" stop-color="#484c4c"/></radialGradient></defs>';
+    for (i = 0; i < 12; i++) {
+      s += '<g transform="rotate(' + (i * 30) + ')" data-blg-block="' + i + '">' +
+        '<rect x="-.56" y="-15.32" width="1.12" height="1.45" rx=".08" fill="url(#blgBlockMetal)" ' +
+        'stroke="#14181b" stroke-width=".12"/>' +
+        '<line x1="-.15" y1="-15.2" x2="-.15" y2="-14" stroke="#4e5459" stroke-opacity=".55" stroke-width=".1"/>' +
+        '<line x1=".22" y1="-15.2" x2=".22" y2="-14" stroke="#ffffff" stroke-opacity=".7" stroke-width=".08"/></g>';
+    }
+    if (dl.blgPrint === 'bliger') {
+      s += '<g transform="translate(0,-9.88) scale(1.16)">' + dialBlgEmblemSvg(ink) + '</g>';
+      s += '<text data-blg-print="brand" x="0" y="-7.25" text-anchor="middle" dominant-baseline="middle" ' +
+        'font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="2.0" letter-spacing=".1" ' +
+        'textLength="7.3" lengthAdjust="spacingAndGlyphs" fill="' + ink + '">BLIGER</text>';
+      s += '<text data-blg-print="chronograph" x="0" y="-5.75" text-anchor="middle" dominant-baseline="middle" ' +
+        'font-family="Arial, Helvetica, sans-serif" font-weight="600" font-size="1.18" letter-spacing=".16" ' +
+        'textLength="9.1" lengthAdjust="spacingAndGlyphs" fill="' + ink + '">CHRONOGRAPH</text>';
+    }
+    if (dl.blgCentreHole) {
+      s += '<g data-blg-hole="centre"><circle r="1.02" fill="url(#blgHoleGrad)" stroke="#2b2f30" stroke-width=".1"/>' +
+        '<circle cx="-.3" cy="-.24" r=".16" fill="#a3a7a6" opacity=".5"/>' +
+        '<circle cx=".28" cy=".22" r=".14" fill="#a3a7a6" opacity=".45"/>' +
+        '<circle cx=".34" cy="-.32" r=".1" fill="#3f4343" opacity=".6"/>' +
+        '<circle cx="-.22" cy=".36" r=".11" fill="#3f4343" opacity=".55"/></g>';
+    }
+    return s;
+  }
   if (kit === 'batons' || kit === 'vk63' || kit === 'vk63dots') {
     var bw = kit === 'vk63dots' || kit === 'vk63' ? 1.48 : 1.32;
     var bl = kit === 'vk63dots' || kit === 'vk63' ? 3.1 : 2.92;
     for (i = 0; i < 12; i++) {
       if (i === dateSlot) continue;
-      s += dialBlgLumeBaton(i * 30, rim, bw, bl, metal, lume, 0);
+      s += dialBlgLumeBaton(i * 30, rim, Number(dl.blgBatonW) || bw, bl, metal, lume, 0);
     }
     if (kit === 'vk63dots') {
       [-6.5, 6.5].forEach(function (deg) {
         s += '<g transform="rotate(' + deg + ')"><circle cy="' + (-(rim - 2.55)).toFixed(2) +
           '" r=".3" fill="' + lume + '" stroke="#151a20" stroke-opacity=".45" stroke-width=".1"/></g>';
       });
+    }
+    if (dl.blg12Dots) {
+      [-6.5, 6.5].forEach(function (deg) {
+        s += '<g transform="rotate(' + deg + ')"><circle cy="' + (-(rim - 3.65)).toFixed(2) +
+          '" r=".41" fill="' + metal + '" stroke="#151a20" stroke-opacity=".45" stroke-width=".1"/>' +
+          '<circle cy="' + (-(rim - 3.65)).toFixed(2) + '" r=".30" fill="' + lume + '"/></g>';
+      });
+    }
+    if (dl.blgChronoPrint) {
+      s += '<text data-blg-print="chronograph" x="0" y="-6.3" text-anchor="middle" dominant-baseline="middle" ' +
+        'font-family="Arial, Helvetica, sans-serif" font-weight="500" font-size="1.08" letter-spacing=".12" ' +
+        'textLength="8.8" lengthAdjust="spacingAndGlyphs" fill="' + ink + '">CHRONOGRAPH</text>';
     }
     return s;
   }
@@ -4079,13 +5556,61 @@ function dialBlgMarkersSvg(dl, rr) {
     [1, 2, 4, 5, 7, 8, 10, 11].forEach(function (h) {
       s += dialBlgDot(h * 30, rim, 1.02, metal, lume);
     });
+    s += dialBlgWavePrintSvg(dl, ink);
     return s;
   }
   if (kit === 'ronda') {
-    var ronNum = rim - 5.35;
+    /* Bold slab-serif Roman numerals sit just inside the minute track, with the outer edge of
+     * each numeral close to the minute numerals. A thin outline in the date-window frame colour
+     * gives the applied look shown in the product photos. */
+    var ronTop = -(rim - 2.02);
+    var ronH = 2.25;
+    var ronEdge = (dl.dateWindow && dl.dateWindow.frame) || '#151a20';
+    var ronGap = 0.10;
+    function ronRect(x, y, w, h) {
+      return '<rect x="' + x.toFixed(2) + '" y="' + y.toFixed(2) + '" width="' + w.toFixed(2) +
+        '" height="' + h.toFixed(2) + '"/>';
+    }
+    function ronBar(x1, y1, x2, y2, w) {
+      var dx = x2 - x1, dy = y2 - y1, len = Math.sqrt(dx * dx + dy * dy) || 1;
+      var nx = -dy / len * w / 2, ny = dx / len * w / 2;
+      return '<polygon points="' + [x1 + nx, y1 + ny, x2 + nx, y2 + ny, x2 - nx, y2 - ny, x1 - nx, y1 - ny]
+        .map(function (v) { return v.toFixed(2); }).join(' ') + '"/>';
+    }
+    function ronGlyph(ch) {
+      var H = ronH, S = 0.18, T = 0.44, g = '';
+      if (ch === 'I') {
+        g += ronRect(-0.36, 0, 0.72, S) + ronRect(-0.36, H - S, 0.72, S) +
+          ronRect(-T / 2, S, T, H - 2 * S);
+      } else if (ch === 'V') {
+        g += ronRect(-0.90, 0, 0.64, S) + ronRect(0.26, 0, 0.64, S) +
+          ronRect(-0.28, H - S, 0.56, S) + ronBar(-0.58, 0.05, 0, H - 0.05, 0.42) +
+          ronBar(0.58, 0.05, 0, H - 0.05, 0.42);
+      } else if (ch === 'X') {
+        g += ronRect(-1.02, 0, 0.64, S) + ronRect(0.38, 0, 0.64, S) +
+          ronRect(-1.02, H - S, 0.64, S) + ronRect(0.38, H - S, 0.64, S) +
+          ronBar(-0.66, 0.05, 0.66, H - 0.05, 0.42) +
+          ronBar(0.66, 0.05, -0.66, H - 0.05, 0.42);
+      }
+      return '<g transform="translate(0 ' + ronTop.toFixed(2) + ')">' + g + '</g>';
+    }
+    function ronAdvance(ch) {
+      return ch === 'V' ? 1.80 : ch === 'X' ? 2.04 : 0.72;
+    }
     [1, 2, 4, 5, 7, 8, 10, 11].forEach(function (h) {
-      s += '<g transform="rotate(' + (h * 30) + ')">' +
-        dialBakedNumeralSvg(dialRomanHour(dl, h), 'roman', 2.65, 0, -ronNum, metal, null, 1) + '</g>';
+      if (h === dateSlot || h === dialExtraWindowSlot(dl)) return;
+      var txt = dialRomanHour(dl, h);
+      var total = 0, k;
+      for (k = 0; k < txt.length; k++) total += ronAdvance(txt.charAt(k)) + (k ? ronGap : 0);
+      var cur = -total / 2, parts = '';
+      for (k = 0; k < txt.length; k++) {
+        var ch = txt.charAt(k), adv = ronAdvance(ch);
+        parts += '<g transform="translate(' + (cur + adv / 2).toFixed(2) + ' 0)">' + ronGlyph(ch) + '</g>';
+        cur += adv + ronGap;
+      }
+      s += '<g transform="rotate(' + (h * 30) + ')" data-blg-ronda-numeral="' + txt + '">' +
+        '<g fill="' + ronEdge + '" stroke="' + ronEdge + '" stroke-width=".11" stroke-linejoin="round">' + parts + '</g>' +
+        '<g fill="' + metal + '">' + parts + '</g></g>';
     });
     s += dialBlgLumeBaton(180, rim, 1.6, 3.15, metal, lume, 0);
     s += dialBlgLumeBaton(270, rim, 1.6, 3.15, metal, lume, 0);
@@ -4168,35 +5693,49 @@ function dialBlgSubdialsSvg(dl) {
        * positions, a spoke from the centre to each upright numeral, and an optional
        * minute-tick ring (the champagne 3 o'clock 30-minute register has 30 ticks).
        * Marker and tick angles come from the config, so each register matches its photo. */
-      var fill2 = cfg.fill || dl.subColor || dialShade(dl.color, -0.07);
+      var regGrad = !!dl.blgRegGrad;
+      var fill2 = cfg.fill || (regGrad ? 'url(#blgRegGrad)' : (dl.subColor || dialShade(dl.color, -0.07)));
       s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + fill2 +
-        '" stroke="' + ink + '" stroke-opacity=".38" stroke-width=".14"/>';
+        '" stroke="' + (regGrad ? '#111416' : (cfg.softRim ? '#0b0d0f' : ink)) + '" stroke-opacity="' +
+        (regGrad ? '.9' : (cfg.softRim ? '.6' : '.38')) + '" stroke-width=".15"/>';
+      if (cfg.rings) {
+        for (var rc = 1; rc <= 6; rc++) {
+          s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r * (0.26 + rc * 0.105)).toFixed(2) +
+            '" fill="none" stroke="' + ink + '" stroke-opacity=".05" stroke-width=".08"/>';
+        }
+      }
       var labDegs2 = labels.map(function (l) { return ((Number(l[0]) % 360) + 360) % 360; });
       var markDegs = (cfg.markers || []).map(function (a) { return ((Number(a) % 360) + 360) % 360; });
       var nTicks = Number(cfg.ticks || sc.ticks) || 0;
       var t2;
+      var tickLo = cfg.longTicks ? 0.82 : 0.855, tickHi = cfg.longTicks ? 0.94 : 0.945;
       if (nTicks > 0) {
         for (t2 = 0; t2 < nTicks; t2++) {
           var ta = t2 * 360 / nTicks;
           var taR = Math.round(ta * 1000) / 1000;
-          if (labDegs2.indexOf(taR) !== -1 || markDegs.indexOf(taR) !== -1) continue;
-          s += '<line x1="0" y1="' + (-(r * 0.855)).toFixed(2) + '" x2="0" y2="' + (-(r * 0.945)).toFixed(2) +
+          if ((!cfg.tickLabels && labDegs2.indexOf(taR) !== -1) || markDegs.indexOf(taR) !== -1) continue;
+          s += '<line x1="0" y1="' + (-(r * tickLo)).toFixed(2) + '" x2="0" y2="' + (-(r * tickHi)).toFixed(2) +
             '" transform="translate(' + cx + ',' + cy + ') rotate(' + taR + ')" stroke="' + ink +
             '" stroke-width=".11" stroke-linecap="round" data-blg-sub-tick="' + key + '"/>';
         }
       }
+      var mSq = regGrad ? .58 : .44;
+      var mSh = regGrad ? .53 : .40;
       markDegs.forEach(function (ma) {
         s += '<g transform="translate(' + cx + ',' + cy + ') rotate(' + ma + ')" data-blg-sub-marker="' + key + '">' +
-          '<line x1="0" y1="' + (-(r * 0.72 + 0.18)).toFixed(2) + '" x2="0" y2="' + (-(r * 0.94)).toFixed(2) +
-          '" stroke="' + ink + '" stroke-width=".11" stroke-linecap="round"/>' +
-          '<rect x="-.22" y="' + (-(r * 0.72) - 0.20).toFixed(2) + '" width=".44" height=".40" rx=".06" fill="' + ink + '"/></g>';
+          '<line x1="0" y1="' + (-(r * 0.72 + (regGrad ? 0.23 : 0.18))).toFixed(2) + '" x2="0" y2="' + (-(r * 0.94)).toFixed(2) +
+          '" stroke="' + ink + '" stroke-width="' + (regGrad ? '.12' : '.11') + '" stroke-linecap="round"/>' +
+          '<rect x="' + (-mSq / 2).toFixed(2) + '" y="' + (-(r * 0.72) - mSh / 2).toFixed(2) + '" width="' + mSq +
+          '" height="' + mSh + '" rx=".06" fill="' + ink + '"/></g>';
       });
       labels.forEach(function (l) {
         if (!l[1]) return;
         var sa = (Number(l[0]) || 0) * Math.PI / 180;
-        s += '<line x1="' + (cx + Math.sin(sa) * r * 0.09).toFixed(2) + '" y1="' + (cy - Math.cos(sa) * r * 0.09).toFixed(2) +
-          '" x2="' + (cx + Math.sin(sa) * r * 0.54).toFixed(2) + '" y2="' + (cy - Math.cos(sa) * r * 0.54).toFixed(2) +
-          '" stroke="' + ink + '" stroke-width=".12" stroke-linecap="round" data-blg-sub-spoke="' + key + '"/>';
+        s += '<line x1="' + (cx + Math.sin(sa) * r * (regGrad ? 0.12 : 0.09)).toFixed(2) + '" y1="' +
+          (cy - Math.cos(sa) * r * (regGrad ? 0.12 : 0.09)).toFixed(2) +
+          '" x2="' + (cx + Math.sin(sa) * r * (regGrad ? 0.6 : 0.54)).toFixed(2) + '" y2="' +
+          (cy - Math.cos(sa) * r * (regGrad ? 0.6 : 0.54)).toFixed(2) +
+          '" stroke="' + ink + '" stroke-width="' + (regGrad ? '.14' : '.12') + '" stroke-linecap="round" data-blg-sub-spoke="' + key + '"/>';
       });
       labels.forEach(function (l) {
         if (!l[1]) return;
@@ -4204,10 +5743,10 @@ function dialBlgSubdialsSvg(dl) {
         var lR2 = labAt > 0 ? r * labAt : (r - 1.05);
         s += '<g data-blg-sub-label="' + key + '"><text x="' + (cx + Math.sin(la2) * lR2).toFixed(2) + '" y="' +
           (cy - Math.cos(la2) * lR2).toFixed(2) + '" text-anchor="middle" dominant-baseline="middle" font-size="' +
-          labSize.toFixed(2) + '" font-family="ui-sans-serif,system-ui" font-weight="500" fill="' + ink +
-          '">' + l[1] + '</text></g>';
+          labSize.toFixed(2) + '" font-family="' + (regGrad ? 'Arial, Helvetica, sans-serif' : 'ui-sans-serif,system-ui') +
+          '" font-weight="' + (regGrad ? '400' : '500') + '" fill="' + ink + '">' + l[1] + '</text></g>';
       });
-      s += '<circle cx="' + cx + '" cy="' + cy + '" r=".40" fill="#111418" fill-opacity=".78"/>';
+      s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (regGrad ? '.44' : '.40') + '" fill="#111418" fill-opacity=".78"/>';
     } else {
       var fill = cfg.fill || dl.subColor || dialShade(dl.color, -0.07);
       s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + fill +
@@ -4295,12 +5834,27 @@ function dialMinuteTrackSvg(dl, rr) {
     return '<circle cx="' + dialRound3(pt.x + pt.nx * r) + '" cy="' + dialRound3(pt.y + pt.ny * r) +
       '" r="' + r + '" ' + attrs + '/>';
   }
+  if (dl && dl.trackBars === true) {
+    for (i = 0; i < 60; i++) {
+      var barHour = i % 5 === 0;
+      if (barHour && skip.indexOf(i / 5) !== -1) continue;
+      if (barHour) {
+        s += '<rect x="-0.29" y="' + dialRound3(-edge) + '" width="0.58" height="0.72" rx="0.08" fill="' +
+          ink + '" fill-opacity=".95" transform="rotate(' + (i * 6) + ')"/>';
+      } else {
+        s += '<rect x="-0.09" y="' + dialRound3(-edge) + '" width="0.18" height="0.46" rx="0.03" fill="' +
+          ink + '" fill-opacity=".9" transform="rotate(' + (i * 6) + ')"/>';
+      }
+    }
+    return done(s);
+  }
   if (style === 'dot') {
     for (i = 0; i < 60; i++) {
       var major = i % 5 === 0;
       if (major && skip.indexOf(i / 5) !== -1) continue;
-      var r = dialRound3((major ? 0.3 : 0.16) * k);
-      s += tickDot(i * 6, r, 'fill="' + ink + '" fill-opacity="' + (major ? '.85' : '.5') + '"');
+      var uniform = dl && dl.trackDotUniform === true;
+      var r = dialRound3((uniform ? 0.11 : (major ? 0.3 : 0.16)) * k);
+      s += tickDot(i * 6, r, 'fill="' + ink + '" fill-opacity="' + (uniform ? '.9' : (major ? '.85' : '.5')) + '"');
     }
     return done(s);
   }
@@ -4459,17 +6013,89 @@ function dialFaceLayerSvg(dl, layer, rr) {
   if (layer === 'surface') {
     var s = dialOutlineSvg(dl, 'fill="' + dl.color + '"');
     var printed = !!(dl.face && dl.face.data);
+    if (!printed && dl.texture === 'fume' && (dl.fumeCore || dl.fumeMid || dl.fumeEdge)) {
+  var fc = dialInkHex(dl.fumeCore) || dl.color;
+      var fm = dialInkHex(dl.fumeMid) || dl.color;
+      var fe = dialInkHex(dl.fumeEdge) || '#151719';
+      var fst = dl.fumeStops && typeof dl.fumeStops === 'object' ? dl.fumeStops : null;
+      var fOff = function (v, fb) {
+        var n = fst ? Number(v) : NaN;
+        return (isFinite(n) && n > 0 && n < 1 ? n : fb).toFixed(2).replace(/^0/, '');
+      };
+      var fCore = fOff(fst && fst.core, 0.24);
+      var fMid = fOff(fst && fst.mid, 0.55);
+      var fEdge = fOff(fst && fst.edge, 0.78);
+      s += '<defs><radialGradient id="dialFumeRow" cx=".5" cy=".5" r=".5">' +
+        '<stop offset="0" stop-color="' + fc + '"/>' +
+        '<stop offset="' + fCore + '" stop-color="' + fc + '"/>' +
+        '<stop offset="' + fMid + '" stop-color="' + fm + '"/>' +
+        '<stop offset="' + fEdge + '" stop-color="' + fe + '"/>' +
+        '<stop offset="1" stop-color="' + fe + '"/></radialGradient>' +
+        '<clipPath id="dialFumeClip">' + dialOutlineSvg(dl) + '</clipPath></defs>' +
+        '<g clip-path="url(#dialFumeClip)"><rect x="' + (-rr) + '" y="' + (-rr) +
+        '" width="' + (2 * rr) + '" height="' + (2 * rr) + '" fill="url(#dialFumeRow)"/></g>';
+    }
     if (!printed && (dl.texture === 'sunray' || dl.texture === 'fume')) {
+      var rayOp = dl.sunrayOpacity != null && isFinite(Number(dl.sunrayOpacity))
+        ? Math.max(0, Math.min(0.4, Number(dl.sunrayOpacity))) : 0.035;
       for (var i = 0; i < 72; i++) {
-        s += '<line x1="0" y1="0" x2="0" y2="' + (-rr) + '" transform="rotate(' + (i * 5) + ')" stroke="#fff" stroke-opacity=".035" stroke-width="0.34"/>';
+        s += '<line x1="0" y1="0" x2="0" y2="' + (-rr) + '" transform="rotate(' + (i * 5) + ')" stroke="#fff" stroke-opacity="' + rayOp + '" stroke-width="0.34"/>';
       }
     }
+    if (!printed && dl.guilloche === 'concentric') {
+      /* Embossed wavy rings about the centre, as on the Seiko 7N42 white dial. */
+      var grOuter = rr * 0.62;
+      var grInner = rr * 0.10;
+      var grCount = 24;
+      var grInk = dialShade(dl.color, -0.28);
+      s += '<g data-guilloche="concentric" fill="none" stroke="' + grInk +
+        '" stroke-opacity=".26" stroke-width=".07">';
+      for (var gk = 0; gk < grCount; gk++) {
+        var gR = grInner + (grOuter - grInner) * gk / (grCount - 1);
+        var gAmp = 0.08 + gR * 0.018;
+        var gWaves = Math.max(18, Math.round(gR * 6));
+        var gd = '';
+        for (var gt = 0; gt <= 120; gt++) {
+          var ga = gt / 120 * Math.PI * 2;
+          var grr = gR + gAmp * Math.sin(gWaves * ga);
+          gd += (gt === 0 ? 'M' : 'L') + (Math.sin(ga) * grr).toFixed(2) + ' ' +
+            (-Math.cos(ga) * grr).toFixed(2);
+        }
+        s += '<path d="' + gd + 'Z"/>';
+      }
+      s += '</g>';
+    }
+    if (!printed && dl.texture === 'radial') {
+      /* Concentric circular brushing: fine rings about the centre, not rays from it. */
+      var radialStep = Math.max(0.42, rr / 58);
+      s += '<defs><clipPath id="dialRadialClip">' + dialOutlineSvg(dl) + '</clipPath></defs>' +
+        '<g clip-path="url(#dialRadialClip)" fill="none">';
+      for (var rj = 0.8; rj < rr; rj += radialStep) {
+        s += '<circle r="' + rj.toFixed(2) + '" stroke="#fff" stroke-opacity=".06" stroke-width=".16"/>';
+        if (rj + radialStep * 0.5 < rr) {
+          s += '<circle r="' + (rj + radialStep * 0.5).toFixed(2) + '" stroke="#000" stroke-opacity=".045" stroke-width=".12"/>';
+        }
+      }
+      s += '</g>';
+    }
     s += dialPatternSvg(dl, rr);
+    s += dialBlgWaveFieldSvg(dl, rr);
     s += dialFaceImageSvg(dl, rr);
+    var sheenOp = dl.sheenOpacity != null && isFinite(Number(dl.sheenOpacity))
+      ? Math.max(0, Math.min(1, Number(dl.sheenOpacity))) : null;
     if (dl.texture === 'fume') {
-      s += '<circle r="' + rr + '" fill="url(#dialSheen)" opacity=".9"/>';
-    } else {
+      s += '<circle r="' + rr + '" fill="url(#dialSheen)" opacity="' + (sheenOp == null ? '.9' : sheenOp) + '"/>';
+    } else if (sheenOp == null) {
       s += '<ellipse cy="' + (-rr * 0.32) + '" rx="' + rr + '" ry="' + (rr * 0.66) + '" fill="url(#dialSheen)"/>';
+    } else {
+      s += '<ellipse cy="' + (-rr * 0.32) + '" rx="' + rr + '" ry="' + (rr * 0.66) + '" fill="url(#dialSheen)" opacity="' + sheenOp + '"/>';
+    }
+    if (dl.matteGrain && !printed) {
+      s += '<defs><filter id="dialMatteGrain" x="-2%" y="-2%" width="104%" height="104%">' +
+        '<feTurbulence type="fractalNoise" baseFrequency="1.35" numOctaves="2" seed="7" result="n"/>' +
+        '<feColorMatrix in="n" type="matrix" values="0 0 0 0 0.62  0 0 0 0 0.62  0 0 0 0 0.62  0 0 0 .55 0" result="g"/>' +
+        '<feComposite in="g" in2="SourceGraphic" operator="in"/></filter></defs>' +
+        '<g filter="url(#dialMatteGrain)" opacity=".13">' + dialOutlineSvg(dl, 'fill="#ffffff"') + '</g>';
     }
     s += dialBlgBandSvg(dl, rr);
     return s;
@@ -4835,6 +6461,7 @@ function dialTrackDescription(dl) {
   var style = dialTrackStyle(dl);
   if (style === 'dot') s += ' · dots';
   else if (style === 'subminute') s += ' · sub-minute ticks (' + dialTrackTicks(dl) + ' per minute)';
+  if (dl.trackBars === true) s += ' · bars with hour blocks';
   if (dialTrackSizePct(dl) !== 100) s += ' · tracks at ' + dialTrackSizePct(dl) + '%';
   var skipped = dialSkipTickHours(dl);
   if (skipped.length === 12) s += ' · all hour ticks skipped';
