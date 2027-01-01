@@ -3634,16 +3634,16 @@ function dialChronoBlueMarkersSvg(dl, rr) {
   return s;
 }
 
-/* SWISS-MADE-TIME 7750 black dial (d_7750_black): matte black face, applied faceted
- * silver wedge markers at 1/2/4/5/7/8/10/11, white outer 1/5-second track (300 ticks,
+/* SWISS-MADE-TIME 7750 black and blue dials (d_7750_black, d_7750_blue): matte black or
+ * blue sunray face, applied faceted silver wedge markers at 1/2/4/5/7/8/10/11, white outer 1/5-second track (300 ticks,
  * longer every fifth) with 24-hour numerals 24/2/4/6/8/10/12/14/16/18/20/22 and a dot
- * at each odd hour; three black registers at 12/9/6 with white printed scales (30-min
+ * at each odd hour; three registers at 12/9/6 with white printed scales (30-min
  * 30/5/10/15/20/25, 30 ticks; small seconds 60/15/30/45, 60 ticks; 12-hour 12/3/6/9,
  * 24 ticks) and grey openings; the wide open date window at 3; SWISS and MADE either
- * side of the 6 register; and the centre opening at the photo's measured Ø3.20 mm. The row
- * carries centreHole 3.20 because the eBay photo's opening is about 87 px against the 805 px
- * dial diameter; that overrides the 7750 default cut of 2.00 mm, and the slot is wider than
- * the ETA hour wheel needs. */
+ * side of the 6 register; and the centre opening at the photos' measured Ø3.20 mm. Both rows
+ * carry centreHole 3.20 because the eBay photos' openings are about 87 px of 805 px on the
+ * black dial and 84 px of 777 px on the blue dial; that overrides the 7750 default cut of 2.00 mm,
+ * and the slot is wider than the ETA hour wheel needs. */
 function dialSwiss7750MarkersSvg(dl, rr) {
   var k = rr / 15;
   var ink = dialInkHex(dl.ink) || '#c8d6df';

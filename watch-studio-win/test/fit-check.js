@@ -912,8 +912,8 @@ check('the Bliger colourways are in the catalogue, and two-tone bracelets name b
     dials.filter((p) => p.supplier === 'Bliger' && p.subColor).length === 14 &&
     dials.find((p) => p.id === 'd_bliger_vk63_white_red').accent === '#e6e9e8' &&
     dials.find((p) => p.id === 'd_bliger_vk63_white_red').band.pattern === 'weave' &&
-    /* Only the Bliger photos and the verified Namoki Fumé green, Seiko 7N42 white, AliExpress brown Yacht-Master, AliExpress sterile day-date, AliExpress blue sunray, AliExpress black sunray, Nomods waffle salmon and eBay SWISS-MADE-TIME 7750 black dials show a bare open aperture. */
-    CATALOG.dials.filter((p) => p.supplier !== 'Bliger' && p.id !== 'd_green_fume' && p.id !== 'd_fume_red' && p.id !== 'd_white_mat' && p.id !== 'd_gilt' && p.id !== 'd_daydate' && p.id !== 'd_blue_sun' && p.id !== 'd_black_sun' && p.id !== 'd_waffle_salmon' && p.id !== 'd_7750_black').every((p) => !p.dateWindow);
+    /* Only the Bliger photos and the verified Namoki Fumé green, Seiko 7N42 white, AliExpress brown Yacht-Master, AliExpress sterile day-date, AliExpress blue sunray, AliExpress black sunray, Nomods waffle salmon and eBay SWISS-MADE-TIME 7750 black and blue dials show a bare open aperture. */
+    CATALOG.dials.filter((p) => p.supplier !== 'Bliger' && p.id !== 'd_green_fume' && p.id !== 'd_fume_red' && p.id !== 'd_white_mat' && p.id !== 'd_gilt' && p.id !== 'd_daydate' && p.id !== 'd_blue_sun' && p.id !== 'd_black_sun' && p.id !== 'd_waffle_salmon' && p.id !== 'd_7750_black' && p.id !== 'd_7750_blue').every((p) => !p.dateWindow);
 })(), 'Bliger colourway rows');
 
 const gateSrc = (fs.readFileSync(path.join(RENDERER, 'app.js'), 'utf8')
@@ -3092,6 +3092,17 @@ check('a design started from a catalogue dial copies its look, not its cut',
     context.customDialPart(blackSeed, v7750Mv, null).subdials === '6912' &&
     context.customDialPart(blackSeed, v7750Mv, null).gmtTrack === false,
   JSON.stringify(blackSeed));
+const blueDial = CATALOG.dials.find((d) => d.id === 'd_7750_blue');
+const blueArt = blueDial ? context.dialFaceSvg(blueDial) : '';
+check('the eBay blue 7750 dial uses the Swiss kit and blue sunray field',
+  blueDial.supplier === 'eBay' && blueDial.price === 39 && blueDial.swiss7750Kit === true &&
+    blueDial.texture === 'sunray' && blueDial.color === '#021b2c' && blueDial.ink === '#c8d6df' &&
+    blueDial.indices === 'applied' && blueDial.centreHole === 3.20 &&
+    /data-sw7750="track"/.test(blueArt) && /data-sw7750-reg="min"/.test(blueArt) &&
+    /data-sw7750-reg="sec"/.test(blueArt) && /data-sw7750-reg="hour"/.test(blueArt) &&
+    /data-sw7750="date"/.test(blueArt) && /data-sw7750="hole"/.test(blueArt) &&
+    /data-sw7750-marker="1"/.test(blueArt),
+  JSON.stringify(blueDial));
 
 /* A movement change keeps the design's look and only re-cuts it for the new movement. */
 const recutFrom = CATALOG.movements.find((m) => m.id === 'nh35');

@@ -1683,9 +1683,12 @@ var CATALOG = {
     },
     {
       id: 'd_7750_blue', name: '7750 twelve-register dial, blue', family: 'v7750', dia: 30.0,
-      date: 'date3', subdials: '6912', color: '#14315a', accent: '#e6e9ec', texture: 'sunray', indices: 'applied',
-      price: 47.00, supplier: 'AliExpress', checked: '2026-12-10',
-      spec: 'Ø30.0 · 30-min at 12 · small sec at 9 · 12-hr at 6 · date at 3'
+      date: 'date3', dateLook: 'open', dateWindow: { r: 0.713, w: 2.90, h: 2.20, fw: 0, fill: '#8199a8' },
+      subdials: '6912', color: '#021b2c', accent: '#e6e7e2', ink: '#c8d6df', texture: 'sunray',
+      sunrayOpacity: 0.012, sheenOpacity: 0, indices: 'applied', indexFinish: 'polished', lume: 'none', track: false,
+      centreHole: 3.20, swiss7750Kit: true,
+      price: 39.00, supplier: 'eBay', checked: '2027-01-01',
+      spec: 'Ø30.0 · 30-min at 12 · small sec at 9 · 12-hr at 6 · date at 3 · applied silver batons · white 24 h track · centre opening Ø3.20 mm'
     },
     {
       id: 'd_7750_green', name: '7750 twelve-register dial, green', family: 'v7750', dia: 30.0,
