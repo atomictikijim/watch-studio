@@ -2104,7 +2104,7 @@ function dialDateWindowSvg(dl, dw) {
 }
 
 function dialDateSvg(dl, rr) {
-  if (dl && (dl.chrono7750Kit || dl.whiteMatKit || dl.weezRadialKit)) return '';
+  if (dl && (dl.chrono7750Kit || dl.whiteMatKit || dl.weezRadialKit || dl.voyagerKit)) return '';
   var s = '';
   var dw = dialDateWindow(dl, rr);
   if (dw) return dialDateWindowSvg(dl, dw);
@@ -4189,7 +4189,200 @@ function dialWaffleMarkersSvg(dl, rr) {
   return s;
 }
 
+/* Watch-Supply Voyager GMT Dial, black embossed (d_gmt_black): a 28.5 mm NH-34 dial with a
+ * pebbled embossed black field inside r 12.22 mm and a smooth black outer band out to the rim.
+ * The photo field reads median RGB 17,17,17 with grey flecks to about #707377, so the grain is a
+ * tiled pattern of small flecks on a #141415 ground. */
+function dialVoyagerFieldSvg(dl, rr) {
+  if (!dl.voyagerKit) return '';
+  var k = rr / 14.25;
+  var rField = 12.22 * k;
+  var tile = 3.8;
+  var seed = 971;
+  function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
+  var tones = ['#2b2d2f', '#383a3d', '#484b4e', '#5e6165', '#787c81'];
+  var flecks = '';
+  var i;
+  for (i = 0; i < 300; i++) {
+    var x = rnd() * tile, y = rnd() * tile;
+    var len = 0.08 + rnd() * 0.16, wid = 0.06 + rnd() * 0.08;
+    var ang = rnd() * Math.PI;
+    var dx = Math.cos(ang) * len / 2, dy = Math.sin(ang) * len / 2;
+    var col = tones[Math.floor(rnd() * tones.length)];
+    var op = (0.45 + rnd() * 0.5).toFixed(2);
+    var xs = [x], ys = [y];
+    if (x < 0.35) xs.push(x + tile); else if (x > tile - 0.35) xs.push(x - tile);
+    if (y < 0.35) ys.push(y + tile); else if (y > tile - 0.35) ys.push(y - tile);
+    xs.forEach(function (px) {
+      ys.forEach(function (py) {
+        flecks += '<line x1="' + (px - dx).toFixed(2) + '" y1="' + (py - dy).toFixed(2) +
+          '" x2="' + (px + dx).toFixed(2) + '" y2="' + (py + dy).toFixed(2) + '" stroke="' + col +
+          '" stroke-opacity="' + op + '" stroke-width="' + wid.toFixed(2) + '" stroke-linecap="round"/>';
+      });
+    });
+  }
+  return '<defs>' +
+    '<pattern id="voyPebble" width="' + tile + '" height="' + tile + '" patternUnits="userSpaceOnUse">' +
+    '<rect width="' + tile + '" height="' + tile + '" fill="#121213"/>' + flecks + '</pattern></defs>' +
+    '<g data-voyager="field">' +
+    '<circle r="' + rField.toFixed(2) + '" fill="url(#voyPebble)"/>' +
+    '<circle r="' + (rField - 0.08).toFixed(2) + '" fill="none" stroke="#ffffff" stroke-opacity=".05" stroke-width=".1"/>' +
+    '<circle r="' + rField.toFixed(2) + '" fill="none" stroke="#0c0d0e" stroke-width=".14" stroke-opacity=".85"/>' +
+    '<circle r="' + (rField + 0.22).toFixed(2) + '" fill="none" stroke="#ffffff" stroke-opacity=".04" stroke-width=".2"/>' +
+    '<circle r="' + (rr - 0.1).toFixed(2) + '" fill="none" stroke="#15161a" stroke-width=".16" stroke-opacity=".8"/>' +
+    '</g>';
+}
+
+/* Watch-Supply Voyager GMT Dial, black embossed (d_gmt_black) print, date and applied markers:
+ * 60 white minute ticks every 6° r 13.05–13.85 mm (kept at 3, skipped under the 24 h numerals
+ * and at 12); white 24 h numerals 2–22 at 30° steps centred at r 13.42 mm, turned with the
+ * dial; a silver-framed date window at 3 showing 13; inward-pointing silver arrow markers at
+ * 1/2/4/5/7/8/10/11 r 10.55–12.52 mm; single batons at 6 and 9 r 8.36–12.48 mm; a double
+ * baton at 12 r 9.50–13.62 mm; the silver Watch-Supply Φ monogram at r 5.88 mm; and
+ * AUTOMATIC / MOVEMENT in white with red GMT below the centre. */
+function dialVoyagerMarkersSvg(dl, rr) {
+  var k = rr / 14.25;
+  var ink = '#e8ebef';
+  var red = '#d24b52';
+  var shadow = '#0a0b0d';
+  function n(v) { return (v * k).toFixed(2); }
+  var s = '<defs>' +
+    '<linearGradient id="voySilver" x1="0" y1="0" x2="1" y2="0">' +
+    '<stop offset="0" stop-color="#6d7277"/><stop offset=".16" stop-color="#d9dde0"/>' +
+    '<stop offset=".34" stop-color="#ffffff"/><stop offset=".54" stop-color="#a8aeb3"/>' +
+    '<stop offset=".72" stop-color="#e4e7ea"/><stop offset=".88" stop-color="#8a9095"/>' +
+    '<stop offset="1" stop-color="#545a5f"/></linearGradient>' +
+    '<linearGradient id="voyLume" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="#f2f0e8"/><stop offset=".55" stop-color="#e2e0d5"/>' +
+    '<stop offset="1" stop-color="#c6c6b6"/></linearGradient>' +
+    '<linearGradient id="voyFrame" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="#f3efe6"/><stop offset=".45" stop-color="#cfc8bc"/>' +
+    '<stop offset="1" stop-color="#8f897f"/></linearGradient>' +
+    '<radialGradient id="voyDateDisc" cx=".42" cy=".38" r=".78">' +
+    '<stop offset="0" stop-color="#f3efea"/><stop offset=".62" stop-color="#e6e0da"/>' +
+    '<stop offset="1" stop-color="#cec7c0"/></radialGradient>' +
+    '<linearGradient id="voyLogo" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="#f6f8fb"/><stop offset="1" stop-color="#cfd5de"/>' +
+    '</linearGradient></defs>';
+  var i;
+  for (i = 0; i < 60; i++) {
+    if (i % 5 === 0 && i !== 15) continue;
+    s += '<g data-voyager-tick="' + i + '" transform="rotate(' + (i * 6) + ')"><line x1="0" y1="' + n(-13.85) +
+      '" x2="0" y2="' + n(-13.05) + '" stroke="#e9ebee" stroke-width="' + n(0.15) + '"/></g>';
+  }
+  [2, 4, 8, 10, 12, 14, 16, 18, 20, 22].forEach(function (v) {
+    s += '<g data-voyager-numeral="' + v + '" transform="rotate(' + (v * 15) + ')">' +
+      '<text x="0" y="' + n(-13.42) + '" text-anchor="middle" dominant-baseline="central" ' +
+      'font-family="Arial, Helvetica, sans-serif" font-weight="600" font-size="' + n(1.12) +
+      '" textLength="' + n(v >= 10 ? 1.36 : 0.66) + '" lengthAdjust="spacingAndGlyphs" fill="#eceef0">' + v + '</text></g>';
+  });
+  /* Date window at 3: silver frame 3.96 x 2.72 mm, aperture 2.56 x 1.88 mm, pale disc, 13. */
+  var fx0 = 9.0, fx1 = 12.96, fy0 = -1.36, fy1 = 1.36;
+  var ax0 = 9.70, ax1 = 12.26, ay0 = -0.94, ay1 = 0.94;
+  var bo = 0.16;
+  s += '<g data-voyager="date" data-date="3">' +
+    '<rect x="' + n(fx0) + '" y="' + n(fy0) + '" width="' + n(fx1 - fx0) + '" height="' + n(fy1 - fy0) +
+    '" rx="' + n(0.12) + '" fill="url(#voyFrame)" stroke="#0a0b0d" stroke-width="' + n(0.1) + '"/>' +
+    '<rect x="' + n(fx0 + 0.08) + '" y="' + n(fy0 + 0.08) + '" width="' + n(fx1 - fx0 - 0.16) + '" height="' + n(fy1 - fy0 - 0.16) +
+    '" rx="' + n(0.06) + '" fill="none" stroke="#ffffff" stroke-opacity=".28" stroke-width="' + n(0.06) + '"/>' +
+    '<polygon points="' + n(fx0 + bo) + ',' + n(fy0 + bo) + ' ' + n(fx1 - bo) + ',' + n(fy0 + bo) + ' ' +
+      n(ax1) + ',' + n(ay0) + ' ' + n(ax0) + ',' + n(ay0) + '" fill="#6b665f"/>' +
+    '<polygon points="' + n(fx0 + bo) + ',' + n(fy0 + bo) + ' ' + n(ax0) + ',' + n(ay0) + ' ' +
+      n(ax0) + ',' + n(ay1) + ' ' + n(fx0 + bo) + ',' + n(fy1 - bo) + '" fill="#e9e1d1"/>' +
+    '<polygon points="' + n(fx1 - bo) + ',' + n(fy0 + bo) + ' ' + n(fx1 - bo) + ',' + n(fy1 - bo) + ' ' +
+      n(ax1) + ',' + n(ay1) + ' ' + n(ax1) + ',' + n(ay0) + '" fill="#b6b0a6"/>' +
+    '<polygon points="' + n(ax0) + ',' + n(ay1) + ' ' + n(ax1) + ',' + n(ay1) + ' ' +
+      n(fx1 - bo) + ',' + n(fy1 - bo) + ' ' + n(fx0 + bo) + ',' + n(fy1 - bo) + '" fill="#d8d2c8"/>' +
+    '<rect x="' + n(ax0) + '" y="' + n(ay0) + '" width="' + n(ax1 - ax0) + '" height="' + n(ay1 - ay0) +
+    '" fill="url(#voyDateDisc)"/>' +
+    '<rect x="' + n(ax0) + '" y="' + n(ay0) + '" width="' + n(ax1 - ax0) + '" height="' + n(0.16) + '" fill="#141820" opacity=".38"/>' +
+    '<rect x="' + n(ax0) + '" y="' + n(ay0) + '" width="' + n(ax1 - ax0) + '" height="' + n(ay1 - ay0) +
+    '" fill="none" stroke="#12151b" stroke-width="' + n(0.08) + '"/>' +
+    '<text x="' + n(10.98) + '" y="' + n(0.03) + '" text-anchor="middle" dominant-baseline="central" ' +
+    'font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="' + n(1.95) +
+    '" textLength="' + n(1.56) + '" lengthAdjust="spacingAndGlyphs" fill="#1b2034">13</text>' +
+    '</g>';
+  function baton(dx, yOut, yTipTop, yTipApex, hw, lw) {
+    var yLumeTop = yOut + 0.20, yLumeBot = yTipTop + 0.08;
+    var bodyEnd = yTipTop + 0.12;
+    var g = '<rect x="' + n(dx - hw) + '" y="' + n(yOut) + '" width="' + n(2 * hw) + '" height="' + n(bodyEnd - yOut) +
+      '" rx="' + n(0.26) + '" fill="url(#voySilver)" stroke="' + shadow + '" stroke-width="' + n(0.09) + '"/>' +
+      '<rect x="' + n(dx - hw + 0.10) + '" y="' + n(yOut + 0.10) + '" width="' + n(2 * (hw - 0.10)) + '" height="' + n(bodyEnd - yOut - 0.20) +
+      '" rx="' + n(0.18) + '" fill="#0c0e10"/>' +
+      '<path d="M' + n(dx - lw + 0.22) + ',' + n(yLumeTop) +
+      ' Q' + n(dx - lw) + ',' + n(yLumeTop) + ' ' + n(dx - lw) + ',' + n(yLumeTop + 0.22) +
+      ' L' + n(dx - lw) + ',' + n(yLumeBot - 0.06) + ' L' + n(dx - lw + 0.06) + ',' + n(yLumeBot) +
+      ' L' + n(dx + lw - 0.06) + ',' + n(yLumeBot) + ' L' + n(dx + lw) + ',' + n(yLumeBot - 0.06) +
+      ' L' + n(dx + lw) + ',' + n(yLumeTop + 0.22) +
+      ' Q' + n(dx + lw) + ',' + n(yLumeTop) + ' ' + n(dx + lw - 0.22) + ',' + n(yLumeTop) + ' Z"' +
+      ' fill="url(#voyLume)" stroke="#131518" stroke-width="' + n(0.05) + '"/>' +
+      '<line x1="' + n(dx - hw + 0.09) + '" y1="' + n(yOut + 0.35) + '" x2="' + n(dx - hw + 0.09) + '" y2="' + n(bodyEnd - 0.30) +
+      '" stroke="#ffffff" stroke-opacity=".5" stroke-width="' + n(0.07) + '"/>' +
+      '<polygon points="' + n(dx - hw) + ',' + n(yTipTop) + ' ' + n(dx) + ',' + n(yTipTop) + ' ' + n(dx) + ',' + n(yTipApex) +
+      '" fill="#e9ebee"/>' +
+      '<polygon points="' + n(dx) + ',' + n(yTipTop) + ' ' + n(dx + hw) + ',' + n(yTipTop) + ' ' + n(dx) + ',' + n(yTipApex) +
+      '" fill="#9ba0a5"/>' +
+      '<polygon points="' + n(dx - hw) + ',' + n(yTipTop) + ' ' + n(dx + hw) + ',' + n(yTipTop) + ' ' + n(dx) + ',' + n(yTipApex) +
+      '" fill="none" stroke="' + shadow + '" stroke-width="' + n(0.09) + '" stroke-linejoin="round"/>' +
+      '<line x1="' + n(dx) + '" y1="' + n(yTipTop + 0.08) + '" x2="' + n(dx) + '" y2="' + n(yTipApex + 0.20) +
+      '" stroke="#ffffff" stroke-opacity=".7" stroke-width="' + n(0.07) + '"/>';
+    return g;
+  }
+  function arrow(h) {
+    var ptsOuter = [[-0.30, -12.54], [0.30, -12.54], [0.50, -12.28], [0.54, -11.62], [0.40, -11.34],
+      [0, -10.55], [-0.40, -11.34], [-0.54, -11.62], [-0.50, -12.28]];
+    var ptsDark = [[-0.24, -12.42], [0.24, -12.42], [0.40, -12.20], [0.43, -11.62], [0.32, -11.42],
+      [0, -10.82], [-0.32, -11.42], [-0.43, -11.62], [-0.40, -12.20]];
+    var ptsLume = [[-0.20, -12.34], [0.20, -12.34], [0.32, -12.16], [0.35, -11.66], [0.25, -11.48],
+      [0, -11.14], [-0.25, -11.48], [-0.35, -11.66], [-0.32, -12.16]];
+    function poly(pts, attrs) {
+      return '<polygon points="' + pts.map(function (p) { return n(p[0]) + ',' + n(p[1]); }).join(' ') + '" ' + attrs + '/>';
+    }
+    return '<g transform="rotate(' + (h * 30) + ')" data-voyager-arrow="' + h + '">' +
+      poly(ptsOuter, 'fill="url(#voySilver)" stroke="' + shadow + '" stroke-width="' + n(0.09) + '" stroke-linejoin="round"') +
+      poly(ptsDark, 'fill="#0c0e10"') +
+      poly(ptsLume, 'fill="url(#voyLume)" stroke="#131518" stroke-width="' + n(0.05) + '" stroke-linejoin="round"') +
+      '<polygon points="' + n(-0.38) + ',' + n(-11.38) + ' ' + n(0) + ',' + n(-11.38) + ' ' + n(0) + ',' + n(-10.55) + '" fill="#e9ebee"/>' +
+      '<polygon points="' + n(0) + ',' + n(-11.38) + ' ' + n(0.38) + ',' + n(-11.38) + ' ' + n(0) + ',' + n(-10.55) + '" fill="#9ba0a5"/>' +
+      '<polygon points="' + n(-0.40) + ',' + n(-11.36) + ' ' + n(0.40) + ',' + n(-11.36) + ' ' + n(0) + ',' + n(-10.55) +
+      '" fill="none" stroke="' + shadow + '" stroke-width="' + n(0.08) + '" stroke-linejoin="round"/>' +
+      '<line x1="0" y1="' + n(-11.30) + '" x2="0" y2="' + n(-10.66) + '" stroke="#ffffff" stroke-opacity=".65" stroke-width="' + n(0.07) + '"/>' +
+      '</g>';
+  }
+  [1, 2, 4, 5, 7, 8, 10, 11].forEach(function (h) { s += arrow(h); });
+  [6, 9].forEach(function (h) {
+    s += '<g transform="rotate(' + (h * 30) + ')" data-voyager-baton="' + h + '">' +
+      baton(0, -12.50, -9.56, -8.36, 0.64, 0.42) + '</g>';
+  });
+  s += '<g data-voyager-double="12">' +
+    baton(-0.82, -13.62, -10.78, -9.50, 0.62, 0.40) +
+    baton(0.82, -13.62, -10.78, -9.50, 0.62, 0.40) + '</g>';
+  /* Watch-Supply monogram: serif I through an ellipse, 2.7 x 3.0 mm, with a dark drop edge. */
+  function logoParts(fill, stroke, sw) {
+    var edge = stroke ? ' stroke="' + stroke + '" stroke-width="' + n(sw) + '"' : '';
+    return '<ellipse cx="0" cy="' + n(-0.04) + '" rx="' + n(1.25) + '" ry="' + n(0.86) +
+      '" fill="none" stroke="' + fill + '" stroke-width="' + n(0.20) + '"' + (stroke ? ' data-s="1"' : '') + '/>' +
+      '<rect x="' + n(-0.42) + '" y="' + n(-1.45) + '" width="' + n(0.84) + '" height="' + n(0.22) + '" rx="' + n(0.03) + '" fill="' + fill + '"' + edge + '/>' +
+      '<rect x="' + n(-0.17) + '" y="' + n(-1.27) + '" width="' + n(0.34) + '" height="' + n(2.54) + '" fill="' + fill + '"' + edge + '/>' +
+      '<rect x="' + n(-0.42) + '" y="' + n(1.23) + '" width="' + n(0.84) + '" height="' + n(0.22) + '" rx="' + n(0.03) + '" fill="' + fill + '"' + edge + '/>';
+  }
+  s += '<g data-voyager="logo" transform="translate(0,' + n(-5.88) + ')">' +
+    '<g transform="translate(' + n(0.10) + ',' + n(0.14) + ')" opacity=".78">' + logoParts('#0a0f1e', '', 0) + '</g>' +
+    logoParts('url(#voyLogo)', '#0d1424', 0.04) + '</g>';
+  /* AUTOMATIC / MOVEMENT in white, GMT in red, centred below the hands. */
+  s += '<g data-voyager="text" font-family="Arial, Helvetica, sans-serif" font-weight="600" text-anchor="middle">' +
+    '<text x="' + n(0.05) + '" y="' + n(4.66) + '" dominant-baseline="central" font-size="' + n(0.78) + '" textLength="' + n(4.15) + '" lengthAdjust="spacingAndGlyphs" fill="' + shadow + '" opacity=".55">AUTOMATIC</text>' +
+    '<text x="0" y="' + n(4.60) + '" dominant-baseline="central" font-size="' + n(0.78) + '" textLength="' + n(4.15) + '" lengthAdjust="spacingAndGlyphs" fill="' + ink + '">AUTOMATIC</text>' +
+    '<text x="' + n(0.05) + '" y="' + n(5.73) + '" dominant-baseline="central" font-size="' + n(0.78) + '" textLength="' + n(4.22) + '" lengthAdjust="spacingAndGlyphs" fill="' + shadow + '" opacity=".55">MOVEMENT</text>' +
+    '<text x="0" y="' + n(5.67) + '" dominant-baseline="central" font-size="' + n(0.78) + '" textLength="' + n(4.22) + '" lengthAdjust="spacingAndGlyphs" fill="' + ink + '">MOVEMENT</text>' +
+    '<text x="' + n(0.05) + '" y="' + n(6.75) + '" dominant-baseline="central" font-size="' + n(0.78) + '" textLength="' + n(1.62) + '" lengthAdjust="spacingAndGlyphs" fill="' + shadow + '" opacity=".55">GMT</text>' +
+    '<text x="0" y="' + n(6.69) + '" dominant-baseline="central" font-size="' + n(0.78) + '" textLength="' + n(1.62) + '" lengthAdjust="spacingAndGlyphs" fill="' + red + '">GMT</text>' +
+    '</g>';
+  return s;
+}
+
 function dialIndexSvg(dl, rr) {
+  if (dl.voyagerKit) return dialVoyagerMarkersSvg(dl, rr);
   if (dl.ajuiceSalmonKit) return dialAjuiceSalmonMarkersSvg(dl, rr);
   if (dl.waffleKit) return dialWaffleMarkersSvg(dl, rr);
   if (dl.gsDressKit) return dialGsDressMarkersSvg(dl, rr);
@@ -4236,7 +4429,7 @@ function dialIndexSvg(dl, rr) {
 }
 
 function dialGmtTrackSvg(dl, rr) {
-  if (!dl.gmtTrack) return '';
+  if (!dl.gmtTrack || dl.voyagerKit) return '';
   var ink = dialPrintInk(dl);
   if (dl.blgGmt) {
     var bInk = dl.trackInk || ink;
@@ -6294,6 +6487,7 @@ function dialFaceLayerSvg(dl, layer, rr) {
     }
     s += dialPatternSvg(dl, rr);
     s += dialWaffleFieldSvg(dl, rr);
+    s += dialVoyagerFieldSvg(dl, rr);
     s += dialBlgWaveFieldSvg(dl, rr);
     s += dialFaceImageSvg(dl, rr);
     var sheenOp = dl.sheenOpacity != null && isFinite(Number(dl.sheenOpacity))

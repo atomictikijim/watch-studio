@@ -55,7 +55,8 @@ var SUPPLIER_SITES = {
   'WR Accessories': { site: 'https://wraccessories.com/',   search: 'https://wraccessories.com/search?q=' },
   'Bliger':      { site: 'https://www.bliger.com/',        search: 'https://www.bliger.com/products/search?keyword=' },
   'AJuiceT':     { site: 'https://ajuicet.com/',          search: 'https://ajuicet.com/search?q=' },
-  'Nomods':      { site: 'https://nomods.co/',            search: 'https://nomods.co/search?q=' }
+  'Nomods':      { site: 'https://nomods.co/',            search: 'https://nomods.co/search?q=' },
+  'Watch-Supply': { site: 'https://www.watch-supply.co.uk/', search: 'https://www.watch-supply.co.uk/search?q=' }
 };
 
 /* The day the prices below were read off the suppliers. The parts list, the copy-out and the
@@ -1152,10 +1153,11 @@ var CATALOG = {
       spec: 'Ø28.5 · date at 3 · salmon waffle guilloché · polished silver batons, double at 12 · black minute ticks · Nomods logo'
     },
     {
-      id: 'd_gmt_black', name: 'GMT black dial, 24 h track', family: 'nh34', dia: 28.5,
-      date: 'date3', gmtTrack: true, color: '#0d1116', accent: '#dfe6ee', texture: 'sunray', indices: 'applied',
-      price: 42.00, supplier: 'AliExpress',
-      spec: 'Ø28.5 · 2.7–2.88 mm centre hole · date at 3 · 24 h track'
+      id: 'd_gmt_black', name: 'Voyager GMT black embossed dial', family: 'nh34', dia: 28.5,
+      date: 'date3', gmtTrack: true, color: '#232427', accent: '#dfe3e8', ink: '#e8ebef', texture: 'matte',
+      sheenOpacity: 0.1, voyagerKit: true, indices: 'none', track: false, lume: 'C1',
+      price: 44.00, supplier: 'Watch-Supply', checked: '2027-01-01',
+      spec: 'Ø28.5 · NH-34 2.7 mm centre hole · date at 3 · black embossed field · applied silver markers, C1 lume · black 24 h outer band · Watch-Supply Φ logo · AUTOMATIC / MOVEMENT / GMT'
     },
     {
       id: 'd_gmt_blue', name: 'GMT sunburst blue', family: 'nh34', dia: 28.5,
