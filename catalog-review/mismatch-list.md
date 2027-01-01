@@ -1,17 +1,16 @@
 # Mismatched photos and matched-photo render differences
 Updated 1 Jan 2027. This file comes from `catalog-review/index.html`.
 
-Current state: 442 parts in the comparison (160 reviewed close match, 25 reviewed with differences remaining, 256 photo mismatch, 1 no clean build).
+Current state: 443 parts in the comparison (162 reviewed close match, 25 reviewed with differences remaining, 255 photo mismatch, 1 no clean build).
 
-## 1. Photo mismatches — 256 parts
+## 1. Photo mismatches — 255 parts
 These photos do not show the exact catalogue part. Use the ID, part name and render to find a correct photo. Save a 300 × 300 JPEG at `catalog-review/photos/<id>.jpg`. The current photo is at `photos/<id>.jpg`. Render links open `renders/<id>.jpg`. Source links point to the page of the current (wrong) photo.
 
-Dials in this section: 63 appear to be mutated rows and 52 have no exact supplier product photo found. The evidence is in `index.html` under Mutated dials.
+Dials in this section: 62 appear to be mutated rows and 52 have no exact supplier product photo found. The evidence is in `index.html` under Mutated dials.
 
-### Dials — 115 parts (63 mutated, 52 no exact product found)
+### Dials — 114 parts (62 mutated, 52 no exact product found)
 | ID | Part | Supplier | State | Spec | Render | Current photo | Current source | What the current photo shows / why it is wrong |
 |---|---|---|---|---|---|---|---|---|
-| `d_salmon` | Salmon dress dial | Namoki Mods | Mutated row | Ø28.5 · no window · applied batons | [render](renders/d_salmon.jpg) | [photo](photos/d_salmon.jpg) | [Watch Dial: Sector Dress Salmon](https://www.namokimods.com/products/watch-dial-sector-dress-salmon) | Photo shows: Salmon sector dial with 12/6/9 numerals and date at 3. Reason: Has a date window and numerals; row says no window and plain batons. |
 | `d_gmt_black` | GMT black dial, 24 h track | AliExpress | Mutated row | Ø28.5 · 2.7–2.88 mm centre hole · date at 3 · 24 h track | [render](renders/d_gmt_black.jpg) | [photo](photos/d_gmt_black.jpg) | [28-5mm-Diameter-GMT-Single-Calendar-Watch-Dial-Modified-Dials-for-NH34 ...](https://www.aliexpress.com/item/1005007485949709.html) | Photo shows: Black GMT dial with hands fitted, date at 3, no 24 h track. Reason: Hands fitted and no 24 h track; different GMT dial variant. |
 | `d_gmt_blue` | GMT sunburst blue | Namoki Mods | Mutated row | Ø28.5 · 2.7–2.88 mm centre hole · date at 3 · gilt 24 h track | [render](renders/d_gmt_blue.jpg) | [photo](photos/d_gmt_blue.jpg) | [Watch Dial: Alpine Sunburst Blue](https://www.namokimods.com/products/watch-dial-alpine-blue) | Photo shows: Blue sunray dial, even Arabic numerals, GMT print, no 24 h track. Reason: No 24 h track; non-GMT-style closest match, not the row. |
 | `d_panda` | Panda chrono dial | AliExpress | No exact product found | Ø29.0 · 3-6-9 registers · date at 4:30 | [render](renders/d_panda.jpg) | [photo](photos/d_panda.jpg) | [NEW VK63 chronograph dial Custom logo Arabic numeral panda dial 29mm](https://www.aliexpress.com/item/1005007199818245.html) | Photo shows: White panda chrono dial with hands fitted. Reason: Assembly with hands; date and details are obscured. |

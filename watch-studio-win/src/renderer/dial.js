@@ -4009,7 +4009,189 @@ function dialGsDressMarkersSvg(dl, rr) {
   return s;
 }
 
+/* AJuiceT GDXS01 salmon sunburst dial (d_salmon): a 28.5 mm salmon sunburst face with no
+ * date. Polished applied tapered batons at 1, 2, 4, 5, 7, 8, 10 and 11 (0.92 mm wide at the
+ * rim, 0.42 mm at the inner tip, r 9.55–12.45 mm), polished applied numerals 12, 3, 6 and 9
+ * centred at r 10.95 mm, blue diamonds at 12, 2, 4, 6, 8 and 10 at r 13.45 mm, black minute
+ * ticks r 13.08–13.86 mm, the AJuiceT "e" mark at r 3.83 mm and black AUTOMATIC print at
+ * r 5.59 mm. */
+function dialAjuiceSalmonMarkersSvg(dl, rr) {
+  var k = rr / 14.25;
+  var dark = '#241b18';
+  var blue = dl.ink || '#142450';
+  var s = '<defs>' +
+    '<linearGradient id="ajuBaton" x1="0" y1="0" x2="1" y2="0">' +
+    '<stop offset="0" stop-color="#f2f4f3"/><stop offset=".3" stop-color="#d5dbda"/>' +
+    '<stop offset=".54" stop-color="#9aa1a3"/><stop offset=".66" stop-color="#e6eae9"/>' +
+    '<stop offset=".88" stop-color="#b3b9ba"/><stop offset="1" stop-color="#525a5d"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="ajuNum" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="#f2f5f4"/><stop offset=".42" stop-color="#c9d0cf"/>' +
+    '<stop offset=".7" stop-color="#868e90"/><stop offset="1" stop-color="#dedfde"/>' +
+    '</linearGradient></defs>';
+  var i;
+  for (i = 0; i < 60; i++) {
+    var tLen = i % 5 === 0 ? 0.92 : 0.78;
+    s += '<g transform="rotate(' + (i * 6) + ')" data-aju-tick="' + i + '"><line x1="0" y1="' +
+      (-13.86 * k).toFixed(2) + '" x2="0" y2="' + (-(13.86 - tLen) * k).toFixed(2) + '" stroke="' + dark +
+      '" stroke-width="' + (0.15 * k).toFixed(2) + '"/></g>';
+  }
+  function ajuBatonPoly(wOut, wIn, rOut, rIn, fill, stroke) {
+    var pts = [[-wOut, -(rOut - 0.12)], [wOut, -(rOut - 0.12)], [wIn, -rIn], [-wIn, -rIn]];
+    return '<polygon points="' + pts.map(function (p) {
+      return (p[0] * k).toFixed(2) + ',' + (p[1] * k).toFixed(2);
+    }).join(' ') + '" fill="' + fill + '"' + stroke + '/>';
+  }
+  [1, 2, 4, 5, 7, 8, 10, 11].forEach(function (h) {
+    s += '<g transform="rotate(' + (h * 30) + ')" data-aju-baton="' + h + '">' +
+      '<g transform="translate(' + (0.14 * k).toFixed(2) + ',' + (0.22 * k).toFixed(2) + ')" opacity=".34">' +
+      ajuBatonPoly(0.46, 0.21, 12.45, 9.55, '#1c1411', '') + '</g>' +
+      ajuBatonPoly(0.46, 0.21, 12.45, 9.55, 'url(#ajuBaton)', ' stroke="#2b3032" stroke-width="' + (0.08 * k).toFixed(2) + '" stroke-linejoin="round"') +
+      '<line x1="0" y1="' + (-12.27 * k).toFixed(2) + '" x2="0" y2="' + (-9.65 * k).toFixed(2) +
+      '" stroke="#6f7678" stroke-opacity=".7" stroke-width="' + (0.07 * k).toFixed(2) + '"/></g>';
+  });
+  function ajuNumeral(txt, x, y, tlen) {
+    var out = '';
+    out += '<text x="' + ((x + 0.09) * k).toFixed(2) + '" y="' + ((y + 0.14) * k).toFixed(2) +
+      '" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="' +
+      (3.3 * k).toFixed(2) + '" textLength="' + (tlen * k).toFixed(2) + '" lengthAdjust="spacingAndGlyphs" fill="#1c1411" opacity=".8">' + txt + '</text>';
+    out += '<text x="' + (x * k).toFixed(2) + '" y="' + (y * k).toFixed(2) +
+      '" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="' +
+      (3.3 * k).toFixed(2) + '" textLength="' + (tlen * k).toFixed(2) + '" lengthAdjust="spacingAndGlyphs" fill="url(#ajuNum)" stroke="#3a4144" stroke-width="' +
+      (0.035 * k).toFixed(2) + '">' + txt + '</text>';
+    return '<g data-aju-numeral="' + txt + '">' + out + '</g>';
+  }
+  s += ajuNumeral('12', 0, -10.95, 2.55);
+  s += ajuNumeral('3', 10.95, 0, 1.22);
+  s += ajuNumeral('6', 0, 10.95, 1.22);
+  s += ajuNumeral('9', -10.95, 0, 1.22);
+  [0, 60, 120, 180, 240, 300].forEach(function (deg) {
+    s += '<g transform="rotate(' + deg + ')" data-aju-diamond="' + deg + '"><polygon points="0,' +
+      ((-13.45 - 0.37) * k).toFixed(2) + ' ' + (0.28 * k).toFixed(2) + ',' + (-13.45 * k).toFixed(2) + ' 0,' +
+      ((-13.45 + 0.37) * k).toFixed(2) + ' ' + (-0.28 * k).toFixed(2) + ',' + (-13.45 * k).toFixed(2) +
+      '" fill="' + blue + '"/></g>';
+  });
+  s += '<g data-aju-logo="e" transform="translate(0,' + (3.83 * k).toFixed(2) + ')">' +
+    '<circle r="' + (0.58 * k).toFixed(2) + '" fill="none" stroke="' + dark + '" stroke-width="' + (0.28 * k).toFixed(2) + '"/>' +
+    '<line x1="' + (-0.64 * k).toFixed(2) + '" y1="0" x2="' + (0.66 * k).toFixed(2) + '" y2="0" stroke="' + dark + '" stroke-width="' + (0.26 * k).toFixed(2) + '"/>' +
+    '<circle cx="' + (0.74 * k).toFixed(2) + '" cy="0" r="' + (0.12 * k).toFixed(2) + '" fill="' + dark + '"/></g>';
+  s += '<text data-aju-text="automatic" x="0" y="' + (5.59 * k).toFixed(2) +
+    '" text-anchor="middle" dominant-baseline="central" font-family="Georgia, \'Times New Roman\', serif" font-weight="700" font-size="' +
+    (1.02 * k).toFixed(2) + '" textLength="' + (5.6 * k).toFixed(2) + '" lengthAdjust="spacingAndGlyphs" fill="' + dark + '">AUTOMATIC</text>';
+  return s;
+}
+
+/* Waffle field: rows of rounded-square guilloche cells in a brick layout, each cell ribbed
+ * with four curved lines, alternate cells ribbed across and down, on a darker groove ground,
+ * with a light top-left edge and a dark bottom-right shadow so the cells read as raised
+ * pillows (Nomods Waffle Dial d_waffle_salmon). */
+function dialWaffleFieldSvg(dl, rr) {
+  if (!dl.waffleKit) return '';
+  var pw = 1.75, ph = 1.56, cw = 1.56, ch = 1.28, rx = 0.34;
+  var dark = dialShade(dl.color, -0.24);
+  var groove = dialShade(dl.color, -0.14);
+  var light = dialShade(dl.color, 0.12);
+  var hi = dialShade(dl.color, 0.5);
+  var cell = '';
+  function wCell(cx, cy, horiz) {
+    var x = cx - cw / 2, y = cy - ch / 2;
+    var g = '<rect x="' + (x - 0.07).toFixed(2) + '" y="' + (y - 0.07).toFixed(2) + '" width="' +
+      (cw + 0.14).toFixed(2) + '" height="' + (ch + 0.14).toFixed(2) + '" rx="' + (rx + 0.04) + '" fill="' + groove + '"/>' +
+      '<rect x="' + x.toFixed(2) + '" y="' + y.toFixed(2) + '" width="' + cw + '" height="' + ch +
+      '" rx="' + rx + '" fill="' + light + '"/>';
+    var n, off;
+    for (n = 0; n < 4; n++) {
+      off = (n - 1.5) * 0.27;
+      if (horiz) {
+        g += '<line x1="' + (x + 0.12).toFixed(2) + '" y1="' + (cy + off + 0.05).toFixed(2) +
+          '" x2="' + (x + cw - 0.12).toFixed(2) + '" y2="' + (cy + off + 0.05).toFixed(2) + '" stroke="' + dark +
+          '" stroke-opacity=".75" stroke-width=".1"/>' +
+          '<line x1="' + (x + 0.12).toFixed(2) + '" y1="' + (cy + off - 0.05).toFixed(2) + '" x2="' +
+          (x + cw - 0.12).toFixed(2) + '" y2="' + (cy + off - 0.05).toFixed(2) + '" stroke="' + hi +
+          '" stroke-opacity=".85" stroke-width=".13"/>';
+      } else {
+        g += '<line x1="' + (cx + off + 0.05).toFixed(2) + '" y1="' + (y + 0.12).toFixed(2) +
+          '" x2="' + (cx + off + 0.05).toFixed(2) + '" y2="' + (y + ch - 0.12).toFixed(2) + '" stroke="' + dark +
+          '" stroke-opacity=".75" stroke-width=".1"/>' +
+          '<line x1="' + (cx + off - 0.05).toFixed(2) + '" y1="' + (y + 0.12).toFixed(2) + '" x2="' +
+          (cx + off - 0.05).toFixed(2) + '" y2="' + (y + ch - 0.12).toFixed(2) + '" stroke="' + hi +
+          '" stroke-opacity=".85" stroke-width=".13"/>';
+      }
+    }
+    g += '<rect x="' + (x + 0.06).toFixed(2) + '" y="' + (y + 0.06).toFixed(2) + '" width="' + (cw - 0.12).toFixed(2) +
+      '" height="' + (ch - 0.12).toFixed(2) + '" rx="' + (rx - 0.05).toFixed(2) +
+      '" fill="none" stroke="#ffffff" stroke-opacity=".2" stroke-width=".07"/>';
+    return g;
+  }
+  var row, col, cyRow, cxCell;
+  for (row = 0; row < 2; row++) {
+    cyRow = ph * (row + 0.5);
+    for (col = -1; col < 3; col++) {
+      cxCell = (col + (row % 2 ? 0 : 0.5)) * pw;
+      cell += wCell(cxCell, cyRow, (row + col + 4) % 2 === 0);
+    }
+  }
+  cell += wCell(pw * 2.5, ph * 0.5, true).slice(0);
+  cell += wCell(pw * 2.5, ph * 1.5, false);
+  return '<defs>' +
+    '<clipPath id="waffleClip">' + dialOutlineSvg(dl) + '</clipPath>' +
+    '<pattern id="wafflePat" width="' + (2 * pw) + '" height="' + (2 * ph) + '" patternUnits="userSpaceOnUse">' +
+    '<rect width="' + (2 * pw) + '" height="' + (2 * ph) + '" fill="' + groove + '"/>' + cell + '</pattern></defs>' +
+    '<g data-waffle="field" clip-path="url(#waffleClip)">' +
+    '<rect x="' + (-rr) + '" y="' + (-rr) + '" width="' + (2 * rr) + '" height="' + (2 * rr) +
+    '" fill="url(#wafflePat)"/></g>';
+}
+
+/* Nomods Waffle Dial salmon (d_waffle_salmon): 60 dark minute ticks r 12.30–13.44 mm,
+ * polished silver batons r 9.52–13.52 mm (0.86 mm wide, chamfered to a point at both ends)
+ * at 1, 2, 4, 5, 6, 7, 8, 9, 10 and 11, a double baton at 12, and the white italic serif
+ * Nomods logo with a dark edge at r 6.3 mm above the centre. */
+function dialWaffleMarkersSvg(dl, rr) {
+  var k = rr / 14.25;
+  var ink = dl.ink || '#1a1e24';
+  var s = '<defs>' +
+    '<linearGradient id="waffleBaton" x1="0" y1="0" x2="1" y2="0">' +
+    '<stop offset="0" stop-color="#878f93"/><stop offset=".2" stop-color="#eff2f2"/>' +
+    '<stop offset=".46" stop-color="#ffffff"/><stop offset=".62" stop-color="#a9b0b3"/>' +
+    '<stop offset=".82" stop-color="#dee2e2"/><stop offset="1" stop-color="#666e72"/>' +
+    '</linearGradient></defs>';
+  var i;
+  for (i = 0; i < 60; i++) {
+    s += '<g transform="rotate(' + (i * 6) + ')" data-waffle-tick="' + i + '"><line x1="0" y1="' +
+      (-13.44 * k).toFixed(2) + '" x2="0" y2="' + (-12.30 * k).toFixed(2) + '" stroke="' + ink +
+      '" stroke-width="' + (0.16 * k).toFixed(2) + '"/></g>';
+  }
+  function wPoly(dx, fill, stroke, attrs) {
+    var rOut = 13.52, rIn = 9.52, w = 0.45, tip = 0.4;
+    var pts = [[0, -rOut], [w, -(rOut - tip)], [w, -(rIn + tip)], [0, -rIn], [-w, -(rIn + tip)], [-w, -(rOut - tip)]];
+    return '<polygon points="' + pts.map(function (p) {
+      return ((p[0] + dx) * k).toFixed(2) + ',' + (p[1] * k).toFixed(2);
+    }).join(' ') + '" fill="' + fill + '"' + attrs + (stroke ? ' stroke="' + stroke + '" stroke-width="' + (0.11 * k).toFixed(2) + '" stroke-linejoin="round"' : '') + '/>';
+  }
+  function wBaton(dx) {
+    return '<g transform="translate(' + (0.1 * k).toFixed(2) + ',' + (0.3 * k).toFixed(2) + ')" opacity=".42">' +
+      wPoly(dx, '#120c0a', '', '') + '</g>' +
+      wPoly(dx, 'url(#waffleBaton)', '#16191b', '') +
+      '<line x1="' + (dx * k).toFixed(2) + '" y1="' + (-11.9 * k).toFixed(2) + '" x2="' + (dx * k).toFixed(2) +
+      '" y2="' + (-11.1 * k).toFixed(2) + '" stroke="#7d8486" stroke-opacity=".55" stroke-width="' + (0.07 * k).toFixed(2) + '"/>';
+  }
+  [1, 2, 4, 5, 6, 7, 8, 9, 10, 11].forEach(function (h) {
+    s += '<g transform="rotate(' + (h * 30) + ')" data-waffle-baton="' + h + '">' + wBaton(0) + '</g>';
+  });
+  s += '<g data-waffle-double="12">' + wBaton(-0.56) + wBaton(0.56) + '</g>';
+  s += '<g data-waffle-logo="nomods" transform="translate(0,' + (-6.3 * k).toFixed(2) + ')">' +
+    '<text x="' + (0.1 * k).toFixed(2) + '" y="' + (0.14 * k).toFixed(2) +
+    '" text-anchor="middle" dominant-baseline="central" font-family="Georgia, \'Times New Roman\', serif" font-style="italic" font-weight="700" font-size="' +
+    (1.72 * k).toFixed(2) + '" textLength="' + (5.35 * k).toFixed(2) + '" lengthAdjust="spacingAndGlyphs" fill="#2a1712" opacity=".85">Nomods</text>' +
+    '<text x="0" y="0" text-anchor="middle" dominant-baseline="central" font-family="Georgia, \'Times New Roman\', serif" font-style="italic" font-weight="700" font-size="' +
+    (1.72 * k).toFixed(2) + '" textLength="' + (5.35 * k).toFixed(2) + '" lengthAdjust="spacingAndGlyphs" fill="#f6efe8" stroke="#241511" stroke-width="' +
+    (0.11 * k).toFixed(2) + '" paint-order="stroke">Nomods</text></g>';
+  return s;
+}
+
 function dialIndexSvg(dl, rr) {
+  if (dl.ajuiceSalmonKit) return dialAjuiceSalmonMarkersSvg(dl, rr);
+  if (dl.waffleKit) return dialWaffleMarkersSvg(dl, rr);
   if (dl.gsDressKit) return dialGsDressMarkersSvg(dl, rr);
   if (dl.greenFumeKit) return dialGreenFumeMarkersSvg(dl, rr);
   if (dl.revPandaKit) return dialRevPandaMarkersSvg(dl, rr);
@@ -6111,6 +6293,7 @@ function dialFaceLayerSvg(dl, layer, rr) {
       s += '</g>';
     }
     s += dialPatternSvg(dl, rr);
+    s += dialWaffleFieldSvg(dl, rr);
     s += dialBlgWaveFieldSvg(dl, rr);
     s += dialFaceImageSvg(dl, rr);
     var sheenOp = dl.sheenOpacity != null && isFinite(Number(dl.sheenOpacity))

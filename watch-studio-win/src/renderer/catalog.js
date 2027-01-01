@@ -53,7 +53,9 @@ var SUPPLIER_SITES = {
   'SecTime':     { site: 'https://www.sectime.co.uk/',     search: 'https://www.sectime.co.uk/index.php?main_page=advanced_search_result&keyword=' },
   'Meridiano':   { site: 'https://www.meridiano.fr/',      search: 'https://www.meridiano.fr/search?q=' },
   'WR Accessories': { site: 'https://wraccessories.com/',   search: 'https://wraccessories.com/search?q=' },
-  'Bliger':      { site: 'https://www.bliger.com/',        search: 'https://www.bliger.com/products/search?keyword=' }
+  'Bliger':      { site: 'https://www.bliger.com/',        search: 'https://www.bliger.com/products/search?keyword=' },
+  'AJuiceT':     { site: 'https://ajuicet.com/',          search: 'https://ajuicet.com/search?q=' },
+  'Nomods':      { site: 'https://nomods.co/',            search: 'https://nomods.co/search?q=' }
 };
 
 /* The day the prices below were read off the suppliers. The parts list, the copy-out and the
@@ -1133,10 +1135,21 @@ var CATALOG = {
       spec: 'Ø28.5 · no date · cream enamel · silver faceted batons, double at 12/3/6/9 · Namoki logo'
     },
     {
-      id: 'd_salmon', name: 'Salmon dress dial', family: 'nh35', dia: 28.5,
-      date: 'none', color: '#c88f74', accent: '#4a332a', texture: 'sunray', indices: 'applied',
-      price: 48.00, supplier: 'Namoki Mods',
-      spec: 'Ø28.5 · no window · applied batons'
+      id: 'd_salmon', name: 'Salmon sunburst dial, no date', family: 'nh35', dia: 28.5,
+      date: 'none', color: '#b07e76', accent: '#dfe4e2', ink: '#142450', texture: 'sunray',
+      sunrayOpacity: 0.035, sheenOpacity: 0.22, ajuiceSalmonKit: true,
+      indices: 'none', track: false, lume: 'none',
+      price: 34.99, supplier: 'AJuiceT', checked: '2027-01-01',
+      spec: 'Ø28.5 · no date · salmon sunburst · polished applied tapered batons at 1/2/4/5/7/8/10/11 · applied numerals 12/3/6/9 · blue diamonds at 12/2/4/6/8/10 · black minute ticks · AUTOMATIC'
+    },
+    {
+      id: 'd_waffle_salmon', name: 'Waffle salmon dial', family: 'nh35', dia: 28.5,
+      date: 'date3', dateLook: 'open',
+      dateWindow: { r: 0.76, w: 2.9, h: 1.97, fw: 0.28, frame: '#dba28c', fill: '#b6b2b4' },
+      color: '#cf907f', accent: '#e8ebec', ink: '#1a1e24', texture: 'matte',
+      sheenOpacity: 0.3, waffleKit: 'salmon', indices: 'none', track: false, lume: 'none',
+      price: 29.00, supplier: 'Nomods', checked: '2027-01-01',
+      spec: 'Ø28.5 · date at 3 · salmon waffle guilloché · polished silver batons, double at 12 · black minute ticks · Nomods logo'
     },
     {
       id: 'd_gmt_black', name: 'GMT black dial, 24 h track', family: 'nh34', dia: 28.5,
