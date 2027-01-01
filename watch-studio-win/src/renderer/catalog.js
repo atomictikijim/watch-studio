@@ -1167,10 +1167,14 @@ var CATALOG = {
       spec: 'Ø28.5 · NH-34 2.7 mm centre hole · date at 3 · blueberry embossed field · applied silver markers, C1 lume · black 24 h outer band · Watch-Supply Φ logo · AUTOMATIC / MOVEMENT / GMT'
     },
     {
-      id: 'd_panda', name: 'Panda chrono dial', family: 'vk63', dia: 29.0,
-      date: 'date430', subdials: '369', color: '#ece9e1', subColor: '#1b1e22', accent: '#22262b', texture: 'matte', indices: 'baton',
-      price: 38.00, supplier: 'AliExpress',
-      spec: 'Ø29.0 · 3-6-9 registers · date at 4:30'
+      id: 'd_panda', name: 'Namoki Panda chronograph dial, date', family: 'vk63', dia: 29.5,
+      date: 'date430', dateLook: 'open',
+      date430: { r: 0.565, w: 2.75, h: 1.95, fw: 0.28, frame: '#c9cdd0', fill: '#fafbfa' },
+      subdials: '369', color: '#d4d6d8', subColor: '#15171a', accent: '#23282b', ink: '#24282c', texture: 'sunray',
+      sunrayOpacity: 0, sheenOpacity: 0, indices: 'applied', lume: 'C1', track: false,
+      namokiPandaKit: 'date',
+      price: 45.00, supplier: 'Namoki Mods', checked: '2027-01-01',
+      spec: 'Ø29.5 · 3-6-9 black recessed registers · date at 4:30 · applied polished batons, C1 lume · silver sunburst · Namoki slash mark'
     },
     {
       id: 'd_revpanda', name: 'Reverse-panda chrono dial', family: 'vk63', dia: 29.0,

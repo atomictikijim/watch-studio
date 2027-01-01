@@ -1875,6 +1875,10 @@ function dialSubHandsSvg(h, dl, time, gmtOffset) {
   if (!h || !dl || !dl.subdials) return '';
   var gmt = typeof gmtOffset === 'number' ? gmtOffset : 2;
   var regs = dialRegisters(dl);
+  if (dl.namokiPandaKit) {
+    regs = { r: 4.55, dist: 7.50, spots: [
+      { deg: 90, x: 7.50, y: 0 }, { deg: 180, x: 0, y: 7.50 }, { deg: 270, x: -7.50, y: 0 }] };
+  }
   if (dl.chrono7750Kit) {
     regs = { r: 4.45, dist: 8, spots: [
       { deg: 0, x: 0, y: -8 }, { deg: 270, x: -8, y: 0 }, { deg: 180, x: 0, y: 8 }] };
@@ -1991,6 +1995,7 @@ function dialSubHandsSvg(h, dl, time, gmtOffset) {
 
 function dialSubdialsSvg(dl) {
   if (!dl || !dl.subdials) return '';
+  if (dl.namokiPandaKit) return '';
   if (dl.chrono7750Kit) return '';
   if (dl.subScale) return dialBlgSubdialsSvg(dl);
   var regs = dialRegisters(dl);
@@ -2104,6 +2109,7 @@ function dialDateWindowSvg(dl, dw) {
 }
 
 function dialDateSvg(dl, rr) {
+  if (dl && dl.namokiPandaKit) return dialPandaNamokiDateSvg(dl, rr);
   if (dl && (dl.chrono7750Kit || dl.whiteMatKit || dl.weezRadialKit || dl.voyagerKit)) return '';
   var s = '';
   var dw = dialDateWindow(dl, rr);
@@ -2851,6 +2857,187 @@ function dialGiltMarkersSvg(dl, rr) {
   s += '<polygon data-gilt-triangle="12" points="' + (-1.72 * k).toFixed(2) + ',' + (-12.4 * k).toFixed(2) + ' ' +
     (1.72 * k).toFixed(2) + ',' + (-12.4 * k).toFixed(2) + ' 0,' + (-8.85 * k).toFixed(2) + '" fill="' + lume +
     '" stroke="' + gold + '" stroke-width="' + (0.2 * k).toFixed(2) + '" stroke-linejoin="round"/>';
+  return s;
+}
+
+/* Namoki Panda Chronograph dial, Date (d_panda, SKU 83004): silver sunburst face with a
+ * soft two-lobe sheen, three black recessed registers at 3/6/9 with concentric grooves,
+ * white outer print, tick rings (60 ticks at 9, 12 at 6, 24 at 3), white numerals (9:
+ * 60/20/40, 6: 60/15/30/45, 3: 24/8/16) and open centre holes; applied polished silver
+ * batons with a black centre stripe and a pale round lume pip at the outer end, triple
+ * baton and two pips at 12; the Namoki slash mark under 12; white centre hole. The date
+ * window at 4:30 is drawn in dialPandaNamokiDateSvg. */
+function dialPandaNamokiMarkersSvg(dl, rr) {
+  var k = rr / 14.75;
+  var i;
+  var s = '<defs>' +
+    '<radialGradient id="npField" cx=".47" cy=".45" r=".62">' +
+    '<stop offset="0" stop-color="#d7d9da"/><stop offset=".42" stop-color="#d2d4d6"/>' +
+    '<stop offset=".82" stop-color="#ccced1"/><stop offset="1" stop-color="#c4c7c9"/>' +
+    '</radialGradient>' +
+    '<radialGradient id="npSheen" cx=".5" cy=".5" r=".5">' +
+    '<stop offset="0" stop-color="#ffffff" stop-opacity=".2"/>' +
+    '<stop offset=".6" stop-color="#ffffff" stop-opacity=".06"/>' +
+    '<stop offset="1" stop-color="#ffffff" stop-opacity="0"/>' +
+    '</radialGradient>' +
+    '<linearGradient id="npSilver" x1="0" y1="0" x2="1" y2="0">' +
+    '<stop offset="0" stop-color="#9ca1a4"/><stop offset=".16" stop-color="#e9ebec"/>' +
+    '<stop offset=".32" stop-color="#ffffff"/><stop offset=".48" stop-color="#cfd3d5"/>' +
+    '<stop offset=".62" stop-color="#f3f4f5"/><stop offset=".82" stop-color="#bfc4c7"/>' +
+    '<stop offset="1" stop-color="#8e9497"/></linearGradient>' +
+    '<linearGradient id="npBlack" x1="0" y1="0" x2="1" y2="0">' +
+    '<stop offset="0" stop-color="#1e2124"/><stop offset=".3" stop-color="#090a0c"/>' +
+    '<stop offset=".62" stop-color="#25292d"/><stop offset="1" stop-color="#08090a"/>' +
+    '</linearGradient>' +
+    '<radialGradient id="npSub" cx=".5" cy=".5" r=".55">' +
+    '<stop offset="0" stop-color="#1e2023"/><stop offset=".7" stop-color="#15171a"/>' +
+    '<stop offset="1" stop-color="#0c0e10"/></radialGradient>' +
+    '<radialGradient id="npSubHole" cx=".5" cy=".5" r=".5">' +
+    '<stop offset="0" stop-color="#ffffff"/><stop offset=".78" stop-color="#f5f5f4"/>' +
+    '<stop offset="1" stop-color="#d3d5d6"/></radialGradient>' +
+    '<radialGradient id="npLume" cx=".42" cy=".38" r=".65">' +
+    '<stop offset="0" stop-color="#f0f0ec"/><stop offset=".62" stop-color="#e0e1dc"/>' +
+    '<stop offset="1" stop-color="#c6c8c4"/></radialGradient>' +
+    '<radialGradient id="npHole" cx=".5" cy=".45" r=".55">' +
+    '<stop offset="0" stop-color="#ffffff"/><stop offset=".72" stop-color="#f4f4f3"/>' +
+    '<stop offset="1" stop-color="#d5d7d7"/></radialGradient>' +
+    '<clipPath id="npClip"><circle r="' + (rr - 0.01).toFixed(2) + '"/></clipPath>' +
+    '</defs>';
+  /* Silver sunburst field: a radial gradient, 360 fine brushed rays and a soft sheen. */
+  s += '<circle r="' + rr.toFixed(2) + '" fill="url(#npField)"/>';
+  s += '<g clip-path="url(#npClip)" data-np="field">';
+  for (i = 0; i < 480; i++) {
+    s += '<line x1="0" y1="0" x2="0" y2="' + (-(rr * 1.03)).toFixed(2) + '" transform="rotate(' + (i * 0.75) +
+      ')" stroke="' + (i % 2 ? '#ffffff' : '#5f666a') + '" stroke-opacity="' + (i % 2 ? '.065' : '.04') +
+      '" stroke-width="' + (0.09 * k).toFixed(2) + '"/>';
+  }
+  s += '<ellipse cx="' + (-4.4 * k).toFixed(2) + '" cy="' + (-1.5 * k).toFixed(2) + '" rx="' +
+    (12.6 * k).toFixed(2) + '" ry="' + (11.8 * k).toFixed(2) + '" fill="url(#npSheen)"/>';
+  s += '</g>';
+  /* Three recessed black registers. */
+  function npSub(x, y, kind) {
+    var R = 4.55;
+    var g = '<g data-np-subdial="' + kind + '" transform="translate(' + (x * k).toFixed(2) + ',' +
+      (y * k).toFixed(2) + ')">' +
+      '<circle r="' + (R * k).toFixed(2) + '" fill="url(#npSub)" stroke="#0a0c0e" stroke-width="' +
+      (0.14 * k).toFixed(2) + '"/>';
+    for (var q = 1; q <= 22; q++) {
+      var gr = R * (0.2 + q * 0.032);
+      g += '<circle r="' + (gr * k).toFixed(2) + '" fill="none" stroke="' +
+        (q % 4 === 0 ? '#3a3e42' : '#2a2d31') + '" stroke-opacity="' +
+        (q % 4 === 0 ? '.42' : '.3') + '" stroke-width="' + (0.045 * k).toFixed(2) + '"/>';
+    }
+    g += '<circle r="' + ((R - 0.10) * k).toFixed(2) + '" fill="none" stroke="#e7eaec" stroke-width="' +
+      (0.07 * k).toFixed(2) + '" stroke-opacity=".92"/>';
+    var count = kind === 'min' ? 60 : kind === '24' ? 24 : 12;
+    for (var t = 0; t < count; t++) {
+      var deg = t * 360 / count;
+      var major = Math.abs(deg % 90) < 0.01;
+      var rOut = R - 0.19, rIn = major ? R - 1.10 : R - 0.84;
+      g += '<line x1="0" y1="' + (-rOut * k).toFixed(2) + '" x2="0" y2="' + (-rIn * k).toFixed(2) +
+        '" transform="rotate(' + deg + ')" stroke="#e6e9eb" stroke-width="' +
+        ((major ? 0.16 : 0.115) * k).toFixed(2) + '" stroke-linecap="round" stroke-opacity=".95"/>';
+    }
+    var labels = kind === 'min' ? [[0, '60'], [120, '20'], [240, '40']]
+      : kind === '24' ? [[0, '24'], [120, '8'], [240, '16']]
+      : [[0, '60'], [90, '15'], [180, '30'], [270, '45']];
+    labels.forEach(function (l) {
+      var a = l[0] * Math.PI / 180, rl = 2.60;
+      g += '<text x="' + (Math.sin(a) * rl * k).toFixed(2) + '" y="' +
+        (-Math.cos(a) * rl * k).toFixed(2) + '" text-anchor="middle" dominant-baseline="middle" ' +
+        'font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="' +
+        (1.03 * k).toFixed(2) + '" fill="#e8eaeb">' + l[1] + '</text>';
+    });
+    g += '<circle r="' + (0.86 * k).toFixed(2) + '" fill="url(#npSubHole)" stroke="#7f8488" ' +
+      'stroke-opacity=".55" stroke-width="' + (0.06 * k).toFixed(2) + '"/></g>';
+    return g;
+  }
+  s += npSub(-7.50, 0, 'min');
+  s += npSub(0, 7.50, 'sec');
+  s += npSub(7.50, 0, '24');
+  /* Applied polished baton with a black centre stripe. */
+  function npBaton(cx, rOut, rIn, w, sw) {
+    var x = (cx - w / 2) * k, y = -rOut * k, ww = w * k, hh = (rOut - rIn) * k;
+    return '<rect x="' + (x + 0.05 * k).toFixed(2) + '" y="' + (y + 0.06 * k).toFixed(2) + '" width="' +
+      ww.toFixed(2) + '" height="' + hh.toFixed(2) + '" rx="' + (0.07 * k).toFixed(2) +
+      '" fill="#000" opacity=".2"/>' +
+      '<rect x="' + x.toFixed(2) + '" y="' + y.toFixed(2) + '" width="' + ww.toFixed(2) + '" height="' +
+      hh.toFixed(2) + '" rx="' + (0.07 * k).toFixed(2) + '" fill="url(#npSilver)" stroke="#787e82" stroke-width="' +
+      (0.08 * k).toFixed(2) + '"/>' +
+      '<rect x="' + (x + 0.09 * k).toFixed(2) + '" y="' + (y + 0.09 * k).toFixed(2) + '" width="' +
+      (ww - 0.18 * k).toFixed(2) + '" height="' + (hh - 0.18 * k).toFixed(2) + '" rx="' +
+      (0.04 * k).toFixed(2) + '" fill="none" stroke="#ffffff" stroke-opacity=".5" stroke-width="' +
+      (0.06 * k).toFixed(2) + '"/>' +
+      '<rect x="' + ((cx - sw / 2) * k).toFixed(2) + '" y="' + (-(rOut - 0.24) * k).toFixed(2) + '" width="' +
+      (sw * k).toFixed(2) + '" height="' + ((rOut - rIn - 0.48) * k).toFixed(2) + '" rx="' +
+      (0.03 * k).toFixed(2) + '" fill="url(#npBlack)"/>';
+  }
+  function npPip(x, y) {
+    return '<g transform="translate(' + (x * k).toFixed(2) + ',' + (y * k).toFixed(2) + ')">' +
+      '<circle cx="' + (0.05 * k).toFixed(2) + '" cy="' + (0.08 * k).toFixed(2) + '" r="' +
+      (0.42 * k).toFixed(2) + '" fill="#000" opacity=".16"/>' +
+      '<circle r="' + (0.42 * k).toFixed(2) + '" fill="url(#npLume)" stroke="#b9bbb9" stroke-width="' +
+      (0.055 * k).toFixed(2) + '"/></g>';
+  }
+  [1, 2, 4, 5, 7, 8, 10, 11].forEach(function (hr) {
+    s += '<g transform="rotate(' + (hr * 30) + ')" data-np-marker="' + hr + '">' +
+      npBaton(0, 13.29, 10.39, 0.92, 0.37) + npPip(0, -13.72) + '</g>';
+  });
+  s += '<g data-np-marker="12">' +
+    npBaton(-0.94, 13.29, 10.42, 0.74, 0.34) + npBaton(0, 13.29, 10.42, 0.74, 0.34) +
+    npBaton(0.94, 13.29, 10.42, 0.74, 0.34) + npPip(-0.62, -13.68) + npPip(0.62, -13.68) + '</g>';
+  /* Namoki slash mark under 12: backslash through two dots. */
+  s += '<g data-np="logo" transform="translate(' + (0.12 * k).toFixed(2) + ',' + (-6.67 * k).toFixed(2) + ')">' +
+    '<line x1="' + (-0.68 * k).toFixed(2) + '" y1="' + (-0.75 * k).toFixed(2) + '" x2="' +
+    (0.68 * k).toFixed(2) + '" y2="' + (0.75 * k).toFixed(2) + '" stroke="#1b1e21" stroke-width="' +
+    (0.48 * k).toFixed(2) + '" stroke-linecap="round"/>' +
+    '<circle cx="' + (0.68 * k).toFixed(2) + '" cy="' + (-0.57 * k).toFixed(2) + '" r="' +
+    (0.30 * k).toFixed(2) + '" fill="#1b1e21"/>' +
+    '<circle cx="' + (-0.59 * k).toFixed(2) + '" cy="' + (0.55 * k).toFixed(2) + '" r="' +
+    (0.30 * k).toFixed(2) + '" fill="#1b1e21"/></g>';
+  s += '<circle data-np="hole" r="' + (1.05 * k).toFixed(2) + '" fill="url(#npHole)" stroke="#a9adaf" ' +
+    'stroke-width="' + (0.09 * k).toFixed(2) + '"/>';
+  return s;
+}
+
+/* The Namoki Panda date window sits at 4:30 (0.565 of the radius out, long side on the 4:30
+ * radial line): a wide bevelled silver frame around a bright open aperture. */
+function dialPandaNamokiDateSvg(dl, rr) {
+  var k = rr / 14.75;
+  var d4 = dl && dl.date430 && typeof dl.date430 === 'object' ? dl.date430 : {};
+  var r = Number(d4.r) > 0 ? Number(d4.r) : 0.565;
+  var w = Number(d4.w) > 0 ? Number(d4.w) : 2.75;
+  var h = Number(d4.h) > 0 ? Number(d4.h) : 1.95;
+  var fw = d4.fw != null && isFinite(Number(d4.fw)) && Number(d4.fw) >= 0 ? Number(d4.fw) : 0.28;
+  var fill = dialInkHex(d4.fill) || '#f3f4f4';
+  var cx = rr * r, cy = rr * r, W = w * k, H = h * k, FW = fw * k;
+  var s = '<defs><linearGradient id="npDateBezel" x1="0" y1="0" x2="1" y2="1">' +
+    '<stop offset="0" stop-color="#f4f5f6"/><stop offset=".22" stop-color="#e3e6e8"/>' +
+    '<stop offset=".5" stop-color="#d3d6d9"/><stop offset=".78" stop-color="#bec3c6"/>' +
+    '<stop offset="1" stop-color="#a7adb0"/></linearGradient></defs>' +
+    '<g data-date="430" data-date-look="open" transform="rotate(45 ' + cx.toFixed(2) + ' ' +
+    cy.toFixed(2) + ')">';
+  s += '<rect x="' + (cx - W / 2 - FW + 0.10 * k).toFixed(2) + '" y="' +
+    (cy - H / 2 - FW + 0.14 * k).toFixed(2) + '" width="' + (W + 2 * FW).toFixed(2) + '" height="' +
+    (H + 2 * FW).toFixed(2) + '" rx="' + (0.24 * k).toFixed(2) + '" fill="#000" opacity=".22"/>';
+  if (FW > 0) {
+    s += '<rect x="' + (cx - W / 2 - FW).toFixed(2) + '" y="' + (cy - H / 2 - FW).toFixed(2) +
+      '" width="' + (W + 2 * FW).toFixed(2) + '" height="' + (H + 2 * FW).toFixed(2) + '" rx="' +
+      (0.24 * k).toFixed(2) + '" fill="url(#npDateBezel)" stroke="#73787c" stroke-width="' +
+      (0.1 * k).toFixed(2) + '"/>';
+    s += '<rect x="' + (cx - W / 2 - FW + 0.10 * k).toFixed(2) + '" y="' +
+      (cy - H / 2 - FW + 0.10 * k).toFixed(2) + '" width="' + (W + 2 * FW - 0.20 * k).toFixed(2) +
+      '" height="' + (H + 2 * FW - 0.20 * k).toFixed(2) + '" rx="' + (0.16 * k).toFixed(2) +
+      '" fill="none" stroke="#ffffff" stroke-opacity=".45" stroke-width="' + (0.075 * k).toFixed(2) + '"/>';
+  }
+  s += '<rect x="' + (cx - W / 2).toFixed(2) + '" y="' + (cy - H / 2).toFixed(2) + '" width="' +
+    W.toFixed(2) + '" height="' + H.toFixed(2) + '" rx="' + (0.12 * k).toFixed(2) + '" fill="' + fill +
+    '" stroke="#262a2d" stroke-width="' + (0.15 * k).toFixed(2) + '"/>';
+  s += '<rect x="' + (cx - W / 2 + 0.24 * k).toFixed(2) + '" y="' + (cy - H / 2 + 0.24 * k).toFixed(2) +
+    '" width="' + (W - 0.48 * k).toFixed(2) + '" height="' + (H - 0.48 * k).toFixed(2) + '" rx="' +
+    (0.05 * k).toFixed(2) + '" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="' +
+    (0.05 * k).toFixed(2) + '"/>';
+  s += '</g>';
   return s;
 }
 
@@ -4398,6 +4585,7 @@ function dialVoyagerMarkersSvg(dl, rr) {
 }
 
 function dialIndexSvg(dl, rr) {
+  if (dl.namokiPandaKit) return dialPandaNamokiMarkersSvg(dl, rr);
   if (dl.voyagerKit) return dialVoyagerMarkersSvg(dl, rr);
   if (dl.ajuiceSalmonKit) return dialAjuiceSalmonMarkersSvg(dl, rr);
   if (dl.waffleKit) return dialWaffleMarkersSvg(dl, rr);

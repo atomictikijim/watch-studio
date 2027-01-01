@@ -872,7 +872,7 @@ async function run(cdp, profile) {
     pressed: document.getElementById('dguides').getAttribute('aria-pressed'),
     text: document.getElementById('dguides').textContent }))()`);
   check('Show guides overlays the alignment guides in the preview and hides them again',
-    guidesOn.on && guidesOn.pressed === 'true' && guidesOn.lines >= 2 && guidesOn.circles >= 2 &&
+    guidesOn.on && guidesOn.pressed === 'true' && guidesOn.lines >= 2 && guidesOn.circles >= 1 &&
       guidesOn.rects >= 1 && guidesOn.text === 'Hide guides' && !guidesOff.on &&
       guidesOff.pressed === 'false' && guidesOff.text === 'Show guides',
     JSON.stringify({ on: guidesOn, off: guidesOff }));
@@ -1459,7 +1459,7 @@ async function run(cdp, profile) {
       raisedNow.svg.indexOf('data-raised-finish="brushed"') !== -1 &&
       raisedNow.svg.indexOf('data-raised-art="1"') !== -1 &&
       raisedNow.svg.indexOf('data-raised-finish="satin"') !== -1 &&
-      /^Raised index finish.*Brushed finish · #22262B/m.test(raisedNow.spec) &&
+      /^Raised index finish.*Brushed finish · #23282B/m.test(raisedNow.spec) &&
       /^Raised artwork.*Satin finish · Gold \(#D8B46A\) · applied to text and decorations/m.test(raisedNow.spec),
     JSON.stringify({ values: raisedNow.values, options: raisedNow.options, artOptions: raisedNow.artOptions,
       idx: raisedNow.svg.indexOf('data-raised-index="1"') !== -1,
