@@ -1,17 +1,16 @@
 # Mismatched photos and matched-photo render differences
 Updated 1 Jan 2027. This file comes from `catalog-review/index.html`.
 
-Current state: 443 parts in the comparison (163 reviewed close match, 25 reviewed with differences remaining, 254 photo mismatch, 1 no clean build).
+Current state: 443 parts in the comparison (164 reviewed close match, 25 reviewed with differences remaining, 253 photo mismatch, 1 no clean build).
 
-## 1. Photo mismatches — 254 parts
+## 1. Photo mismatches — 253 parts
 These photos do not show the exact catalogue part. Use the ID, part name and render to find a correct photo. Save a 300 × 300 JPEG at `catalog-review/photos/<id>.jpg`. The current photo is at `photos/<id>.jpg`. Render links open `renders/<id>.jpg`. Source links point to the page of the current (wrong) photo.
 
-Dials in this section: 61 appear to be mutated rows and 52 have no exact supplier product photo found. The evidence is in `index.html` under Mutated dials.
+Dials in this section: 60 appear to be mutated rows and 52 have no exact supplier product photo found. The evidence is in `index.html` under Mutated dials.
 
-### Dials — 113 parts (61 mutated, 52 no exact product found)
+### Dials — 112 parts (60 mutated, 52 no exact product found)
 | ID | Part | Supplier | State | Spec | Render | Current photo | Current source | What the current photo shows / why it is wrong |
 |---|---|---|---|---|---|---|---|---|
-| `d_gmt_blue` | GMT sunburst blue | Namoki Mods | Mutated row | Ø28.5 · 2.7–2.88 mm centre hole · date at 3 · gilt 24 h track | [render](renders/d_gmt_blue.jpg) | [photo](photos/d_gmt_blue.jpg) | [Watch Dial: Alpine Sunburst Blue](https://www.namokimods.com/products/watch-dial-alpine-blue) | Photo shows: Blue sunray dial, even Arabic numerals, GMT print, no 24 h track. Reason: No 24 h track; non-GMT-style closest match, not the row. |
 | `d_panda` | Panda chrono dial | AliExpress | No exact product found | Ø29.0 · 3-6-9 registers · date at 4:30 | [render](renders/d_panda.jpg) | [photo](photos/d_panda.jpg) | [NEW VK63 chronograph dial Custom logo Arabic numeral panda dial 29mm](https://www.aliexpress.com/item/1005007199818245.html) | Photo shows: White panda chrono dial with hands fitted. Reason: Assembly with hands; date and details are obscured. |
 | `d_iceblue` | Ice-blue Daytona dial | Namoki Mods | Mutated row | Ø29.0 · 3-6-9 registers · date hidden | [render](renders/d_iceblue.jpg) | [photo](photos/d_iceblue.jpg) | [Watch Dial: Vantage Tricompax Ocean Fume](https://www.namokimods.com/products/watch-dial-vantage-tricompax-ocean-fume) | Photo shows: Blue tricompax dial, silver subdials, tachymeter print. Reason: Ocean Fume tricompax substitute with tachy print and date, not the hidden-date Daytona row. |
 | `d_st19_black` | Two-register ST19 dial | Esslinger | No exact product found | Ø30.0 · small sec at 9 · 30-min at 3 | [render](renders/d_st19_black.jpg) | [photo](photos/d_st19_black.jpg) | [1963-Pilot-Watch-Seagull-St1901-Manual-Winding-Movement-Panda-Dial ...](https://www.aliexpress.com/item/1005005957026043.html) | Photo shows: Complete Seagull 1963 watch with black two-register dial. Reason: Complete watch photo, not a loose ST19 dial. |
@@ -291,7 +290,7 @@ Dials in this section: 61 appear to be mutated rows and 52 have no exact supplie
 | `w_coin_65` | Coin-edge crown, tap 10 | Namoki Mods | Photo mismatch — verify part | Seiko tap-10 tube · 6.5 mm · coin edge | [render](renders/w_coin_65.jpg) | [photo](photos/w_coin_65.jpg) | [SKX007 Knurled Crown: Polished Finish](https://www.namokimods.com/products/skx-knurled-crown-polished-finish) | Photo shows: Polished knurled Namoki crown with stem. Reason: Photo is a knurled Namoki SKX007 crown, not a coin-edge crown. |
 | `w_diamond_6` | Diamond crown, tap 10 | Cousins UK | Photo mismatch — verify part | Seiko tap-10 tube · 6.0 mm · diamond | [render](renders/w_diamond_6.jpg) | [photo](photos/w_diamond_6.jpg) | [SKX Crown II - 1908 Presage - 6mm - Silver \| Lucius Atelier](https://luciusatelier.com/products/skx013-crown-ii-1908-presage-6mm-silver) | Photo shows: Polished fluted dress crown with stem. Reason: Photo is a fluted Presage-style crown from another seller, not a diamond-knurl Cousins crown. |
 
-Photo mismatch total: 254
+Photo mismatch total: 253
 
 ## 2. Valid photo, render differences remain — 25 parts
 These photos passed the photo check. The render still needs a drawing fix to match the photo. Render links open `renders/<id>.jpg`; the valid photo links open `photos/<id>.jpg`.

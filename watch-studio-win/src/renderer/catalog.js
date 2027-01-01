@@ -1160,10 +1160,11 @@ var CATALOG = {
       spec: 'Ø28.5 · NH-34 2.7 mm centre hole · date at 3 · black embossed field · applied silver markers, C1 lume · black 24 h outer band · Watch-Supply Φ logo · AUTOMATIC / MOVEMENT / GMT'
     },
     {
-      id: 'd_gmt_blue', name: 'GMT sunburst blue', family: 'nh34', dia: 28.5,
-      date: 'date3', gmtTrack: true, color: '#123252', accent: '#e6c27a', texture: 'sunray', indices: 'applied',
-      price: 46.00, supplier: 'Namoki Mods',
-      spec: 'Ø28.5 · 2.7–2.88 mm centre hole · date at 3 · gilt 24 h track'
+      id: 'd_gmt_blue', name: 'Voyager GMT blueberry embossed dial', family: 'nh34', dia: 28.5,
+      date: 'date3', gmtTrack: true, color: '#7a9ac0', accent: '#dfe3e8', ink: '#0e1b2c', texture: 'matte',
+      sheenOpacity: 0.1, voyagerKit: true, voyagerBlue: true, voyagerDate: '22', indices: 'none', track: false, lume: 'C1',
+      price: 44.00, supplier: 'Watch-Supply', checked: '2027-01-01',
+      spec: 'Ø28.5 · NH-34 2.7 mm centre hole · date at 3 · blueberry embossed field · applied silver markers, C1 lume · black 24 h outer band · Watch-Supply Φ logo · AUTOMATIC / MOVEMENT / GMT'
     },
     {
       id: 'd_panda', name: 'Panda chrono dial', family: 'vk63', dia: 29.0,

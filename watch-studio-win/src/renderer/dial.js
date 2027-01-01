@@ -4189,30 +4189,38 @@ function dialWaffleMarkersSvg(dl, rr) {
   return s;
 }
 
-/* Watch-Supply Voyager GMT Dial, black embossed (d_gmt_black): a 28.5 mm NH-34 dial with a
- * pebbled embossed black field inside r 12.22 mm and a smooth black outer band out to the rim.
- * The photo field reads median RGB 17,17,17 with grey flecks to about #707377, so the grain is a
- * tiled pattern of small flecks on a #141415 ground. */
+/* Watch-Supply Voyager GMT Dials, black (d_gmt_black) and blueberry (d_gmt_blue) embossed: a
+ * 28.5 mm NH-34 dial with a pebbled embossed field inside r 12.22 mm and a smooth black outer
+ * band out to the rim. The black photo field reads median RGB 17,17,17 with grey flecks to
+ * about #707377, so the grain is a tiled pattern of small flecks on a #141415 ground. The
+ * blueberry photo field reads median RGB 121,151,183 with dark blue pebbles to about #406385
+ * on a light blue ground, so the flecks are dark blue with a few pale highlights. */
 function dialVoyagerFieldSvg(dl, rr) {
   if (!dl.voyagerKit) return '';
+  var blue = !!dl.voyagerBlue;
   var k = rr / 14.25;
   var rField = 12.22 * k;
   var tile = 3.8;
-  var seed = 971;
+  var seed = blue ? 733 : 971;
   function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
-  var tones = ['#2b2d2f', '#383a3d', '#484b4e', '#5e6165', '#787c81'];
+  var tones = blue
+    ? ['#2f5074', '#385b80', '#41658c', '#4b7099', '#567ba6', '#a7c0da', '#bcd0e4']
+    : ['#2b2d2f', '#383a3d', '#484b4e', '#5e6165', '#787c81'];
   var flecks = '';
   var i;
-  for (i = 0; i < 300; i++) {
+  var count = blue ? 230 : 300;
+  for (i = 0; i < count; i++) {
     var x = rnd() * tile, y = rnd() * tile;
-    var len = 0.08 + rnd() * 0.16, wid = 0.06 + rnd() * 0.08;
+    var len = blue ? 0.14 + rnd() * 0.34 : 0.08 + rnd() * 0.16;
+    var wid = blue ? 0.08 + rnd() * 0.15 : 0.06 + rnd() * 0.08;
     var ang = rnd() * Math.PI;
     var dx = Math.cos(ang) * len / 2, dy = Math.sin(ang) * len / 2;
     var col = tones[Math.floor(rnd() * tones.length)];
-    var op = (0.45 + rnd() * 0.5).toFixed(2);
+    var op = (0.4 + rnd() * 0.5).toFixed(2);
     var xs = [x], ys = [y];
-    if (x < 0.35) xs.push(x + tile); else if (x > tile - 0.35) xs.push(x - tile);
-    if (y < 0.35) ys.push(y + tile); else if (y > tile - 0.35) ys.push(y - tile);
+    var m = blue ? 0.46 : 0.35;
+    if (x < m) xs.push(x + tile); else if (x > tile - m) xs.push(x - tile);
+    if (y < m) ys.push(y + tile); else if (y > tile - m) ys.push(y - tile);
     xs.forEach(function (px) {
       ys.forEach(function (py) {
         flecks += '<line x1="' + (px - dx).toFixed(2) + '" y1="' + (py - dy).toFixed(2) +
@@ -4223,28 +4231,31 @@ function dialVoyagerFieldSvg(dl, rr) {
   }
   return '<defs>' +
     '<pattern id="voyPebble" width="' + tile + '" height="' + tile + '" patternUnits="userSpaceOnUse">' +
-    '<rect width="' + tile + '" height="' + tile + '" fill="#121213"/>' + flecks + '</pattern></defs>' +
+    '<rect width="' + tile + '" height="' + tile + '" fill="' + (blue ? '#86a4c4' : '#121213') + '"/>' + flecks + '</pattern></defs>' +
     '<g data-voyager="field">' +
+    (blue ? '<circle r="' + rr + '" fill="#1a1a1b"/>' : '') +
     '<circle r="' + rField.toFixed(2) + '" fill="url(#voyPebble)"/>' +
-    '<circle r="' + (rField - 0.08).toFixed(2) + '" fill="none" stroke="#ffffff" stroke-opacity=".05" stroke-width=".1"/>' +
-    '<circle r="' + rField.toFixed(2) + '" fill="none" stroke="#0c0d0e" stroke-width=".14" stroke-opacity=".85"/>' +
+    '<circle r="' + (rField - 0.08).toFixed(2) + '" fill="none" stroke="#ffffff" stroke-opacity="' + (blue ? '.14' : '.05') + '" stroke-width=".1"/>' +
+    '<circle r="' + rField.toFixed(2) + '" fill="none" stroke="' + (blue ? '#132238' : '#0c0d0e') + '" stroke-width=".14" stroke-opacity=".85"/>' +
     '<circle r="' + (rField + 0.22).toFixed(2) + '" fill="none" stroke="#ffffff" stroke-opacity=".04" stroke-width=".2"/>' +
-    '<circle r="' + (rr - 0.1).toFixed(2) + '" fill="none" stroke="#15161a" stroke-width=".16" stroke-opacity=".8"/>' +
+    '<circle r="' + (rr - 0.1).toFixed(2) + '" fill="none" stroke="' + (blue ? '#2c2e31' : '#15161a') + '" stroke-width=".16" stroke-opacity=".8"/>' +
     '</g>';
 }
 
-/* Watch-Supply Voyager GMT Dial, black embossed (d_gmt_black) print, date and applied markers:
- * 60 white minute ticks every 6° r 13.05–13.85 mm (kept at 3, skipped under the 24 h numerals
- * and at 12); white 24 h numerals 2–22 at 30° steps centred at r 13.42 mm, turned with the
- * dial; a silver-framed date window at 3 showing 13; inward-pointing silver arrow markers at
- * 1/2/4/5/7/8/10/11 r 10.55–12.52 mm; single batons at 6 and 9 r 8.36–12.48 mm; a double
- * baton at 12 r 9.50–13.62 mm; the silver Watch-Supply Φ monogram at r 5.88 mm; and
- * AUTOMATIC / MOVEMENT in white with red GMT below the centre. */
+/* Watch-Supply Voyager GMT Dials, black (d_gmt_black) and blueberry (d_gmt_blue) print, date
+ * and applied markers: 60 white minute ticks every 6° r 13.05–13.85 mm (kept at 3, skipped under
+ * the 24 h numerals and at 12); white 24 h numerals 2–22 at 30° steps centred at r 13.42 mm,
+ * turned with the dial; a silver-framed date window at 3 showing 13 on black and 22 on the
+ * blueberry photo sample; inward-pointing silver arrow markers at 1/2/4/5/7/8/10/11
+ * r 10.55–12.52 mm; single batons at 6 and 9 r 8.36–12.48 mm; a double baton at 12
+ * r 9.50–13.62 mm; the Watch-Supply Φ monogram at r 5.88 mm; and AUTOMATIC / MOVEMENT in
+ * white (dark navy on blueberry) with red GMT below the centre. */
 function dialVoyagerMarkersSvg(dl, rr) {
   var k = rr / 14.25;
-  var ink = '#e8ebef';
-  var red = '#d24b52';
-  var shadow = '#0a0b0d';
+  var blue = !!dl.voyagerBlue;
+  var ink = blue ? '#0e1b2c' : '#e8ebef';
+  var red = blue ? '#c23b45' : '#d24b52';
+  var shadow = blue ? '#d5e2f0' : '#0a0b0d';
   function n(v) { return (v * k).toFixed(2); }
   var s = '<defs>' +
     '<linearGradient id="voySilver" x1="0" y1="0" x2="1" y2="0">' +
@@ -4263,6 +4274,9 @@ function dialVoyagerMarkersSvg(dl, rr) {
     '<stop offset="1" stop-color="#cec7c0"/></radialGradient>' +
     '<linearGradient id="voyLogo" x1="0" y1="0" x2="0" y2="1">' +
     '<stop offset="0" stop-color="#f6f8fb"/><stop offset="1" stop-color="#cfd5de"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="voyLogoBlue" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="#243349"/><stop offset="1" stop-color="#070b12"/>' +
     '</linearGradient></defs>';
   var i;
   for (i = 0; i < 60; i++) {
@@ -4300,7 +4314,8 @@ function dialVoyagerMarkersSvg(dl, rr) {
     '" fill="none" stroke="#12151b" stroke-width="' + n(0.08) + '"/>' +
     '<text x="' + n(10.98) + '" y="' + n(0.03) + '" text-anchor="middle" dominant-baseline="central" ' +
     'font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="' + n(1.95) +
-    '" textLength="' + n(1.56) + '" lengthAdjust="spacingAndGlyphs" fill="#1b2034">13</text>' +
+    '" textLength="' + n(1.56) + '" lengthAdjust="spacingAndGlyphs" fill="' + (blue ? '#10151d' : '#1b2034') + '">' +
+    (dl.voyagerDate || '13') + '</text>' +
     '</g>';
   function baton(dx, yOut, yTipTop, yTipApex, hw, lw) {
     var yLumeTop = yOut + 0.20, yLumeBot = yTipTop + 0.08;
@@ -4367,8 +4382,9 @@ function dialVoyagerMarkersSvg(dl, rr) {
       '<rect x="' + n(-0.42) + '" y="' + n(1.23) + '" width="' + n(0.84) + '" height="' + n(0.22) + '" rx="' + n(0.03) + '" fill="' + fill + '"' + edge + '/>';
   }
   s += '<g data-voyager="logo" transform="translate(0,' + n(-5.88) + ')">' +
-    '<g transform="translate(' + n(0.10) + ',' + n(0.14) + ')" opacity=".78">' + logoParts('#0a0f1e', '', 0) + '</g>' +
-    logoParts('url(#voyLogo)', '#0d1424', 0.04) + '</g>';
+    '<g transform="translate(' + n(0.10) + ',' + n(0.14) + ')" opacity="' + (blue ? '.55' : '.78') + '">' +
+    logoParts(blue ? '#d5e2f0' : '#0a0f1e', '', 0) + '</g>' +
+    logoParts(blue ? 'url(#voyLogoBlue)' : 'url(#voyLogo)', blue ? '#dce8f4' : '#0d1424', blue ? 0.045 : 0.04) + '</g>';
   /* AUTOMATIC / MOVEMENT in white, GMT in red, centred below the hands. */
   s += '<g data-voyager="text" font-family="Arial, Helvetica, sans-serif" font-weight="600" text-anchor="middle">' +
     '<text x="' + n(0.05) + '" y="' + n(4.66) + '" dominant-baseline="central" font-size="' + n(0.78) + '" textLength="' + n(4.15) + '" lengthAdjust="spacingAndGlyphs" fill="' + shadow + '" opacity=".55">AUTOMATIC</text>' +
