@@ -2701,8 +2701,8 @@ async function run(cdp, profile) {
     indices: document.querySelector('#dcontrols [data-field="indices"]').value,
     name: document.querySelector('#dcontrols [data-field="name"]').value })`);
   check('starting from the black dial brings its look across',
-    seeded.color.toLowerCase() === '#171b20' && seeded.finish === 'matte' &&
-      seeded.indices === 'printed' && seeded.name === '7750 twelve-register dial, black',
+    seeded.color.toLowerCase() === '#050607' && seeded.finish === 'matte' &&
+      seeded.indices === 'applied' && seeded.name === '7750 twelve-register dial, black',
     JSON.stringify(seeded));
   /* A second colour for the registers, offered because this face has subdials. */
   const subControl = await evaluate(`(() => { const i = document.getElementById('dsubcolor');

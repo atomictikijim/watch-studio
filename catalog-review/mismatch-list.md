@@ -1,14 +1,14 @@
 # Mismatched photos and matched-photo render differences
 Updated 1 Jan 2027. This file comes from `catalog-review/index.html`.
 
-Current state: 443 parts in the comparison (165 reviewed close match, 25 reviewed with differences remaining, 252 photo mismatch, 1 no clean build).
+Current state: 443 parts in the comparison (166 reviewed close match, 25 reviewed with differences remaining, 251 photo mismatch, 1 no clean build).
 
-## 1. Photo mismatches — 252 parts
+## 1. Photo mismatches — 251 parts
 These photos do not show the exact catalogue part. Use the ID, part name and render to find a correct photo. Save a 300 × 300 JPEG at `catalog-review/photos/<id>.jpg`. The current photo is at `photos/<id>.jpg`. Render links open `renders/<id>.jpg`. Source links point to the page of the current (wrong) photo.
 
-Dials in this section: 59 appear to be mutated rows and 52 have no exact supplier product photo found. The evidence is in `index.html` under Mutated dials.
+Dials in this section: 59 appear to be mutated rows and 51 have no exact supplier product photo found. The evidence is in `index.html` under Mutated dials.
 
-### Dials — 111 parts (59 mutated, 52 no exact product found)
+### Dials — 110 parts (59 mutated, 51 no exact product found)
 | ID | Part | Supplier | State | Spec | Render | Current photo | Current source | What the current photo shows / why it is wrong |
 |---|---|---|---|---|---|---|---|---|
 | `d_iceblue` | Ice-blue Daytona dial | Namoki Mods | Mutated row | Ø29.0 · 3-6-9 registers · date hidden | [render](renders/d_iceblue.jpg) | [photo](photos/d_iceblue.jpg) | [Watch Dial: Vantage Tricompax Ocean Fume](https://www.namokimods.com/products/watch-dial-vantage-tricompax-ocean-fume) | Photo shows: Blue tricompax dial, silver subdials, tachymeter print. Reason: Ocean Fume tricompax substitute with tachy print and date, not the hidden-date Daytona row. |
@@ -30,7 +30,6 @@ Dials in this section: 59 appear to be mutated rows and 52 have no exact supplie
 | `d_slate_nodate` | Slate chrono dial, no date | Namoki Mods | Mutated row | Ø29.0 · 3-6-9 registers · date hidden | [render](renders/d_slate_nodate.jpg) | [photo](photos/d_slate_nodate.jpg) | [Watch Dial: Vantage Tricompax Snow Panda](https://www.namokimods.com/products/watch-dial-vantage-tricompax-snow-panda) | Photo shows: Loose silver-white tricompax dial, black tachy ring and black subdials. Reason: Snow Panda tricompax substitute, not the slate hidden-date row. |
 | `d_st19_white` | Two-register white dial | Cousins UK | No exact product found | Ø30.0 · small sec at 9 · 30-min at 3 | [render](renders/d_st19_white.jpg) | [photo](photos/d_st19_white.jpg) | [Seagull Sugess ST1901 Panda White Chronograph Sapphire, Display Back ...](https://www.amazon.ca/Seagull-Sugess-Chronograph-Sapphire-Display/dp/B0953DFZ8D) | Photo shows: Complete Success chronograph watch, white dial, two registers. Reason: Complete branded watch, not a loose ST19 dial. |
 | `d_st19_salmon` | Two-register salmon dial | Esslinger | No exact product found | Ø30.0 · small sec at 9 · 30-min at 3 | [render](renders/d_st19_salmon.jpg) | [photo](photos/d_st19_salmon.jpg) | [Watch Dial: GS Dress Sunburst Salmon – namokiMODS](https://www.namokimods.com/products/watch-dial-gs-dress-sunburst-salmon) | Photo shows: Loose salmon Namoki dress dial, batons, date at 3, no subdials. Reason: Dress dial with date and no subdials, not an ST19 two-register dial. |
-| `d_7750_black` | 7750 twelve-register dial, black | AliExpress | No exact product found | Ø30.0 · 30-min at 12 · small sec at 9 · 12-hr at 6 · date at 3 | [render](renders/d_7750_black.jpg) | [photo](photos/d_7750_black.jpg) | [Chronograph Mechanical Watch Movement 7750 Clone 3/9/12 Subdials with ...](https://www.aliexpress.com/item/1005004699893111.html) | Photo shows: 7750 clone movement with a silver dial and text overlay. Reason: Silver dial/movement substitute, not a black 7750 dial. |
 | `d_qt_blue` | Quartz sunburst blue, no date | AliExpress | Mutated row | Ø27.5 · no window · applied batons | [render](renders/d_qt_blue.jpg) | [photo](photos/d_qt_blue.jpg) | [S6d87694bf2034b998e0b2bd452d42295j.jpg](https://www.aliexpress.com/item/1005006772277574.html) | Photo shows: Blue sunray dial, applied batons, triangle 12, orange minute numerals. Reason: 28.5 mm NH dial substitute, not the 27.5 mm quartz dial. |
 | `d_qt_olive` | Quartz olive dial, no date | Namoki Mods | Mutated row | Ø27.5 · no window · Arabic numerals | [render](renders/d_qt_olive.jpg) | [photo](photos/d_qt_olive.jpg) | [Watch Dial: Spork Green](https://www.namokimods.com/products/watch-dial-spork-green) | Photo shows: Olive matte Namoki dial, Arabic 12/3/6/9 and applied batons. Reason: 28.5 mm NH Spork dial, not the 27.5 mm quartz dial. |
 | `d_qt_white` | Quartz white dial, date | Cousins UK | Mutated row | Ø27.5 · date at 3 · printed track | [render](renders/d_qt_white.jpg) | [photo](photos/d_qt_white.jpg) | [Dial, Seiko 78128009 (Cream)](https://www.cousinsuk.com/sku/index/13060305) | Photo shows: Seiko Quartz off-white dial, thin gold batons, date at 3, logo. Reason: Seiko quartz dial, not the generic Ronda quartz dial. |
@@ -289,7 +288,7 @@ Dials in this section: 59 appear to be mutated rows and 52 have no exact supplie
 | `w_coin_65` | Coin-edge crown, tap 10 | Namoki Mods | Photo mismatch — verify part | Seiko tap-10 tube · 6.5 mm · coin edge | [render](renders/w_coin_65.jpg) | [photo](photos/w_coin_65.jpg) | [SKX007 Knurled Crown: Polished Finish](https://www.namokimods.com/products/skx-knurled-crown-polished-finish) | Photo shows: Polished knurled Namoki crown with stem. Reason: Photo is a knurled Namoki SKX007 crown, not a coin-edge crown. |
 | `w_diamond_6` | Diamond crown, tap 10 | Cousins UK | Photo mismatch — verify part | Seiko tap-10 tube · 6.0 mm · diamond | [render](renders/w_diamond_6.jpg) | [photo](photos/w_diamond_6.jpg) | [SKX Crown II - 1908 Presage - 6mm - Silver \| Lucius Atelier](https://luciusatelier.com/products/skx013-crown-ii-1908-presage-6mm-silver) | Photo shows: Polished fluted dress crown with stem. Reason: Photo is a fluted Presage-style crown from another seller, not a diamond-knurl Cousins crown. |
 
-Photo mismatch total: 252
+Photo mismatch total: 251
 
 ## 2. Valid photo, render differences remain — 25 parts
 These photos passed the photo check. The render still needs a drawing fix to match the photo. Render links open `renders/<id>.jpg`; the valid photo links open `photos/<id>.jpg`.

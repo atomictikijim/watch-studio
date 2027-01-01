@@ -912,8 +912,8 @@ check('the Bliger colourways are in the catalogue, and two-tone bracelets name b
     dials.filter((p) => p.supplier === 'Bliger' && p.subColor).length === 14 &&
     dials.find((p) => p.id === 'd_bliger_vk63_white_red').accent === '#e6e9e8' &&
     dials.find((p) => p.id === 'd_bliger_vk63_white_red').band.pattern === 'weave' &&
-    /* Only the Bliger photos and the verified Namoki Fumé green, Seiko 7N42 white, AliExpress brown Yacht-Master, AliExpress sterile day-date, AliExpress blue sunray, AliExpress black sunray and Nomods waffle salmon dials show a bare open aperture. */
-    CATALOG.dials.filter((p) => p.supplier !== 'Bliger' && p.id !== 'd_green_fume' && p.id !== 'd_fume_red' && p.id !== 'd_white_mat' && p.id !== 'd_gilt' && p.id !== 'd_daydate' && p.id !== 'd_blue_sun' && p.id !== 'd_black_sun' && p.id !== 'd_waffle_salmon').every((p) => !p.dateWindow);
+    /* Only the Bliger photos and the verified Namoki Fumé green, Seiko 7N42 white, AliExpress brown Yacht-Master, AliExpress sterile day-date, AliExpress blue sunray, AliExpress black sunray, Nomods waffle salmon and eBay SWISS-MADE-TIME 7750 black dials show a bare open aperture. */
+    CATALOG.dials.filter((p) => p.supplier !== 'Bliger' && p.id !== 'd_green_fume' && p.id !== 'd_fume_red' && p.id !== 'd_white_mat' && p.id !== 'd_gilt' && p.id !== 'd_daydate' && p.id !== 'd_blue_sun' && p.id !== 'd_black_sun' && p.id !== 'd_waffle_salmon' && p.id !== 'd_7750_black').every((p) => !p.dateWindow);
 })(), 'Bliger colourway rows');
 
 const gateSrc = (fs.readFileSync(path.join(RENDERER, 'app.js'), 'utf8')
@@ -3086,8 +3086,8 @@ check('the ST1901 offers every one of its two-register dials as a starting desig
   st19Seeds.map((d) => d.id).join(' '));
 const blackSeed = context.dialDesignFromCatalogue(CATALOG.dials.find((d) => d.id === 'd_7750_black'), null);
 check('a design started from a catalogue dial copies its look, not its cut',
-  blackSeed.color === '#171b20' && blackSeed.metal === '#e6e9ec' && blackSeed.finish === 'matte' &&
-    blackSeed.indices === 'printed' && blackSeed.dateHidden === false && blackSeed.gmtTrack === true &&
+  blackSeed.color === '#050607' && blackSeed.metal === '#e6e7e2' && blackSeed.finish === 'matte' &&
+    blackSeed.indices === 'applied' && blackSeed.dateHidden === false && blackSeed.gmtTrack === true &&
     blackSeed.name === '7750 twelve-register dial, black' &&
     context.customDialPart(blackSeed, v7750Mv, null).subdials === '6912' &&
     context.customDialPart(blackSeed, v7750Mv, null).gmtTrack === false,

@@ -1327,9 +1327,12 @@ var CATALOG = {
     },
     {
       id: 'd_7750_black', name: '7750 twelve-register dial, black', family: 'v7750', dia: 30.0,
-      date: 'date3', subdials: '6912', color: '#171b20', accent: '#e6e9ec', texture: 'matte', indices: 'baton',
-      price: 44.00, supplier: 'AliExpress',
-      spec: 'Ø30.0 · 30-min at 12 · small sec at 9 · 12-hr at 6 · date at 3'
+      date: 'date3', dateLook: 'open', dateWindow: { r: 0.713, w: 2.90, h: 2.20, fw: 0, fill: '#8199a8' },
+      subdials: '6912', color: '#050607', accent: '#e6e7e2', ink: '#c8d6df', texture: 'matte',
+      sheenOpacity: 0, indices: 'applied', indexFinish: 'polished', lume: 'none', track: false,
+      centreHole: 3.20, swiss7750Kit: true,
+      price: 39.00, supplier: 'eBay', checked: '2027-01-01',
+      spec: 'Ø30.0 · 30-min at 12 · small sec at 9 · 12-hr at 6 · date at 3 · applied silver batons · white 24 h track · centre opening Ø3.20 mm'
     },
     {
       id: 'd_qt_blue', name: 'Quartz sunburst blue, no date', family: 'vh31', dia: 27.5,

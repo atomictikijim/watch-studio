@@ -1879,7 +1879,7 @@ function dialSubHandsSvg(h, dl, time, gmtOffset) {
     regs = { r: 4.55, dist: 7.50, spots: [
       { deg: 90, x: 7.50, y: 0 }, { deg: 180, x: 0, y: 7.50 }, { deg: 270, x: -7.50, y: 0 }] };
   }
-  if (dl.chrono7750Kit) {
+  if (dl.chrono7750Kit || dl.swiss7750Kit) {
     regs = { r: 4.45, dist: 8, spots: [
       { deg: 0, x: 0, y: -8 }, { deg: 270, x: -8, y: 0 }, { deg: 180, x: 0, y: 8 }] };
   }
@@ -1996,7 +1996,7 @@ function dialSubHandsSvg(h, dl, time, gmtOffset) {
 function dialSubdialsSvg(dl) {
   if (!dl || !dl.subdials) return '';
   if (dl.namokiPandaKit) return '';
-  if (dl.chrono7750Kit) return '';
+  if (dl.chrono7750Kit || dl.swiss7750Kit) return '';
   if (dl.subScale) return dialBlgSubdialsSvg(dl);
   var regs = dialRegisters(dl);
   var rSub = regs.r;
@@ -2110,7 +2110,7 @@ function dialDateWindowSvg(dl, dw) {
 
 function dialDateSvg(dl, rr) {
   if (dl && dl.namokiPandaKit) return dialPandaNamokiDateSvg(dl, rr);
-  if (dl && (dl.chrono7750Kit || dl.whiteMatKit || dl.weezRadialKit || dl.voyagerKit)) return '';
+  if (dl && (dl.chrono7750Kit || dl.swiss7750Kit || dl.whiteMatKit || dl.weezRadialKit || dl.voyagerKit)) return '';
   var s = '';
   var dw = dialDateWindow(dl, rr);
   if (dw) return dialDateWindowSvg(dl, dw);
@@ -3634,6 +3634,135 @@ function dialChronoBlueMarkersSvg(dl, rr) {
   return s;
 }
 
+/* SWISS-MADE-TIME 7750 black dial (d_7750_black): matte black face, applied faceted
+ * silver wedge markers at 1/2/4/5/7/8/10/11, white outer 1/5-second track (300 ticks,
+ * longer every fifth) with 24-hour numerals 24/2/4/6/8/10/12/14/16/18/20/22 and a dot
+ * at each odd hour; three black registers at 12/9/6 with white printed scales (30-min
+ * 30/5/10/15/20/25, 30 ticks; small seconds 60/15/30/45, 60 ticks; 12-hour 12/3/6/9,
+ * 24 ticks) and grey openings; the wide open date window at 3; SWISS and MADE either
+ * side of the 6 register; and the centre opening at the photo's measured Ø3.20 mm. The row
+ * carries centreHole 3.20 because the eBay photo's opening is about 87 px against the 805 px
+ * dial diameter; that overrides the 7750 default cut of 2.00 mm, and the slot is wider than
+ * the ETA hour wheel needs. */
+function dialSwiss7750MarkersSvg(dl, rr) {
+  var k = rr / 15;
+  var ink = dialInkHex(dl.ink) || '#c8d6df';
+  var i;
+  function n(v) { return v.toFixed(2); }
+  var s = '<defs>' +
+    '<linearGradient id="sw7750BatonL" x1="0" y1="0" x2="1" y2="0">' +
+    '<stop offset="0" stop-color="#fbf8ec"/><stop offset=".55" stop-color="#f0ecde"/>' +
+    '<stop offset="1" stop-color="#ddd7c5"/></linearGradient>' +
+    '<linearGradient id="sw7750BatonR" x1="0" y1="0" x2="1" y2="0">' +
+    '<stop offset="0" stop-color="#cfc8b4"/><stop offset=".5" stop-color="#b3ab96"/>' +
+    '<stop offset="1" stop-color="#8e8675"/></linearGradient>' +
+    '<radialGradient id="sw7750Hole" cx=".42" cy=".38" r=".68">' +
+    '<stop offset="0" stop-color="#8ba3b1"/><stop offset=".7" stop-color="#7a93a1"/>' +
+    '<stop offset="1" stop-color="#657d8b"/></radialGradient>' +
+    '<linearGradient id="sw7750Date" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="#7792a2"/><stop offset="1" stop-color="#8fa9b8"/>' +
+    '</linearGradient></defs>';
+  function swReg(cx, cy, kind) {
+    var conf = kind === 'min'
+      ? { n: 30, step: 12, out: 4.57, shortIn: 4.30, longIn: 3.93, every: 5, lr: 3.12,
+          labels: [[0, '30'], [60, '5'], [120, '10'], [180, '15'], [240, '20'], [300, '25']] }
+      : kind === 'sec'
+        ? { n: 60, step: 6, out: 4.27, shortIn: 3.95, longIn: 3.67, every: 5, lr: 2.97,
+            labels: [[0, '60'], [90, '15'], [180, '30'], [270, '45']] }
+        : { n: 24, step: 15, out: 4.57, shortIn: 4.27, longIn: 3.95, every: 6, lr: 3.17,
+            labels: [[0, '12'], [90, '3'], [180, '6'], [270, '9']] };
+    var g = '<g data-sw7750-reg="' + kind + '" transform="translate(' + n(cx * k) + ',' + n(cy * k) + ')">';
+    for (var q = 1; q <= 13; q++) {
+      g += '<circle r="' + n(q * 0.33 * k) + '" fill="none" stroke="#9db0ba" stroke-opacity=".045" stroke-width="' + n(0.06 * k) + '"/>';
+    }
+    for (var t = 0; t < conf.n; t++) {
+      var long = t % conf.every === 0;
+      g += '<line x1="0" y1="' + n(-conf.out * k) + '" x2="0" y2="' + n(-(long ? conf.longIn : conf.shortIn) * k) +
+        '" transform="rotate(' + n(t * conf.step) + ')" stroke="' + ink + '" stroke-width="' +
+        n((long ? 0.17 : 0.12) * k) + '" stroke-opacity=".95"/>';
+    }
+    conf.labels.forEach(function (l) {
+      var a = l[0] * Math.PI / 180;
+      g += '<text x="' + n(Math.sin(a) * conf.lr * k) + '" y="' + n(-Math.cos(a) * conf.lr * k) +
+        '" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, sans-serif" font-weight="600" font-size="' +
+        n(1.10 * k) + '" fill="' + ink + '">' + l[1] + '</text>';
+    });
+    g += '<circle r="' + n(0.43 * k) + '" fill="url(#sw7750Hole)" stroke="#22303a" stroke-opacity=".65" stroke-width="' +
+      n(0.08 * k) + '"/></g>';
+    return g;
+  }
+  s += swReg(0, -8, 'min') + swReg(-8, 0, 'sec') + swReg(0, 8, 'hour');
+  /* Outer 1/5-second track: 300 ticks, every fifth longer. */
+  s += '<g data-sw7750="track">';
+  for (i = 0; i < 300; i++) {
+    var major = i % 5 === 0;
+    s += '<line x1="0" y1="' + n(-13.43 * k) + '" x2="0" y2="' + n(-(major ? 12.86 : 12.98) * k) +
+      '" transform="rotate(' + n(i * 1.2) + ')" stroke="' + ink + '" stroke-width="' +
+      n((major ? 0.17 : 0.12) * k) + '" stroke-opacity=".94"/>';
+  }
+  s += '</g>';
+  /* Odd-hour dots and 24-hour numerals, tops pointing to the rim. */
+  for (i = 0; i < 12; i++) {
+    var da = (15 + i * 30) * Math.PI / 180;
+    s += '<circle cx="' + n(Math.sin(da) * 13.84 * k) + '" cy="' + n(-Math.cos(da) * 13.84 * k) +
+      '" r="' + n(0.31 * k) + '" fill="' + ink + '" opacity=".95"/>';
+  }
+  for (i = 0; i < 12; i++) {
+    var val = i === 0 ? '24' : String(i * 2);
+    s += '<g transform="rotate(' + (i * 30) + ')" data-sw7750-hour="' + (i === 0 ? '24' : i * 2) + '">' +
+      '<text x="0" y="' + n(-13.86 * k) + '" text-anchor="middle" dominant-baseline="central" ' +
+      'font-family="Arial, Helvetica, sans-serif" font-weight="600" font-size="' + n(1.12 * k) +
+      '" fill="' + ink + '">' + val + '</text></g>';
+  }
+  /* Wide open date window at 3. */
+  var dw = dl && dl.dateWindow ? dl.dateWindow : {};
+  var dwr = Number(dw.r) > 0 ? Number(dw.r) : 0.713;
+  var dww = (Number(dw.w) > 0 ? Number(dw.w) : 2.90) * k;
+  var dwh = (Number(dw.h) > 0 ? Number(dw.h) : 2.20) * k;
+  var dwx = rr * dwr;
+  s += '<g data-date="3" data-date-look="open" data-sw7750="date">' +
+    '<rect x="' + n(dwx - dww / 2) + '" y="' + n(-dwh / 2) + '" width="' + n(dww) + '" height="' + n(dwh) +
+    '" rx="' + n(0.10 * k) + '" fill="url(#sw7750Date)" stroke="#1a242b" stroke-width="' + n(0.14 * k) + '"/>' +
+    '<rect x="' + n(dwx - dww / 2 + 0.10 * k) + '" y="' + n(-dwh / 2 + 0.10 * k) + '" width="' + n(dww - 0.20 * k) +
+    '" height="' + n(dwh - 0.20 * k) + '" rx="' + n(0.06 * k) + '" fill="none" stroke="#ffffff" ' +
+    'stroke-opacity=".10" stroke-width="' + n(0.06 * k) + '"/></g>';
+  /* SWISS and MADE either side of the 6 register, tangent to the bottom arc. */
+  function swWord(word, ang, rad, len) {
+    var a = ang * Math.PI / 180;
+    var x = Math.sin(a) * rad * k, y = -Math.cos(a) * rad * k;
+    return '<text transform="rotate(' + n(ang - 180) + ' ' + n(x) + ' ' + n(y) + ')" x="' + n(x) + '" y="' + n(y) +
+      '" text-anchor="middle" dominant-baseline="central" font-family="Arial, Helvetica, sans-serif" ' +
+      'font-weight="600" font-size="' + n(0.64 * k) + '" letter-spacing="' + n(0.035 * k) +
+      '" textLength="' + n(len * k) + '" lengthAdjust="spacingAndGlyphs" fill="' + ink + '">' + word + '</text>';
+  }
+  s += '<g data-sw7750="swiss-made">' + swWord('SWISS', 203, 11.90, 2.00) +
+    swWord('MADE', 155, 11.90, 1.45) + '</g>';
+  /* Applied faceted silver wedge markers. */
+  function swPts(arr) {
+    return arr.map(function (p) { return n(p[0] * k) + ',' + n(p[1] * k); }).join(' ');
+  }
+  function swBaton(hr) {
+    var g = '<g transform="rotate(' + (hr * 30) + ')" data-sw7750-marker="' + hr + '">';
+    g += '<polygon points="' + swPts([[0, -12.55], [-0.42, -12.55], [-0.50, -12.42], [-0.04, -9.95], [0, -9.95]]) +
+      '" fill="url(#sw7750BatonL)"/>';
+    g += '<polygon points="' + swPts([[0, -12.55], [0.42, -12.55], [0.50, -12.42], [0.04, -9.95], [0, -9.95]]) +
+      '" fill="url(#sw7750BatonR)"/>';
+    g += '<polygon points="' + swPts([[-0.42, -12.55], [-0.50, -12.42], [-0.04, -9.95], [0.04, -9.95], [0.50, -12.42], [0.42, -12.55]]) +
+      '" fill="none" stroke="#6a665a" stroke-opacity=".7" stroke-width="' + n(0.07 * k) + '" stroke-linejoin="round"/>';
+    g += '<line x1="0" y1="' + n(-12.50 * k) + '" x2="0" y2="' + n(-10.02 * k) + '" stroke="#ffffff" ' +
+      'stroke-opacity=".5" stroke-width="' + n(0.06 * k) + '"/>';
+    g += '<line x1="' + n(-0.36 * k) + '" y1="' + n(-12.50 * k) + '" x2="' + n(0.36 * k) + '" y2="' + n(-12.50 * k) +
+      '" stroke="#ffffff" stroke-opacity=".55" stroke-width="' + n(0.07 * k) + '"/></g>';
+    return g;
+  }
+  [1, 2, 4, 5, 7, 8, 10, 11].forEach(function (hr) { s += swBaton(hr); });
+  var centreHole = Number(dl && dl.centreHole);
+  var holeR = isFinite(centreHole) && centreHole > 0 ? centreHole / 2 : 1.04;
+  s += '<circle data-sw7750="hole" r="' + n(holeR * k) + '" fill="url(#sw7750Hole)" stroke="#1b252c" ' +
+    'stroke-opacity=".6" stroke-width="' + n(0.09 * k) + '"/>';
+  return s;
+}
+
 /* Namoki 1016 Explorer dial (d_exp_369): charcoal matte face, 60 white printed line ticks
  * at the rim, printed white batons at every hour except 3, 6, 9 and 12, a white inverted
  * triangle at 12, white printed 3, 6 and 9 numerals, white Namoki mark below the triangle,
@@ -4595,6 +4724,7 @@ function dialIndexSvg(dl, rr) {
   if (dl.chronoOnyxKit) return dialChronoOnyxMarkersSvg(dl, rr);
   if (dl.chronoBlueKit) return dialChronoBlueMarkersSvg(dl, rr);
   if (dl.chrono7750Kit) return dialChrono7750MarkersSvg(dl, rr);
+  if (dl.swiss7750Kit) return dialSwiss7750MarkersSvg(dl, rr);
   if (dl.whiteMatKit) return dialWhiteMatMarkersSvg(dl, rr);
   if (dl.weezRadialKit) return dialWeezRadialMarkersSvg(dl, rr);
   if (dl.fieldKit) return dialFieldMarkersSvg(dl, rr);
