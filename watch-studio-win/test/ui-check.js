@@ -229,8 +229,9 @@ async function run(cdp, profile) {
   const tickedCount = await evaluate(`document.getElementById('proofcount').textContent`);
   const tickedDay = await evaluate(`(() => { const d = document.querySelector('#proof .proofrow.done .proofday');
     return d ? d.textContent : ''; })()`);
+  const todayStamp = await evaluate(`new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })`);
   check('ticking an item counts it and stamps the day',
-    tickedCount === '1 of 8' && /2026/.test(tickedDay), tickedCount + ' · ' + tickedDay);
+    tickedCount === '1 of 8' && tickedDay === todayStamp, tickedCount + ' · ' + tickedDay + ' (today ' + todayStamp + ')');
 
   await sleep(500);
   const proofSaved = await evaluate(`(() => { const s = window.desktop.loadState(); return s && s.proof; })()`);
@@ -4723,6 +4724,1965 @@ async function run(cdp, profile) {
       bits[1].indexOf('url(#') === 0 && bits[3] === outline;
     check('a bare case draws its front frame in the finish of the case (' + id + ')', same, bare);
   }
+
+  /* ---------------- Mercedes hands match the Namoki Mods photo ---------------- */
+
+  /* The photo shows a ringed, lume-filled hour hand with a pointed spear tip and three-spoke
+   * star, a plain sword minute hand with a long lume window and no ring, and a thin seconds
+   * hand with a lume dot in a metal ring. Read the three rotating hand groups back. */
+  const mercedesBuild = {
+    format: 'watch-studio-build', version: 1, name: 'h_mercedes review',
+    build: { style: 'diver', parts: { movement: 'nh35', case: 'c40diver', dial: 'd_black_sun',
+      hands: 'h_mercedes', crystal: 'x_sapph_flat', crown: 'w_sii_dt', strap: 's_bracelet' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(mercedesBuild))})`);
+  const mercedesHands = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const groups = [...root.children].filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    const shape = (g) => ({ polygons: g ? g.querySelectorAll('polygon').length : -1,
+      circles: g ? g.querySelectorAll('circle').length : -1,
+      lines: g ? g.querySelectorAll('line').length : -1,
+      rects: g ? g.querySelectorAll('rect').length : -1 });
+    return { count: groups.length, hour: shape(groups[0]), minute: shape(groups[1]), second: shape(groups[2]) };
+  })()`);
+  check('Mercedes hands draw a ringed spear hour hand, a plain sword minute hand and a lume-dot seconds hand',
+    !!mercedesHands && mercedesHands.count === 3 &&
+      mercedesHands.hour.polygons === 2 && mercedesHands.hour.circles === 1 &&
+      mercedesHands.hour.lines === 6 && mercedesHands.hour.rects === 2 &&
+      mercedesHands.minute.polygons === 1 && mercedesHands.minute.circles === 0 && mercedesHands.minute.rects === 1 &&
+      mercedesHands.second.circles === 3 && mercedesHands.second.lines === 2 && mercedesHands.second.polygons === 0,
+    JSON.stringify(mercedesHands));
+
+  /* ---------------- Baton hands match the Namoki Mods photo ---------------- */
+
+  /* The photo shows straight flat baton hour and minute hands with lume windows, and a
+   * plain tapered needle seconds hand with a flat tail and no lume dot or lollipop. */
+  const batonBuild = {
+    format: 'watch-studio-build', version: 1, name: 'h_baton review',
+    build: { style: 'diver', parts: { movement: 'nh35', case: 'c40diver', dial: 'd_black_sun',
+      hands: 'h_baton', crystal: 'x_sapph_flat', crown: 'w_sii_dt', strap: 's_bracelet' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(batonBuild))})`);
+  const batonHands = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const groups = [...root.children].filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    const shape = (g) => ({ polygons: g ? g.querySelectorAll('polygon').length : -1,
+      circles: g ? g.querySelectorAll('circle').length : -1,
+      lines: g ? g.querySelectorAll('line').length : -1,
+      rects: g ? g.querySelectorAll('rect').length : -1,
+      lumeRects: g ? g.querySelectorAll('rect[fill="#d9dbd5"]').length : -1 });
+    return { count: groups.length, hour: shape(groups[0]), minute: shape(groups[1]), second: shape(groups[2]) };
+  })()`);
+  check('Baton hands draw flat baton hour and minute hands with lume windows and a plain tapered needle seconds hand',
+    !!batonHands && batonHands.count === 3 &&
+      batonHands.hour.rects === 2 && batonHands.hour.lumeRects === 1 &&
+      batonHands.hour.circles === 0 && batonHands.hour.polygons === 0 &&
+      batonHands.minute.rects === 2 && batonHands.minute.lumeRects === 1 &&
+      batonHands.minute.circles === 0 && batonHands.minute.polygons === 0 &&
+      batonHands.second.polygons === 1 && batonHands.second.rects === 1 &&
+      batonHands.second.circles === 0 && batonHands.second.lines === 0,
+    JSON.stringify(batonHands));
+
+  /* ---------------- VK gold baton chrono hands match the Namoki Mods photo ---------------- */
+
+  /* The photo shows equal-width gold baton hour and minute hands with grey lume windows, a
+   * tapered gold chronograph needle with a flat tail (no lollipop), and three small gold
+   * sub-dial needles with round hubs. */
+  const chronoGoldBuild = {
+    format: 'watch-studio-build', version: 1, name: 'h_chrono_gold review',
+    build: { style: 'daytona', parts: { movement: 'vk63', case: 'c39daytona', dial: 'd_panda',
+      hands: 'h_chrono_gold', crystal: 'x_sapph_flat', crown: 'w_sii_dt', strap: 's_bracelet' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(chronoGoldBuild))})`);
+  const chronoGoldHands = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const kids = [...root.children];
+    const groups = kids.filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    const subs = kids.filter((n) => n.tagName === 'g' && /^translate\\(/.test(n.getAttribute('transform') || ''));
+    const shape = (g) => ({ polygons: g ? g.querySelectorAll('polygon').length : -1,
+      circles: g ? g.querySelectorAll('circle').length : -1,
+      lines: g ? g.querySelectorAll('line').length : -1,
+      rects: g ? g.querySelectorAll('rect').length : -1,
+      lumeRects: g ? g.querySelectorAll('rect[fill="#b0a793"]').length : -1 });
+    return { count: groups.length, hour: shape(groups[0]), minute: shape(groups[1]), centre: shape(groups[2]),
+      subCount: subs.length, sub: shape(subs[0]) };
+  })()`);
+  check('VK gold baton chrono hands draw equal-width lume batons, a plain tapered centre needle and three hub sub-dial needles',
+    !!chronoGoldHands && chronoGoldHands.count === 3 &&
+      chronoGoldHands.hour.rects === 2 && chronoGoldHands.hour.lumeRects === 1 &&
+      chronoGoldHands.minute.rects === 2 && chronoGoldHands.minute.lumeRects === 1 &&
+      chronoGoldHands.centre.polygons === 1 && chronoGoldHands.centre.rects === 1 &&
+      chronoGoldHands.centre.circles === 0 && chronoGoldHands.centre.lines === 0 &&
+      chronoGoldHands.subCount === 3 && chronoGoldHands.sub.polygons === 1 &&
+      chronoGoldHands.sub.rects === 1 && chronoGoldHands.sub.circles === 2 && chronoGoldHands.sub.lines === 0,
+    JSON.stringify(chronoGoldHands));
+
+  /* ---------------- Ronda baton hands match the eBay photo ---------------- */
+
+  /* The photo shows straight baton hour and minute hands with a ring hub, a long lume
+   * window toward the tip, a short narrow beak tip and no tail past the pivot, plus a thin
+   * seconds needle with an open ring counterweight on its tail. */
+  const rondaBatonBuild = {
+    format: 'watch-studio-build', version: 1, name: 'h_ronda_baton review',
+    build: { style: 'diver', parts: { movement: 'r515', case: 'c36quartz', dial: 'd_qt_ivory',
+      hands: 'h_ronda_baton', crystal: 'x_sapph_30', crown: 'w_sii_dt', strap: 's_leather_18' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(rondaBatonBuild))})`);
+  const rondaBatonHands = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const groups = [...root.children].filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    const shape = (g) => ({ polygons: g ? g.querySelectorAll('polygon').length : -1,
+      circles: g ? g.querySelectorAll('circle').length : -1,
+      lines: g ? g.querySelectorAll('line').length : -1,
+      rects: g ? g.querySelectorAll('rect').length : -1,
+      lumeRects: g ? g.querySelectorAll('rect[fill="#becedd"]').length : -1,
+      ringCircles: g ? g.querySelectorAll('circle[fill="none"]').length : -1 });
+    return { count: groups.length, hour: shape(groups[0]), minute: shape(groups[1]), second: shape(groups[2]) };
+  })()`);
+  check('Ronda baton hands draw beak-tipped lume batons with no tail and a ring-counterweight seconds needle',
+    !!rondaBatonHands && rondaBatonHands.count === 3 &&
+      rondaBatonHands.hour.polygons === 1 && rondaBatonHands.hour.rects === 1 &&
+      rondaBatonHands.hour.lumeRects === 1 && rondaBatonHands.hour.circles === 0 &&
+      rondaBatonHands.minute.polygons === 1 && rondaBatonHands.minute.rects === 1 &&
+      rondaBatonHands.minute.lumeRects === 1 && rondaBatonHands.minute.circles === 0 &&
+      rondaBatonHands.second.polygons === 1 && rondaBatonHands.second.rects === 1 &&
+      rondaBatonHands.second.circles === 2 && rondaBatonHands.second.ringCircles === 2 &&
+      rondaBatonHands.second.lumeRects === 0,
+    JSON.stringify(rondaBatonHands));
+
+  /* ---------------- Gilt Mercedes hands match the Namoki Mods photo ---------------- */
+
+  /* The photo shows the same Mercedes family in a pale gilt finish: a lume-filled ring hour
+   * hand with a thicker rim, a slim sword minute hand with a narrow lume window, and a fine
+   * seconds needle with a lume-dot ring and a round tail weight. Lengths follow the photo:
+   * short hour, long minute, slightly longer seconds. */
+  const mercedesGiltBuild = {
+    format: 'watch-studio-build', version: 1, name: 'h_mercedes_gilt review',
+    build: { style: 'diver', parts: { movement: 'nh35', case: 'c40diver', dial: 'd_black_sun',
+      hands: 'h_mercedes_gilt', crystal: 'x_sapph_flat', crown: 'w_sii_dt', strap: 's_bracelet' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(mercedesGiltBuild))})`);
+  const mercedesGiltHands = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const groups = [...root.children].filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    const shape = (g) => ({ polygons: g ? g.querySelectorAll('polygon').length : -1,
+      circles: g ? g.querySelectorAll('circle').length : -1,
+      lines: g ? g.querySelectorAll('line').length : -1,
+      rects: g ? g.querySelectorAll('rect').length : -1,
+      lumeRects: g ? g.querySelectorAll('rect[fill="#e6e7d4"]').length : -1,
+      lumeCircles: g ? g.querySelectorAll('circle[fill="#e6e7d4"]').length : -1,
+      lumePolygons: g ? g.querySelectorAll('polygon[fill="#e6e7d4"]').length : -1 });
+    let blade = 0;
+    const mp = groups[1] && groups[1].querySelector('polygon');
+    if (mp) {
+      const xs = (mp.getAttribute('points') || '').trim().split(' ')
+        .map((p) => Math.abs(Number(p.split(',')[0])));
+      blade = Math.max(...xs);
+    }
+    const row = CATALOG.hands.find((h) => h.id === 'h_mercedes_gilt');
+    return { count: groups.length, hour: shape(groups[0]), minute: shape(groups[1]), second: shape(groups[2]),
+      blade, len: row && row.len, lume: row && row.lume };
+  })()`);
+  check('Gilt Mercedes hands draw a lume-filled ring hour hand, a slim lume-window minute hand and photo lengths',
+    !!mercedesGiltHands && mercedesGiltHands.count === 3 &&
+      mercedesGiltHands.hour.polygons === 2 && mercedesGiltHands.hour.circles === 1 &&
+      mercedesGiltHands.hour.lines === 6 && mercedesGiltHands.hour.rects === 2 &&
+      mercedesGiltHands.hour.lumeRects === 1 && mercedesGiltHands.hour.lumeCircles === 1 &&
+      mercedesGiltHands.hour.lumePolygons === 1 &&
+      mercedesGiltHands.minute.polygons === 1 && mercedesGiltHands.minute.circles === 0 &&
+      mercedesGiltHands.minute.rects === 1 && mercedesGiltHands.minute.lumeRects === 1 &&
+      mercedesGiltHands.second.circles === 3 && mercedesGiltHands.second.lumeCircles === 1 &&
+      mercedesGiltHands.blade < mercedesGiltHands.len.m * 0.07 &&
+      mercedesGiltHands.len.h === 8.2 && mercedesGiltHands.len.m === 12.5 &&
+      mercedesGiltHands.len.s === 13.2 && mercedesGiltHands.lume === '#e6e7d4',
+    JSON.stringify(mercedesGiltHands));
+
+  /* ---------------- White Mercedes hands match the AliExpress photo ---------------- */
+
+  /* The photo shows a white Mercedes set with green C3 lume for NH35/34/36: a lume-filled
+   * ring hour hand with the ring near the tip and a slim shaft, a sword minute hand with a
+   * wide lume window, and a fine seconds needle with a bigger lollipop ring and a long ball
+   * tail. Lengths follow the photo: 8.8/12.5/12.7 mm. */
+  const mercedesWhiteBuild = {
+    format: 'watch-studio-build', version: 1, name: 'h_mercedes_white review',
+    build: { style: 'diver', parts: { movement: 'nh35', case: 'c40diver', dial: 'd_black_sun',
+      hands: 'h_mercedes_white', crystal: 'x_sapph_flat', crown: 'w_sii_dt', strap: 's_bracelet' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(mercedesWhiteBuild))})`);
+  const mercedesWhiteHands = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const groups = [...root.children].filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    const shape = (g) => ({ polygons: g ? g.querySelectorAll('polygon').length : -1,
+      circles: g ? g.querySelectorAll('circle').length : -1,
+      lines: g ? g.querySelectorAll('line').length : -1,
+      rects: g ? g.querySelectorAll('rect').length : -1,
+      lumeRects: g ? g.querySelectorAll('rect[fill="#e3e6d1"]').length : -1,
+      lumeCircles: g ? g.querySelectorAll('circle[fill="#e3e6d1"]').length : -1,
+      lumePolygons: g ? g.querySelectorAll('polygon[fill="#e3e6d1"]').length : -1 });
+    const num = (el, a) => Number(el && el.getAttribute(a));
+    const mp = groups[1] && groups[1].querySelector('polygon');
+    let blade = 0;
+    if (mp) blade = Math.max(...(mp.getAttribute('points') || '').trim().split(' ')
+      .map((p) => Math.abs(Number(p.split(',')[0]))));
+    const hr = groups[0] && groups[0].querySelector('circle');
+    const hrRect = groups[0] && groups[0].querySelector('rect');
+    const mr = groups[1] && groups[1].querySelector('rect[fill="#e3e6d1"]');
+    const secCircles = groups[2] ? [...groups[2].querySelectorAll('circle')] : [];
+    const ball = secCircles.length ? secCircles[secCircles.length - 1] : null;
+    const row = CATALOG.hands.find((h) => h.id === 'h_mercedes_white');
+    return { count: groups.length, hour: shape(groups[0]), minute: shape(groups[1]), second: shape(groups[2]),
+      blade, lumeHalf: num(mr, 'width') / 2, ringR: num(hr, 'r') + num(hr, 'stroke-width') / 2,
+      ringCy: Math.abs(num(hr, 'cy')), shaftHalf: Math.abs(num(hrRect, 'x')),
+      ballR: num(ball, 'r'), ballCy: num(ball, 'cy'),
+      len: row && row.len, lume: row && row.lume, color: row && row.color };
+  })()`);
+  check('White Mercedes hands draw the photo ring, wide lume blade and long-tail seconds at photo lengths',
+    !!mercedesWhiteHands && mercedesWhiteHands.count === 3 &&
+      mercedesWhiteHands.hour.polygons === 2 && mercedesWhiteHands.hour.circles === 1 &&
+      mercedesWhiteHands.hour.lines === 6 && mercedesWhiteHands.hour.rects === 2 &&
+      mercedesWhiteHands.hour.lumeRects === 1 && mercedesWhiteHands.hour.lumeCircles === 1 &&
+      mercedesWhiteHands.hour.lumePolygons === 1 &&
+      mercedesWhiteHands.minute.polygons === 1 && mercedesWhiteHands.minute.circles === 0 &&
+      mercedesWhiteHands.minute.rects === 1 && mercedesWhiteHands.minute.lumeRects === 1 &&
+      mercedesWhiteHands.second.circles === 3 && mercedesWhiteHands.second.lumeCircles === 1 &&
+      mercedesWhiteHands.ringCy > mercedesWhiteHands.len.h * 0.62 &&
+      mercedesWhiteHands.ringCy < mercedesWhiteHands.len.h * 0.68 &&
+      mercedesWhiteHands.ringR > mercedesWhiteHands.len.h * 0.14 &&
+      mercedesWhiteHands.ringR < mercedesWhiteHands.len.h * 0.17 &&
+      mercedesWhiteHands.shaftHalf < mercedesWhiteHands.len.h * 0.07 &&
+      mercedesWhiteHands.lumeHalf > mercedesWhiteHands.blade * 0.5 &&
+      mercedesWhiteHands.lumeHalf < mercedesWhiteHands.blade * 0.8 &&
+      mercedesWhiteHands.ballCy > mercedesWhiteHands.len.s * 0.3 &&
+      mercedesWhiteHands.ballR < mercedesWhiteHands.len.s * 0.04 &&
+      mercedesWhiteHands.len.h === 8.8 && mercedesWhiteHands.len.m === 12.5 &&
+      mercedesWhiteHands.len.s === 12.7 && mercedesWhiteHands.lume === '#e3e6d1' &&
+      mercedesWhiteHands.color === '#f2f4f6',
+    JSON.stringify(mercedesWhiteHands));
+
+  /* ---------------- Gilt baton hands match the Watch-Modz photo ---------------- */
+
+  /* The photo shows polished gold baton hands for NH35 with BGW9 lume: blades that taper
+   * from the tip to a ring hub, long lume slots that start near the tip, and long tail
+   * stubs wider than the blade; the seconds needle tapers to a point and has no lume.
+   * Lengths follow the photo: 7.8/12.0/12.6 mm. */
+  const batonGiltBuild = {
+    format: 'watch-studio-build', version: 1, name: 'h_baton_gilt review',
+    build: { style: 'diver', parts: { movement: 'nh35', case: 'c40diver', dial: 'd_black_sun',
+      hands: 'h_baton_gilt', crystal: 'x_sapph_flat', crown: 'w_sii_dt', strap: 's_bracelet' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(batonGiltBuild))})`);
+  const batonGiltHands = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const groups = [...root.children].filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    const shape = (g) => ({ polygons: g ? g.querySelectorAll('polygon').length : -1,
+      circles: g ? g.querySelectorAll('circle').length : -1,
+      lines: g ? g.querySelectorAll('line').length : -1,
+      rects: g ? g.querySelectorAll('rect').length : -1,
+      lumeRects: g ? g.querySelectorAll('rect[fill="#ecead8"]').length : -1 });
+    const halves = (el) => [...new Set((el.getAttribute('points') || '').trim().split(' ')
+      .map((p) => Math.abs(Number(p.split(',')[0]))))].sort((a, b) => a - b);
+    const hp = groups[0] && groups[0].querySelector('polygon');
+    const hx = hp ? halves(hp) : [0, 0];
+    const hr = groups[0] ? [...groups[0].querySelectorAll('rect')] : [];
+    const htail = hr.find((r) => Number(r.getAttribute('y')) === 0);
+    const hlume = hr.find((r) => r.getAttribute('fill') === '#ecead8');
+    const sp = groups[2] && groups[2].querySelector('polygon');
+    const sx = sp ? halves(sp) : [0, 0];
+    const srect = groups[2] && groups[2].querySelector('rect');
+    const row = CATALOG.hands.find((h) => h.id === 'h_baton_gilt');
+    return { count: groups.length, hour: shape(groups[0]), minute: shape(groups[1]), second: shape(groups[2]),
+      hTipHalf: hx[0], hBaseHalf: hx[hx.length - 1],
+      hTailW: Number(htail && htail.getAttribute('width')), hTailH: Number(htail && htail.getAttribute('height')),
+      hLumeY: hlume ? Number(hlume.getAttribute('y')) : 0,
+      sTipHalf: sx[0], sHubHalf: sx[sx.length - 1],
+      sTailW: Number(srect && srect.getAttribute('width')), sTailH: Number(srect && srect.getAttribute('height')),
+      len: row && row.len, lume: row && row.lume, color: row && row.color };
+  })()`);
+  check('Gilt baton hands draw tapered gold blades with tip-side lume slots, long tail stubs and a pointed seconds needle',
+    !!batonGiltHands && batonGiltHands.count === 3 &&
+      batonGiltHands.hour.polygons === 1 && batonGiltHands.hour.rects === 2 && batonGiltHands.hour.circles === 1 &&
+      batonGiltHands.hour.lumeRects === 1 &&
+      batonGiltHands.minute.polygons === 1 && batonGiltHands.minute.rects === 2 && batonGiltHands.minute.circles === 1 &&
+      batonGiltHands.minute.lumeRects === 1 &&
+      batonGiltHands.second.polygons === 1 && batonGiltHands.second.rects === 1 && batonGiltHands.second.circles === 1 &&
+      batonGiltHands.second.lumeRects === 0 &&
+      batonGiltHands.hTipHalf < batonGiltHands.hBaseHalf &&
+      batonGiltHands.hTailW > batonGiltHands.hBaseHalf * 2 &&
+      batonGiltHands.hTailH > 2.5 &&
+      batonGiltHands.hLumeY < -batonGiltHands.len.h * 0.9 &&
+      batonGiltHands.sTipHalf < batonGiltHands.sHubHalf * 0.5 &&
+      batonGiltHands.sTailH > 3.5 && batonGiltHands.sTailW < 0.6 &&
+      batonGiltHands.len.h === 7.8 && batonGiltHands.len.m === 12.0 &&
+      batonGiltHands.len.s === 12.6 && batonGiltHands.lume === '#ecead8' &&
+      batonGiltHands.color === '#e3c63d',
+    JSON.stringify(batonGiltHands));
+
+  /* ---------------- Gilt dauphine hands match the Namoki Mods photo ---------------- */
+
+  /* The photo shows polished gilt pitched dauphine hands with no lume: hour and minute
+   * blades that widen from the tip to a broad hub hole and end in a short pointed tail,
+   * and a flat seconds needle that narrows to the tip, over a round hub boss, with a
+   * paddle tail and no lume dot. Lengths follow the listing and the photo: 8.5/12.5/12.5 mm. */
+  const dauphineGiltBuild = {
+    format: 'watch-studio-build', version: 1, name: 'h_dauphine_gilt review',
+    build: { style: 'diver', parts: { movement: 'nh35', case: 'c40diver', dial: 'd_black_sun',
+      hands: 'h_dauphine_gilt', crystal: 'x_sapph_flat', crown: 'w_sii_dt', strap: 's_bracelet' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(dauphineGiltBuild))})`);
+  const dauphineGiltHands = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const groups = [...root.children].filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    const shape = (g) => ({ polygons: g ? g.querySelectorAll('polygon').length : -1,
+      circles: g ? g.querySelectorAll('circle').length : -1,
+      lines: g ? g.querySelectorAll('line').length : -1,
+      rects: g ? g.querySelectorAll('rect').length : -1 });
+    const ptsOf = (g) => { const p = g ? g.querySelector('polygon') : null;
+      return p ? (p.getAttribute('points') || '').trim().split(' ').map((q) => q.split(',').map(Number)) : []; };
+    const blade = (g) => { const pts = ptsOf(g);
+      if (!pts.length) return { w: 0, tail: 0, tip: 0 };
+      return { half: Math.max(...pts.map((p) => Math.abs(p[0]))),
+        tail: Math.max(...pts.map((p) => p[1])), tip: Math.min(...pts.map((p) => p[1])) }; };
+    const spare = (g) => { const pts = ptsOf(g);
+      if (!pts.length) return { tipHalf: 0, hubHalf: 0 };
+      const tipY = Math.min(...pts.map((p) => p[1]));
+      const row = (y) => Math.abs(pts.find((p) => p[1] === y)[0]);
+      return { tipHalf: row(tipY), hubHalf: row(0) }; };
+    const hb = blade(groups[0]), mb = blade(groups[1]), sb = spare(groups[2]);
+    const srect = groups[2] ? groups[2].querySelector('rect') : null;
+    const boss = groups[2] ? groups[2].querySelector('circle') : null;
+    const row = CATALOG.hands.find((h) => h.id === 'h_dauphine_gilt');
+    return { count: groups.length, hour: shape(groups[0]), minute: shape(groups[1]), second: shape(groups[2]),
+      hHalf: hb.half, hTail: hb.tail, hTip: hb.tip, mHalf: mb.half, mTail: mb.tail, mTip: mb.tip,
+      sTipHalf: sb.tipHalf, sHubHalf: sb.hubHalf,
+      sTailW: Number(srect && srect.getAttribute('width')), sTailH: Number(srect && srect.getAttribute('height')),
+      bossR: Number(boss && boss.getAttribute('r')),
+      len: row && row.len, color: row && row.color, price: row && row.price, lume: row && row.lume };
+  })()`);
+  check('Gilt dauphine hands draw pitched blades widest at the hub hole, short pointed tails and a paddle-tail seconds needle',
+    !!dauphineGiltHands && dauphineGiltHands.count === 3 &&
+      dauphineGiltHands.hour.polygons === 2 && dauphineGiltHands.hour.rects === 0 &&
+      dauphineGiltHands.minute.polygons === 2 && dauphineGiltHands.minute.rects === 0 &&
+      dauphineGiltHands.second.polygons === 1 && dauphineGiltHands.second.rects === 1 &&
+      dauphineGiltHands.second.circles === 1 && dauphineGiltHands.second.lines === 0 &&
+      dauphineGiltHands.hHalf > 1.1 && dauphineGiltHands.hHalf < 1.2 &&
+      dauphineGiltHands.hHalf > dauphineGiltHands.mHalf &&
+      dauphineGiltHands.mHalf > 0.85 && dauphineGiltHands.mHalf < 0.93 &&
+      dauphineGiltHands.hTail > 2.5 && dauphineGiltHands.hTail < 2.7 &&
+      dauphineGiltHands.mTail > 2.5 && dauphineGiltHands.mTail < 2.7 &&
+      Math.abs(dauphineGiltHands.hTip) === 8.5 && Math.abs(dauphineGiltHands.mTip) === 12.5 &&
+      dauphineGiltHands.sHubHalf > dauphineGiltHands.sTipHalf * 2 &&
+      dauphineGiltHands.sTailH > 3.0 && dauphineGiltHands.sTailW < 0.8 &&
+      dauphineGiltHands.bossR > 0.5 && dauphineGiltHands.bossR < 0.65 &&
+      dauphineGiltHands.len.h === 8.5 && dauphineGiltHands.len.m === 12.5 &&
+      dauphineGiltHands.len.s === 12.5 && dauphineGiltHands.color === '#e3d2af' &&
+      dauphineGiltHands.price === 27 && dauphineGiltHands.lume === undefined,
+    JSON.stringify(dauphineGiltHands));
+
+  /* ---------------- Rose-gold leaf hands match the Namoki Mods photo ---------------- */
+
+  /* The photo shows polished rose-gold leaf hands with no lume: hour and minute blades that
+   * swell to their widest point and narrow into an open ring hub (no tail), and a seconds
+   * hand with a thin tapering needle, a round hub boss with a pin hole, and a paddle tail
+   * with a bevelled end. Lengths follow the listing and the photo: 9/13/13 mm. */
+  const leafRoseBuild = {
+    format: 'watch-studio-build', version: 1, name: 'h_leaf_rose review',
+    build: { style: 'diver', parts: { movement: 'nh35', case: 'c40diver', dial: 'd_black_sun',
+      hands: 'h_leaf_rose', crystal: 'x_sapph_flat', crown: 'w_sii_dt', strap: 's_bracelet' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(leafRoseBuild))})`);
+  const leafRoseHands = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const groups = [...root.children].filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    const shape = (g) => ({ paths: g ? g.querySelectorAll('path').length : -1,
+      polygons: g ? g.querySelectorAll('polygon').length : -1,
+      circles: g ? g.querySelectorAll('circle').length : -1,
+      lines: g ? g.querySelectorAll('line').length : -1,
+      rects: g ? g.querySelectorAll('rect').length : -1 });
+    const blade = (g) => { const p = g ? g.querySelector('path') : null;
+      const d = p ? (p.getAttribute('d') || '') : '';
+      const n = d.match(/-?\\d+(?:\\.\\d+)?/g) || [];
+      const ring = g ? g.querySelector('circle') : null;
+      return { tip: Number(n[1]), half: Number(n[4]), wy: Number(n[5]), neck: Number(n[8]), ringR: Number(n[9]),
+        ring: Number(ring && ring.getAttribute('r')), ringW: Number(ring && ring.getAttribute('stroke-width')) }; };
+    const hb = blade(groups[0]), mb = blade(groups[1]);
+    const polys = groups[2] ? [...groups[2].querySelectorAll('polygon')].map((p) => (p.getAttribute('points') || '').trim().split(' ').map((q) => q.split(',').map(Number))) : [];
+    const needles = polys[0] || [], paddle = polys[1] || [];
+    const circles = groups[2] ? [...groups[2].querySelectorAll('circle')].map((c) => Number(c.getAttribute('r'))) : [];
+    const needleHalf = (row) => [...new Set(needles.map((p) => p[1] === row ? Math.abs(p[0]) : null).filter((v) => v !== null))];
+    const row = CATALOG.hands.find((h) => h.id === 'h_leaf_rose');
+    return { count: groups.length, hour: shape(groups[0]), minute: shape(groups[1]), second: shape(groups[2]),
+      hTip: hb.tip, hHalf: hb.half, hWy: hb.wy, hNeck: hb.neck, hRingR: hb.ringR, hRing: hb.ring, hRingW: hb.ringW,
+      mTip: mb.tip, mHalf: mb.half, mWy: mb.wy, mNeck: mb.neck, mRingR: mb.ringR, mRing: mb.ring, mRingW: mb.ringW,
+      sTipHalf: Math.min(...needles.map((p) => Math.abs(p[0]))),
+      sHubHalf: Math.max(...needles.map((p) => Math.abs(p[0]))),
+      sTail: Math.max(...paddle.map((p) => p[1])), sTailW: Math.max(...paddle.map((p) => Math.abs(p[0]))),
+      sCircles: circles.sort((a, b) => a - b),
+      len: row && row.len, color: row && row.color, price: row && row.price, lume: row && row.lume };
+  })()`);
+  check('Rose-gold leaf hands draw swelled blades into open ring hubs and a bossed seconds hand with a paddle tail',
+    !!leafRoseHands && leafRoseHands.count === 3 &&
+      leafRoseHands.hour.paths === 2 && leafRoseHands.hour.circles === 1 &&
+      leafRoseHands.hour.polygons === 0 && leafRoseHands.hour.rects === 0 &&
+      leafRoseHands.minute.paths === 2 && leafRoseHands.minute.circles === 1 &&
+      leafRoseHands.minute.polygons === 0 && leafRoseHands.minute.rects === 0 &&
+      leafRoseHands.second.polygons === 2 && leafRoseHands.second.circles === 2 &&
+      leafRoseHands.second.rects === 0 && leafRoseHands.second.lines === 0 &&
+      leafRoseHands.hTip === -9 && leafRoseHands.mTip === -13 &&
+      leafRoseHands.hHalf > 0.42 && leafRoseHands.hHalf < 0.44 &&
+      leafRoseHands.mHalf > 0.40 && leafRoseHands.mHalf < 0.42 &&
+      leafRoseHands.hWy > -3.75 && leafRoseHands.hWy < -3.64 &&
+      leafRoseHands.hNeck > 0.28 && leafRoseHands.hNeck < 0.3 &&
+      leafRoseHands.mNeck > 0.24 && leafRoseHands.mNeck < 0.26 &&
+      leafRoseHands.hRingR === -1.11 && leafRoseHands.hRing >= 0.95 && leafRoseHands.hRing <= 0.96 &&
+      leafRoseHands.hRingW > 0.3 && leafRoseHands.hRingW < 0.32 &&
+      leafRoseHands.mRingR === -0.86 && leafRoseHands.mRing >= 0.65 && leafRoseHands.mRing <= 0.66 &&
+      leafRoseHands.mRingW > 0.4 && leafRoseHands.mRingW < 0.42 &&
+      leafRoseHands.sTipHalf > 0.1 && leafRoseHands.sTipHalf < 0.12 &&
+      leafRoseHands.sHubHalf > 0.19 && leafRoseHands.sHubHalf < 0.21 &&
+      leafRoseHands.sTail > 4.6 && leafRoseHands.sTail < 4.65 &&
+      leafRoseHands.sTailW > 0.3 && leafRoseHands.sTailW < 0.32 &&
+      leafRoseHands.sCircles.length === 2 && leafRoseHands.sCircles[0] > 0.17 &&
+      leafRoseHands.sCircles[0] < 0.19 && leafRoseHands.sCircles[1] > 0.68 && leafRoseHands.sCircles[1] < 0.7 &&
+      leafRoseHands.len.h === 9 && leafRoseHands.len.m === 13 &&
+      leafRoseHands.len.s === 13 && leafRoseHands.color === '#e1c5aa' &&
+      leafRoseHands.price === 22 && leafRoseHands.lume === undefined,
+    JSON.stringify(leafRoseHands));
+
+  /* ---------------- GMT pencil hands match the Etsy photo ---------------- */
+
+  /* The photo shows heat-blued pencil hands with ring hubs and a steel GMT hand: the hour blade
+   * is 1.32 mm wide at 5.5 mm from the pivot into a 2.60 mm ring; the minute blade is 1.14 mm
+   * wide at 7.4 mm into a 2.16 mm ring; the seconds hand is a thin needle with a 1.36 mm hub
+   * dot and an 8.0 mm tail ending in a 1.58 mm crescent that opens away from the pivot; the GMT
+   * hand is steel with a wire ring 3.00 mm across and a solid blue arrowhead, with no lume.
+   * Lengths follow the photo with the minute anchored at 12.7 mm: 8.6/12.7/13.4 + 12.3 mm GMT. */
+  const gmtPencilBuild = {
+    format: 'watch-studio-build', version: 1, name: 'h_gmt_pencil review',
+    build: { style: 'diver', parts: { movement: 'nh34', case: 'c40diver', dial: 'd_gmt_black',
+      hands: 'h_gmt_pencil', crystal: 'x_sapph_flat', crown: 'w_sii_dt', strap: 's_bracelet' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(gmtPencilBuild))})`);
+  const gmtPencilHands = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const groups = [...root.children].filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    const shape = (g) => ({ polygons: g ? g.querySelectorAll('polygon').length : -1,
+      circles: g ? g.querySelectorAll('circle').length : -1,
+      lines: g ? g.querySelectorAll('line').length : -1,
+      rects: g ? g.querySelectorAll('rect').length : -1,
+      paths: g ? g.querySelectorAll('path').length : -1 });
+    const blade = (g) => { const p = g ? g.querySelector('polygon') : null;
+      const pts = p ? (p.getAttribute('points') || '').trim().split(' ').map((q) => q.split(',').map(Number)) : [];
+      const ring = g ? g.querySelector('circle') : null;
+      return { tip: pts.length ? Math.min(...pts.map((s) => s[1])) : 0,
+        half: pts.length ? Math.max(...pts.map((s) => Math.abs(s[0]))) : 0, pts: pts.length,
+        ring: Number(ring && ring.getAttribute('r')), ringW: Number(ring && ring.getAttribute('stroke-width')) }; };
+    const hb = blade(groups[0]), mb = blade(groups[1]);
+    const sLines = groups[2] ? [...groups[2].querySelectorAll('line')].map((l) => ({ y1: Number(l.getAttribute('y1')), y2: Number(l.getAttribute('y2')), w: Number(l.getAttribute('stroke-width')) })) : [];
+    const sDot = groups[2] ? groups[2].querySelector('circle') : null;
+    const sArc = groups[2] ? groups[2].querySelector('path') : null;
+    const gRect = groups[3] ? groups[3].querySelector('rect') : null;
+    const gArrow = groups[3] ? groups[3].querySelector('polygon') : null;
+    const gRing = groups[3] ? groups[3].querySelector('circle') : null;
+    const arrow = gArrow ? (gArrow.getAttribute('points') || '').trim().split(' ').map((q) => q.split(',').map(Number)) : [];
+    const row = CATALOG.hands.find((h) => h.id === 'h_gmt_pencil');
+    return { count: groups.length, hour: shape(groups[0]), minute: shape(groups[1]), second: shape(groups[2]), gmt: shape(groups[3]),
+      hTip: hb.tip, hHalf: hb.half, hPts: hb.pts, hRing: hb.ring, hRingW: hb.ringW,
+      mTip: mb.tip, mHalf: mb.half, mRing: mb.ring, mRingW: mb.ringW,
+      sLineY1: Math.max(...sLines.map((l) => l.y1)), sLineY2: Math.min(...sLines.map((l) => l.y2)),
+      sNeedle: Math.min(...sLines.map((l) => l.w)),
+      sDot: Number(sDot && sDot.getAttribute('r')),
+      sArc: sArc ? String(sArc.getAttribute('d')) : '', sArcW: Number(sArc && sArc.getAttribute('stroke-width')),
+      gRect: gRect ? Number(gRect.getAttribute('width')) : 0,
+      gArrowTip: arrow.length ? Math.min(...arrow.map((s) => s[1])) : 0,
+      gArrowHalf: arrow.length ? Math.max(...arrow.map((s) => Math.abs(s[0]))) : 0, gArrowPts: arrow.length,
+      gRing: Number(gRing && gRing.getAttribute('r')), gRingW: Number(gRing && gRing.getAttribute('stroke-width')),
+      len: row && row.len, color: row && row.color, gmtColor: row && row.gmtColor, price: row && row.price };
+  })()`);
+  check('GMT pencil hands draw ring-hub blued blades, a crescent-tail seconds needle and a steel GMT hand with a blue arrowhead',
+    !!gmtPencilHands && gmtPencilHands.count === 4 &&
+      gmtPencilHands.hour.polygons === 1 && gmtPencilHands.hour.circles === 1 &&
+      gmtPencilHands.hour.rects === 0 && gmtPencilHands.hour.lines === 0 &&
+      gmtPencilHands.minute.polygons === 1 && gmtPencilHands.minute.circles === 1 &&
+      gmtPencilHands.minute.rects === 0 &&
+      gmtPencilHands.second.lines === 2 && gmtPencilHands.second.circles === 1 &&
+      gmtPencilHands.second.paths === 1 && gmtPencilHands.second.polygons === 0 &&
+      gmtPencilHands.gmt.rects === 1 && gmtPencilHands.gmt.polygons === 1 &&
+      gmtPencilHands.gmt.circles === 1 && gmtPencilHands.gmt.lines === 0 &&
+      gmtPencilHands.hTip === -8.6 && gmtPencilHands.mTip === -12.7 &&
+      gmtPencilHands.hHalf === 0.66 && gmtPencilHands.hPts === 23 &&
+      gmtPencilHands.mHalf === 0.54 &&
+      gmtPencilHands.hRing > 0.95 && gmtPencilHands.hRing < 0.97 &&
+      gmtPencilHands.hRingW > 0.67 && gmtPencilHands.hRingW < 0.69 &&
+      gmtPencilHands.mRing > 0.74 && gmtPencilHands.mRing < 0.76 &&
+      gmtPencilHands.mRingW > 0.65 && gmtPencilHands.mRingW < 0.67 &&
+      gmtPencilHands.sLineY1 === 7.22 && gmtPencilHands.sLineY2 === -13.4 &&
+      gmtPencilHands.sNeedle === 0.36 && gmtPencilHands.sDot === 0.68 &&
+      gmtPencilHands.sArc.indexOf('A') > 0 && gmtPencilHands.sArc.indexOf(' 0 1 1 ') > 0 &&
+      gmtPencilHands.sArcW > 0.38 && gmtPencilHands.sArcW < 0.4 &&
+      gmtPencilHands.gRect === 0.61 && gmtPencilHands.gArrowPts === 5 &&
+      gmtPencilHands.gArrowTip === -12.3 && gmtPencilHands.gArrowHalf === 0.69 &&
+      gmtPencilHands.gRing > 1.26 && gmtPencilHands.gRing < 1.29 &&
+      gmtPencilHands.gRingW > 0.44 && gmtPencilHands.gRingW < 0.46 &&
+      gmtPencilHands.len.h === 8.6 && gmtPencilHands.len.m === 12.7 &&
+      gmtPencilHands.len.s === 13.4 && gmtPencilHands.len.gmt === 12.3 &&
+      gmtPencilHands.color === '#12327f' && gmtPencilHands.gmtColor === '#858776' &&
+      gmtPencilHands.price === 36,
+    JSON.stringify(gmtPencilHands));
+
+  /* ---------------- Miyota dauphine hands match the Namoki Mods photo ---------------- */
+
+  /* The photo shows polished steel pitched dauphine hands with no lume: hour and minute blades
+   * shaped as a kite, widest at the open hub hole and ending in a short pointed tail; the
+   * seconds hand is a flat needle that tapers from 0.69 to 0.33 mm, through a round hub boss
+   * with a hole, into a flat paddle tail 3.17 mm long. Lengths follow the photo with the
+   * minute anchored at the listing's 12.5 mm: 8.4/12.5/12.2 mm. */
+  const miyotaDauphineBuild = {
+    format: 'watch-studio-build', version: 1, name: 'h_miyota_dauphine review',
+    build: { style: 'dress', parts: { movement: 'm9015', case: 'c36slim', dial: 'd_ivory',
+      hands: 'h_miyota_dauphine', crystal: 'x_sapph_30', crown: 'w_miyota', strap: 's_leather_18' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(miyotaDauphineBuild))})`);
+  const miyotaDauphineHands = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const groups = [...root.children].filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    const shape = (g) => ({ polygons: g ? g.querySelectorAll('polygon').length : -1,
+      circles: g ? g.querySelectorAll('circle').length : -1,
+      lines: g ? g.querySelectorAll('line').length : -1,
+      rects: g ? g.querySelectorAll('rect').length : -1 });
+    const kite = (g) => { const p = g ? g.querySelector('polygon') : null;
+      const pts = p ? (p.getAttribute('points') || '').trim().split(' ').map((q) => q.split(',').map(Number)) : [];
+      if (!pts.length) return { tip: 0, half: 0, at: 0, tail: 0 };
+      const wide = pts.reduce((a, b) => Math.abs(b[0]) > Math.abs(a[0]) ? b : a);
+      return { tip: Math.min(...pts.map((s) => s[1])), half: Math.abs(wide[0]),
+        at: wide[1], tail: Math.max(...pts.map((s) => s[1])) }; };
+    const hb = kite(groups[0]), mb = kite(groups[1]);
+    const sPts = groups[2] && groups[2].querySelector('polygon') ? (groups[2].querySelector('polygon').getAttribute('points') || '').trim().split(' ').map((q) => q.split(',').map(Number)) : [];
+    const sRect = groups[2] ? groups[2].querySelector('rect') : null;
+    const sDot = groups[2] ? groups[2].querySelector('circle') : null;
+    const row = CATALOG.hands.find((h) => h.id === 'h_miyota_dauphine');
+    return { count: groups.length, hour: shape(groups[0]), minute: shape(groups[1]), second: shape(groups[2]),
+      hTip: hb.tip, hHalf: hb.half, hAt: hb.at, hTail: hb.tail,
+      mTip: mb.tip, mHalf: mb.half, mAt: mb.at, mTail: mb.tail,
+      sPts: sPts.length, sTip: sPts.length ? Math.min(...sPts.map((s) => s[1])) : 0,
+      sHubHalf: sPts.length ? Math.max(...sPts.map((s) => Math.abs(s[0]))) : 0,
+      sTailW: Number(sRect && sRect.getAttribute('width')), sTailH: Number(sRect && sRect.getAttribute('height')),
+      sBoss: Number(sDot && sDot.getAttribute('r')),
+      len: row && row.len, color: row && row.color, price: row && row.price, lume: row && row.lume };
+  })()`);
+  check('Miyota dauphine hands draw kite blades with short tails and a tapered seconds needle over a bossed paddle tail',
+    !!miyotaDauphineHands && miyotaDauphineHands.count === 3 &&
+      miyotaDauphineHands.hour.polygons === 2 && miyotaDauphineHands.hour.circles === 0 &&
+      miyotaDauphineHands.minute.polygons === 2 && miyotaDauphineHands.minute.circles === 0 &&
+      miyotaDauphineHands.second.polygons === 1 && miyotaDauphineHands.second.rects === 1 &&
+      miyotaDauphineHands.second.circles === 1 && miyotaDauphineHands.second.lines === 0 &&
+      miyotaDauphineHands.hTip === -8.4 && miyotaDauphineHands.hHalf === 1.18 &&
+      miyotaDauphineHands.hAt === -0.25 && miyotaDauphineHands.hTail === 2.34 &&
+      miyotaDauphineHands.mTip === -12.5 && miyotaDauphineHands.mHalf === 0.89 &&
+      miyotaDauphineHands.mAt === -0.07 && miyotaDauphineHands.mTail === 2.48 &&
+      miyotaDauphineHands.sPts === 27 && miyotaDauphineHands.sTip === -12.2 &&
+      miyotaDauphineHands.sHubHalf === 0.34 &&
+      miyotaDauphineHands.sTailW === 0.76 && miyotaDauphineHands.sTailH === 3.17 &&
+      miyotaDauphineHands.sBoss === 0.62 &&
+      miyotaDauphineHands.len.h === 8.4 && miyotaDauphineHands.len.m === 12.5 &&
+      miyotaDauphineHands.len.s === 12.2 && miyotaDauphineHands.color === '#d2d3d4' &&
+      miyotaDauphineHands.price === 22 && miyotaDauphineHands.lume === undefined,
+    JSON.stringify(miyotaDauphineHands));
+
+  /* ---------------- White VK63 chrono baton set matches the AliExpress photo ---------------- */
+
+  /* The photo shows an all-white VK63 chrono set with lume: hour and minute batons with an
+   * open ring hub, a short neck, a flat blade, a bevel tip and a flat lume inlay; a white
+   * chrono centre hand with a flat tail, a small ring boss, a tapering needle and a lume
+   * kite near the tip; and three white subdial hands with open ring hubs. The photo lengths
+   * read H/M/S 8.7/12.8/13.3 mm with the minute anchored at 12.8 mm, subdial hands 3.6 mm. */
+  const chronoBatonWhiteBuild = {
+    format: 'watch-studio-build', version: 1, name: 'h_chrono_baton_white review',
+    build: { style: 'daytona', parts: { movement: 'vk63', case: 'c39daytona', dial: 'd_panda',
+      hands: 'h_chrono_baton_white', crystal: 'x_sapph_flat', crown: 'w_sii_dt', strap: 's_bracelet' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(chronoBatonWhiteBuild))})`);
+  const chronoBatonWhiteHands = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const kids = [...root.children];
+    const groups = kids.filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    const subs = kids.filter((n) => n.tagName === 'g' && /^translate\\(/.test(n.getAttribute('transform') || ''));
+    const shape = (g) => ({ polygons: g ? g.querySelectorAll('polygon').length : -1,
+      circles: g ? g.querySelectorAll('circle').length : -1,
+      lines: g ? g.querySelectorAll('line').length : -1,
+      rects: g ? g.querySelectorAll('rect').length : -1,
+      ringCircles: g ? g.querySelectorAll('circle[fill="none"]').length : -1,
+      lumePolys: g ? g.querySelectorAll('polygon[fill="#d5d3cf"]').length : -1 });
+    const pts = (g, sel) => { const p = g ? g.querySelector(sel) : null;
+      return p ? (p.getAttribute('points') || '').trim().split(' ').map((q) => q.split(',').map(Number)) : []; };
+    const hb = pts(groups[0], 'polygon'), mb = pts(groups[1], 'polygon'), cp = pts(groups[2], 'polygon');
+    const tail = groups[2] ? groups[2].querySelector('rect') : null;
+    const subPoly = subs[0] ? pts(subs[0], 'polygon') : [];
+    const subDot = subs[0] ? subs[0].querySelector('circle') : null;
+    const r2 = (v) => Math.round(v * 100) / 100;
+    const row = CATALOG.hands.find((h) => h.id === 'h_chrono_baton_white');
+    return { count: groups.length, subCount: subs.length, hour: shape(groups[0]), minute: shape(groups[1]),
+      centre: shape(groups[2]), sub: shape(subs[0]),
+      hTip: hb.length ? r2(Math.min(...hb.map((s) => s[1]))) : 0,
+      hHalf: hb.length ? r2(Math.max(...hb.map((s) => Math.abs(s[0])))) : 0,
+      mTip: mb.length ? r2(Math.min(...mb.map((s) => s[1]))) : 0,
+      mHalf: mb.length ? r2(Math.max(...mb.map((s) => Math.abs(s[0])))) : 0,
+      cTip: cp.length ? r2(Math.min(...cp.map((s) => s[1]))) : 0,
+      cHalf: cp.length ? r2(Math.max(...cp.map((s) => Math.abs(s[0])))) : 0,
+      tailW: tail ? r2(Number(tail.getAttribute('width'))) : 0,
+      tailH: tail ? r2(Number(tail.getAttribute('height'))) : 0,
+      subTip: subPoly.length ? r2(Math.min(...subPoly.map((s) => s[1]))) : 0,
+      subHalf: subPoly.length ? r2(Math.max(...subPoly.map((s) => Math.abs(s[0])))) : 0,
+      subHub: subDot ? r2(Number(subDot.getAttribute('r'))) : 0,
+      len: row && row.len, color: row && row.color, lume: row && row.lume,
+      subLen: row && row.subGeo && row.subGeo.len, price: row && row.price };
+  })()`);
+  check('White VK63 chrono hands draw ring-hub lume batons, a tailed needle with a lume kite and ring-hub subdial hands',
+    !!chronoBatonWhiteHands && chronoBatonWhiteHands.count === 3 && chronoBatonWhiteHands.subCount === 3 &&
+      chronoBatonWhiteHands.hour.polygons === 2 && chronoBatonWhiteHands.hour.circles === 1 &&
+      chronoBatonWhiteHands.hour.ringCircles === 1 && chronoBatonWhiteHands.hour.lumePolys === 1 &&
+      chronoBatonWhiteHands.minute.polygons === 2 && chronoBatonWhiteHands.minute.circles === 1 &&
+      chronoBatonWhiteHands.minute.ringCircles === 1 && chronoBatonWhiteHands.minute.lumePolys === 1 &&
+      chronoBatonWhiteHands.centre.polygons === 2 && chronoBatonWhiteHands.centre.rects === 1 &&
+      chronoBatonWhiteHands.centre.circles === 2 && chronoBatonWhiteHands.centre.lines === 0 &&
+      chronoBatonWhiteHands.centre.lumePolys === 1 &&
+      chronoBatonWhiteHands.sub.polygons === 1 && chronoBatonWhiteHands.sub.circles === 2 &&
+      chronoBatonWhiteHands.sub.rects === 0 && chronoBatonWhiteHands.sub.lines === 0 &&
+      chronoBatonWhiteHands.hTip === -8.7 && chronoBatonWhiteHands.hHalf === 0.53 &&
+      chronoBatonWhiteHands.mTip === -12.8 && chronoBatonWhiteHands.mHalf === 0.47 &&
+      chronoBatonWhiteHands.cTip === -13.3 && chronoBatonWhiteHands.cHalf === 0.58 &&
+      chronoBatonWhiteHands.tailW === 0.87 && chronoBatonWhiteHands.tailH === 3 &&
+      chronoBatonWhiteHands.subTip === -3.58 && chronoBatonWhiteHands.subHalf === 0.24 &&
+      chronoBatonWhiteHands.subHub === 0.5 &&
+      chronoBatonWhiteHands.len.h === 8.7 && chronoBatonWhiteHands.len.m === 12.8 &&
+      chronoBatonWhiteHands.len.s === 13.3 && chronoBatonWhiteHands.subLen === 3.58 &&
+      chronoBatonWhiteHands.color === '#e9e8ea' && chronoBatonWhiteHands.lume === '#d5d3cf' &&
+      chronoBatonWhiteHands.price === 30,
+    JSON.stringify(chronoBatonWhiteHands));
+
+  /* ---------------- Black VK63 chrono baton set matches the Namoki photo ---------------- */
+
+  /* The 1200 px Namoki photo (Watch Hands Bundle: VK Baton Black) shows all-black hands with
+   * C3 lume: straight-sided H and M batons with a squared tip, a lume slot near the tip, an
+   * open ring hub at the pivot and a flat tail behind it; a black chrono centre hand with no
+   * lume, a flat tail, a ring boss and a straight tapering needle; and three black subdial
+   * hands with a straight slim blade, a round hub and a short stub tail. Photo lengths with
+   * the minute anchored at 12.8 mm: H/M/chrono 9.4/12.8/12.5 mm (chrono 10.0 mm to the tip
+   * plus a 2.5 mm tail), subdial 3.5 mm. */
+  const chronoBatonBlackBuild = {
+    format: 'watch-studio-build', version: 1, name: 'h_chrono_baton_black review',
+    build: { style: 'daytona', parts: { movement: 'vk63', case: 'c39daytona', dial: 'd_panda',
+      hands: 'h_chrono_baton_black', crystal: 'x_sapph_flat', crown: 'w_sii_dt', strap: 's_bracelet' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(chronoBatonBlackBuild))})`);
+  const chronoBatonBlackHands = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const kids = [...root.children];
+    const groups = kids.filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    const subs = kids.filter((n) => n.tagName === 'g' && /^translate\\(/.test(n.getAttribute('transform') || ''));
+    const shape = (g) => ({ polygons: g ? g.querySelectorAll('polygon').length : -1,
+      circles: g ? g.querySelectorAll('circle').length : -1,
+      lines: g ? g.querySelectorAll('line').length : -1,
+      rects: g ? g.querySelectorAll('rect').length : -1,
+      ringCircles: g ? g.querySelectorAll('circle[fill="none"]').length : -1,
+      lumePolys: g ? g.querySelectorAll('polygon[fill="#d9dad4"]').length : -1 });
+    const pts = (g, sel) => { const p = g ? g.querySelector(sel) : null;
+      return p ? (p.getAttribute('points') || '').trim().split(' ').map((q) => q.split(',').map(Number)) : []; };
+    const hb = pts(groups[0], 'polygon'), mb = pts(groups[1], 'polygon'), cp = pts(groups[2], 'polygon');
+    const tail = groups[2] ? groups[2].querySelector('rect') : null;
+    const subPoly = subs[0] ? pts(subs[0], 'polygon') : [];
+    const subDot = subs[0] ? subs[0].querySelector('circle') : null;
+    const r2 = (v) => Math.round(v * 100) / 100;
+    const row = CATALOG.hands.find((h) => h.id === 'h_chrono_baton_black');
+    return { count: groups.length, subCount: subs.length, hour: shape(groups[0]), minute: shape(groups[1]),
+      centre: shape(groups[2]), sub: shape(subs[0]),
+      hTip: hb.length ? r2(Math.min(...hb.map((s) => s[1]))) : 0,
+      hHalf: hb.length ? r2(Math.max(...hb.map((s) => Math.abs(s[0])))) : 0,
+      hTail: hb.length ? r2(Math.max(...hb.map((s) => s[1]))) : 0,
+      mTip: mb.length ? r2(Math.min(...mb.map((s) => s[1]))) : 0,
+      mHalf: mb.length ? r2(Math.max(...mb.map((s) => Math.abs(s[0])))) : 0,
+      mTail: mb.length ? r2(Math.max(...mb.map((s) => s[1]))) : 0,
+      cTip: cp.length ? r2(Math.min(...cp.map((s) => s[1]))) : 0,
+      cHalf: cp.length ? r2(Math.max(...cp.map((s) => Math.abs(s[0])))) : 0,
+      tailW: tail ? r2(Number(tail.getAttribute('width'))) : 0,
+      tailH: tail ? r2(Number(tail.getAttribute('height'))) : 0,
+      subTip: subPoly.length ? r2(Math.min(...subPoly.map((s) => s[1]))) : 0,
+      subHalf: subPoly.length ? r2(Math.max(...subPoly.map((s) => Math.abs(s[0])))) : 0,
+      subHub: subDot ? r2(Number(subDot.getAttribute('r'))) : 0,
+      len: row && row.len, color: row && row.color, lume: row && row.lume,
+      subLen: row && row.subGeo && row.subGeo.len, price: row && row.price };
+  })()`);
+  check('Black VK63 chrono hands draw tailed ring-hub lume batons, a tailed needle with no lume and slim hub subdial hands',
+    !!chronoBatonBlackHands && chronoBatonBlackHands.count === 3 && chronoBatonBlackHands.subCount === 3 &&
+      chronoBatonBlackHands.hour.polygons === 2 && chronoBatonBlackHands.hour.circles === 1 &&
+      chronoBatonBlackHands.hour.ringCircles === 1 && chronoBatonBlackHands.hour.lumePolys === 1 &&
+      chronoBatonBlackHands.hour.rects === 0 && chronoBatonBlackHands.hour.lines === 0 &&
+      chronoBatonBlackHands.minute.polygons === 2 && chronoBatonBlackHands.minute.circles === 1 &&
+      chronoBatonBlackHands.minute.ringCircles === 1 && chronoBatonBlackHands.minute.lumePolys === 1 &&
+      chronoBatonBlackHands.minute.rects === 0 && chronoBatonBlackHands.minute.lines === 0 &&
+      chronoBatonBlackHands.centre.polygons === 1 && chronoBatonBlackHands.centre.rects === 1 &&
+      chronoBatonBlackHands.centre.circles === 2 && chronoBatonBlackHands.centre.lines === 0 &&
+      chronoBatonBlackHands.centre.lumePolys === 0 &&
+      chronoBatonBlackHands.sub.polygons === 1 && chronoBatonBlackHands.sub.circles === 2 &&
+      chronoBatonBlackHands.sub.rects === 1 && chronoBatonBlackHands.sub.lines === 0 &&
+      chronoBatonBlackHands.hTip === -6.99 && chronoBatonBlackHands.hHalf === 0.52 &&
+      chronoBatonBlackHands.hTail === 2.41 &&
+      chronoBatonBlackHands.mTip === -10.49 && chronoBatonBlackHands.mHalf === 0.45 &&
+      chronoBatonBlackHands.mTail === 2.31 &&
+      chronoBatonBlackHands.cTip === -9.97 && chronoBatonBlackHands.cHalf === 0.2 &&
+      chronoBatonBlackHands.tailW === 0.47 && chronoBatonBlackHands.tailH === 2.54 &&
+      chronoBatonBlackHands.subTip === -2.99 && chronoBatonBlackHands.subHalf === 0.15 &&
+      chronoBatonBlackHands.subHub === 0.48 &&
+      chronoBatonBlackHands.len.h === 9.4 && chronoBatonBlackHands.len.m === 12.8 &&
+      chronoBatonBlackHands.len.s === 12.5 && chronoBatonBlackHands.subLen === 2.99 &&
+      chronoBatonBlackHands.color === '#1d2126' && chronoBatonBlackHands.lume === '#d9dad4' &&
+      chronoBatonBlackHands.price === 32,
+    JSON.stringify(chronoBatonBlackHands));
+
+  /* ---------------- Gold 7750 hands match the Watch Material photo ---------------- */
+
+  /* The 1500 px Watch Material photo (Valjoux 7750 set of hands, gold) shows: hour and minute
+   * hands with an open ring hub, a narrow neck and a blade that widens to the shoulder and
+   * tapers to a rounded tip, each with a rounded lume slot; a centre chrono hand that is a
+   * flat-tipped tapering needle with a winged fleur-de-lis counterweight (two rounded wing
+   * lobes swept back to the pivot, a concave notch under each, a long thin centre spike)
+   * and a small reset tab at the hub; and three leaf-blade subdial hands with a round hub
+   * and a short stem tail. Photo lengths from the pivot, scaled on the listing's 11 mm
+   * minute hand: H/M/chrono 7.1/10.0/10.5 mm (chrono 10.5 mm pointer plus a 4.0 mm arrow
+   * tail), subdial 3.0 mm plus a 1.5 mm tail. */
+  const gold7750Build = {
+    format: 'watch-studio-build', version: 1, name: 'h_7750_gilt review',
+    build: { style: 'daytona', parts: { movement: 'm7750', case: 'c42champ', dial: 'd_7750_silver',
+      hands: 'h_7750_gilt', crystal: 'x_sapph_flat', crown: 'w_sii_dt', strap: 's_bracelet' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(gold7750Build))})`);
+  const gold7750Hands = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const kids = [...root.children];
+    const groups = kids.filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    const subs = kids.filter((n) => n.tagName === 'g' && /^translate\\(/.test(n.getAttribute('transform') || ''));
+    const shape = (g) => ({ polygons: g ? g.querySelectorAll('polygon').length : -1,
+      circles: g ? g.querySelectorAll('circle').length : -1,
+      ellipses: g ? g.querySelectorAll('ellipse').length : -1,
+      lines: g ? g.querySelectorAll('line').length : -1,
+      rects: g ? g.querySelectorAll('rect').length : -1,
+      ringCircles: g ? g.querySelectorAll('circle[fill="none"]').length : -1,
+      lumeRects: g ? g.querySelectorAll('rect[fill="#c6cbb8"]').length : -1 });
+    const pts = (g, sel) => { const p = g ? g.querySelector(sel) : null;
+      return p ? (p.getAttribute('points') || '').trim().split(' ').map((q) => q.split(',').map(Number)) : []; };
+    const hb = pts(groups[0], 'polygon'), mb = pts(groups[1], 'polygon');
+    const cp = groups[2] ? [].concat(...[...groups[2].querySelectorAll('polygon')].map((p) =>
+      (p.getAttribute('points') || '').trim().split(' ').map((q) => q.split(',').map(Number)))) : [];
+    const caPoly = groups[2] ? groups[2].querySelectorAll('polygon')[0] : null;
+    const caPts = caPoly ? (caPoly.getAttribute('points') || '').trim().split(' ').map((q) => q.split(',').map(Number)) : [];
+    const caRect = groups[2] ? groups[2].querySelector('rect') : null;
+    const subPoly = subs[0] ? pts(subs[0], 'polygon') : [];
+    const subHub = subs[0] ? subs[0].querySelector('circle') : null;
+    const subTail = subs[0] ? subs[0].querySelector('rect') : null;
+    const r2 = (v) => Math.round(v * 100) / 100;
+    const row = CATALOG.hands.find((h) => h.id === 'h_7750_gilt');
+    return { count: groups.length, subCount: subs.length, hour: shape(groups[0]), minute: shape(groups[1]),
+      centre: shape(groups[2]), sub: shape(subs[0]),
+      hTip: hb.length ? r2(Math.min(...hb.map((s) => s[1]))) : 0,
+      hHalf: hb.length ? r2(Math.max(...hb.map((s) => Math.abs(s[0])))) : 0,
+      mTip: mb.length ? r2(Math.min(...mb.map((s) => s[1]))) : 0,
+      mHalf: mb.length ? r2(Math.max(...mb.map((s) => Math.abs(s[0])))) : 0,
+      cTip: cp.length ? r2(Math.min(...cp.map((s) => s[1]))) : 0,
+      cTail: cp.length ? r2(Math.max(...cp.map((s) => s[1]))) : 0,
+      cHalf: cp.length ? r2(Math.max(...cp.map((s) => Math.abs(s[0])))) : 0,
+      cArrowPts: caPts.length,
+      cArrowTip: caPts.length ? r2(Math.max(...caPts.map((s) => s[1]))) : 0,
+      cArrowHalf: caPts.length ? r2(Math.max(...caPts.map((s) => Math.abs(s[0])))) : 0,
+      cShaftW: caRect ? r2(Number(caRect.getAttribute('width'))) : 0,
+      cArrowBaseW: caPts.length ? r2(2 * Math.abs(caPts[0][0])) : 0,
+      subTip: subPoly.length ? r2(Math.min(...subPoly.map((s) => s[1]))) : 0,
+      subHalf: subPoly.length ? r2(Math.max(...subPoly.map((s) => Math.abs(s[0])))) : 0,
+      subHub: subHub ? r2(Number(subHub.getAttribute('r'))) : 0,
+      subTail: subTail ? r2(Number(subTail.getAttribute('height'))) : 0,
+      len: row && row.len, color: row && row.color, chronoColor: row && row.chronoColor,
+      lume: row && row.lume, price: row && row.price };
+  })()`);
+  check('Gold 7750 hands draw ring-hub lume batons, a winged-arrow chrono needle and leaf subdial hands',
+    !!gold7750Hands && gold7750Hands.count === 3 && gold7750Hands.subCount === 3 &&
+      gold7750Hands.hour.polygons === 1 && gold7750Hands.hour.circles === 1 &&
+      gold7750Hands.hour.ringCircles === 1 && gold7750Hands.hour.lumeRects === 1 &&
+      gold7750Hands.hour.rects === 1 && gold7750Hands.hour.lines === 0 &&
+      gold7750Hands.minute.polygons === 1 && gold7750Hands.minute.circles === 1 &&
+      gold7750Hands.minute.ringCircles === 1 && gold7750Hands.minute.lumeRects === 1 &&
+      gold7750Hands.minute.rects === 1 && gold7750Hands.minute.lines === 0 &&
+      gold7750Hands.centre.polygons === 3 && gold7750Hands.centre.rects === 1 &&
+      gold7750Hands.centre.ellipses === 2 && gold7750Hands.centre.circles === 0 &&
+      gold7750Hands.centre.lines === 0 &&
+      gold7750Hands.sub.polygons === 1 && gold7750Hands.sub.circles === 2 &&
+      gold7750Hands.sub.rects === 1 && gold7750Hands.sub.lines === 0 &&
+      gold7750Hands.hTip === -7.05 && gold7750Hands.hHalf === 0.45 &&
+      gold7750Hands.mTip === -9.98 && gold7750Hands.mHalf === 0.4 &&
+      gold7750Hands.cTip === -10.48 && gold7750Hands.cTail === 3.98 && gold7750Hands.cHalf === 0.71 &&
+      gold7750Hands.cArrowPts === 43 && gold7750Hands.cArrowTip === 3.98 &&
+      gold7750Hands.cArrowHalf === 0.71 && gold7750Hands.cShaftW === 0.28 &&
+      gold7750Hands.cArrowBaseW === 0.28 &&
+      gold7750Hands.subTip === -2.95 && gold7750Hands.subHalf === 0.21 &&
+      gold7750Hands.subHub === 0.51 && gold7750Hands.subTail === 1.47 &&
+      gold7750Hands.len.h === 7.05 && gold7750Hands.len.m === 9.98 && gold7750Hands.len.s === 10.48 &&
+      gold7750Hands.color === '#d8b46a' && gold7750Hands.chronoColor === '#d8b46a' &&
+      gold7750Hands.lume === '#c6cbb8' && gold7750Hands.price === 52,
+    JSON.stringify(gold7750Hands));
+
+  /* ---------------- Bliger 8215 hands match the Bliger sheet photo ---------------- */
+
+  /* The Bliger sheet photo (bliger-review/11-hands-8215.jpg, 300 px crop, 7.91 px/mm on the
+   * 12.2 mm minute hand) shows: hour and minute hands with an open ring base at the pivot; the
+   * hour hand has a ring 2.88 mm across, a 1.54 mm neck with a lume bar, a round gem head
+   * (circle 3.28 mm across, centre 5.05 mm from the pivot, outline 0.32 mm thick; cube-corner
+   * lume faces split by three ribs that meet 5.12 mm from the pivot) and a triangle tip
+   * 1.38 mm tall over the head top with a slim lume triangle; the lume is the photo's neutral
+   * grey (#b9bdb9 on the silver sets, #bfbca6 on the gold set, #b6bcc4 on the black set);
+   * the minute hand has a 1.72 mm ring and a straight 1.56 mm
+   * spear with a 0.88 mm wide lume slot and a pointed tip; the seconds needle has a 1.66 mm
+   * lume disc in a white rim at 0.617 of the hand, a 1.22 mm ball tail 4.53 mm behind the
+   * pivot and a 1.56 mm open hub ring. Lengths from the photo: H/M/S 7.8/12.2/12.1 mm. */
+  const bliger8215Build = {
+    format: 'watch-studio-build', version: 1, name: 'h_bliger_8215_baton review',
+    build: { style: 'daytona', parts: { movement: 'm8215', case: 'c40sport_8215', dial: 'd_8215_blue_sun',
+      hands: 'h_bliger_8215_baton', crystal: 'x_sapph_flat', crown: 'w_miyota', strap: 's_bracelet' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(bliger8215Build))})`);
+  const bliger8215Hands = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const kids = [...root.children];
+    const groups = kids.filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    const shape = (g) => ({ polygons: g ? g.querySelectorAll('polygon').length : -1,
+      circles: g ? g.querySelectorAll('circle').length : -1,
+      lines: g ? g.querySelectorAll('line').length : -1,
+      rects: g ? g.querySelectorAll('rect').length : -1,
+      ringCircles: g ? g.querySelectorAll('circle[fill="none"]').length : -1,
+      lume: g ? g.querySelectorAll('[fill="#b9bdb9"]').length : -1 });
+    const pts = (g, sel) => { const p = g ? g.querySelector(sel) : null;
+      return p ? (p.getAttribute('points') || '').trim().split(' ').map((q) => q.split(',').map(Number)) : []; };
+    const hb = pts(groups[0], 'polygon'), mb = pts(groups[1], 'polygon');
+    const ring = (g) => g ? [...g.querySelectorAll('circle[fill="none"]')].map((c) =>
+      [Number(c.getAttribute('r')), Number(c.getAttribute('stroke-width'))]) : [];
+    const polys = (g) => g ? [...g.querySelectorAll('polygon')].map((p) =>
+      (p.getAttribute('points') || '').trim().split(' ').map((q) => q.split(',').map(Number))) : [];
+    const hpolys = polys(groups[0]);
+    const hc = groups[0] ? [...groups[0].querySelectorAll('circle')] : [];
+    const head = hc.find((c) => Math.abs(Number(c.getAttribute('r')) - 1.64) < 0.005) || null;
+    const headLume = hc.find((c) => c.getAttribute('fill') === '#b9bdb9') || null;
+    const tip = hpolys.find((a) => a.length === 3) || [];
+    const hlines = groups[0] ? [...groups[0].querySelectorAll('line')].map((l) =>
+      [Number(l.getAttribute('x2')), Number(l.getAttribute('y2'))]) : [];
+    const secR = groups[2] ? [...groups[2].querySelectorAll('circle')] : [];
+    const secDisc = secR[0];
+    const secLume = groups[2] ? groups[2].querySelector('circle[fill="#b9bdb9"]') : null;
+    const secBall = secR.find((c) => Math.abs(Number(c.getAttribute('cy')) - 4.53) < 0.01) || null;
+    const secHole = secR.find((c) => c.getAttribute('fill') === '#20252b') || null;
+    const secLine = groups[2] ? groups[2].querySelector('line') : null;
+    const r2 = (v) => Math.round(v * 100) / 100;
+    const rows = CATALOG.hands.filter((h) => h.style === 'blg-8215');
+    const row = CATALOG.hands.find((h) => h.id === 'h_bliger_8215_baton');
+    return { count: groups.length, hour: shape(groups[0]), minute: shape(groups[1]), seconds: shape(groups[2]),
+      hubCaps: kids.filter((n) => n.tagName === 'circle').length,
+      headCy: head ? r2(Number(head.getAttribute('cy'))) : 0,
+      headR: head ? r2(Number(head.getAttribute('r'))) : 0,
+      headLumeR: headLume ? r2(Number(headLume.getAttribute('r'))) : 0,
+      hApex: tip.length ? r2(Math.min(...tip.map((p) => p[1]))) : 0,
+      tipHalf: tip.length ? r2(Math.max(...tip.map((p) => Math.abs(p[0])))) : 0,
+      hArm: hlines.length ? r2(Math.max(...hlines.map((l) => Math.abs(l[0])))) : 0,
+      mTip: mb.length ? r2(Math.min(...mb.map((p) => p[1]))) : 0,
+      mHalf: mb.length ? r2(Math.max(...mb.map((p) => Math.abs(p[0])))) : 0,
+      hRing: ring(groups[0])[0] || [], mRing: ring(groups[1])[0] || [],
+      secRing: ring(groups[2])[0] || [],
+      secDiscCy: secDisc ? r2(Number(secDisc.getAttribute('cy'))) : 0,
+      secDiscR: secDisc ? r2(Number(secDisc.getAttribute('r'))) : 0,
+      secLumeR: secLume ? r2(Number(secLume.getAttribute('r'))) : 0,
+      secBallCy: secBall ? r2(Number(secBall.getAttribute('cy'))) : 0,
+      secBallR: secBall ? r2(Number(secBall.getAttribute('r'))) : 0,
+      secHoleR: secHole ? r2(Number(secHole.getAttribute('r'))) : 0,
+      secTail: secLine ? r2(Number(secLine.getAttribute('y1'))) : 0,
+      rows: rows.length, allLen: rows.every((h) => h.len.h === 7.8 && h.len.m === 12.2 && h.len.s === 12.1),
+      allLume: rows.every((h) => /^#[0-9a-f]{6}$/.test(String(h.lume || ''))),
+      lumes: rows.map((h) => h.id + ':' + h.lume).join(' '),
+      len: row && row.len, color: row && row.color, lume: row && row.lume, bores: row && row.bores };
+  })()`);
+  check('Bliger 8215 hands draw a ring-base round-gem hour hand, a ring-base lumed spear minute hand and a ring-hub lume-disc seconds hand',
+    !!bliger8215Hands && bliger8215Hands.count === 3 && bliger8215Hands.hubCaps === 0 &&
+      bliger8215Hands.hour.polygons === 3 && bliger8215Hands.hour.rects === 1 &&
+      bliger8215Hands.hour.lines === 3 && bliger8215Hands.hour.circles === 3 &&
+      bliger8215Hands.hour.ringCircles === 1 && bliger8215Hands.hour.lume === 3 &&
+      bliger8215Hands.minute.polygons === 1 && bliger8215Hands.minute.rects === 1 &&
+      bliger8215Hands.minute.lines === 0 && bliger8215Hands.minute.circles === 1 &&
+      bliger8215Hands.minute.ringCircles === 1 && bliger8215Hands.minute.lume === 1 &&
+      bliger8215Hands.seconds.polygons === 0 && bliger8215Hands.seconds.lines === 2 &&
+      bliger8215Hands.seconds.circles === 5 && bliger8215Hands.seconds.lume === 1 &&
+      bliger8215Hands.headCy === -5.05 && bliger8215Hands.headR === 1.64 &&
+      bliger8215Hands.headLumeR === 1.32 &&
+      bliger8215Hands.hApex === -7.8 && bliger8215Hands.tipHalf === 0.8 &&
+      bliger8215Hands.hArm === 1.25 &&
+      bliger8215Hands.mTip === -12.2 && bliger8215Hands.mHalf === 0.78 &&
+      bliger8215Hands.hRing[0] === 1.1 && bliger8215Hands.hRing[1] === 0.68 &&
+      bliger8215Hands.mRing[0] === 0.68 && bliger8215Hands.mRing[1] === 0.36 &&
+      bliger8215Hands.secRing[0] === 0.475 && bliger8215Hands.secRing[1] === 0.61 &&
+      bliger8215Hands.secDiscCy === -7.47 && bliger8215Hands.secDiscR === 0.83 &&
+      bliger8215Hands.secLumeR === 0.6 && bliger8215Hands.secBallCy === 4.53 &&
+      bliger8215Hands.secBallR === 0.61 && bliger8215Hands.secHoleR === 0.17 &&
+      bliger8215Hands.secTail === 4.4 && bliger8215Hands.rows === 8 && bliger8215Hands.allLen &&
+      bliger8215Hands.len.h === 7.8 && bliger8215Hands.len.m === 12.2 && bliger8215Hands.len.s === 12.1 &&
+      bliger8215Hands.color === '#d7dce2' && bliger8215Hands.lume === '#b9bdb9' &&
+      bliger8215Hands.allLume && /h_bliger_8215_baton_gold:#bfbca6/.test(bliger8215Hands.lumes) &&
+      /h_bliger_8215_baton_black:#b6bcc4/.test(bliger8215Hands.lumes) &&
+      bliger8215Hands.bores.h === 1.52,
+    JSON.stringify(bliger8215Hands));
+
+  /* The blue-seconds variant photo shows a cyan-blue seconds hand (needle, lume disc rim and
+   * ball tail; photo median RGB 63,163,186) and a silver hub ring. */
+  const bliger8215BlueBuild = {
+    format: 'watch-studio-build', version: 1, name: 'h_bliger_8215_baton_blue review',
+    build: { style: 'daytona', parts: { movement: 'm8215', case: 'c40sport_8215', dial: 'd_8215_blue_sun',
+      hands: 'h_bliger_8215_baton_blue', crystal: 'x_sapph_flat', crown: 'w_miyota', strap: 's_bracelet' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(bliger8215BlueBuild))})`);
+  const bliger8215Blue = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const groups = [...root.children].filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    const sec = groups[2];
+    if (!sec) return null;
+    const circles = [...sec.querySelectorAll('circle')];
+    const ring = circles.find((c) => c.getAttribute('fill') === 'none') || null;
+    const disc = circles.find((c) => c.getAttribute('fill') === '#41a8c0') || null;
+    const ball = circles.find((c) => Math.abs(Number(c.getAttribute('cy')) - 4.53) < 0.01) || null;
+    const lume = sec.querySelector('circle[fill="#b9bdb9"]');
+    const paint = sec.querySelectorAll('[fill="#41a8c0"], [stroke="#41a8c0"]').length;
+    const row = CATALOG.hands.find((h) => h.id === 'h_bliger_8215_baton_blue');
+    const r2 = (v) => Math.round(v * 100) / 100;
+    return { ringStroke: ring ? ring.getAttribute('stroke') : '',
+      ringW: ring ? r2(Number(ring.getAttribute('stroke-width'))) : 0,
+      discFill: disc ? disc.getAttribute('fill') : '',
+      ballFill: ball ? ball.getAttribute('fill') : '',
+      paint: paint, lume: !!lume,
+      second: row && row.secondColor, color: row && row.color };
+  })()`);
+  check('Bliger 8215 blue-seconds set paints only the seconds hand cyan-blue and keeps the hub ring silver',
+    !!bliger8215Blue && bliger8215Blue.ringStroke === '#dfe4e9' && bliger8215Blue.ringW === 0.61 &&
+      bliger8215Blue.discFill === '#41a8c0' && bliger8215Blue.ballFill === '#41a8c0' &&
+      bliger8215Blue.paint === 3 && bliger8215Blue.lume &&
+      bliger8215Blue.second === '#41a8c0' && bliger8215Blue.color === '#dfe4e9',
+    JSON.stringify(bliger8215Blue));
+
+  /* The red-seconds variant photo shows a coral-red seconds hand (needle, lume disc rim and
+   * ball tail; photo median RGB 200,106,105) with a pale lume disc centre and a silver hub ring. */
+  const bliger8215RedBuild = {
+    format: 'watch-studio-build', version: 1, name: 'h_bliger_8215_baton_red review',
+    build: { style: 'daytona', parts: { movement: 'm8215', case: 'c40sport_8215', dial: 'd_8215_blue_sun',
+      hands: 'h_bliger_8215_baton_red', crystal: 'x_sapph_flat', crown: 'w_miyota', strap: 's_bracelet' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(bliger8215RedBuild))})`);
+  const bliger8215Red = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const groups = [...root.children].filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    const sec = groups[2];
+    if (!sec) return null;
+    const circles = [...sec.querySelectorAll('circle')];
+    const ring = circles.find((c) => c.getAttribute('fill') === 'none') || null;
+    const disc = circles.find((c) => c.getAttribute('fill') === '#c86a69') || null;
+    const ball = circles.find((c) => Math.abs(Number(c.getAttribute('cy')) - 4.53) < 0.01) || null;
+    const lume = sec.querySelector('circle[fill="#b9bdb9"]');
+    const paint = sec.querySelectorAll('[fill="#c86a69"], [stroke="#c86a69"]').length;
+    const row = CATALOG.hands.find((h) => h.id === 'h_bliger_8215_baton_red');
+    const r2 = (v) => Math.round(v * 100) / 100;
+    return { ringStroke: ring ? ring.getAttribute('stroke') : '',
+      ringW: ring ? r2(Number(ring.getAttribute('stroke-width'))) : 0,
+      discFill: disc ? disc.getAttribute('fill') : '',
+      ballFill: ball ? ball.getAttribute('fill') : '',
+      paint: paint, lume: !!lume,
+      second: row && row.secondColor, color: row && row.color };
+  })()`);
+  check('Bliger 8215 red-seconds set paints only the seconds hand coral-red and keeps the hub ring silver',
+    !!bliger8215Red && bliger8215Red.ringStroke === '#dfe4e9' && bliger8215Red.ringW === 0.61 &&
+      bliger8215Red.discFill === '#c86a69' && bliger8215Red.ballFill === '#c86a69' &&
+      bliger8215Red.paint === 3 && bliger8215Red.lume &&
+      bliger8215Red.second === '#c86a69' && bliger8215Red.color === '#dfe4e9',
+    JSON.stringify(bliger8215Red));
+
+  /* The green-seconds variant photo shows a mint-green seconds hand (needle, lume disc rim and
+   * ball tail; photo ball core RGB 67,172,142) with a pale lume disc centre and a silver hub ring. */
+  const bliger8215GreenBuild = {
+    format: 'watch-studio-build', version: 1, name: 'h_bliger_8215_baton_green review',
+    build: { style: 'daytona', parts: { movement: 'm8215', case: 'c40sport_8215', dial: 'd_8215_blue_sun',
+      hands: 'h_bliger_8215_baton_green', crystal: 'x_sapph_flat', crown: 'w_miyota', strap: 's_bracelet' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(bliger8215GreenBuild))})`);
+  const bliger8215Green = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const groups = [...root.children].filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    const sec = groups[2];
+    if (!sec) return null;
+    const circles = [...sec.querySelectorAll('circle')];
+    const ring = circles.find((c) => c.getAttribute('fill') === 'none') || null;
+    const disc = circles.find((c) => c.getAttribute('fill') === '#43ac8e') || null;
+    const ball = circles.find((c) => Math.abs(Number(c.getAttribute('cy')) - 4.53) < 0.01) || null;
+    const lume = sec.querySelector('circle[fill="#b9bdb9"]');
+    const paint = sec.querySelectorAll('[fill="#43ac8e"], [stroke="#43ac8e"]').length;
+    const row = CATALOG.hands.find((h) => h.id === 'h_bliger_8215_baton_green');
+    const r2 = (v) => Math.round(v * 100) / 100;
+    return { ringStroke: ring ? ring.getAttribute('stroke') : '',
+      ringW: ring ? r2(Number(ring.getAttribute('stroke-width'))) : 0,
+      discFill: disc ? disc.getAttribute('fill') : '',
+      ballFill: ball ? ball.getAttribute('fill') : '',
+      paint: paint, lume: !!lume,
+      second: row && row.secondColor, color: row && row.color };
+  })()`);
+  check('Bliger 8215 green-seconds set paints only the seconds hand mint green and keeps the hub ring silver',
+    !!bliger8215Green && bliger8215Green.ringStroke === '#dfe4e9' && bliger8215Green.ringW === 0.61 &&
+      bliger8215Green.discFill === '#43ac8e' && bliger8215Green.ballFill === '#43ac8e' &&
+      bliger8215Green.paint === 3 && bliger8215Green.lume &&
+      bliger8215Green.second === '#43ac8e' && bliger8215Green.color === '#dfe4e9',
+    JSON.stringify(bliger8215Green));
+
+  /* The lime variant photo shows silver hour, minute and seconds hands, with lime lume on the
+   * hour and minute hands (photo minute lume RGB 170,171,92) and in the seconds lume disc
+   * (photo disc RGB 176,180,88). The seconds disc rim, hub ring, needle and ball stay silver. */
+  const bliger8215LimeBuild = {
+    format: 'watch-studio-build', version: 1, name: 'h_bliger_8215_baton_lime review',
+    build: { style: 'daytona', parts: { movement: 'm8215', case: 'c40sport_8215', dial: 'd_8215_blue_sun',
+      hands: 'h_bliger_8215_baton_lime', crystal: 'x_sapph_flat', crown: 'w_miyota', strap: 's_bracelet' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(bliger8215LimeBuild))})`);
+  const bliger8215Lime = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const groups = [...root.children].filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    const hour = groups[0], minute = groups[1], sec = groups[2];
+    if (!sec) return null;
+    const circles = [...sec.querySelectorAll('circle')];
+    const ring = circles.find((c) => c.getAttribute('fill') === 'none') || null;
+    const disc = circles.find((c) => c.getAttribute('r') === '0.83') || null;
+    const ball = circles.find((c) => Math.abs(Number(c.getAttribute('cy')) - 4.53) < 0.01) || null;
+    const lume = sec.querySelector('circle[fill="#b0b458"]');
+    const secLines = [...sec.querySelectorAll('line')].map((l) => l.getAttribute('stroke'));
+    const secPaint = sec.querySelectorAll('[fill="#b5c23a"], [stroke="#b5c23a"]').length;
+    const hourLume = hour ? hour.querySelectorAll('[fill="#b0b458"]').length : -1;
+    const minLume = minute ? minute.querySelectorAll('[fill="#b0b458"]').length : -1;
+    const row = CATALOG.hands.find((h) => h.id === 'h_bliger_8215_baton_lime');
+    const r2 = (v) => Math.round(v * 100) / 100;
+    return { ringStroke: ring ? ring.getAttribute('stroke') : '',
+      ringW: ring ? r2(Number(ring.getAttribute('stroke-width'))) : 0,
+      discFill: disc ? disc.getAttribute('fill') : '',
+      discR: disc ? r2(Number(disc.getAttribute('r'))) : 0,
+      ballFill: ball ? ball.getAttribute('fill') : '',
+      stroke: secLines.length ? secLines[secLines.length - 1] : '',
+      secLume: !!lume, hourLume: hourLume, minLume: minLume,
+      secPaint: secPaint, second: row && row.secondColor, lume: row && row.lume, color: row && row.color };
+  })()`);
+  check('Bliger 8215 lime set keeps the seconds hand silver with a lime lume disc and lime lume on the hour and minute hands',
+    !!bliger8215Lime && bliger8215Lime.ringStroke === '#dfe4e9' && bliger8215Lime.ringW === 0.61 &&
+      bliger8215Lime.discFill === '#dfe4e9' && bliger8215Lime.discR === 0.83 &&
+      bliger8215Lime.ballFill === '#dfe4e9' && bliger8215Lime.stroke === '#dfe4e9' &&
+      bliger8215Lime.secLume && bliger8215Lime.hourLume === 3 && bliger8215Lime.minLume === 1 &&
+      bliger8215Lime.secPaint === 0 && !bliger8215Lime.second &&
+      bliger8215Lime.lume === '#b0b458' && bliger8215Lime.color === '#dfe4e9',
+    JSON.stringify(bliger8215Lime));
+
+  /* The rose variant photo shows all three hands in pale rose metal (photo metal median
+   * RGB 232,215,201) with grey lume; the seconds hand has no separate colour. */
+  const bliger8215RoseBuild = {
+    format: 'watch-studio-build', version: 1, name: 'h_bliger_8215_baton_rose review',
+    build: { style: 'daytona', parts: { movement: 'm8215', case: 'c40sport_8215', dial: 'd_8215_blue_sun',
+      hands: 'h_bliger_8215_baton_rose', crystal: 'x_sapph_flat', crown: 'w_miyota', strap: 's_bracelet' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(bliger8215RoseBuild))})`);
+  const bliger8215Rose = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const groups = [...root.children].filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    const hour = groups[0], minute = groups[1], sec = groups[2];
+    if (!sec) return null;
+    const circles = [...sec.querySelectorAll('circle')];
+    const ring = circles.find((c) => c.getAttribute('fill') === 'none') || null;
+    const disc = circles.find((c) => c.getAttribute('r') === '0.83') || null;
+    const ball = circles.find((c) => Math.abs(Number(c.getAttribute('cy')) - 4.53) < 0.01) || null;
+    const lume = sec.querySelector('circle[fill="#b9bdb9"]');
+    const secLines = [...sec.querySelectorAll('line')].map((l) => l.getAttribute('stroke'));
+    const secPaint = sec.querySelectorAll('[fill="#d8a089"], [stroke="#d8a089"]').length;
+    const silver = root.querySelectorAll('[fill="#dfe4e9"], [stroke="#dfe4e9"]').length;
+    const hourLume = hour ? hour.querySelectorAll('[fill="#b9bdb9"]').length : -1;
+    const minLume = minute ? minute.querySelectorAll('[fill="#b9bdb9"]').length : -1;
+    const row = CATALOG.hands.find((h) => h.id === 'h_bliger_8215_baton_rose');
+    const r2 = (v) => Math.round(v * 100) / 100;
+    return { ringStroke: ring ? ring.getAttribute('stroke') : '',
+      ringW: ring ? r2(Number(ring.getAttribute('stroke-width'))) : 0,
+      discFill: disc ? disc.getAttribute('fill') : '',
+      ballFill: ball ? ball.getAttribute('fill') : '',
+      stroke: secLines.length ? secLines[secLines.length - 1] : '',
+      secLume: !!lume, hourLume: hourLume, minLume: minLume,
+      secPaint: secPaint, silver: silver, second: row && row.secondColor,
+      lume: row && row.lume, color: row && row.color };
+  })()`);
+  check('Bliger 8215 rose set paints all three hands in pale rose metal with grey lume and no separate seconds colour',
+    !!bliger8215Rose && bliger8215Rose.ringStroke === '#e8d7c9' && bliger8215Rose.ringW === 0.61 &&
+      bliger8215Rose.discFill === '#e8d7c9' && bliger8215Rose.ballFill === '#e8d7c9' &&
+      bliger8215Rose.stroke === '#e8d7c9' && bliger8215Rose.secLume &&
+      bliger8215Rose.hourLume === 3 && bliger8215Rose.minLume === 1 &&
+      bliger8215Rose.secPaint === 0 && bliger8215Rose.silver === 0 && !bliger8215Rose.second &&
+      bliger8215Rose.lume === '#b9bdb9' && bliger8215Rose.color === '#e8d7c9',
+    JSON.stringify(bliger8215Rose));
+
+  /* The gold variant photo shows all three hands in pale gold metal (photo metal median
+   * RGB 227,225,170) with grey lume; the seconds hand has no separate colour. */
+  const bliger8215GoldBuild = {
+    format: 'watch-studio-build', version: 1, name: 'h_bliger_8215_baton_gold review',
+    build: { style: 'daytona', parts: { movement: 'm8215', case: 'c40sport_8215', dial: 'd_8215_blue_sun',
+      hands: 'h_bliger_8215_baton_gold', crystal: 'x_sapph_flat', crown: 'w_miyota', strap: 's_bracelet' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(bliger8215GoldBuild))})`);
+  const bliger8215Gold = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const groups = [...root.children].filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    const hour = groups[0], minute = groups[1], sec = groups[2];
+    if (!sec) return null;
+    const circles = [...sec.querySelectorAll('circle')];
+    const ring = circles.find((c) => c.getAttribute('fill') === 'none') || null;
+    const disc = circles.find((c) => c.getAttribute('r') === '0.83') || null;
+    const ball = circles.find((c) => Math.abs(Number(c.getAttribute('cy')) - 4.53) < 0.01) || null;
+    const lume = sec.querySelector('circle[fill="#bfbca6"]');
+    const secLines = [...sec.querySelectorAll('line')].map((l) => l.getAttribute('stroke'));
+    const oldGold = root.querySelectorAll('[fill="#d8b46a"], [stroke="#d8b46a"]').length;
+    const hourLume = hour ? hour.querySelectorAll('[fill="#bfbca6"]').length : -1;
+    const minLume = minute ? minute.querySelectorAll('[fill="#bfbca6"]').length : -1;
+    const row = CATALOG.hands.find((h) => h.id === 'h_bliger_8215_baton_gold');
+    const r2 = (v) => Math.round(v * 100) / 100;
+    return { ringStroke: ring ? ring.getAttribute('stroke') : '',
+      ringW: ring ? r2(Number(ring.getAttribute('stroke-width'))) : 0,
+      discFill: disc ? disc.getAttribute('fill') : '',
+      ballFill: ball ? ball.getAttribute('fill') : '',
+      stroke: secLines.length ? secLines[secLines.length - 1] : '',
+      secLume: !!lume, hourLume: hourLume, minLume: minLume,
+      oldGold: oldGold, second: row && row.secondColor,
+      lume: row && row.lume, color: row && row.color };
+  })()`);
+  check('Bliger 8215 gold set paints all three hands in pale gold metal with grey lume and no separate seconds colour',
+    !!bliger8215Gold && bliger8215Gold.ringStroke === '#e3e1aa' && bliger8215Gold.ringW === 0.61 &&
+      bliger8215Gold.discFill === '#e3e1aa' && bliger8215Gold.ballFill === '#e3e1aa' &&
+      bliger8215Gold.stroke === '#e3e1aa' && bliger8215Gold.secLume &&
+      bliger8215Gold.hourLume === 3 && bliger8215Gold.minLume === 1 &&
+      bliger8215Gold.oldGold === 0 && !bliger8215Gold.second &&
+      bliger8215Gold.lume === '#bfbca6' && bliger8215Gold.color === '#e3e1aa',
+    JSON.stringify(bliger8215Gold));
+
+  /* The black variant photo shows all three hands in dark slate black metal (photo
+   * minute-hand metal median RGB 54,59,66) with pale blue-grey lume; no separate seconds colour. */
+  const bliger8215BlackBuild = {
+    format: 'watch-studio-build', version: 1, name: 'h_bliger_8215_baton_black review',
+    build: { style: 'daytona', parts: { movement: 'm8215', case: 'c40sport_8215', dial: 'd_8215_blue_sun',
+      hands: 'h_bliger_8215_baton_black', crystal: 'x_sapph_flat', crown: 'w_miyota', strap: 's_bracelet' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(bliger8215BlackBuild))})`);
+  const bliger8215Black = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const groups = [...root.children].filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    const hour = groups[0], minute = groups[1], sec = groups[2];
+    if (!sec) return null;
+    const circles = [...sec.querySelectorAll('circle')];
+    const ring = circles.find((c) => c.getAttribute('fill') === 'none') || null;
+    const disc = circles.find((c) => c.getAttribute('r') === '0.83') || null;
+    const ball = circles.find((c) => Math.abs(Number(c.getAttribute('cy')) - 4.53) < 0.01) || null;
+    const lume = sec.querySelector('circle[fill="#b6bcc4"]');
+    const secLines = [...sec.querySelectorAll('line')].map((l) => l.getAttribute('stroke'));
+    const oldBlack = root.querySelectorAll('[fill="#2a2c30"], [stroke="#2a2c30"]').length;
+    const hourLume = hour ? hour.querySelectorAll('[fill="#b6bcc4"]').length : -1;
+    const minLume = minute ? minute.querySelectorAll('[fill="#b6bcc4"]').length : -1;
+    const row = CATALOG.hands.find((h) => h.id === 'h_bliger_8215_baton_black');
+    const r2 = (v) => Math.round(v * 100) / 100;
+    return { ringStroke: ring ? ring.getAttribute('stroke') : '',
+      ringW: ring ? r2(Number(ring.getAttribute('stroke-width'))) : 0,
+      discFill: disc ? disc.getAttribute('fill') : '',
+      ballFill: ball ? ball.getAttribute('fill') : '',
+      stroke: secLines.length ? secLines[secLines.length - 1] : '',
+      secLume: !!lume, hourLume: hourLume, minLume: minLume,
+      oldBlack: oldBlack, second: row && row.secondColor,
+      lume: row && row.lume, color: row && row.color };
+  })()`);
+  check('Bliger 8215 black set paints all three hands in dark slate black metal with pale blue-grey lume and no separate seconds colour',
+    !!bliger8215Black && bliger8215Black.ringStroke === '#363b42' && bliger8215Black.ringW === 0.61 &&
+      bliger8215Black.discFill === '#363b42' && bliger8215Black.ballFill === '#363b42' &&
+      bliger8215Black.stroke === '#363b42' && bliger8215Black.secLume &&
+      bliger8215Black.hourLume === 3 && bliger8215Black.minLume === 1 &&
+      bliger8215Black.oldBlack === 0 && !bliger8215Black.second &&
+      bliger8215Black.lume === '#b6bcc4' && bliger8215Black.color === '#363b42',
+    JSON.stringify(bliger8215Black));
+
+  /* The Bliger NH35 snowflake photo (bliger-review/12-hands-nh35.jpg) shows an open ring base on
+   * each hand, a spade hour head with a flat top tab, a straight minute blade with a lume slot,
+   * and a seconds hand with a diamond lume, an open hub ring and a paddle tail. The lume is cream
+   * (#c6b88f on h_bliger_nh35_snow). */
+  const bligerSnowBuild = {
+    format: 'watch-studio-build', version: 1, name: 'h_bliger_nh35_snow review',
+    build: { style: 'daytona', parts: { movement: 'nh35', case: 'c40diver', dial: 'd_black_sun',
+      hands: 'h_bliger_nh35_snow', crystal: 'x_sapph_flat', crown: 'w_sii_dt', strap: 's_bracelet' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(bligerSnowBuild))})`);
+  const bligerSnow = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const groups = [...root.children].filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    const hour = groups[0], minute = groups[1], sec = groups[2];
+    if (!minute || !sec) return null;
+    const ringOf = (g) => [...g.querySelectorAll('circle')].find((c) => c.getAttribute('fill') === 'none') || null;
+    const hRing = ringOf(hour), mRing = ringOf(minute), sRing = ringOf(sec);
+    const sHole = [...sec.querySelectorAll('circle')].find((c) => c.getAttribute('r') === '0.21') || null;
+    const r2 = (v) => Math.round(v * 100) / 100;
+    const ring = (c) => c ? { r: r2(Number(c.getAttribute('r'))), w: r2(Number(c.getAttribute('stroke-width'))),
+      stroke: c.getAttribute('stroke') } : { r: 0, w: 0, stroke: '' };
+    const row = CATALOG.hands.find((h) => h.id === 'h_bliger_nh35_snow');
+    return { hRing: ring(hRing), mRing: ring(mRing), sRing: ring(sRing),
+      hLume: hour.querySelectorAll('polygon[fill="#c6b88f"]').length,
+      mLume: minute.querySelectorAll('rect[fill="#c6b88f"]').length,
+      sLume: sec.querySelectorAll('polygon[fill="#c6b88f"]').length,
+      sTail: sec.querySelectorAll('rect[fill="#dfe4e9"]').length,
+      sHole: sHole ? sHole.getAttribute('fill') : '',
+      cap: root.querySelectorAll('circle[r="1.15"]').length,
+      color: row && row.color, lume: row && row.lume, second: row && row.secondColor };
+  })()`);
+  check('Bliger NH35 snowflake set draws ring bases, a spade hour, a straight minute, a diamond seconds lume and a hub ring with paddle tail',
+    !!bligerSnow &&
+      bligerSnow.hRing.r === 0.9 && bligerSnow.hRing.w === 0.4 && bligerSnow.hRing.stroke === '#dfe4e9' &&
+      bligerSnow.mRing.r === 0.66 && bligerSnow.mRing.w === 0.48 && bligerSnow.mRing.stroke === '#dfe4e9' &&
+      bligerSnow.sRing.r === 0.43 && bligerSnow.sRing.w === 0.44 && bligerSnow.sRing.stroke === '#dfe4e9' &&
+      bligerSnow.hLume === 1 && bligerSnow.mLume === 1 && bligerSnow.sLume === 1 && bligerSnow.sTail === 1 &&
+      bligerSnow.sHole === '#20252b' && bligerSnow.cap === 0 &&
+      bligerSnow.color === '#dfe4e9' && bligerSnow.lume === '#c6b88f' && !bligerSnow.second,
+    JSON.stringify(bligerSnow));
+
+  /* The gold snowflake photo (photos/h_bliger_nh35_snow_gold.jpg) shows the same snowflake
+   * shape in pale champagne gold metal (photo metal median RGB 233,231,199) with cool grey
+   * lume (photo lume RGB 159,164,162 minute slot, 163,169,170 hour diamond, 170,175,164
+   * seconds diamond); the row uses color #e9e7c7 and lume #b5bab6. */
+  const bligerSnowGoldBuild = {
+    format: 'watch-studio-build', version: 1, name: 'h_bliger_nh35_snow_gold review',
+    build: { style: 'daytona', parts: { movement: 'nh35', case: 'c40diver', dial: 'd_black_sun',
+      hands: 'h_bliger_nh35_snow_gold', crystal: 'x_sapph_flat', crown: 'w_sii_dt', strap: 's_bracelet' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(bligerSnowGoldBuild))})`);
+  const bligerSnowGold = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const groups = [...root.children].filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    const hour = groups[0], minute = groups[1], sec = groups[2];
+    if (!hour || !minute || !sec) return null;
+    const ringOf = (g) => [...g.querySelectorAll('circle')].find((c) => c.getAttribute('fill') === 'none') || null;
+    const hRing = ringOf(hour), mRing = ringOf(minute), sRing = ringOf(sec);
+    const sHole = [...sec.querySelectorAll('circle')].find((c) => c.getAttribute('r') === '0.21') || null;
+    const r2 = (v) => Math.round(v * 100) / 100;
+    const ring = (c) => c ? { r: r2(Number(c.getAttribute('r'))), w: r2(Number(c.getAttribute('stroke-width'))),
+      stroke: c.getAttribute('stroke') } : { r: 0, w: 0, stroke: '' };
+    const row = CATALOG.hands.find((h) => h.id === 'h_bliger_nh35_snow_gold');
+    return { hRing: ring(hRing), mRing: ring(mRing), sRing: ring(sRing),
+      hLume: hour.querySelectorAll('polygon[fill=\"#b5bab6\"]').length,
+      mLume: minute.querySelectorAll('rect[fill=\"#b5bab6\"]').length,
+      sLume: sec.querySelectorAll('polygon[fill=\"#b5bab6\"]').length,
+      sTail: sec.querySelectorAll('rect[fill=\"#e9e7c7\"]').length,
+      sHole: sHole ? sHole.getAttribute('fill') : '',
+      cap: root.querySelectorAll('circle[r=\"1.15\"]').length,
+      color: row && row.color, lume: row && row.lume, second: row && row.secondColor };
+  })()`);
+  check('Bliger NH35 snowflake gold set paints all three hands in pale gold metal with cool grey lume',
+    !!bligerSnowGold &&
+      bligerSnowGold.hRing.r === 0.9 && bligerSnowGold.hRing.stroke === '#e9e7c7' &&
+      bligerSnowGold.mRing.r === 0.66 && bligerSnowGold.mRing.stroke === '#e9e7c7' &&
+      bligerSnowGold.sRing.r === 0.43 && bligerSnowGold.sRing.stroke === '#e9e7c7' &&
+      bligerSnowGold.hLume === 1 && bligerSnowGold.mLume === 1 && bligerSnowGold.sLume === 1 &&
+      bligerSnowGold.sTail === 1 && bligerSnowGold.sHole === '#20252b' && bligerSnowGold.cap === 0 &&
+      bligerSnowGold.color === '#e9e7c7' && bligerSnowGold.lume === '#b5bab6' && !bligerSnowGold.second,
+    JSON.stringify(bligerSnowGold));
+
+  /* The rose gold snowflake photo (photos/h_bliger_nh35_snow_rose.jpg) shows the same
+   * snowflake shape in pale rose gold metal (photo metal median RGB 237,228,219) with cool
+   * grey lume (photo lume RGB 170,170,167 seconds diamond, 159,162,161 minute slot,
+   * 160,168,169 hour diamond); the row uses color #ede4db and lume #b4b8b7. */
+  const bligerSnowRoseBuild = {
+    format: 'watch-studio-build', version: 1, name: 'h_bliger_nh35_snow_rose review',
+    build: { style: 'daytona', parts: { movement: 'nh35', case: 'c40diver', dial: 'd_black_sun',
+      hands: 'h_bliger_nh35_snow_rose', crystal: 'x_sapph_flat', crown: 'w_sii_dt', strap: 's_bracelet' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(bligerSnowRoseBuild))})`);
+  const bligerSnowRose = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const groups = [...root.children].filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    const hour = groups[0], minute = groups[1], sec = groups[2];
+    if (!hour || !minute || !sec) return null;
+    const ringOf = (g) => [...g.querySelectorAll('circle')].find((c) => c.getAttribute('fill') === 'none') || null;
+    const hRing = ringOf(hour), mRing = ringOf(minute), sRing = ringOf(sec);
+    const sHole = [...sec.querySelectorAll('circle')].find((c) => c.getAttribute('r') === '0.21') || null;
+    const r2 = (v) => Math.round(v * 100) / 100;
+    const ring = (c) => c ? { r: r2(Number(c.getAttribute('r'))), w: r2(Number(c.getAttribute('stroke-width'))),
+      stroke: c.getAttribute('stroke') } : { r: 0, w: 0, stroke: '' };
+    const row = CATALOG.hands.find((h) => h.id === 'h_bliger_nh35_snow_rose');
+    return { hRing: ring(hRing), mRing: ring(mRing), sRing: ring(sRing),
+      hLume: hour.querySelectorAll("polygon[fill='#b4b8b7']").length,
+      mLume: minute.querySelectorAll("rect[fill='#b4b8b7']").length,
+      sLume: sec.querySelectorAll("polygon[fill='#b4b8b7']").length,
+      sTail: sec.querySelectorAll("rect[fill='#ede4db']").length,
+      sHole: sHole ? sHole.getAttribute('fill') : '',
+      cap: root.querySelectorAll("circle[r='1.15']").length,
+      color: row && row.color, lume: row && row.lume, second: row && row.secondColor };
+  })()`);
+  check('Bliger NH35 snowflake rose-gold set paints all three hands in pale rose gold metal with cool grey lume',
+    !!bligerSnowRose &&
+      bligerSnowRose.hRing.r === 0.9 && bligerSnowRose.hRing.stroke === '#ede4db' &&
+      bligerSnowRose.mRing.r === 0.66 && bligerSnowRose.mRing.stroke === '#ede4db' &&
+      bligerSnowRose.sRing.r === 0.43 && bligerSnowRose.sRing.stroke === '#ede4db' &&
+      bligerSnowRose.hLume === 1 && bligerSnowRose.mLume === 1 && bligerSnowRose.sLume === 1 &&
+      bligerSnowRose.sTail === 1 && bligerSnowRose.sHole === '#20252b' && bligerSnowRose.cap === 0 &&
+      bligerSnowRose.color === '#ede4db' && bligerSnowRose.lume === '#b4b8b7' && !bligerSnowRose.second,
+    JSON.stringify(bligerSnowRose));
+
+  /* The black snowflake photo (photos/h_bliger_nh35_snow_black.jpg) shows the same
+   * snowflake shape in dark blue-grey metal (photo dark-metal median RGB 47,52,60) with pale
+   * blue-grey lume (photo lume RGB 201,205,214 seconds diamond, 194,200,209 minute slot,
+   * 195,200,208 hour diamond); the row uses color #2f343c and lume #d6dbe3. */
+  const bligerSnowBlackBuild = {
+    format: 'watch-studio-build', version: 1, name: 'h_bliger_nh35_snow_black review',
+    build: { style: 'daytona', parts: { movement: 'nh35', case: 'c40diver', dial: 'd_black_sun',
+      hands: 'h_bliger_nh35_snow_black', crystal: 'x_sapph_flat', crown: 'w_sii_dt', strap: 's_bracelet' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(bligerSnowBlackBuild))})`);
+  const bligerSnowBlack = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const groups = [...root.children].filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    const hour = groups[0], minute = groups[1], sec = groups[2];
+    if (!hour || !minute || !sec) return null;
+    const ringOf = (g) => [...g.querySelectorAll('circle')].find((c) => c.getAttribute('fill') === 'none') || null;
+    const hRing = ringOf(hour), mRing = ringOf(minute), sRing = ringOf(sec);
+    const sHole = [...sec.querySelectorAll('circle')].find((c) => c.getAttribute('r') === '0.21') || null;
+    const r2 = (v) => Math.round(v * 100) / 100;
+    const ring = (c) => c ? { r: r2(Number(c.getAttribute('r'))), w: r2(Number(c.getAttribute('stroke-width'))),
+      stroke: c.getAttribute('stroke') } : { r: 0, w: 0, stroke: '' };
+    const row = CATALOG.hands.find((h) => h.id === 'h_bliger_nh35_snow_black');
+    const oldBlack = root.querySelectorAll('[fill="#2a2c30"], [stroke="#2a2c30"]').length;
+    return { hRing: ring(hRing), mRing: ring(mRing), sRing: ring(sRing), oldBlack: oldBlack,
+      hLume: hour.querySelectorAll("polygon[fill='#d6dbe3']").length,
+      mLume: minute.querySelectorAll("rect[fill='#d6dbe3']").length,
+      sLume: sec.querySelectorAll("polygon[fill='#d6dbe3']").length,
+      sTail: sec.querySelectorAll("rect[fill='#2f343c']").length,
+      sHole: sHole ? sHole.getAttribute('fill') : '',
+      cap: root.querySelectorAll("circle[r='1.15']").length,
+      color: row && row.color, lume: row && row.lume, second: row && row.secondColor };
+  })()`);
+  check('Bliger NH35 snowflake black set paints all three hands in dark blue-grey metal with pale blue-grey lume',
+    !!bligerSnowBlack &&
+      bligerSnowBlack.hRing.r === 0.9 && bligerSnowBlack.hRing.stroke === '#2f343c' &&
+      bligerSnowBlack.mRing.r === 0.66 && bligerSnowBlack.mRing.stroke === '#2f343c' &&
+      bligerSnowBlack.sRing.r === 0.43 && bligerSnowBlack.sRing.stroke === '#2f343c' &&
+      bligerSnowBlack.hLume === 1 && bligerSnowBlack.mLume === 1 && bligerSnowBlack.sLume === 1 &&
+      bligerSnowBlack.sTail === 1 && bligerSnowBlack.sHole === '#20252b' && bligerSnowBlack.cap === 0 &&
+      bligerSnowBlack.oldBlack === 0 &&
+      bligerSnowBlack.color === '#2f343c' && bligerSnowBlack.lume === '#d6dbe3' && !bligerSnowBlack.second,
+    JSON.stringify(bligerSnowBlack));
+
+  /* The Bliger NH35 baton (lancet) photo (photos/h_bliger_nh35_baton.jpg) shows plain gold
+   * hands with no lume: leaf hour and minute blades widest at a round bore hole at the pivot
+   * with a short point behind, and a seconds needle with a round hub boss, a pinion hole and
+   * a kite tail. Sizes from the photo on the 12.5 mm minute hand (123 px, 9.87 px/mm). */
+  const bligerLancetBuild = {
+    format: 'watch-studio-build', version: 1, name: 'h_bliger_nh35_baton review',
+    build: { style: 'daytona', parts: { movement: 'nh35', case: 'c40diver', dial: 'd_black_sun',
+      hands: 'h_bliger_nh35_baton', crystal: 'x_sapph_flat', crown: 'w_sii_dt', strap: 's_bracelet' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(bligerLancetBuild))})`);
+  const bligerLancetHands = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const groups = [...root.children].filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    const hour = groups[0], minute = groups[1], sec = groups[2];
+    if (!hour || !minute || !sec) return null;
+    const blade = (g) => {
+      const p = g.querySelector('polygon');
+      const pts = p ? (p.getAttribute('points') || '').trim().split(' ').map((q) => q.split(',').map(Number)) : [];
+      const wide = pts.reduce((a, b) => Math.abs(b[0]) > Math.abs(a[0]) ? b : a, [0, 0]);
+      const hole = g.querySelector('circle');
+      return { polys: g.querySelectorAll('polygon').length, circles: g.querySelectorAll('circle').length,
+        tip: pts.length ? Math.min(...pts.map((s) => s[1])) : 0,
+        tail: pts.length ? Math.max(...pts.map((s) => s[1])) : 0,
+        half: Math.abs(wide[0]), at: wide[1], holeR: Number(hole && hole.getAttribute('r')),
+        holeCy: Number(hole && hole.getAttribute('cy')) };
+    };
+    const hb = blade(hour), mb = blade(minute);
+    const sPolys = [...sec.querySelectorAll('polygon')].map((p) => (p.getAttribute('points') || '').trim().split(' ').map((q) => q.split(',').map(Number)));
+    const needle = sPolys[0] || [], paddle = sPolys[1] || [];
+    const sCircles = [...sec.querySelectorAll('circle')].map((c) => Number(c.getAttribute('r'))).sort((a, b) => a - b);
+    const row = CATALOG.hands.find((h) => h.id === 'h_bliger_nh35_baton');
+    return { count: groups.length,
+      hPolys: hb.polys, hCircles: hb.circles, hTip: hb.tip, hTail: hb.tail, hHalf: hb.half, hAt: hb.at,
+      hHoleR: hb.holeR, hHoleCy: hb.holeCy,
+      mPolys: mb.polys, mCircles: mb.circles, mTip: mb.tip, mTail: mb.tail, mHalf: mb.half, mAt: mb.at,
+      mHoleR: mb.holeR, mHoleCy: mb.holeCy,
+      sPolys: sPolys.length, sCircles: sCircles, sLines: sec.querySelectorAll('line').length,
+      sTip: needle.length ? Math.min(...needle.map((s) => s[1])) : 0,
+      sNeedleHalf: needle.length ? Math.max(...needle.map((s) => Math.abs(s[0]))) : 0,
+      sTail: paddle.length ? Math.max(...paddle.map((s) => s[1])) : 0,
+      sTailHalf: paddle.length ? Math.max(...paddle.map((s) => Math.abs(s[0]))) : 0,
+      cap: root.querySelectorAll("circle[r='1.15']").length,
+      len: row && row.len, color: row && row.color, spec: row && row.spec, lume: row && row.lume };
+  })()`);
+  check('Bliger NH35 lancet baton set draws leaf blades with the bore hole at the pivot and a bossed seconds hand with a kite tail',
+    !!bligerLancetHands && bligerLancetHands.count === 3 &&
+      bligerLancetHands.hPolys === 2 && bligerLancetHands.hCircles === 1 &&
+      bligerLancetHands.mPolys === 2 && bligerLancetHands.mCircles === 1 &&
+      bligerLancetHands.hTip === -8 && bligerLancetHands.hTail === 2.5 &&
+      bligerLancetHands.hHalf === 1.15 && bligerLancetHands.hAt === 0 &&
+      bligerLancetHands.hHoleR === 0.58 && bligerLancetHands.hHoleCy === 0 &&
+      bligerLancetHands.mTip === -12.5 && bligerLancetHands.mTail === 2.45 &&
+      bligerLancetHands.mHalf === 0.97 && bligerLancetHands.mAt === 0 &&
+      bligerLancetHands.mHoleR === 0.31 && bligerLancetHands.mHoleCy === 0 &&
+      bligerLancetHands.sPolys === 2 && bligerLancetHands.sLines === 0 &&
+      bligerLancetHands.sCircles.length === 2 && bligerLancetHands.sCircles[0] === 0.2 &&
+      bligerLancetHands.sCircles[1] === 0.75 &&
+      bligerLancetHands.sTip === -13.2 && bligerLancetHands.sNeedleHalf === 0.2 &&
+      bligerLancetHands.sTail === 4.4 && bligerLancetHands.sTailHalf === 0.68 &&
+      bligerLancetHands.cap === 0 &&
+      bligerLancetHands.len.h === 8 && bligerLancetHands.len.m === 12.5 &&
+      bligerLancetHands.len.s === 13.2 && bligerLancetHands.color === '#e1c8aa' &&
+      /no lume/.test(String(bligerLancetHands.spec)) && bligerLancetHands.lume === undefined,
+    JSON.stringify(bligerLancetHands));
+
+  /* The Bliger NH35 baton silver photo (photos/h_bliger_nh35_baton_silver.jpg) shows the
+   * same listing 212 set in bright silver with no lume; the photo scale is 11.0 px/mm. */
+  const bligerLancetSilver = await evaluate(`(() => {
+    const row = CATALOG.hands.find((h) => h.id === 'h_bliger_nh35_baton_silver');
+    return row ? { color: row.color, len: row.len, spec: row.spec, style: row.style, lume: row.lume } : null;
+  })()`);
+  check('Bliger NH35 baton silver row carries the photo metal colour, the 13.2 mm needle and no lume',
+    !!bligerLancetSilver && bligerLancetSilver.style === 'blg-lancet' &&
+      bligerLancetSilver.color === '#dde0de' &&
+      bligerLancetSilver.len.h === 8 && bligerLancetSilver.len.m === 12.5 && bligerLancetSilver.len.s === 13.2 &&
+      /no lume/.test(String(bligerLancetSilver.spec)) && bligerLancetSilver.lume === undefined,
+    JSON.stringify(bligerLancetSilver));
+
+  /* The Bliger NH34 snowflake orange photo (photos/h_bliger_nh34_snow_orange.jpg) shows the
+   * four-hand NH34 GMT set: silver hour and minute blades with open orange ring bases, a
+   * silver seconds needle with an orange hub ring and tail, and an orange GMT hand with an
+   * open ring hub and a square lume block at 0.545 of its 13.3 mm length (9.0 px/mm). */
+  const bligerSnowOrangeBuild = {
+    format: 'watch-studio-build', version: 1, name: 'h_bliger_nh34_snow_orange review',
+    build: { style: 'daytona', parts: { movement: 'nh34', case: 'c40diver', dial: 'd_gmt_black',
+      hands: 'h_bliger_nh34_snow_orange', crystal: 'x_sapph_flat', crown: 'w_sii_dt', strap: 's_bracelet' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(bligerSnowOrangeBuild))})`);
+  const bligerSnowOrange = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const groups = [...root.children].filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    const hour = groups[0], minute = groups[1], sec = groups[2], gmt = groups[3];
+    if (!hour || !minute || !sec || !gmt) return null;
+    const ringStrokes = (g) => [...g.querySelectorAll("circle[fill='none']")].map((c) => c.getAttribute('stroke'));
+    const gmtPolys = [...gmt.querySelectorAll('polygon')];
+    const gmtPts = gmtPolys.reduce((a, p) => a.concat((p.getAttribute('points') || '').trim().split(' ').map((q) => q.split(',').map(Number))), []);
+    const row = CATALOG.hands.find((h) => h.id === 'h_bliger_nh34_snow_orange');
+    return { count: groups.length,
+      hRing: ringStrokes(hour), mRing: ringStrokes(minute),
+      sRing: ringStrokes(sec), sTail: [...sec.querySelectorAll('rect')].map((r) => r.getAttribute('fill')),
+      gRing: ringStrokes(gmt), gFills: gmtPolys.map((p) => p.getAttribute('fill')),
+      gTip: gmtPts.length ? Math.min(...gmtPts.map((p) => p[1])) : 0,
+      len: row && row.len, color: row && row.color, gmtColor: row && row.gmtColor,
+      lume: row && row.lume, spec: row && row.spec };
+  })()`);
+  check('Bliger NH34 snowflake orange set paints orange ring bases, an orange seconds hub and a long orange GMT hand with a square lume block',
+    !!bligerSnowOrange &&
+      bligerSnowOrange.count === 4 &&
+      bligerSnowOrange.hRing.length === 1 && bligerSnowOrange.hRing[0] === '#b26c40' &&
+      bligerSnowOrange.mRing.length === 1 && bligerSnowOrange.mRing[0] === '#b26c40' &&
+      bligerSnowOrange.sRing.length === 1 && bligerSnowOrange.sRing[0] === '#b26c40' &&
+      bligerSnowOrange.sTail.length === 1 && bligerSnowOrange.sTail[0] === '#b26c40' &&
+      bligerSnowOrange.gRing.length === 1 && bligerSnowOrange.gRing[0] === '#b26c40' &&
+      bligerSnowOrange.gFills.filter((f) => f === '#b26c40').length === 2 &&
+      bligerSnowOrange.gFills.includes('#dbd7c4') &&
+      bligerSnowOrange.gTip === -13.3 &&
+      bligerSnowOrange.len.h === 8.2 && bligerSnowOrange.len.m === 12 &&
+      bligerSnowOrange.len.s === 12.3 && bligerSnowOrange.len.gmt === 13.3 &&
+      bligerSnowOrange.color === '#dfe4e9' && bligerSnowOrange.gmtColor === '#b26c40' &&
+      bligerSnowOrange.lume === '#dbd7c4' &&
+      /orange base rings/.test(String(bligerSnowOrange.spec)),
+    JSON.stringify(bligerSnowOrange));
+
+  /* The Bliger NH34 snowflake blue photo (photos/h_bliger_nh34_snow_blue.jpg, listing 215
+   * option 5) shows the same GMT set with dark blue accents and a black ring on the blue
+   * GMT hand; photo scale 7.9 px/mm on the 12.0 mm minute hand. */
+  const bligerSnowBlueBuild = {
+    format: 'watch-studio-build', version: 1, name: 'h_bliger_nh34_snow_blue review',
+    build: { style: 'daytona', parts: { movement: 'nh34', case: 'c40diver', dial: 'd_gmt_black',
+      hands: 'h_bliger_nh34_snow_blue', crystal: 'x_sapph_flat', crown: 'w_sii_dt', strap: 's_bracelet' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(bligerSnowBlueBuild))})`);
+  const bligerSnowBlue = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const groups = [...root.children].filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    const hour = groups[0], minute = groups[1], sec = groups[2], gmt = groups[3];
+    if (!hour || !minute || !sec || !gmt) return null;
+    const ringStrokes = (g) => [...g.querySelectorAll("circle[fill='none']")].map((c) => c.getAttribute('stroke'));
+    const gmtPolys = [...gmt.querySelectorAll('polygon')];
+    const gmtPts = gmtPolys.reduce((a, p) => a.concat((p.getAttribute('points') || '').trim().split(' ').map((q) => q.split(',').map(Number))), []);
+    const row = CATALOG.hands.find((h) => h.id === 'h_bliger_nh34_snow_blue');
+    return { count: groups.length,
+      hRing: ringStrokes(hour), mRing: ringStrokes(minute),
+      sRing: ringStrokes(sec), sTail: [...sec.querySelectorAll('rect')].map((r) => r.getAttribute('fill')),
+      gRing: ringStrokes(gmt), gFills: gmtPolys.map((p) => p.getAttribute('fill')),
+      gTip: gmtPts.length ? Math.min(...gmtPts.map((p) => p[1])) : 0,
+      len: row && row.len, gmtColor: row && row.gmtColor, gmtRing: row && row.gmtRing,
+      lume: row && row.lume, spec: row && row.spec };
+  })()`);
+  /* The Bliger NH34 snowflake green photo (photos/h_bliger_nh34_snow_green.jpg, listing 215
+   * option 15) shows the same GMT set with black ring bases, a black seconds hub ring and tail,
+   * and a dark green GMT hand with a black ring hub; photo scale 7.9 px/mm on the minute hand. */
+  const bligerSnowGreenBuild = {
+    format: 'watch-studio-build', version: 1, name: 'h_bliger_nh34_snow_green review',
+    build: { style: 'daytona', parts: { movement: 'nh34', case: 'c40diver', dial: 'd_gmt_black',
+      hands: 'h_bliger_nh34_snow_green', crystal: 'x_sapph_flat', crown: 'w_sii_dt', strap: 's_bracelet' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(bligerSnowGreenBuild))})`);
+  const bligerSnowGreen = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const groups = [...root.children].filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    const hour = groups[0], minute = groups[1], sec = groups[2], gmt = groups[3];
+    if (!hour || !minute || !sec || !gmt) return null;
+    const ringStrokes = (g) => [...g.querySelectorAll("circle[fill='none']")].map((c) => c.getAttribute('stroke'));
+    const gmtPolys = [...gmt.querySelectorAll('polygon')];
+    const gmtPts = gmtPolys.reduce((a, p) => a.concat((p.getAttribute('points') || '').trim().split(' ').map((q) => q.split(',').map(Number))), []);
+    const row = CATALOG.hands.find((h) => h.id === 'h_bliger_nh34_snow_green');
+    return { count: groups.length,
+      hRing: ringStrokes(hour), mRing: ringStrokes(minute),
+      sRing: ringStrokes(sec), sTail: [...sec.querySelectorAll('rect')].map((r) => r.getAttribute('fill')),
+      gRing: ringStrokes(gmt), gFills: gmtPolys.map((p) => p.getAttribute('fill')),
+      gTip: gmtPts.length ? Math.min(...gmtPts.map((p) => p[1])) : 0,
+      len: row && row.len, gmtColor: row && row.gmtColor, ringColor: row && row.ringColor,
+      gmtRing: row && row.gmtRing, lume: row && row.lume, spec: row && row.spec };
+  })()`);
+  /* The Bliger NH34 snowflake red photo (photos/h_bliger_nh34_snow_red.jpg, listing 215
+   * option 16) shows the same GMT set with black ring bases, a black seconds hub ring and tail,
+   * and a dark red GMT hand with a black ring hub; photo scale 8.75 px/mm from the 3.2 mm GMT
+   * ring hub and the 12.0 mm minute hand. */
+  const bligerSnowRedBuild = {
+    format: 'watch-studio-build', version: 1, name: 'h_bliger_nh34_snow_red review',
+    build: { style: 'daytona', parts: { movement: 'nh34', case: 'c40diver', dial: 'd_gmt_black',
+      hands: 'h_bliger_nh34_snow_red', crystal: 'x_sapph_flat', crown: 'w_sii_dt', strap: 's_bracelet' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(bligerSnowRedBuild))})`);
+  const bligerSnowRed = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const groups = [...root.children].filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    const hour = groups[0], minute = groups[1], sec = groups[2], gmt = groups[3];
+    if (!hour || !minute || !sec || !gmt) return null;
+    const ringStrokes = (g) => [...g.querySelectorAll("circle[fill='none']")].map((c) => c.getAttribute('stroke'));
+    const gmtPolys = [...gmt.querySelectorAll('polygon')];
+    const gmtPts = gmtPolys.reduce((a, p) => a.concat((p.getAttribute('points') || '').trim().split(' ').map((q) => q.split(',').map(Number))), []);
+    const row = CATALOG.hands.find((h) => h.id === 'h_bliger_nh34_snow_red');
+    return { count: groups.length,
+      hRing: ringStrokes(hour), mRing: ringStrokes(minute),
+      sRing: ringStrokes(sec), sTail: [...sec.querySelectorAll('rect')].map((r) => r.getAttribute('fill')),
+      gRing: ringStrokes(gmt), gFills: gmtPolys.map((p) => p.getAttribute('fill')),
+      gTip: gmtPts.length ? Math.min(...gmtPts.map((p) => p[1])) : 0,
+      len: row && row.len, gmtColor: row && row.gmtColor, ringColor: row && row.ringColor,
+      gmtRing: row && row.gmtRing, lume: row && row.lume, spec: row && row.spec };
+  })()`);
+  /* The Bliger NH34 snowflake all-silver photo (photos/h_bliger_nh34_snow_silver.jpg,
+   * listing 215 option 17) shows the same GMT set in silver throughout: ring bases, seconds
+   * hub ring and tail, and the GMT ring hub all silver; photo scale about 8.0 px/mm on the
+   * 12.0 mm minute hand. */
+  const bligerSnowSilverBuild = {
+    format: 'watch-studio-build', version: 1, name: 'h_bliger_nh34_snow_silver review',
+    build: { style: 'daytona', parts: { movement: 'nh34', case: 'c40diver', dial: 'd_gmt_black',
+      hands: 'h_bliger_nh34_snow_silver', crystal: 'x_sapph_flat', crown: 'w_sii_dt', strap: 's_bracelet' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(bligerSnowSilverBuild))})`);
+  const bligerSnowSilver = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const groups = [...root.children].filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    const hour = groups[0], minute = groups[1], sec = groups[2], gmt = groups[3];
+    if (!hour || !minute || !sec || !gmt) return null;
+    const ringStrokes = (g) => [...g.querySelectorAll("circle[fill='none']")].map((c) => c.getAttribute('stroke'));
+    const gmtPolys = [...gmt.querySelectorAll('polygon')];
+    const gmtPts = gmtPolys.reduce((a, p) => a.concat((p.getAttribute('points') || '').trim().split(' ').map((q) => q.split(',').map(Number))), []);
+    const row = CATALOG.hands.find((h) => h.id === 'h_bliger_nh34_snow_silver');
+    return { count: groups.length,
+      hRing: ringStrokes(hour), mRing: ringStrokes(minute),
+      sRing: ringStrokes(sec), sTail: [...sec.querySelectorAll('rect')].map((r) => r.getAttribute('fill')),
+      gRing: ringStrokes(gmt), gFills: gmtPolys.map((p) => p.getAttribute('fill')),
+      gTip: gmtPts.length ? Math.min(...gmtPts.map((p) => p[1])) : 0,
+      len: row && row.len, gmtColor: row && row.gmtColor, color: row && row.color,
+      ringColor: row && row.ringColor, gmtRing: row && row.gmtRing,
+      lume: row && row.lume, spec: row && row.spec };
+  })()`);
+  /* The Bliger NH34 snowflake gold photo (photos/h_bliger_nh34_snow_gold.jpg, listing 215
+   * option 18) shows the same GMT set in yellow gold throughout: ring bases, seconds hub ring
+   * and tail, and the GMT ring hub all gold; photo scale about 8.1 px/mm on the minute hand. */
+  const bligerSnowGoldNh34Build = {
+    format: 'watch-studio-build', version: 1, name: 'h_bliger_nh34_snow_gold review',
+    build: { style: 'daytona', parts: { movement: 'nh34', case: 'c40diver', dial: 'd_gmt_black',
+      hands: 'h_bliger_nh34_snow_gold', crystal: 'x_sapph_flat', crown: 'w_sii_dt', strap: 's_bracelet' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(bligerSnowGoldNh34Build))})`);
+  const bligerSnowGoldNh34 = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const groups = [...root.children].filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    const hour = groups[0], minute = groups[1], sec = groups[2], gmt = groups[3];
+    if (!hour || !minute || !sec || !gmt) return null;
+    const ringStrokes = (g) => [...g.querySelectorAll("circle[fill='none']")].map((c) => c.getAttribute('stroke'));
+    const gmtPolys = [...gmt.querySelectorAll('polygon')];
+    const gmtPts = gmtPolys.reduce((a, p) => a.concat((p.getAttribute('points') || '').trim().split(' ').map((q) => q.split(',').map(Number))), []);
+    const row = CATALOG.hands.find((h) => h.id === 'h_bliger_nh34_snow_gold');
+    return { count: groups.length,
+      hRing: ringStrokes(hour), mRing: ringStrokes(minute),
+      sRing: ringStrokes(sec), sTail: [...sec.querySelectorAll('rect')].map((r) => r.getAttribute('fill')),
+      gRing: ringStrokes(gmt), gFills: gmtPolys.map((p) => p.getAttribute('fill')),
+      gTip: gmtPts.length ? Math.min(...gmtPts.map((p) => p[1])) : 0,
+      len: row && row.len, gmtColor: row && row.gmtColor, color: row && row.color,
+      ringColor: row && row.ringColor, gmtRing: row && row.gmtRing,
+      lume: row && row.lume, spec: row && row.spec };
+  })()`);
+  /* The Bliger NH34 snowflake rose-gold photo (photos/h_bliger_nh34_snow_rose.jpg, listing
+   * 215 option 19) shows the same GMT set in rose gold throughout: ring bases, seconds hub
+   * ring and tail, and the GMT ring hub all rose gold; scale about 8.1 px/mm on the minute hand. */
+  const bligerSnowRoseNh34Build = {
+    format: 'watch-studio-build', version: 1, name: 'h_bliger_nh34_snow_rose review',
+    build: { style: 'daytona', parts: { movement: 'nh34', case: 'c40diver', dial: 'd_gmt_black',
+      hands: 'h_bliger_nh34_snow_rose', crystal: 'x_sapph_flat', crown: 'w_sii_dt', strap: 's_bracelet' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(bligerSnowRoseNh34Build))})`);
+  const bligerSnowRoseNh34 = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const groups = [...root.children].filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    const hour = groups[0], minute = groups[1], sec = groups[2], gmt = groups[3];
+    if (!hour || !minute || !sec || !gmt) return null;
+    const ringStrokes = (g) => [...g.querySelectorAll("circle[fill='none']")].map((c) => c.getAttribute('stroke'));
+    const gmtPolys = [...gmt.querySelectorAll('polygon')];
+    const gmtPts = gmtPolys.reduce((a, p) => a.concat((p.getAttribute('points') || '').trim().split(' ').map((q) => q.split(',').map(Number))), []);
+    const row = CATALOG.hands.find((h) => h.id === 'h_bliger_nh34_snow_rose');
+    return { count: groups.length,
+      hRing: ringStrokes(hour), mRing: ringStrokes(minute),
+      sRing: ringStrokes(sec), sTail: [...sec.querySelectorAll('rect')].map((r) => r.getAttribute('fill')),
+      gRing: ringStrokes(gmt), gFills: gmtPolys.map((p) => p.getAttribute('fill')),
+      gTip: gmtPts.length ? Math.min(...gmtPts.map((p) => p[1])) : 0,
+      len: row && row.len, gmtColor: row && row.gmtColor, color: row && row.color,
+      ringColor: row && row.ringColor, gmtRing: row && row.gmtRing,
+      lume: row && row.lume, spec: row && row.spec };
+  })()`);
+  /* The Bliger NH34 snowflake bronze photo (photos/h_bliger_nh34_snow_bronze.jpg, listing
+   * 215 option 18) shows the same GMT set in a dark bronze (olive-brown) finish throughout:
+   * ring bases, seconds hub ring and tail, and the GMT ring hub are bronze; the lume is warm
+   * off-white. Scale about 8.3 px/mm on the 13.3 mm GMT hand. */
+  const bligerSnowBronzeNh34Build = {
+    format: 'watch-studio-build', version: 1, name: 'h_bliger_nh34_snow_bronze review',
+    build: { style: 'daytona', parts: { movement: 'nh34', case: 'c40diver', dial: 'd_gmt_black',
+      hands: 'h_bliger_nh34_snow_bronze', crystal: 'x_sapph_flat', crown: 'w_sii_dt', strap: 's_bracelet' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(bligerSnowBronzeNh34Build))})`);
+  const bligerSnowBronzeNh34 = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const groups = [...root.children].filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    const hour = groups[0], minute = groups[1], sec = groups[2], gmt = groups[3];
+    if (!hour || !minute || !sec || !gmt) return null;
+    const ringStrokes = (g) => [...g.querySelectorAll("circle[fill='none']")].map((c) => c.getAttribute('stroke'));
+    const gmtPolys = [...gmt.querySelectorAll('polygon')];
+    const gmtPts = gmtPolys.reduce((a, p) => a.concat((p.getAttribute('points') || '').trim().split(' ').map((q) => q.split(',').map(Number))), []);
+    const row = CATALOG.hands.find((h) => h.id === 'h_bliger_nh34_snow_bronze');
+    return { count: groups.length,
+      hRing: ringStrokes(hour), mRing: ringStrokes(minute),
+      sRing: ringStrokes(sec), sTail: [...sec.querySelectorAll('rect')].map((r) => r.getAttribute('fill')),
+      gRing: ringStrokes(gmt), gFills: gmtPolys.map((p) => p.getAttribute('fill')),
+      gTip: gmtPts.length ? Math.min(...gmtPts.map((p) => p[1])) : 0,
+      len: row && row.len, gmtColor: row && row.gmtColor, color: row && row.color,
+      ringColor: row && row.ringColor, gmtRing: row && row.gmtRing,
+      lume: row && row.lume, spec: row && row.spec };
+  })()`);
+  /* The Bliger NH34 snowflake black photo (photos/h_bliger_nh34_snow_black.jpg, listing
+   * 215 option 20) shows the same GMT set in a black finish throughout: ring bases,
+   * seconds hub ring and tail, and the GMT ring hub are black; the lume is a neutral
+   * near-white. Scale about 8.1 px/mm from the 3.2 mm GMT ring (26 px) and minute ring (15 px). */
+  const bligerSnowBlackNh34Build = {
+    format: 'watch-studio-build', version: 1, name: 'h_bliger_nh34_snow_black review',
+    build: { style: 'daytona', parts: { movement: 'nh34', case: 'c40diver', dial: 'd_gmt_black',
+      hands: 'h_bliger_nh34_snow_black', crystal: 'x_sapph_flat', crown: 'w_sii_dt', strap: 's_bracelet' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(bligerSnowBlackNh34Build))})`);
+  const bligerSnowBlackNh34 = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const groups = [...root.children].filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    const hour = groups[0], minute = groups[1], sec = groups[2], gmt = groups[3];
+    if (!hour || !minute || !sec || !gmt) return null;
+    const ringStrokes = (g) => [...g.querySelectorAll("circle[fill='none']")].map((c) => c.getAttribute('stroke'));
+    const gmtPolys = [...gmt.querySelectorAll('polygon')];
+    const gmtPts = gmtPolys.reduce((a, p) => a.concat((p.getAttribute('points') || '').trim().split(' ').map((q) => q.split(',').map(Number))), []);
+    const row = CATALOG.hands.find((h) => h.id === 'h_bliger_nh34_snow_black');
+    return { count: groups.length,
+      hRing: ringStrokes(hour), mRing: ringStrokes(minute),
+      sRing: ringStrokes(sec), sTail: [...sec.querySelectorAll('rect')].map((r) => r.getAttribute('fill')),
+      gRing: ringStrokes(gmt), gFills: gmtPolys.map((p) => p.getAttribute('fill')),
+      gTip: gmtPts.length ? Math.min(...gmtPts.map((p) => p[1])) : 0,
+      len: row && row.len, gmtColor: row && row.gmtColor, color: row && row.color,
+      ringColor: row && row.ringColor, gmtRing: row && row.gmtRing,
+      lume: row && row.lume, spec: row && row.spec };
+  })()`);
+  /* The Bliger Ronda 515.24H GMT set (photos/h_bliger_ronda_gmt.jpg, 9.38 px/mm from the
+   * 3.20 mm GMT ring, 30 px): silver hands with a dark red GMT hand; ring hubs, the
+   * Mercedes wheel, the blade slot and the open triangle arrow match the photo. */
+  const bligerRondaGmtBuild = {
+    format: 'watch-studio-build', version: 1, name: 'h_bliger_ronda_gmt review',
+    build: { style: 'daytona', parts: { movement: 'r515_24h', case: 'c36quartz', dial: 'd_qt_gmt',
+      hands: 'h_bliger_ronda_gmt', crystal: 'x_sapph_30', crown: 'w_sii_dt', strap: 's_leather_18' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(bligerRondaGmtBuild))})`);
+  const bligerRondaGmt = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const groups = [...root.children].filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    const hour = groups[0], minute = groups[1], sec = groups[2], gmt = groups[3];
+    if (!hour || !minute || !sec || !gmt) return null;
+    const rings = (g) => [...g.querySelectorAll("circle[fill='none']")].filter((c) => c.getAttribute('stroke') !== '#1b2229').map((c) => [c.getAttribute('stroke'), Number(c.getAttribute('r')), Number(c.getAttribute('cy') || 0)]);
+    const gmtPolys = [...gmt.querySelectorAll('polygon')];
+    const gmtPts = gmtPolys.reduce((a, p) => a.concat((p.getAttribute('points') || '').trim().split(' ').map((q) => q.split(',').map(Number))), []);
+    const row = CATALOG.hands.find((h) => h.id === 'h_bliger_ronda_gmt');
+    return { count: groups.length, hRings: rings(hour), mRings: rings(minute), sRings: rings(sec),
+      gRings: rings(gmt), gLines: [...gmt.querySelectorAll('line')].map((l) => l.getAttribute('stroke')),
+      gStrokes: gmtPolys.map((p) => p.getAttribute('stroke')),
+      gTip: gmtPts.length ? Math.min(...gmtPts.map((p) => p[1])) : 0,
+      spades: [...hour.querySelectorAll('line')].filter((l) => l.getAttribute('stroke') === '#f0f3f5').length,
+      hOutline: hour.querySelectorAll('[stroke="#1b2229"]').length, mRects: minute.querySelectorAll('rect').length,
+      len: row && row.len, color: row && row.color, gmtColor: row && row.gmtColor, lume: row && row.lume,
+      spec: row && row.spec };
+  })()`);
+  check('Bliger Ronda GMT set paints silver hands and a dark red GMT hand with photo sizes',
+    !!bligerRondaGmt &&
+      bligerRondaGmt.count === 4 &&
+      bligerRondaGmt.hRings.length === 2 && bligerRondaGmt.hRings[0][0] === '#f0f3f5' && bligerRondaGmt.hRings[0][1] === 1.08 &&
+      bligerRondaGmt.hRings[1][0] === '#f0f3f5' && bligerRondaGmt.hRings[1][1] === 1.5 && bligerRondaGmt.hRings[1][2] === -5.2 &&
+      bligerRondaGmt.spades === 3 && bligerRondaGmt.hOutline === 8 &&
+      bligerRondaGmt.mRings.length === 1 && bligerRondaGmt.mRings[0][0] === '#f0f3f5' && bligerRondaGmt.mRings[0][1] === 0.8 &&
+      bligerRondaGmt.mRects === 2 &&
+      bligerRondaGmt.sRings.length === 2 && bligerRondaGmt.sRings[0][0] === '#f0f3f5' && bligerRondaGmt.sRings[0][1] === 0.48 &&
+      bligerRondaGmt.sRings[1][0] === '#f0f3f5' && bligerRondaGmt.sRings[1][1] === 0.67 && bligerRondaGmt.sRings[1][2] === -8.05 &&
+      bligerRondaGmt.gRings.length === 1 && bligerRondaGmt.gRings[0][0] === '#f0f3f5' && bligerRondaGmt.gRings[0][1] === 1.39 &&
+      bligerRondaGmt.gLines.includes('#401822') &&
+      bligerRondaGmt.gStrokes.includes('#f0f3f5') &&
+      Math.abs(bligerRondaGmt.gTip + 13.865) < 0.01 &&
+      bligerRondaGmt.len.h === 8.3 && bligerRondaGmt.len.m === 12.8 && bligerRondaGmt.len.s === 13.6 && bligerRondaGmt.len.gmt === 14 &&
+      bligerRondaGmt.color === '#f0f3f5' && bligerRondaGmt.gmtColor === '#401822' && bligerRondaGmt.lume === undefined &&
+      /silver hands, red GMT hand/.test(String(bligerRondaGmt.spec)),
+    JSON.stringify(bligerRondaGmt));
+
+  check('Bliger NH34 snowflake black set paints every ring, hub and the GMT hand in black',
+    !!bligerSnowBlackNh34 &&
+      bligerSnowBlackNh34.count === 4 &&
+      bligerSnowBlackNh34.hRing.length === 1 && bligerSnowBlackNh34.hRing[0] === '#3f3d38' &&
+      bligerSnowBlackNh34.mRing.length === 1 && bligerSnowBlackNh34.mRing[0] === '#3f3d38' &&
+      bligerSnowBlackNh34.sRing.length === 1 && bligerSnowBlackNh34.sRing[0] === '#3f3d38' &&
+      bligerSnowBlackNh34.sTail.length === 1 && bligerSnowBlackNh34.sTail[0] === '#3f3d38' &&
+      bligerSnowBlackNh34.gRing.length === 1 && bligerSnowBlackNh34.gRing[0] === '#3f3d38' &&
+      bligerSnowBlackNh34.gFills.filter((f) => f === '#3f3d38').length === 2 &&
+      bligerSnowBlackNh34.gFills.includes('#d6d4cf') &&
+      bligerSnowBlackNh34.gTip === -13.3 &&
+      bligerSnowBlackNh34.len.h === 8.2 && bligerSnowBlackNh34.len.m === 12 &&
+      bligerSnowBlackNh34.len.s === 12.3 && bligerSnowBlackNh34.len.gmt === 13.3 &&
+      bligerSnowBlackNh34.color === '#3f3d38' && bligerSnowBlackNh34.gmtColor === '#3f3d38' &&
+      bligerSnowBlackNh34.ringColor === undefined && bligerSnowBlackNh34.gmtRing === undefined &&
+      bligerSnowBlackNh34.lume === '#d6d4cf' &&
+      /black finish/.test(String(bligerSnowBlackNh34.spec)),
+    JSON.stringify(bligerSnowBlackNh34));
+
+  check('Bliger NH34 snowflake bronze set paints every ring, hub and the GMT hand in bronze',
+    !!bligerSnowBronzeNh34 &&
+      bligerSnowBronzeNh34.count === 4 &&
+      bligerSnowBronzeNh34.hRing.length === 1 && bligerSnowBronzeNh34.hRing[0] === '#9a8f78' &&
+      bligerSnowBronzeNh34.mRing.length === 1 && bligerSnowBronzeNh34.mRing[0] === '#9a8f78' &&
+      bligerSnowBronzeNh34.sRing.length === 1 && bligerSnowBronzeNh34.sRing[0] === '#9a8f78' &&
+      bligerSnowBronzeNh34.sTail.length === 1 && bligerSnowBronzeNh34.sTail[0] === '#9a8f78' &&
+      bligerSnowBronzeNh34.gRing.length === 1 && bligerSnowBronzeNh34.gRing[0] === '#9a8f78' &&
+      bligerSnowBronzeNh34.gFills.filter((f) => f === '#9a8f78').length === 2 &&
+      bligerSnowBronzeNh34.gFills.includes('#ddd6cd') &&
+      bligerSnowBronzeNh34.gTip === -13.3 &&
+      bligerSnowBronzeNh34.len.h === 8.2 && bligerSnowBronzeNh34.len.m === 12 &&
+      bligerSnowBronzeNh34.len.s === 12.3 && bligerSnowBronzeNh34.len.gmt === 13.3 &&
+      bligerSnowBronzeNh34.color === '#9a8f78' && bligerSnowBronzeNh34.gmtColor === '#9a8f78' &&
+      bligerSnowBronzeNh34.ringColor === undefined && bligerSnowBronzeNh34.gmtRing === undefined &&
+      bligerSnowBronzeNh34.lume === '#ddd6cd' &&
+      /bronze finish/.test(String(bligerSnowBronzeNh34.spec)),
+    JSON.stringify(bligerSnowBronzeNh34));
+
+  check('Bliger NH34 snowflake rose-gold set paints every ring, hub and the GMT hand in rose gold',
+    !!bligerSnowRoseNh34 &&
+      bligerSnowRoseNh34.count === 4 &&
+      bligerSnowRoseNh34.hRing.length === 1 && bligerSnowRoseNh34.hRing[0] === '#ecc9a8' &&
+      bligerSnowRoseNh34.mRing.length === 1 && bligerSnowRoseNh34.mRing[0] === '#ecc9a8' &&
+      bligerSnowRoseNh34.sRing.length === 1 && bligerSnowRoseNh34.sRing[0] === '#ecc9a8' &&
+      bligerSnowRoseNh34.sTail.length === 1 && bligerSnowRoseNh34.sTail[0] === '#ecc9a8' &&
+      bligerSnowRoseNh34.gRing.length === 1 && bligerSnowRoseNh34.gRing[0] === '#ecc9a8' &&
+      bligerSnowRoseNh34.gFills.filter((f) => f === '#ecc9a8').length === 2 &&
+      bligerSnowRoseNh34.gFills.includes('#dad1c0') &&
+      bligerSnowRoseNh34.gTip === -13.3 &&
+      bligerSnowRoseNh34.len.h === 8.2 && bligerSnowRoseNh34.len.m === 12 &&
+      bligerSnowRoseNh34.len.s === 12.3 && bligerSnowRoseNh34.len.gmt === 13.3 &&
+      bligerSnowRoseNh34.color === '#ecc9a8' && bligerSnowRoseNh34.gmtColor === '#ecc9a8' &&
+      bligerSnowRoseNh34.ringColor === undefined && bligerSnowRoseNh34.gmtRing === undefined &&
+      bligerSnowRoseNh34.lume === '#dad1c0' &&
+      /rose-gold finish/.test(String(bligerSnowRoseNh34.spec)),
+    JSON.stringify(bligerSnowRoseNh34));
+
+  check('Bliger NH34 snowflake gold set paints every ring, hub and the GMT hand in yellow gold',
+    !!bligerSnowGoldNh34 &&
+      bligerSnowGoldNh34.count === 4 &&
+      bligerSnowGoldNh34.hRing.length === 1 && bligerSnowGoldNh34.hRing[0] === '#f0e1b2' &&
+      bligerSnowGoldNh34.mRing.length === 1 && bligerSnowGoldNh34.mRing[0] === '#f0e1b2' &&
+      bligerSnowGoldNh34.sRing.length === 1 && bligerSnowGoldNh34.sRing[0] === '#f0e1b2' &&
+      bligerSnowGoldNh34.sTail.length === 1 && bligerSnowGoldNh34.sTail[0] === '#f0e1b2' &&
+      bligerSnowGoldNh34.gRing.length === 1 && bligerSnowGoldNh34.gRing[0] === '#f0e1b2' &&
+      bligerSnowGoldNh34.gFills.filter((f) => f === '#f0e1b2').length === 2 &&
+      bligerSnowGoldNh34.gFills.includes('#dfd4c1') &&
+      bligerSnowGoldNh34.gTip === -13.3 &&
+      bligerSnowGoldNh34.len.h === 8.2 && bligerSnowGoldNh34.len.m === 12 &&
+      bligerSnowGoldNh34.len.s === 12.3 && bligerSnowGoldNh34.len.gmt === 13.3 &&
+      bligerSnowGoldNh34.color === '#f0e1b2' && bligerSnowGoldNh34.gmtColor === '#f0e1b2' &&
+      bligerSnowGoldNh34.ringColor === undefined && bligerSnowGoldNh34.gmtRing === undefined &&
+      bligerSnowGoldNh34.lume === '#dfd4c1' &&
+      /gold finish/.test(String(bligerSnowGoldNh34.spec)),
+    JSON.stringify(bligerSnowGoldNh34));
+
+  check('Bliger NH34 snowflake all-silver set paints every ring, hub and the GMT hand in silver',
+    !!bligerSnowSilver &&
+      bligerSnowSilver.count === 4 &&
+      bligerSnowSilver.hRing.length === 1 && bligerSnowSilver.hRing[0] === '#dfe4e9' &&
+      bligerSnowSilver.mRing.length === 1 && bligerSnowSilver.mRing[0] === '#dfe4e9' &&
+      bligerSnowSilver.sRing.length === 1 && bligerSnowSilver.sRing[0] === '#dfe4e9' &&
+      bligerSnowSilver.sTail.length === 1 && bligerSnowSilver.sTail[0] === '#dfe4e9' &&
+      bligerSnowSilver.gRing.length === 1 && bligerSnowSilver.gRing[0] === '#dfe4e9' &&
+      bligerSnowSilver.gFills.filter((f) => f === '#dfe4e9').length === 2 &&
+      bligerSnowSilver.gFills.includes('#dfd6cb') &&
+      bligerSnowSilver.gTip === -13.3 &&
+      bligerSnowSilver.len.h === 8.2 && bligerSnowSilver.len.m === 12 &&
+      bligerSnowSilver.len.s === 12.3 && bligerSnowSilver.len.gmt === 13.3 &&
+      bligerSnowSilver.color === '#dfe4e9' && bligerSnowSilver.gmtColor === '#dfe4e9' &&
+      bligerSnowSilver.ringColor === undefined && bligerSnowSilver.gmtRing === undefined &&
+      bligerSnowSilver.lume === '#dfd6cb' &&
+      /all-silver/.test(String(bligerSnowSilver.spec)),
+    JSON.stringify(bligerSnowSilver));
+
+  check('Bliger NH34 snowflake red set paints black rings and seconds hub, a dark red GMT hand with a black ring',
+    !!bligerSnowRed &&
+      bligerSnowRed.count === 4 &&
+      bligerSnowRed.hRing.length === 1 && bligerSnowRed.hRing[0] === '#2e2a27' &&
+      bligerSnowRed.mRing.length === 1 && bligerSnowRed.mRing[0] === '#2e2a27' &&
+      bligerSnowRed.sRing.length === 1 && bligerSnowRed.sRing[0] === '#2e2a27' &&
+      bligerSnowRed.sTail.length === 1 && bligerSnowRed.sTail[0] === '#2e2a27' &&
+      bligerSnowRed.gRing.length === 1 && bligerSnowRed.gRing[0] === '#221d18' &&
+      bligerSnowRed.gFills.filter((f) => f === '#5e3330').length === 2 &&
+      bligerSnowRed.gFills.includes('#e5ded5') &&
+      bligerSnowRed.gTip === -13.3 &&
+      bligerSnowRed.len.h === 8.2 && bligerSnowRed.len.m === 12 &&
+      bligerSnowRed.len.s === 12.3 && bligerSnowRed.len.gmt === 13.3 &&
+      bligerSnowRed.gmtColor === '#5e3330' && bligerSnowRed.ringColor === '#2e2a27' &&
+      bligerSnowRed.gmtRing === '#221d18' && bligerSnowRed.lume === '#e5ded5' &&
+      /black base rings/.test(String(bligerSnowRed.spec)) && /dark red GMT hand/.test(String(bligerSnowRed.spec)),
+    JSON.stringify(bligerSnowRed));
+
+  check('Bliger NH34 snowflake green set paints black rings and seconds hub, a dark green GMT hand with a black ring',
+    !!bligerSnowGreen &&
+      bligerSnowGreen.count === 4 &&
+      bligerSnowGreen.hRing.length === 1 && bligerSnowGreen.hRing[0] === '#2c2822' &&
+      bligerSnowGreen.mRing.length === 1 && bligerSnowGreen.mRing[0] === '#2c2822' &&
+      bligerSnowGreen.sRing.length === 1 && bligerSnowGreen.sRing[0] === '#2c2822' &&
+      bligerSnowGreen.sTail.length === 1 && bligerSnowGreen.sTail[0] === '#2c2822' &&
+      bligerSnowGreen.gRing.length === 1 && bligerSnowGreen.gRing[0] === '#24221a' &&
+      bligerSnowGreen.gFills.filter((f) => f === '#2b3c28').length === 2 &&
+      bligerSnowGreen.gFills.includes('#e1d8cc') &&
+      bligerSnowGreen.gTip === -13.3 &&
+      bligerSnowGreen.len.h === 8.2 && bligerSnowGreen.len.m === 12 &&
+      bligerSnowGreen.len.s === 12.3 && bligerSnowGreen.len.gmt === 13.3 &&
+      bligerSnowGreen.gmtColor === '#2b3c28' && bligerSnowGreen.ringColor === '#2c2822' &&
+      bligerSnowGreen.gmtRing === '#24221a' && bligerSnowGreen.lume === '#e1d8cc' &&
+      /black base rings/.test(String(bligerSnowGreen.spec)),
+    JSON.stringify(bligerSnowGreen));
+
+  check('Bliger NH34 snowflake blue set paints dark blue rings, a blue seconds hub and a blue GMT hand with a black ring',
+    !!bligerSnowBlue &&
+      bligerSnowBlue.count === 4 &&
+      bligerSnowBlue.hRing.length === 1 && bligerSnowBlue.hRing[0] === '#243651' &&
+      bligerSnowBlue.mRing.length === 1 && bligerSnowBlue.mRing[0] === '#243651' &&
+      bligerSnowBlue.sRing.length === 1 && bligerSnowBlue.sRing[0] === '#243651' &&
+      bligerSnowBlue.sTail.length === 1 && bligerSnowBlue.sTail[0] === '#243651' &&
+      bligerSnowBlue.gRing.length === 1 && bligerSnowBlue.gRing[0] === '#0e0d08' &&
+      bligerSnowBlue.gFills.filter((f) => f === '#243651').length === 2 &&
+      bligerSnowBlue.gFills.includes('#d3d3ca') &&
+      bligerSnowBlue.gTip === -13.3 &&
+      bligerSnowBlue.len.h === 8.2 && bligerSnowBlue.len.m === 12 &&
+      bligerSnowBlue.len.s === 12.3 && bligerSnowBlue.len.gmt === 13.3 &&
+      bligerSnowBlue.gmtColor === '#243651' && bligerSnowBlue.gmtRing === '#0e0d08' &&
+      bligerSnowBlue.lume === '#d3d3ca' &&
+      /blue base rings/.test(String(bligerSnowBlue.spec)),
+    JSON.stringify(bligerSnowBlue));
+
+
 
 }
 

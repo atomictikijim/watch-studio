@@ -1905,6 +1905,38 @@ function dialSubHandsSvg(h, dl, time, gmtOffset) {
     } else if (h.subStyle === 'pin') {
       g += '<circle cy="0.32" r="0.34" fill="none" stroke="' + color + '" stroke-width="0.2"/>' +
         '<line x1="0" y1="0.12" x2="0" y2="' + (-L) + '" stroke="' + color + '" stroke-width="0.28" stroke-linecap="round"/>';
+    } else if (h.subStyle === 'baton') {
+      /* Small flat tapered needle with a round hub and short flat tail, as on the VK gold baton set.
+       * A `subGeo` entry sets photo measurements: blade length, half widths, a beak tip with no
+       * taper, a hub and hole radius, and a tail length of 0 for a hub with no tail (white VK63 set). */
+      var sg = h.subGeo || {};
+      var Lb = sg.len !== undefined ? Number(sg.len) : rSub * 0.96;
+      var sbBase = sg.base !== undefined ? Number(sg.base) : 0.22;
+      var sbTip = sg.tip !== undefined ? Number(sg.tip) : 0.11;
+      var sbBeak = sg.beak !== undefined ? Number(sg.beak) : 0;
+      var sbHub = sg.hubR !== undefined ? Number(sg.hubR) : 0.58;
+      var sbHole = sg.holeR !== undefined ? Number(sg.holeR) : 0.22;
+      var sbTail = sg.tail !== undefined ? Number(sg.tail) : 0.55;
+      var sbHubW = sg.hubW !== undefined ? Number(sg.hubW) : null;
+      var sbTailW = sg.tailW !== undefined ? Number(sg.tailW) : 0.32;
+      /* A `hubW` blade starts narrow at the hub edge (`hubAt`) and widens to `base` near
+       * the tip, like a leaf paddle (h_7750_gilt). */
+      var sbPts = sbHubW !== null
+        ? [[0, -Lb], [sbBase, -Lb + sbBeak], [sbHubW, -(sg.hubAt !== undefined ? Number(sg.hubAt) : sbHub)],
+          [sbHubW, 0], [-sbHubW, 0], [-sbHubW, -(sg.hubAt !== undefined ? Number(sg.hubAt) : sbHub)],
+          [-sbBase, -Lb + sbBeak]]
+        : (sbBeak > 0
+          ? [[0, -Lb], [sbBase, -Lb + sbBeak], [sbBase, 0], [-sbBase, 0], [-sbBase, -Lb + sbBeak]]
+          : [[-sbTip, -Lb], [sbTip, -Lb], [sbBase, 0], [-sbBase, 0]]);
+      g += '<polygon points="' + sbPts
+        .map(function (p) { return p[0].toFixed(2) + ',' + p[1].toFixed(2); }).join(' ') +
+        '" fill="' + color + '" stroke="#1b2229" stroke-opacity=".45" stroke-width=".06" stroke-linejoin="round"/>';
+      if (sbTail > 0) {
+        g += '<rect x="' + (-sbTailW / 2).toFixed(2) + '" y="0" width="' + sbTailW.toFixed(2) + '" height="' + sbTail.toFixed(2) +
+          '" rx="0.08" fill="' + color + '" stroke="#1b2229" stroke-opacity=".45" stroke-width=".06"/>';
+      }
+      g += '<circle cy="0" r="' + sbHub.toFixed(2) + '" fill="' + color + '" stroke="#1b2229" stroke-opacity=".45" stroke-width=".08"/>' +
+        '<circle cy="0" r="' + sbHole.toFixed(2) + '" fill="#3a2c14" opacity=".75"/>';
     } else {
       g += '<line x1="0" y1="0.6" x2="0" y2="' + (-(rSub * 0.78)) + '" stroke="' + color +
         '" stroke-width="0.24" stroke-linecap="round"/>';

@@ -2229,15 +2229,15 @@ var CATALOG = {
   hands: [
     {
       id: 'h_mercedes', name: 'Mercedes hands, steel', family: 'nh35', bores: { h: 1.50, m: 0.90, s: 0.20 },
-      style: 'mercedes', color: '#d7dce2', len: { h: 9.0, m: 12.5, s: 13.0 },
+      style: 'mercedes', color: '#d7dce2', lume: '#efeee8', len: { h: 9.0, m: 12.5, s: 13.0 },
       price: 25.00, supplier: 'Namoki Mods', checked: '2026-12-30',
       spec: 'Bores 1.50/0.90/0.20 · lume · 9/12.5/13 mm'
     },
     {
       id: 'h_baton', name: 'Lumed baton hands', family: 'nh35', bores: { h: 1.50, m: 0.90, s: 0.20 },
-      style: 'baton', color: '#d7dce2', len: { h: 8.8, m: 12.6, s: 12.4 },
-      price: 22.00, supplier: 'Namoki Mods',
-      spec: 'Bores 1.50/0.90/0.20 · lume'
+      style: 'baton', color: '#d7dce2', lume: '#d9dbd5', len: { h: 7.5, m: 12.5, s: 12.75 },
+      price: 22.00, supplier: 'Namoki Mods', checked: '2026-12-31',
+      spec: 'Bores 1.50/0.90/0.20 · lume · 7.5/12.5/12.75 mm'
     },
     {
       id: 'h_dauphine', name: 'Polished dauphine', family: 'nh35', bores: { h: 1.50, m: 0.90, s: 0.20 },
@@ -2296,11 +2296,15 @@ var CATALOG = {
     {
       id: 'h_chrono_gold', name: 'Chrono baton set, gilt', family: 'vk63',
       bores: { h: 1.50, m: 0.90, s: 0.32, chrono: 0.20, sub: 0.32 },
-      style: 'baton', color: '#d8b46a', chronoColor: '#d8b46a',
-      len: { h: 9.0, m: 12.8, s: 12.6 },
-      subHandColor: 'base',
-      price: 42.00, supplier: 'Namoki Mods',
-      spec: 'Bores 1.50/0.90 · subdial 0.32 · gilt finish'
+      style: 'baton', color: '#d8b46a', chronoColor: '#d8b46a', lume: '#b0a793',
+      len: { h: 9.0, m: 13.0, s: 13.5 },
+      subHandColor: 'base', subStyle: 'baton', chronoHand: 'needle',
+      batonGeo: {
+        h: { w: 1.1, top: 0.060, bottom: 0.427, lume: 0.45 },
+        m: { w: 1.1, top: 0.069, bottom: 0.443, lume: 0.55 }
+      },
+      price: 42.00, supplier: 'Namoki Mods', checked: '2026-12-31',
+      spec: 'Bores 1.50/0.90 · subdial 0.32 · gilt finish · lume C3 · H/M 9/13 · chrono 13.5 · sub 4 mm'
     },
     {
       id: 'h_st19', name: 'ST19 hands, steel/red', family: 'st1901',
@@ -2328,9 +2332,14 @@ var CATALOG = {
     {
       id: 'h_ronda_baton', name: 'Ronda baton hands', family: 'ronda515',
       bores: { h: 1.20, m: 0.70, s: 0.20 },
-      style: 'baton', color: '#d7dce2', len: { h: 8.0, m: 11.2, s: 11.0 },
-      price: 16.00, supplier: 'Cousins UK',
-      spec: 'Bores 1.20/0.70/0.20 · Ronda seconds pinion · lume'
+      style: 'baton', color: '#d7dce2', lume: '#becedd', len: { h: 8.6, m: 11.2, s: 11.2 },
+      secRing: { tail: 3.6, dia: 1.5, tube: 0.3 },
+      batonGeo: {
+        h: { w: 1.30, tail: 0, top: 0.27, bottom: 0.715, lume: 0.62, tip: 0.235, beak: 0.19 },
+        m: { w: 1.15, tail: 0, top: 0.25, bottom: 0.78, lume: 0.65, tip: 0.23, beak: 0.18 }
+      },
+      price: 16.00, supplier: 'Cousins UK', checked: '2026-12-31',
+      spec: 'Bores 1.20/0.70/0.20 · Ronda seconds pinion · lume · 8.6/11.2/11.2 mm'
     },
     {
       id: 'h_ronda_gmt', name: 'Ronda GMT hand set', family: 'ronda515',
@@ -2346,21 +2355,37 @@ var CATALOG = {
      * and rose. Lengths stay inside the 28.5 mm dial, so a set never runs over the track. */
     {
       id: 'h_mercedes_gilt', name: 'Mercedes hands, gilt', family: 'nh35', bores: { h: 1.50, m: 0.90, s: 0.20 },
-      style: 'mercedes', color: '#d8b46a', len: { h: 8.6, m: 12.4, s: 12.2 },
-      price: 31.00, supplier: 'Namoki Mods', checked: '2026-12-10',
-      spec: 'Bores 1.50/0.90/0.20 · gilt finish · lume'
+      style: 'mercedes', color: '#dfc28a', lume: '#e6e7d4', len: { h: 8.2, m: 12.5, s: 13.2 },
+      price: 31.00, supplier: 'Namoki Mods', checked: '2026-12-31',
+      spec: 'Bores 1.50/0.90/0.20 · gilt finish · lume · 8.2/12.5/13.2 mm'
     },
     {
-      id: 'h_mercedes_white', name: 'Mercedes hands, white lume', family: 'nh35', bores: { h: 1.50, m: 0.90, s: 0.20 },
-      style: 'mercedes', color: '#f2f4f6', len: { h: 8.6, m: 12.4, s: 12.2 },
-      price: 24.00, supplier: 'AliExpress', checked: '2026-12-10',
-      spec: 'Bores 1.50/0.90/0.20 · white paint · lume'
+      id: 'h_mercedes_white', name: 'Mercedes hands, white', family: 'nh35', bores: { h: 1.50, m: 0.90, s: 0.20 },
+      style: 'mercedes', color: '#f2f4f6', lume: '#e3e6d1', len: { h: 8.8, m: 12.5, s: 12.7 },
+      /* AliExpress 1005008883208069 photo: ring nearer the tip, slim hour shaft and wide
+       * minute lume; seconds ring a touch bigger with a long ball tail. */
+      mercedesGeo: {
+        h: { ringR: 0.155, ringY: 0.65, rim: 0.17, shaft: 0.060, shaftLume: 0.047, shaftTop: 0.50,
+          tip: 0.085, lumeTop: 0.17, lumeBottom: 0.47, spoke: 0.027 },
+        m: { blade: 0.070, neck: 0.035, lume: 0.048, top: 0.81, taper: 0.175, lumeFrom: 0.165, lumeTo: 0.815 },
+        s: { tail: 0.337, ball: 0.032, dot: 0.56, ring: 0.062, lume: 0.60 }
+      },
+      price: 3.39, supplier: 'AliExpress', checked: '2026-12-31',
+      spec: 'Bores 1.50/0.90/0.20 · white finish · C3 green lume · 8.8/12.5/12.7 mm'
     },
     {
       id: 'h_baton_gilt', name: 'Lumed baton hands, gilt', family: 'nh35', bores: { h: 1.50, m: 0.90, s: 0.20 },
-      style: 'baton', color: '#dfba5f', len: { h: 8.8, m: 12.6, s: 12.4 },
-      price: 28.00, supplier: 'Esslinger', checked: '2026-12-10',
-      spec: 'Bores 1.50/0.90/0.20 · gilt finish · lume'
+      style: 'baton', color: '#e3c63d', lume: '#ecead8', len: { h: 7.8, m: 12.0, s: 12.6 },
+      /* Watch-Modz photo: tapered gold batons over ring hubs, long lume slots that start
+       * near the tip, and long tail stubs. The listing reads H/M/S 9/12/13 mm; the photo
+       * proportions give 7.8/12.0/12.6 mm with the minute anchored at the listed 12 mm. */
+      batonGeo: {
+        h: { w: 1.22, wTip: 0.95, tail: 2.64, tailW: 1.33, hubR: 1.20, top: 0.072, bottom: 0.557, lume: 0.42 },
+        m: { w: 1.21, wTip: 0.94, tail: 2.71, tailW: 1.27, hubR: 0.94, top: 0.060, bottom: 0.597, lume: 0.42 }
+      },
+      batonSec: { hubW: 0.25, tipW: 0.05, tail: 3.76, tailW: 0.55, hubR: 0.71 },
+      price: 28.00, supplier: 'Esslinger', checked: '2026-12-31',
+      spec: 'Bores 1.50/0.90/0.20 · polished gilt finish · BGW9 lume · 7.8/12.0/12.6 mm'
     },
     {
       id: 'h_baton_black', name: 'Baton hands, black', family: 'nh35', bores: { h: 1.50, m: 0.90, s: 0.20 },
@@ -2376,9 +2401,11 @@ var CATALOG = {
     },
     {
       id: 'h_dauphine_gilt', name: 'Dauphine hands, gilt', family: 'nh35', bores: { h: 1.50, m: 0.90, s: 0.20 },
-      style: 'dauphine', color: '#d8b46a', len: { h: 8.4, m: 12.2, s: 12.0 },
-      price: 26.00, supplier: 'Namoki Mods', checked: '2026-12-10',
-      spec: 'Bores 1.50/0.90/0.20 · gilt finish · no lume'
+      style: 'dauphine', color: '#e3d2af', len: { h: 8.5, m: 12.5, s: 12.5 },
+      dauphineGeo: { h: { w: 2.32, tail: 2.60 }, m: { w: 1.78, tail: 2.57 } },
+      dauphineSec: { needleHub: 0.29, needleTip: 0.12, tail: 3.08, tailW: 0.73, bossR: 0.57 },
+      price: 27.00, supplier: 'Namoki Mods', checked: '2026-12-31',
+      spec: 'Bores 1.50/0.90/0.20 · polished gilt finish · no lume · 8.5/12.5/12.5 mm'
     },
     {
       id: 'h_dauphine_black', name: 'Dauphine hands, black', family: 'nh35', bores: { h: 1.50, m: 0.90, s: 0.20 },
@@ -2394,9 +2421,13 @@ var CATALOG = {
     },
     {
       id: 'h_leaf_rose', name: 'Leaf hands, rose gold', family: 'nh35', bores: { h: 1.50, m: 0.90, s: 0.20 },
-      style: 'leaf', color: '#e0b49a', len: { h: 8.2, m: 11.8, s: 11.6 },
-      price: 35.00, supplier: 'Namoki Mods', checked: '2026-12-10',
-      spec: 'Bores 1.50/0.90/0.20 · rose-gold plate · no lume'
+      style: 'leaf', color: '#e1c5aa', len: { h: 9.0, m: 13.0, s: 13.0 },
+      leafGeo: { h: { hw: 0.43, at: 0.59, neck: 0.29, ringR: 1.11, holeR: 0.80 },
+        m: { hw: 0.41, at: 0.62, neck: 0.25, ringR: 0.86, holeR: 0.45 } },
+      leafSec: { needleTip: 0.11, needleHub: 0.20, bossR: 0.69, holeR: 0.18,
+        tail: 4.62, tailW0: 0.19, tailW1: 0.31, wideAt: 4.15 },
+      price: 22.00, supplier: 'Namoki Mods', checked: '2026-12-31',
+      spec: 'Bores 1.50/0.90/0.20 · polished rose-gold plate · no lume · 9/13/13 mm'
     },
     {
       id: 'h_pencil_white', name: 'Pencil hands, white', family: 'nh35', bores: { h: 1.50, m: 0.90, s: 0.20 },
@@ -2425,10 +2456,19 @@ var CATALOG = {
     {
       id: 'h_gmt_pencil', name: 'GMT pencil set, blued', family: 'nh34',
       bores: { h: 1.50, m: 0.88, s: 0.20, gmt: 2.20 },
-      style: 'pencil', color: '#2446b8', gmtColor: '#dfe4e9',
-      len: { h: 8.9, m: 12.7, s: 12.5, gmt: 11.6 },
-      price: 36.00, supplier: 'Cousins UK', checked: '2026-12-10',
-      spec: 'Bores 1.50/0.88/0.20 + 2.20 GMT · heat-blued · no lume'
+      style: 'pencil', color: '#12327f', gmtColor: '#858776',
+      len: { h: 8.6, m: 12.7, s: 13.4, gmt: 12.3 },
+      pencilGeo: {
+        h: { ringR: 1.30, holeR: 0.62, blade: [[1.30, 0.39], [2.45, 0.48], [3.47, 0.54], [4.30, 0.61],
+          [5.20, 0.66], [5.80, 0.66], [6.30, 0.56], [6.95, 0.46], [7.40, 0.36], [7.95, 0.26], [8.35, 0.18]] },
+        m: { ringR: 1.08, holeR: 0.42, blade: [[1.50, 0.29], [2.52, 0.34], [3.10, 0.39], [4.10, 0.43],
+          [5.00, 0.47], [6.10, 0.50], [7.10, 0.52], [7.60, 0.52], [8.15, 0.54], [8.90, 0.50], [9.60, 0.43],
+          [10.20, 0.37], [10.70, 0.29], [11.70, 0.21], [12.30, 0.16]] }
+      },
+      pencilSec: { needle: 0.36, bossR: 0.68, tail: 8.01, moonR: 7.22, moonOut: 0.79, moonIn: 0.40, moonGap: 40 },
+      gmtPencil: { ringR: 1.50, holeR: 1.05, shaft: 0.61, barbW: 1.38, barbFromTip: 2.50, baseFromTip: 3.05 },
+      price: 36.00, supplier: 'Cousins UK', checked: '2026-12-31',
+      spec: 'Bores 1.50/0.88/0.20 + 2.20 GMT · heat-blued · no lume · 8.6/12.7/13.4 + 12.3 mm'
     },
     {
       id: 'h_gmt_dauphine', name: 'GMT dauphine set, steel', family: 'nh34',
@@ -2443,9 +2483,14 @@ var CATALOG = {
     {
       id: 'h_miyota_dauphine', name: 'Miyota dauphine hands', family: 'miyota9015',
       bores: { h: 1.52, m: 1.00, s: 0.17 },
-      style: 'dauphine', color: '#e2e7ec', len: { h: 8.0, m: 11.6, s: 11.4 },
-      price: 22.00, supplier: 'Esslinger', checked: '2026-12-10',
-      spec: 'Bores 1.52/1.00/0.17 · polished · no lume'
+      style: 'dauphine', color: '#d2d3d4', len: { h: 8.4, m: 12.5, s: 12.2 },
+      dauphineGeo: { h: { w: 2.36, tail: 2.34, at: 0.25 }, m: { w: 1.78, tail: 2.48, at: 0.07 } },
+      dauphineSec: { needleHub: 0.34, needleTip: 0.05, tail: 3.17, tailW: 0.76, bossR: 0.62,
+        blade: [[0.62, 0.34], [0.92, 0.326], [1.95, 0.305], [2.97, 0.289], [3.99, 0.272], [5.02, 0.256],
+          [6.04, 0.248], [7.06, 0.231], [8.09, 0.215], [9.11, 0.198], [10.13, 0.182], [11.16, 0.165],
+          [11.67, 0.165]] },
+      price: 22.00, supplier: 'Esslinger', checked: '2026-12-31',
+      spec: 'Bores 1.52/1.00/0.17 · polished steel · no lume · 8.4/12.5/12.2 mm'
     },
     {
       id: 'h_miyota_leaf', name: 'Miyota leaf hands, blued', family: 'miyota9015',
@@ -2511,20 +2556,45 @@ var CATALOG = {
     {
       id: 'h_chrono_baton_white', name: 'Chrono baton set, white', family: 'vk63',
       bores: { h: 1.50, m: 0.90, s: 0.32, chrono: 0.20, sub: 0.32 },
-      style: 'blg-chrono', color: '#f2f4f6', chronoColor: '#f2f4f6',
-      len: { h: 9.0, m: 12.8, s: 12.6 },
-      subHandColor: 'base',
-      price: 30.00, supplier: 'AliExpress', checked: '2026-12-10',
-      spec: 'Bores 1.50/0.90 · subdial 0.32 · white paint · red centre hand'
+      style: 'blg-chrono', color: '#e9e8ea', chronoColor: '#e9e8ea', lume: '#d5d3cf',
+      len: { h: 8.7, m: 12.8, s: 13.3 },
+      subHandColor: 'base', subStyle: 'baton',
+      subGeo: { len: 3.58, base: 0.245, tip: 0.10, beak: 0.45, hubR: 0.50, holeR: 0.16, tail: 0 },
+      chronoBaton: {
+        h: { ringR: 1.16, holeR: 0.63, neckW: 0.98, neckTo: 2.15, bladeW: 1.06, bevel: 0.95,
+          lume: { w: 0.52, from: 2.75, to: 7.65 } },
+        m: { ringR: 0.92, holeR: 0.36, neckW: 0.88, neckTo: 1.60, bladeW: 0.94, bevel: 0.70,
+          lume: { w: 0.50, from: 3.60, to: 12.10 } }
+      },
+      chronoTip: {
+        tail: { len: 3.00, w: 0.87 }, boss: { ringR: 0.63, holeR: 0.15 },
+        blade: [[0.63, 0.29], [2.40, 0.29], [2.60, 0.24], [5.30, 0.24], [5.60, 0.19], [6.90, 0.19],
+          [7.10, 0.15], [7.90, 0.15], [8.45, 0.585], [8.90, 0.50], [9.50, 0.33], [10.10, 0.155],
+          [11.20, 0.15], [12.30, 0.12]],
+        kite: { from: 7.90, mid: 8.45, to: 10.10, w: 1.17 }
+      },
+      price: 30.00, supplier: 'AliExpress', checked: '2026-12-31',
+      spec: 'Bores 1.50/0.90 · subdial 0.32 · white paint · lume · 8.7/12.8/13.3 mm'
     },
     {
       id: 'h_chrono_baton_black', name: 'Chrono baton set, black', family: 'vk63',
       bores: { h: 1.50, m: 0.90, s: 0.32, chrono: 0.20, sub: 0.32 },
-      style: 'blg-chrono', color: '#1d2126', chronoColor: '#1d2126',
-      len: { h: 9.0, m: 12.8, s: 12.6 },
-      subHandColor: 'base',
-      price: 32.00, supplier: 'Esslinger', checked: '2026-12-10',
-      spec: 'Bores 1.50/0.90 · subdial 0.32 · black finish · silver centre hand'
+      style: 'blg-chrono', color: '#1d2126', chronoColor: '#1d2126', lume: '#d9dad4',
+      len: { h: 9.4, m: 12.8, s: 12.5 },
+      subHandColor: 'base', subStyle: 'baton',
+      subGeo: { len: 2.99, base: 0.15, tip: 0.14, beak: 0, hubR: 0.48, holeR: 0.14, tail: 0.51 },
+      chronoBaton: {
+        h: { plain: true, ringR: 0.96, holeR: 0.545, bladeW: 1.03, tail: 2.41,
+          lume: { w: 0.46, from: 3.94, to: 6.62 } },
+        m: { plain: true, ringR: 0.655, holeR: 0.335, bladeW: 0.89, tail: 2.31,
+          lume: { w: 0.39, from: 5.74, to: 9.83 } }
+      },
+      chronoTip: {
+        tail: { len: 2.54, w: 0.47 }, boss: { ringR: 0.585, holeR: 0.18 }, tip: 9.97,
+        blade: [[0.58, 0.20], [2.38, 0.172], [4.91, 0.137], [7.44, 0.101], [9.97, 0.063]]
+      },
+      price: 32.00, supplier: 'Esslinger', checked: '2026-12-31',
+      spec: 'Bores 1.50/0.90 · subdial 0.32 · black paint · lume · 9.4/12.8/12.5 mm'
     },
     {
       id: 'h_chrono_leaf', name: 'Chrono leaf set, blued', family: 'vk63',
@@ -2607,11 +2677,32 @@ var CATALOG = {
     {
       id: 'h_7750_gilt', name: '7750 hands, gilt', family: 'v7750',
       bores: { h: 2.00, m: 1.20, s: 0.25, chrono: 0.25, sub: 0.20 },
-      style: 'baton', color: '#d8b46a', chronoColor: '#d8b46a',
-      len: { h: 9.6, m: 13.4, s: 13.2 },
-      subHandColor: 'base',
-      price: 52.00, supplier: 'Esslinger', checked: '2026-12-10',
-      spec: 'Bores 2.00/1.20/0.25 · chrono 0.25/0.20 · gilt finish'
+      style: 'baton', color: '#d8b46a', chronoColor: '#d8b46a', lume: '#c6cbb8',
+      len: { h: 7.05, m: 9.98, s: 10.48 },
+      subHandColor: 'base', subStyle: 'baton',
+      batonRing: {
+        h: { ringR: 1.25, holeR: 0.94, tip: 7.05, tipR: 0.28,
+          blade: [[1.15, 0.14], [1.88, 0.14], [2.05, 0.30], [2.20, 0.43], [2.45, 0.45], [3.20, 0.45],
+            [4.00, 0.43], [5.00, 0.42], [6.00, 0.41], [6.50, 0.40]],
+          lume: { w: 0.43, from: 3.30, to: 6.35 } },
+        m: { ringR: 1.02, holeR: 0.54, tip: 9.98, tipR: 0.26,
+          blade: [[0.90, 0.115], [1.92, 0.115], [2.10, 0.32], [2.30, 0.38], [3.00, 0.40], [4.00, 0.39],
+            [5.00, 0.39], [6.00, 0.36], [7.00, 0.35], [8.00, 0.34], [9.40, 0.34]],
+          lume: { w: 0.42, from: 3.33, to: 9.26 } }
+      },
+      subGeo: { len: 2.95, base: 0.21, hubW: 0.115, hubAt: 0.50, beak: 0.30, tip: 0.21, hubR: 0.51, holeR: 0.14,
+        tail: 1.47, tailW: 0.17 },
+      chronoArrow: {
+        pointer: 10.48, ptrW: 0.34, ptrTipW: 0.26, shaftW: 0.28,
+        hub: { rx: 0.30, ry: 0.30, holeRx: 0.10, holeRy: 0.12 },
+        tab: [[0.24, -0.18], [0.66, 0.06], [0.66, 0.24], [0.24, 0.22]],
+        arrow: [[0.14, 2.44], [0.27, 2.50], [0.42, 2.56], [0.54, 2.57], [0.63, 2.53], [0.70, 2.56],
+          [0.71, 2.64], [0.70, 2.74], [0.66, 2.84], [0.59, 2.90], [0.50, 2.96], [0.40, 3.01],
+          [0.30, 3.08], [0.22, 3.16], [0.20, 3.30], [0.18, 3.45], [0.16, 3.60], [0.14, 3.72],
+          [0.11, 3.82], [0.07, 3.90], [0.04, 3.95], [0, 3.98]]
+      },
+      price: 52.00, supplier: 'Esslinger', checked: '2026-12-31',
+      spec: 'Bores 2.00/1.20/0.25 · chrono 0.25/0.20 · gilt finish · lume · 7.1/10.0/10.5 mm'
     },
     {
       id: 'h_7750_black', name: '7750 hands, black', family: 'v7750',
@@ -2833,93 +2924,93 @@ var CATALOG = {
     {
       id: 'h_bliger_8215_baton', name: 'Bliger 8215 baton hands, lume', family: 'miyota8215',
       bores: { h: 1.52, m: 1.00, s: 0.17 },
-      style: 'blg-8215', color: '#d7dce2', len: { h: 8.2, m: 12.2, s: 12.0 },
+      style: 'blg-8215', color: '#d7dce2', lume: '#b9bdb9', len: { h: 7.8, m: 12.2, s: 12.1 },
       price: 5.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Bores 1.52/1.00/0.17 · lume · listing also names NH35/NH36 — confirm bore'
     },
     {
       id: 'h_bliger_8215_baton_blue', name: 'Bliger 8215 baton hands, blue seconds', family: 'miyota8215',
       bores: { h: 1.52, m: 1.00, s: 0.17 },
-      style: 'blg-8215', color: '#dfe4e9', secondColor: '#2f6fb0', len: { h: 8.2, m: 12.2, s: 12.0 },
+      style: 'blg-8215', color: '#dfe4e9', secondColor: '#41a8c0', lume: '#b9bdb9', len: { h: 7.8, m: 12.2, s: 12.1 },
       price: 5.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Bores 1.52/1.00/0.17 · silver hands, blue seconds · lume · listing also names NH35/NH36 — confirm bore'
     },
     {
       id: 'h_bliger_8215_baton_red', name: 'Bliger 8215 baton hands, red seconds', family: 'miyota8215',
       bores: { h: 1.52, m: 1.00, s: 0.17 },
-      style: 'blg-8215', color: '#dfe4e9', secondColor: '#c0392b', len: { h: 8.2, m: 12.2, s: 12.0 },
+      style: 'blg-8215', color: '#dfe4e9', secondColor: '#c86a69', lume: '#b9bdb9', len: { h: 7.8, m: 12.2, s: 12.1 },
       price: 5.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Bores 1.52/1.00/0.17 · silver hands, red seconds · lume · listing also names NH35/NH36 — confirm bore'
     },
     {
       id: 'h_bliger_8215_baton_green', name: 'Bliger 8215 baton hands, green seconds', family: 'miyota8215',
       bores: { h: 1.52, m: 1.00, s: 0.17 },
-      style: 'blg-8215', color: '#dfe4e9', secondColor: '#2d7a4f', len: { h: 8.2, m: 12.2, s: 12.0 },
+      style: 'blg-8215', color: '#dfe4e9', secondColor: '#43ac8e', lume: '#b9bdb9', len: { h: 7.8, m: 12.2, s: 12.1 },
       price: 5.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Bores 1.52/1.00/0.17 · silver hands, green seconds · lume · listing also names NH35/NH36 — confirm bore'
     },
     {
       id: 'h_bliger_8215_baton_lime', name: 'Bliger 8215 baton hands, lime seconds', family: 'miyota8215',
       bores: { h: 1.52, m: 1.00, s: 0.17 },
-      style: 'blg-8215', color: '#dfe4e9', secondColor: '#b5c23a', len: { h: 8.2, m: 12.2, s: 12.0 },
+      style: 'blg-8215', color: '#dfe4e9', lume: '#b0b458', len: { h: 7.8, m: 12.2, s: 12.1 },
       price: 5.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Bores 1.52/1.00/0.17 · silver hands, lime seconds · lume · listing also names NH35/NH36 — confirm bore'
     },
     {
       id: 'h_bliger_8215_baton_rose', name: 'Bliger 8215 baton hands, rose seconds', family: 'miyota8215',
       bores: { h: 1.52, m: 1.00, s: 0.17 },
-      style: 'blg-8215', color: '#dfe4e9', secondColor: '#d8a089', len: { h: 8.2, m: 12.2, s: 12.0 },
+      style: 'blg-8215', color: '#e8d7c9', lume: '#b9bdb9', len: { h: 7.8, m: 12.2, s: 12.1 },
       price: 5.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Bores 1.52/1.00/0.17 · silver hands, rose seconds · lume · listing also names NH35/NH36 — confirm bore'
     },
     {
       id: 'h_bliger_8215_baton_gold', name: 'Bliger 8215 baton hands, gold', family: 'miyota8215',
       bores: { h: 1.52, m: 1.00, s: 0.17 },
-      style: 'blg-8215', color: '#d8b46a', len: { h: 8.2, m: 12.2, s: 12.0 },
+      style: 'blg-8215', color: '#e3e1aa', lume: '#bfbca6', len: { h: 7.8, m: 12.2, s: 12.1 },
       price: 5.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Bores 1.52/1.00/0.17 · gold finish · lume · listing also names NH35/NH36 — confirm bore'
     },
     {
       id: 'h_bliger_8215_baton_black', name: 'Bliger 8215 baton hands, black', family: 'miyota8215',
       bores: { h: 1.52, m: 1.00, s: 0.17 },
-      style: 'blg-8215', color: '#2a2c30', len: { h: 8.2, m: 12.2, s: 12.0 },
+      style: 'blg-8215', color: '#363b42', lume: '#b6bcc4', len: { h: 7.8, m: 12.2, s: 12.1 },
       price: 5.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Bores 1.52/1.00/0.17 · black finish · lume · listing also names NH35/NH36 — confirm bore'
     },
     {
       id: 'h_bliger_nh35_snow', name: 'Bliger NH35 snowflake hands, lume', family: 'nh35',
       bores: { h: 1.50, m: 0.90, s: 0.20 },
-      style: 'blg-snow', color: '#dfe4e9', len: { h: 8.2, m: 12.0, s: 11.8 },
+      style: 'blg-snow', color: '#dfe4e9', lume: '#c6b88f', len: { h: 8.2, m: 12.0, s: 11.8 },
       price: 7.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Bores 1.50/0.90/0.20 · silver finish · lume · for 28.5–29 mm dials'
     },
     {
       id: 'h_bliger_nh35_snow_gold', name: 'Bliger NH35 snowflake hands, gold', family: 'nh35',
       bores: { h: 1.50, m: 0.90, s: 0.20 },
-      style: 'blg-snow', color: '#d8b46a', len: { h: 8.2, m: 12.0, s: 11.8 },
+      style: 'blg-snow', color: '#e9e7c7', lume: '#b5bab6', len: { h: 8.2, m: 12.0, s: 11.8 },
       price: 7.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Bores 1.50/0.90/0.20 · gold finish · lume · for 28.5–29 mm dials'
     },
     {
       id: 'h_bliger_nh35_snow_rose', name: 'Bliger NH35 snowflake hands, rose gold', family: 'nh35',
       bores: { h: 1.50, m: 0.90, s: 0.20 },
-      style: 'blg-snow', color: '#d8a089', len: { h: 8.2, m: 12.0, s: 11.8 },
+      style: 'blg-snow', color: '#ede4db', lume: '#b4b8b7', len: { h: 8.2, m: 12.0, s: 11.8 },
       price: 7.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Bores 1.50/0.90/0.20 · rose-gold finish · lume · for 28.5–29 mm dials'
     },
     {
       id: 'h_bliger_nh35_snow_black', name: 'Bliger NH35 snowflake hands, black', family: 'nh35',
       bores: { h: 1.50, m: 0.90, s: 0.20 },
-      style: 'blg-snow', color: '#2a2c30', len: { h: 8.2, m: 12.0, s: 11.8 },
+      style: 'blg-snow', color: '#2f343c', lume: '#d6dbe3', len: { h: 8.2, m: 12.0, s: 11.8 },
       price: 7.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Bores 1.50/0.90/0.20 · black finish · lume · for 28.5–29 mm dials'
     },
     {
       id: 'h_bliger_nh35_baton', name: 'Bliger NH35 baton hands, gilt', family: 'nh35',
       bores: { h: 1.50, m: 0.90, s: 0.20 },
-      style: 'blg-lancet', color: '#d8b46a', len: { h: 8.0, m: 12.5, s: 12.0 },
+      style: 'blg-lancet', color: '#e1c8aa', len: { h: 8.0, m: 12.5, s: 13.2 },
       price: 7.00, supplier: 'Bliger', checked: '2026-12-29',
-      spec: 'Bores 1.50/0.90/0.20 · gilt finish · lume'
+      spec: 'Bores 1.50/0.90/0.20 · gilt finish · no lume'
     },
     {
       id: 'h_bliger_nh35_baton_rose', name: 'Bliger NH35 baton hands, rose gold', family: 'nh35',
@@ -2931,9 +3022,9 @@ var CATALOG = {
     {
       id: 'h_bliger_nh35_baton_silver', name: 'Bliger NH35 baton hands, silver', family: 'nh35',
       bores: { h: 1.50, m: 0.90, s: 0.20 },
-      style: 'blg-lancet', color: '#dfe4e9', len: { h: 8.0, m: 12.5, s: 12.0 },
+      style: 'blg-lancet', color: '#dde0de', len: { h: 8.0, m: 12.5, s: 13.2 },
       price: 7.00, supplier: 'Bliger', checked: '2026-12-29',
-      spec: 'Bores 1.50/0.90/0.20 · silver finish · lume'
+      spec: 'Bores 1.50/0.90/0.20 · silver finish · no lume'
     },
     {
       id: 'h_bliger_nh34_snow', name: 'Bliger NH34 snowflake GMT hands', family: 'nh34',
@@ -2946,80 +3037,80 @@ var CATALOG = {
     {
       id: 'h_bliger_nh34_snow_orange', name: 'Bliger NH34 snowflake GMT hands, orange GMT', family: 'nh34',
       bores: { h: 1.50, m: 0.88, s: 0.20, gmt: 2.20 },
-      style: 'blg-snow', color: '#dfe4e9', gmtColor: '#e2731f',
-      len: { h: 8.2, m: 12.0, s: 11.8, gmt: 11.0 },
+      style: 'blg-snow', color: '#dfe4e9', gmtColor: '#b26c40', lume: '#dbd7c4',
+      len: { h: 8.2, m: 12.0, s: 12.3, gmt: 13.3 },
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
-      spec: 'Bores 1.50/0.88/0.20 + 2.20 GMT · silver hands, orange GMT hand · lume · four hands'
+      spec: 'Bores 1.50/0.88/0.20 + 2.20 GMT · silver hands with orange base rings, orange GMT hand · lume · four hands'
     },
     {
       id: 'h_bliger_nh34_snow_blue', name: 'Bliger NH34 snowflake GMT hands, blue GMT', family: 'nh34',
       bores: { h: 1.50, m: 0.88, s: 0.20, gmt: 2.20 },
-      style: 'blg-snow', color: '#dfe4e9', gmtColor: '#2f6fb0',
-      len: { h: 8.2, m: 12.0, s: 11.8, gmt: 11.0 },
+      style: 'blg-snow', color: '#dfe4e9', gmtColor: '#243651', gmtRing: '#0e0d08', lume: '#d3d3ca',
+      len: { h: 8.2, m: 12.0, s: 12.3, gmt: 13.3 },
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
-      spec: 'Bores 1.50/0.88/0.20 + 2.20 GMT · silver hands, blue GMT hand · lume · four hands'
+      spec: 'Bores 1.50/0.88/0.20 + 2.20 GMT · silver hands with blue base rings, blue GMT hand with black ring · lume · four hands'
     },
     {
       id: 'h_bliger_nh34_snow_green', name: 'Bliger NH34 snowflake GMT hands, green GMT', family: 'nh34',
       bores: { h: 1.50, m: 0.88, s: 0.20, gmt: 2.20 },
-      style: 'blg-snow', color: '#dfe4e9', gmtColor: '#2d7a4f',
-      len: { h: 8.2, m: 12.0, s: 11.8, gmt: 11.0 },
+      style: 'blg-snow', color: '#dfe4e9', gmtColor: '#2b3c28', ringColor: '#2c2822', gmtRing: '#24221a', lume: '#e1d8cc',
+      len: { h: 8.2, m: 12.0, s: 12.3, gmt: 13.3 },
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
-      spec: 'Bores 1.50/0.88/0.20 + 2.20 GMT · silver hands, green GMT hand · lume · four hands'
+      spec: 'Bores 1.50/0.88/0.20 + 2.20 GMT · silver hands with black base rings, dark green GMT hand with black ring · lume · four hands'
     },
     {
       id: 'h_bliger_nh34_snow_red', name: 'Bliger NH34 snowflake GMT hands, red GMT', family: 'nh34',
       bores: { h: 1.50, m: 0.88, s: 0.20, gmt: 2.20 },
-      style: 'blg-snow', color: '#dfe4e9', gmtColor: '#b03030',
-      len: { h: 8.2, m: 12.0, s: 11.8, gmt: 11.0 },
+      style: 'blg-snow', color: '#dfe4e9', gmtColor: '#5e3330', ringColor: '#2e2a27', gmtRing: '#221d18', lume: '#e5ded5',
+      len: { h: 8.2, m: 12.0, s: 12.3, gmt: 13.3 },
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
-      spec: 'Bores 1.50/0.88/0.20 + 2.20 GMT · silver hands, red GMT hand · lume · four hands'
+      spec: 'Bores 1.50/0.88/0.20 + 2.20 GMT · silver hands with black base rings, dark red GMT hand with black ring · lume · four hands'
     },
     {
       id: 'h_bliger_nh34_snow_silver', name: 'Bliger NH34 snowflake GMT hands, all silver', family: 'nh34',
       bores: { h: 1.50, m: 0.88, s: 0.20, gmt: 2.20 },
-      style: 'blg-snow', color: '#dfe4e9', gmtColor: '#dfe4e9',
-      len: { h: 8.2, m: 12.0, s: 11.8, gmt: 11.0 },
+      style: 'blg-snow', color: '#dfe4e9', gmtColor: '#dfe4e9', lume: '#dfd6cb',
+      len: { h: 8.2, m: 12.0, s: 12.3, gmt: 13.3 },
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Bores 1.50/0.88/0.20 + 2.20 GMT · all-silver finish · lume · four hands'
     },
     {
       id: 'h_bliger_nh34_snow_gold', name: 'Bliger NH34 snowflake GMT hands, gold', family: 'nh34',
       bores: { h: 1.50, m: 0.88, s: 0.20, gmt: 2.20 },
-      style: 'blg-snow', color: '#d8b46a', gmtColor: '#d8b46a',
-      len: { h: 8.2, m: 12.0, s: 11.8, gmt: 11.0 },
+      style: 'blg-snow', color: '#f0e1b2', gmtColor: '#f0e1b2', lume: '#dfd4c1',
+      len: { h: 8.2, m: 12.0, s: 12.3, gmt: 13.3 },
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Bores 1.50/0.88/0.20 + 2.20 GMT · gold finish · lume · four hands'
     },
     {
       id: 'h_bliger_nh34_snow_rose', name: 'Bliger NH34 snowflake GMT hands, rose gold', family: 'nh34',
       bores: { h: 1.50, m: 0.88, s: 0.20, gmt: 2.20 },
-      style: 'blg-snow', color: '#d8a089', gmtColor: '#d8a089',
-      len: { h: 8.2, m: 12.0, s: 11.8, gmt: 11.0 },
+      style: 'blg-snow', color: '#ecc9a8', gmtColor: '#ecc9a8', lume: '#dad1c0',
+      len: { h: 8.2, m: 12.0, s: 12.3, gmt: 13.3 },
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Bores 1.50/0.88/0.20 + 2.20 GMT · rose-gold finish · lume · four hands'
     },
     {
       id: 'h_bliger_nh34_snow_bronze', name: 'Bliger NH34 snowflake GMT hands, bronze', family: 'nh34',
       bores: { h: 1.50, m: 0.88, s: 0.20, gmt: 2.20 },
-      style: 'blg-snow', color: '#a07d54', gmtColor: '#a07d54',
-      len: { h: 8.2, m: 12.0, s: 11.8, gmt: 11.0 },
+      style: 'blg-snow', color: '#9a8f78', gmtColor: '#9a8f78', lume: '#ddd6cd',
+      len: { h: 8.2, m: 12.0, s: 12.3, gmt: 13.3 },
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Bores 1.50/0.88/0.20 + 2.20 GMT · bronze finish · lume · four hands'
     },
     {
       id: 'h_bliger_nh34_snow_black', name: 'Bliger NH34 snowflake GMT hands, black', family: 'nh34',
       bores: { h: 1.50, m: 0.88, s: 0.20, gmt: 2.20 },
-      style: 'blg-snow', color: '#2a2c30', gmtColor: '#2a2c30',
-      len: { h: 8.2, m: 12.0, s: 11.8, gmt: 11.0 },
+      style: 'blg-snow', color: '#3f3d38', gmtColor: '#3f3d38', lume: '#d6d4cf',
+      len: { h: 8.2, m: 12.0, s: 12.3, gmt: 13.3 },
       price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Bores 1.50/0.88/0.20 + 2.20 GMT · black finish · lume · four hands'
     },
     {
       id: 'h_bliger_ronda_gmt', name: 'Bliger Ronda GMT hands, four hands', family: 'ronda515',
       bores: { h: 1.20, m: 0.70, s: 0.20, gmt: 0.20 },
-      style: 'blg-ronda', color: '#d7dce2', gmtColor: '#c0392b',
-      len: { h: 8.0, m: 12.5, s: 12.0, gmt: 13.0 },
+      style: 'blg-ronda', color: '#f0f3f5', gmtColor: '#401822',
+      len: { h: 8.3, m: 12.8, s: 13.6, gmt: 14.0 },
       price: 15.00, supplier: 'Bliger', checked: '2026-12-29',
       spec: 'Bores 1.20/0.70/0.20 + 0.20 GMT · Ronda 515.24H · silver hands, red GMT hand · green lume'
     },

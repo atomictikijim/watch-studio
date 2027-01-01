@@ -900,7 +900,7 @@ check('the Bliger colourways are in the catalogue, and two-tone bracelets name b
     ['h_bliger_nh35_snow_gold', 'h_bliger_nh35_baton_silver', 'h_bliger_nh34_snow_blue', 'h_bliger_ronda_gmt_gold',
       'h_bliger_vk63_chrono_red', 'h_bliger_vk64_snow_green', 'h_bliger_8215_baton_blue'
     ].every((id) => has(hands, id)) &&
-    hands.filter((p) => p.supplier === 'Bliger' && p.secondColor).length === 5 &&
+    hands.filter((p) => p.supplier === 'Bliger' && p.secondColor).length === 3 &&
     unique(dials) && unique(hands) && unique(straps) && unique(inserts) &&
     straps.every((p) => /^#[0-9a-f]{6}$/i.test(p.color || '')) &&
     straps.find((p) => p.id === 's_bliger_jubilee').accent === '#c9a45c' &&
