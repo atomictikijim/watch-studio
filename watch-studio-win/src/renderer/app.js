@@ -1766,26 +1766,42 @@
         }
       }
     } else if (style === 'snowflake') {
+      /* NH34 snowflake product photo (photos/h_gmt_snow.jpg, 300 px, 11.36 px/mm from the
+       * 0.88 mm minute bore and the 2.20 mm GMT ring bore). Each hand has its own hub:
+       * hour spade: open ring 3.00 mm across with a 1.50 mm bore, 1.82 mm stem, diamond 4.14 mm
+       *   wide at 6.05 mm, flat top tab 1.76 mm wide at 8.2 mm, lume 0.88 mm down the stem and
+       *   2.84 mm in the diamond;
+       * minute sword: hub 2.50 mm across with a 0.88 mm bore, straight blade 1.93 mm wide up to
+       *   10.35 mm, pointed tip at 12.0 mm, lume slot 0.96 mm wide from 1.54 to 10.86 mm. */
+      var sfScale = role === 'h' ? len / 8.2 : len / 12.0;
+      var sfPoly = function (pts) {
+        return pts.map(function (p) { return [(p[0] * sfScale).toFixed(2), (p[1] * sfScale).toFixed(2)]; }).join(' ');
+      };
       if (role === 'h') {
-        var sfY = -len * 0.42, sfC = (-len + sfY) / 2;
-        var sfHead = [[-0.46 * k, sfY], [-1.55 * k, sfY - 0.10 * len], [-1.55 * k, sfY - 0.34 * len],
-          [-0.68 * k, sfY - 0.50 * len], [-0.38 * k, -len], [0.38 * k, -len], [0.68 * k, sfY - 0.50 * len],
-          [1.55 * k, sfY - 0.34 * len], [1.55 * k, sfY - 0.10 * len], [0.46 * k, sfY]];
-        s += '<rect x="' + (-0.4 * k).toFixed(2) + '" y="' + sfY.toFixed(2) + '" width="' + (0.8 * k).toFixed(2) + '" height="' + (1.2 - sfY).toFixed(2) + '" fill="' + color + '"/>';
-        s += '<polygon points="' + poly(sfHead) + '" fill="' + color + '"/>';
+        s += '<polygon points="' + sfPoly([[-0.91, 0], [-0.91, -4.55], [-2.07, -6.05], [-0.88, -7.42],
+          [-0.88, -8.20], [0.88, -8.20], [0.88, -7.42], [2.07, -6.05], [0.91, -4.55], [0.91, 0]]) +
+          '" fill="' + color + '"/>';
         if (glow) {
-          var sfInner = sfHead.map(function (p) { return [p[0] * 0.6, sfC + (p[1] - sfC) * 0.6]; });
-          s += '<polygon points="' + poly(sfInner) + '" fill="' + glow + '"/>';
-          s += '<rect x="' + (-0.2 * k).toFixed(2) + '" y="' + (sfY + 0.55 * k).toFixed(2) + '" width="' + (0.4 * k).toFixed(2) + '" height="' + (-(sfY + 0.55 * k) - 0.55 * k).toFixed(2) + '" fill="' + glow + '"/>';
+          s += '<polygon points="' + sfPoly([[-0.44, -1.88], [-0.44, -4.50], [-1.42, -6.05], [-0.44, -7.42],
+            [-0.44, -8.02], [0.44, -8.02], [0.44, -7.42], [1.42, -6.05], [0.44, -4.50], [0.44, -1.88]]) +
+            '" fill="' + glow + '"/>';
         }
+        /* Open ring hub: color ring on a dark copy, so the hole shows the dial. */
+        s += '<circle r="' + (1.125 * sfScale).toFixed(2) + '" fill="none" stroke="#1b2229" stroke-opacity=".55" stroke-width="' +
+          (0.93 * sfScale).toFixed(2) + '"/>';
+        s += '<circle r="' + (1.125 * sfScale).toFixed(2) + '" fill="none" stroke="' + color + '" stroke-width="' +
+          (0.75 * sfScale).toFixed(2) + '"/>';
       } else {
-        var sfW = 0.72 * k;
-        var sfBlade = [[-0.4 * k, 1.2], [-0.4 * k, -len * 0.1], [-sfW, -len * 0.18], [-sfW, -len * 0.86], [0, -len],
-          [sfW, -len * 0.86], [sfW, -len * 0.18], [0.4 * k, -len * 0.1], [0.4 * k, 1.2]];
-        s += '<polygon points="' + poly(sfBlade) + '" fill="' + color + '"/>';
+        s += '<polygon points="' + sfPoly([[-0.965, 0], [-0.965, -10.35], [0, -12.0], [0.965, -10.35], [0.965, 0]]) +
+          '" fill="' + color + '"/>';
         if (glow) {
-          s += '<rect x="' + (-sfW * 0.5).toFixed(2) + '" y="' + (-len * 0.82).toFixed(2) + '" width="' + (sfW).toFixed(2) + '" height="' + (len * 0.60).toFixed(2) + '" fill="' + glow + '"/>';
+          s += '<rect x="' + (-0.48 * sfScale).toFixed(2) + '" y="' + (-10.86 * sfScale).toFixed(2) + '" width="' +
+            (0.96 * sfScale).toFixed(2) + '" height="' + (9.32 * sfScale).toFixed(2) + '" rx="' +
+            (0.08 * sfScale).toFixed(2) + '" fill="' + glow + '"/>';
         }
+        /* Round hub boss with the 0.88 mm pinion bore. */
+        s += '<circle r="' + (1.25 * sfScale).toFixed(2) + '" fill="' + color + '"/>';
+        s += '<circle r="' + (0.44 * sfScale).toFixed(2) + '" fill="#20252b"/>';
       }
     } else if (style === 'baton') {
       var br = part && part.batonRing && part.batonRing[role] ? part.batonRing[role] : null;
@@ -1948,6 +1964,30 @@
           .map(function (p) { return p[0].toFixed(2) + ',' + p[1].toFixed(2); }).join(' ') + '" fill="' + baseColor + '"/>' +
         '<circle r="' + ((gpRing + gpHole) / 2).toFixed(2) + '" fill="none" stroke="' + color +
         '" stroke-width="' + (gpRing - gpHole).toFixed(2) + '"/>';
+    }
+    if (style === 'snowflake') {
+      /* NH34 snowflake GMT hand photo (photos/h_gmt_snow.jpg, 11.36 px/mm): a steel open ring
+       * hub 3.08 mm across with a 2.20 mm bore, a 0.70 mm blue shaft, and a blue diamond head
+       * 3.00 mm wide with a flat top tab: the diamond centre sits 10.63 mm from the pivot, the
+       * tab is 1.04 mm wide and reaches the 12.50 mm tip, and the lume diamond is 1.70 mm wide. */
+      var gs = len / 12.5;
+      var gPoly = function (pts) {
+        return pts.map(function (p) { return [(p[0] * gs).toFixed(2), (p[1] * gs).toFixed(2)]; }).join(' ');
+      };
+      var gLume = (part && part.lume) || '#d8e5d4';
+      var gBase = baseColor || '#dfe4e9';
+      return '<g stroke="' + outline + '" stroke-opacity=".55" stroke-width=".18" stroke-linejoin="round">' +
+          '<rect x="' + (-0.35 * gs).toFixed(2) + '" y="' + (-9.30 * gs).toFixed(2) + '" width="' +
+            (0.70 * gs).toFixed(2) + '" height="' + (7.80 * gs).toFixed(2) + '" fill="' + color + '"/>' +
+          '<polygon points="' + gPoly([[0, -9.22], [1.50, -10.63], [0.52, -12.04], [0.52, -12.50],
+            [-0.52, -12.50], [-0.52, -12.04], [-1.50, -10.63]]) + '" fill="' + color + '"/>' +
+        '</g>' +
+        '<polygon points="' + gPoly([[0, -11.77], [0.85, -10.63], [0, -9.49], [-0.85, -10.63]]) +
+          '" fill="' + gLume + '"/>' +
+        '<circle r="' + (1.32 * gs).toFixed(2) + '" fill="none" stroke="' + outline + '" stroke-opacity=".55" stroke-width="' +
+          (0.62 * gs).toFixed(2) + '"/>' +
+        '<circle r="' + (1.32 * gs).toFixed(2) + '" fill="none" stroke="' + gBase + '" stroke-width="' +
+          (0.44 * gs).toFixed(2) + '"/>';
     }
     if (style === 'blg-snow') {
       /* Bliger NH34 snowflake GMT hand (photos/h_bliger_nh34_snow_orange.jpg and the all-silver
@@ -2121,7 +2161,8 @@
       var secStyle = h.style;
       var mgs = h.mercedesGeo && h.mercedesGeo.s ? h.mercedesGeo.s : null;
       var secTail = secStyle === 'mercedes' ? h.len.s * (mgs && mgs.tail !== undefined ? mgs.tail : 0.24) :
-        (secStyle === 'blg-8215' ? 4.4 : (secStyle === 'blg-snow' ? 0.55 : (secStyle === 'blg-ronda' ? 4.75 : 2.8)));
+        (secStyle === 'blg-8215' ? 4.4 : (secStyle === 'blg-snow' ? 0.55 : (secStyle === 'blg-ronda' ? 4.75 :
+          (secStyle === 'snowflake' ? 3.5 : 2.8))));
       s += '<g transform="rotate(' + sa + ')">';
       if (secStyle !== 'baton' && secStyle !== 'blg-lancet' && !(secStyle === 'dauphine' && h.dauphineSec) &&
           !(secStyle === 'leaf' && h.leafSec) && !(secStyle === 'pencil' && h.pencilSec)) {
@@ -2296,6 +2337,27 @@
           s += '<circle r="' + Number(ds.bossR).toFixed(2) + '" fill="' + secPaint +
             '" stroke="' + dark + '" stroke-opacity=".5" stroke-width=".1"/>';
         }
+      } else if (secStyle === 'snowflake') {
+        /* Photo seconds (photos/h_gmt_snow.jpg, 11.36 px/mm): a 0.30 mm needle with an open
+         * diamond lume frame 2.20 mm wide at 8.45 mm from the pivot (lume diamond 1.32 x 1.40 mm),
+         * a 1.88 mm round hub with a small pin hole, and a 0.62 mm grey tail to 3.50 mm behind
+         * the pivot. */
+        var sfS = h.len.s / 11.8;
+        var sfCy = -8.45 * sfS;
+        s += '<rect x="' + (-0.31 * sfS).toFixed(2) + '" y="' + (0.85 * sfS).toFixed(2) + '" width="' +
+          (0.62 * sfS).toFixed(2) + '" height="' + (2.65 * sfS).toFixed(2) + '" rx="' + (0.05 * sfS).toFixed(2) +
+          '" fill="' + shade(secPaint, -0.34) + '" stroke="' + dark + '" stroke-opacity=".5" stroke-width=".1"/>';
+        s += '<polygon points="0,' + (sfCy - 1.15 * sfS).toFixed(2) + ' ' + (1.10 * sfS).toFixed(2) + ',' + sfCy.toFixed(2) +
+          ' 0,' + (sfCy + 1.15 * sfS).toFixed(2) + ' ' + (-1.10 * sfS).toFixed(2) + ',' + sfCy.toFixed(2) +
+          '" fill="' + secPaint + '" stroke="' + dark + '" stroke-opacity=".5" stroke-width=".12"/>';
+        if (hl) {
+          s += '<polygon points="0,' + (sfCy - 0.70 * sfS).toFixed(2) + ' ' + (0.66 * sfS).toFixed(2) + ',' + sfCy.toFixed(2) +
+            ' 0,' + (sfCy + 0.70 * sfS).toFixed(2) + ' ' + (-0.66 * sfS).toFixed(2) + ',' + sfCy.toFixed(2) +
+            '" fill="' + hl + '"/>';
+        }
+        s += '<circle r="' + (0.94 * sfS).toFixed(2) + '" fill="' + secPaint + '" stroke="' + dark +
+          '" stroke-opacity=".5" stroke-width=".1"/>';
+        s += '<circle r="' + (0.12 * sfS).toFixed(2) + '" fill="#20252b"/>';
       } else {
         s += '<circle cy="' + (-h.len.s * 0.74) + '" r="0.6" fill="' + secPaint + '" stroke="' + dark + '" stroke-opacity=".55" stroke-width=".12"/>' +
           '<circle cy="2.1" r="0.85" fill="' + secPaint + '" stroke="' + dark + '" stroke-opacity=".55" stroke-width=".12"/>';
@@ -2308,7 +2370,7 @@
       s += '<g transform="rotate(' + gmtAng + ')">' + gmtHandSvg(h.len.gmt, h.gmtColor || h.color, h.color, h.style, h) + '</g>';
     }
 
-    if (h.style === 'blg-8215' || h.style === 'blg-snow' || h.style === 'blg-lancet') {
+    if (h.style === 'blg-8215' || h.style === 'blg-snow' || h.style === 'blg-lancet' || h.style === 'snowflake') {
       /* The 8215, snowflake and lancet sets draw their own hub on each hand (open ring bases, or
        * the lancet round bore hole and the seconds boss); the stack is the hub. */
     } else {

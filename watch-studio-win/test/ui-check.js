@@ -5249,6 +5249,106 @@ async function run(cdp, profile) {
       gmtPencilHands.price === 36,
     JSON.stringify(gmtPencilHands));
 
+  /* ---------------- GMT snowflake hands match the AliExpress photo ---------------- */
+
+  /* The photo shows four loose NH34 hands (photos/h_gmt_snow.jpg, 11.36 px/mm from the 0.88 mm
+   * minute bore and 2.20 mm GMT ring bore): a silver spade hour hand on a 3.00 mm open ring with
+   * a 1.50 mm bore, diamond 4.14 mm wide at 6.05 mm and flat top tab to 8.2 mm; a silver sword
+   * minute hand on a 2.50 mm hub with a 0.88 mm bore, 1.93 mm blade and pointed 12.0 mm tip; a
+   * silver seconds needle with an open diamond lume frame at 8.45 mm, a 1.88 mm round hub and a
+   * grey tail to 3.5 mm; and a blue diamond GMT hand with a flat top tab and a lume diamond on a
+   * 3.08 mm steel ring with a 2.20 mm bore, 12.5 mm long. */
+  const gmtSnowBuild = {
+    format: 'watch-studio-build', version: 1, name: 'h_gmt_snow review',
+    build: { style: 'daytona', parts: { movement: 'nh34', case: 'c40diver', dial: 'd_gmt_black',
+      hands: 'h_gmt_snow', crystal: 'x_sapph_flat', crown: 'w_sii_dt', strap: 's_bracelet' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(gmtSnowBuild))})`);
+  const gmtSnowHands = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const groups = [...root.children].filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    if (groups.length < 4) return { count: groups.length };
+    const hour = groups[0], minute = groups[1], sec = groups[2], gmt = groups[3];
+    const pts = (p) => p ? (p.getAttribute('points') || '').trim().split(' ').map((q) => q.split(',').map(Number)) : [];
+    const r2 = (v) => Math.round(v * 100) / 100;
+    const hPoly = pts(hour.querySelector('polygon'));
+    const mPoly = pts(minute.querySelector('polygon'));
+    const sPolys = [...sec.querySelectorAll('polygon')].map(pts);
+    const sTail = sec.querySelector('rect');
+    const sCircles = [...sec.querySelectorAll('circle')].map((c) => ({ r: r2(Number(c.getAttribute('r'))), fill: c.getAttribute('fill') }));
+    const mCircles = [...minute.querySelectorAll('circle')].map((c) => ({ r: r2(Number(c.getAttribute('r'))), fill: c.getAttribute('fill') }));
+    const hRing = [...hour.querySelectorAll('circle')].find((c) => c.getAttribute('stroke') === '#dfe4e9');
+    const hDark = [...hour.querySelectorAll('circle')].find((c) => c.getAttribute('stroke') === '#1b2229');
+    const gPolyEls = [...gmt.querySelectorAll('polygon')];
+    const gOuterEl = gPolyEls.find((el) => pts(el).some((q) => q[1] === -12.5));
+    const gLumeEl = gPolyEls.find((el) => el !== gOuterEl);
+    const gOuter = gOuterEl ? pts(gOuterEl) : [];
+    const gLume = gLumeEl ? pts(gLumeEl) : [];
+    const gRings = [...gmt.querySelectorAll('circle')].map((c) => ({ r: r2(Number(c.getAttribute('r'))), w: r2(Number(c.getAttribute('stroke-width'))), stroke: c.getAttribute('stroke') }));
+    const gRect = gmt.querySelector('rect');
+    const row = CATALOG.hands.find((h) => h.id === 'h_gmt_snow');
+    return { count: groups.length,
+      hour: { polygons: hour.querySelectorAll('polygon').length, circles: hour.querySelectorAll('circle').length,
+        rects: hour.querySelectorAll('rect').length, lines: hour.querySelectorAll('line').length,
+        tip: hPoly.length ? Math.min(...hPoly.map((p) => p[1])) : 0,
+        half: hPoly.length ? Math.max(...hPoly.map((p) => Math.abs(p[0]))) : 0,
+        lume: hour.querySelectorAll('polygon[fill="#d8e5d4"]').length },
+      minute: { polygons: minute.querySelectorAll('polygon').length, circles: minute.querySelectorAll('circle').length,
+        rects: minute.querySelectorAll('rect').length,
+        tip: mPoly.length ? Math.min(...mPoly.map((p) => p[1])) : 0,
+        half: mPoly.length ? Math.max(...mPoly.map((p) => Math.abs(p[0]))) : 0,
+        lume: minute.querySelectorAll('rect[fill="#d8e5d4"]').length, circlesList: mCircles },
+      second: { lines: sec.querySelectorAll('line').length, rects: sec.querySelectorAll('rect').length,
+        polygons: sec.querySelectorAll('polygon').length, circles: sec.querySelectorAll('circle').length,
+        lume: sec.querySelectorAll('polygon[fill="#d8e5d4"]').length,
+        needle: Math.min(...[...sec.querySelectorAll('line')].map((l) => Number(l.getAttribute('stroke-width')))),
+        tailFill: sTail ? sTail.getAttribute('fill') : '',
+        tailH: sTail ? r2(Number(sTail.getAttribute('height'))) : 0,
+        diamondTip: sPolys[0] && sPolys[0].length ? Math.min(...sPolys[0].map((p) => p[1])) : 0,
+        diamondHalf: sPolys[0] && sPolys[0].length ? Math.max(...sPolys[0].map((p) => Math.abs(p[0]))) : 0,
+        circlesList: sCircles },
+      gmt: { rects: gmt.querySelectorAll('rect').length, polygons: gmt.querySelectorAll('polygon').length,
+        circles: gmt.querySelectorAll('circle').length, lines: gmt.querySelectorAll('line').length,
+        rectW: gRect ? r2(Number(gRect.getAttribute('width'))) : 0,
+        tip: gOuter && gOuter.length ? Math.min(...gOuter.map((p) => p[1])) : 0,
+        half: gOuter && gOuter.length ? Math.max(...gOuter.map((p) => Math.abs(p[0]))) : 0,
+        lume: gLume ? gLume.length : 0, lumeFill: gLumeEl ? gLumeEl.getAttribute('fill') : '', rings: gRings },
+      fillBlue: root.querySelectorAll('polygon[fill="#465d93"], rect[fill="#465d93"]').length,
+      caps: root.querySelectorAll('circle[r="1.15"]').length,
+      len: row && row.len, color: row && row.color, gmtColor: row && row.gmtColor, lume: row && row.lume };
+  })()`);
+  check('GMT snowflake set draws ring-hub spade and sword hands, a diamond-frame seconds hand and a blue tabbed diamond GMT hand with a steel ring hub',
+    !!gmtSnowHands && gmtSnowHands.count === 4 &&
+      gmtSnowHands.hour.polygons === 2 && gmtSnowHands.hour.circles === 2 &&
+      gmtSnowHands.hour.rects === 0 && gmtSnowHands.hour.lines === 0 &&
+      gmtSnowHands.hour.tip === -8.2 && gmtSnowHands.hour.half === 2.07 && gmtSnowHands.hour.lume === 1 &&
+      gmtSnowHands.minute.polygons === 1 && gmtSnowHands.minute.circles === 2 &&
+      gmtSnowHands.minute.rects === 1 && gmtSnowHands.minute.lume === 1 &&
+      gmtSnowHands.minute.tip === -12 && gmtSnowHands.minute.half > 0.95 && gmtSnowHands.minute.half < 0.98 &&
+      gmtSnowHands.second.lines === 2 && gmtSnowHands.second.rects === 1 &&
+      gmtSnowHands.second.polygons === 2 && gmtSnowHands.second.circles === 2 &&
+      gmtSnowHands.second.lume === 1 && gmtSnowHands.second.needle === 0.3 &&
+      gmtSnowHands.second.tailFill === '#888d92' && gmtSnowHands.second.tailH === 2.65 &&
+      gmtSnowHands.second.diamondTip === -9.6 && gmtSnowHands.second.diamondHalf === 1.1 &&
+      gmtSnowHands.gmt.rects === 1 && gmtSnowHands.gmt.polygons === 2 &&
+      gmtSnowHands.gmt.circles === 2 && gmtSnowHands.gmt.lines === 0 &&
+      gmtSnowHands.gmt.rectW === 0.7 && gmtSnowHands.gmt.tip === -12.5 &&
+      gmtSnowHands.gmt.half === 1.5 && gmtSnowHands.gmt.lume === 4 &&
+      gmtSnowHands.gmt.lumeFill === '#d8e5d4' &&
+      gmtSnowHands.gmt.rings.length === 2 &&
+      gmtSnowHands.gmt.rings[0].r === 1.32 && gmtSnowHands.gmt.rings[0].w === 0.62 &&
+      gmtSnowHands.gmt.rings[0].stroke === '#1b2229' &&
+      gmtSnowHands.gmt.rings[1].r === 1.32 && gmtSnowHands.gmt.rings[1].w === 0.44 &&
+      gmtSnowHands.gmt.rings[1].stroke === '#dfe4e9' &&
+      gmtSnowHands.fillBlue === 2 && gmtSnowHands.caps === 0 &&
+      gmtSnowHands.len.h === 8.2 && gmtSnowHands.len.m === 12 &&
+      gmtSnowHands.len.s === 11.8 && gmtSnowHands.len.gmt === 12.5 &&
+      gmtSnowHands.color === '#dfe4e9' && gmtSnowHands.gmtColor === '#465d93' &&
+      gmtSnowHands.lume === '#d8e5d4',
+    JSON.stringify(gmtSnowHands));
+
   /* ---------------- Miyota dauphine hands match the Namoki Mods photo ---------------- */
 
   /* The photo shows polished steel pitched dauphine hands with no lume: hour and minute blades

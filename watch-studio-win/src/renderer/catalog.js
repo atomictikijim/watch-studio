@@ -2299,10 +2299,10 @@ var CATALOG = {
     {
       id: 'h_gmt_snow', name: 'GMT snowflake set', family: 'nh34',
       bores: { h: 1.50, m: 0.88, s: 0.20, gmt: 2.20 },
-      style: 'snowflake', color: '#dfe4e9', gmtColor: '#2b4a82',
-      len: { h: 8.2, m: 12.0, s: 11.8, gmt: 11.0 },
+      style: 'snowflake', color: '#dfe4e9', gmtColor: '#465d93', lume: '#d8e5d4',
+      len: { h: 8.2, m: 12.0, s: 11.8, gmt: 12.5 },
       price: 41.00, supplier: 'Esslinger',
-      spec: 'Bores 1.50/0.88/0.20 + 2.20 GMT · lume'
+      spec: 'Bores 1.50/0.88/0.20 + 2.20 GMT · lume · 8.2/12.0/11.8 + 12.5 mm GMT'
     },
     {
       id: 'h_chrono_panda', name: 'Chrono baton set, steel/red', family: 'vk63',
