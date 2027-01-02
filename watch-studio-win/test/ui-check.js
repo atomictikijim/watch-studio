@@ -5350,6 +5350,140 @@ async function run(cdp, profile) {
       gmtSnowHands.lume === '#d8e5d4',
     JSON.stringify(gmtSnowHands));
 
+  /* ---------------- GMT Mercedes hands match the AliExpress photo ---------------- */
+
+  /* The photo shows four loose NH34 hands (photos/h_gmt_mercedes.jpg, 12.15 px/mm on the
+   * 12.5 mm minute hand): a warm silver sword minute with a 1.16 mm blade and lume window;
+   * a Mercedes hour with a 2.56 mm open lume ring on a 1.28 mm shaft and a faceted spear
+   * tip; black seconds with a capsule lume window in a wider paddle and an open ring tail;
+   * and a red-shafted GMT hand with a red hub ring and a hollow steel triangle arrow
+   * around a lume triangle. */
+  const gmtMercedesBuild = {
+    format: 'watch-studio-build', version: 1, name: 'h_gmt_mercedes review',
+    build: { style: 'gmt', parts: { movement: 'nh34', case: 'c40diver', dial: 'd_gmt_black',
+      hands: 'h_gmt_mercedes', crystal: 'x_sapph_flat', crown: 'w_sii_dt', strap: 's_bracelet' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(gmtMercedesBuild))})`);
+  const gmtMercedesHands = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const groups = [...root.children].filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    if (groups.length < 4) return { count: groups.length };
+    const hour = groups[0], minute = groups[1], sec = groups[2], gmt = groups[3];
+    const pts = (p) => p ? (p.getAttribute('points') || '').trim().split(' ').map((q) => q.split(',').map(Number)) : [];
+    const r2 = (v) => Math.round(v * 100) / 100;
+    const hTipEl = [...hour.querySelectorAll('polygon')].find((el) => el.getAttribute('fill') === '#cec7bd');
+    const hLumeEl = [...hour.querySelectorAll('polygon')].find((el) => el.getAttribute('fill') === '#e2e1dc');
+    const hTip = pts(hTipEl), hLume = pts(hLumeEl);
+    const hRing = hour.querySelector('circle');
+    const mPoly = pts(minute.querySelector('polygon'));
+    const mLume = minute.querySelector('rect');
+    const sPolys = [...sec.querySelectorAll('polygon')].map(pts);
+    const sLume = sec.querySelector('rect');
+    const sLines = [...sec.querySelectorAll('line')].map((l) => ({ stroke: l.getAttribute('stroke'), w: r2(Number(l.getAttribute('stroke-width'))), y2: Number(l.getAttribute('y2')) }));
+    const sCircles = [...sec.querySelectorAll('circle')].map((c) => ({ r: r2(Number(c.getAttribute('r'))), w: r2(Number(c.getAttribute('stroke-width'))), stroke: c.getAttribute('stroke'), fill: c.getAttribute('fill') }));
+    const gPolys = [...gmt.querySelectorAll('polygon')];
+    const gOuterEl = gPolys.find((el) => pts(el).some((q) => q[1] === -13.6));
+    const gLumeEl = gPolys.find((el) => el !== gOuterEl);
+    const gOuter = pts(gOuterEl), gLume = pts(gLumeEl);
+    const gRect = gmt.querySelector('rect');
+    const gCircles = [...gmt.querySelectorAll('circle')].map((c) => ({ r: r2(Number(c.getAttribute('r'))), w: r2(Number(c.getAttribute('stroke-width'))), stroke: c.getAttribute('stroke') }));
+    const row = CATALOG.hands.find((h) => h.id === 'h_gmt_mercedes');
+    return { count: groups.length,
+      hour: { polygons: hour.querySelectorAll('polygon').length, circles: hour.querySelectorAll('circle').length,
+        lines: hour.querySelectorAll('line').length, rects: hour.querySelectorAll('rect').length,
+        tip: hTip.length ? Math.min(...hTip.map((p) => p[1])) : 0,
+        half: hTip.length ? Math.max(...hTip.map((p) => Math.abs(p[0]))) : 0,
+        lume: hLume.length ? 1 : 0,
+        lumeTip: hLume.length ? Math.min(...hLume.map((p) => p[1])) : 0,
+        lumeHalf: hLume.length ? Math.max(...hLume.map((p) => Math.abs(p[0]))) : 0,
+        ringR: hRing ? r2(Number(hRing.getAttribute('r'))) : 0,
+        ringFill: hRing ? hRing.getAttribute('fill') : '' },
+      minute: { polygons: minute.querySelectorAll('polygon').length, circles: minute.querySelectorAll('circle').length,
+        rects: minute.querySelectorAll('rect').length,
+        tip: mPoly.length ? Math.min(...mPoly.map((p) => p[1])) : 0,
+        half: mPoly.length ? Math.max(...mPoly.map((p) => Math.abs(p[0]))) : 0,
+        lumeFill: mLume ? mLume.getAttribute('fill') : '',
+        lumeW: mLume ? r2(Number(mLume.getAttribute('width'))) : 0,
+        lumeY: mLume ? r2(Number(mLume.getAttribute('y'))) : 0,
+        lumeH: mLume ? r2(Number(mLume.getAttribute('height'))) : 0 },
+      second: { lines: sec.querySelectorAll('line').length, rects: sec.querySelectorAll('rect').length,
+        polygons: sec.querySelectorAll('polygon').length, circles: sec.querySelectorAll('circle').length,
+        tip: sPolys[0] && sPolys[0].length ? Math.min(...sPolys[0].map((p) => p[1])) : 0,
+        half: sPolys[0] && sPolys[0].length ? Math.max(...sPolys[0].map((p) => Math.abs(p[0]))) : 0,
+        bodyFill: sec.querySelector('polygon') ? sec.querySelector('polygon').getAttribute('fill') : '',
+        lumeFill: sLume ? sLume.getAttribute('fill') : '',
+        lumeW: sLume ? r2(Number(sLume.getAttribute('width'))) : 0,
+        lumeY: sLume ? r2(Number(sLume.getAttribute('y'))) : 0,
+        lumeH: sLume ? r2(Number(sLume.getAttribute('height'))) : 0,
+        tailEnd: sLines[0] ? r2(Number(sLines[0].y2)) : 0,
+        linesList: sLines, circlesList: sCircles },
+      gmt: { rects: gmt.querySelectorAll('rect').length, polygons: gmt.querySelectorAll('polygon').length,
+        circles: gmt.querySelectorAll('circle').length, lines: gmt.querySelectorAll('line').length,
+        rectFill: gRect ? gRect.getAttribute('fill') : '',
+        rectW: gRect ? r2(Number(gRect.getAttribute('width'))) : 0,
+        rectY: gRect ? r2(Number(gRect.getAttribute('y'))) : 0,
+        rectH: gRect ? r2(Number(gRect.getAttribute('height'))) : 0,
+        tip: gOuter.length ? Math.min(...gOuter.map((p) => p[1])) : 0,
+        half: gOuter.length ? Math.max(...gOuter.map((p) => Math.abs(p[0]))) : 0,
+        base: gOuter.length ? Math.max(...gOuter.map((p) => p[1])) : 0,
+        outerFill: gOuterEl ? gOuterEl.getAttribute('fill') : '',
+        lumeFill: gLumeEl ? gLumeEl.getAttribute('fill') : '',
+        lumeTip: gLume.length ? Math.min(...gLume.map((p) => p[1])) : 0,
+        lumeHalf: gLume.length ? Math.max(...gLume.map((p) => Math.abs(p[0]))) : 0,
+        lumeBase: gLume.length ? Math.max(...gLume.map((p) => p[1])) : 0,
+        circlesList: gCircles },
+      len: row && row.len, color: row && row.color, gmtColor: row && row.gmtColor,
+      lume: row && row.lume, secondColor: row && row.secondColor };
+  })()`);
+  check('GMT Mercedes set draws a faceted ring-hour and sword minute, a black lume-window seconds with open ring tail, and a red-shafted GMT hand with a hollow triangle arrow',
+    !!gmtMercedesHands && gmtMercedesHands.count === 4 &&
+      gmtMercedesHands.hour.polygons === 2 && gmtMercedesHands.hour.circles === 1 &&
+      gmtMercedesHands.hour.lines === 6 && gmtMercedesHands.hour.rects === 2 &&
+      gmtMercedesHands.hour.tip === -8 && gmtMercedesHands.hour.half === 0.62 &&
+      gmtMercedesHands.hour.lume === 1 && gmtMercedesHands.hour.lumeTip === -7.68 &&
+      gmtMercedesHands.hour.lumeHalf === 0.37 &&
+      gmtMercedesHands.hour.ringR === 1.15 && gmtMercedesHands.hour.ringFill === '#e2e1dc' &&
+      gmtMercedesHands.minute.polygons === 1 && gmtMercedesHands.minute.circles === 0 &&
+      gmtMercedesHands.minute.rects === 1 && gmtMercedesHands.minute.tip === -12.5 &&
+      gmtMercedesHands.minute.half === 0.58 && gmtMercedesHands.minute.lumeFill === '#e2e1dc' &&
+      gmtMercedesHands.minute.lumeW === 0.72 && gmtMercedesHands.minute.lumeY === -9.75 &&
+      gmtMercedesHands.minute.lumeH === 7.4 &&
+      gmtMercedesHands.second.lines === 2 && gmtMercedesHands.second.rects === 1 &&
+      gmtMercedesHands.second.polygons === 1 && gmtMercedesHands.second.circles === 2 &&
+      gmtMercedesHands.second.tip === -13.7 && gmtMercedesHands.second.half === 0.33 &&
+      gmtMercedesHands.second.bodyFill === '#0e0f11' &&
+      gmtMercedesHands.second.lumeFill === '#e2e1dc' && gmtMercedesHands.second.lumeW === 0.46 &&
+      gmtMercedesHands.second.lumeY === -9.55 && gmtMercedesHands.second.lumeH === 2 &&
+      gmtMercedesHands.second.tailEnd === 4.29 &&
+      gmtMercedesHands.second.linesList.length === 2 &&
+      gmtMercedesHands.second.linesList[0].stroke === '#1b2229' && gmtMercedesHands.second.linesList[0].w === 0.3 &&
+      gmtMercedesHands.second.linesList[1].stroke === '#0e0f11' && gmtMercedesHands.second.linesList[1].w === 0.12 &&
+      gmtMercedesHands.second.circlesList.length === 2 &&
+      gmtMercedesHands.second.circlesList[0].r === 0.33 && gmtMercedesHands.second.circlesList[0].w === 0.33 &&
+      gmtMercedesHands.second.circlesList[0].stroke === '#1b2229' && gmtMercedesHands.second.circlesList[0].fill === 'none' &&
+      gmtMercedesHands.second.circlesList[1].r === 0.33 && gmtMercedesHands.second.circlesList[1].w === 0.15 &&
+      gmtMercedesHands.second.circlesList[1].stroke === '#0e0f11' && gmtMercedesHands.second.circlesList[1].fill === 'none' &&
+      gmtMercedesHands.gmt.rects === 1 && gmtMercedesHands.gmt.polygons === 2 &&
+      gmtMercedesHands.gmt.circles === 2 && gmtMercedesHands.gmt.lines === 0 &&
+      gmtMercedesHands.gmt.rectFill === '#d9344d' && gmtMercedesHands.gmt.rectW === 0.44 &&
+      gmtMercedesHands.gmt.rectY === -10.55 && gmtMercedesHands.gmt.rectH === 9.05 &&
+      gmtMercedesHands.gmt.tip === -13.6 && gmtMercedesHands.gmt.half === 1.45 &&
+      gmtMercedesHands.gmt.base === -10.55 && gmtMercedesHands.gmt.outerFill === '#cec7bd' &&
+      gmtMercedesHands.gmt.lumeFill === '#e2e1dc' && gmtMercedesHands.gmt.lumeTip === -13.15 &&
+      gmtMercedesHands.gmt.lumeHalf === 1.1 && gmtMercedesHands.gmt.lumeBase === -10.82 &&
+      gmtMercedesHands.gmt.circlesList.length === 2 &&
+      gmtMercedesHands.gmt.circlesList[0].r === 1.52 && gmtMercedesHands.gmt.circlesList[0].w === 0.46 &&
+      gmtMercedesHands.gmt.circlesList[0].stroke === '#1b2229' &&
+      gmtMercedesHands.gmt.circlesList[1].r === 1.52 && gmtMercedesHands.gmt.circlesList[1].w === 0.28 &&
+      gmtMercedesHands.gmt.circlesList[1].stroke === '#d9344d' &&
+      gmtMercedesHands.len.h === 8 && gmtMercedesHands.len.m === 12.5 &&
+      gmtMercedesHands.len.s === 13.7 && gmtMercedesHands.len.gmt === 13.6 &&
+      gmtMercedesHands.color === '#cec7bd' && gmtMercedesHands.gmtColor === '#d9344d' &&
+      gmtMercedesHands.lume === '#e2e1dc' && gmtMercedesHands.secondColor === '#0e0f11',
+    JSON.stringify(gmtMercedesHands));
+
   /* ---------------- Miyota dauphine hands match the Namoki Mods photo ---------------- */
 
   /* The photo shows polished steel pitched dauphine hands with no lume: hour and minute blades

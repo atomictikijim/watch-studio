@@ -1732,9 +1732,12 @@
             '" rx="' + (0.16 * k).toFixed(2) + '" fill="' + glow + '"/>';
         }
         s += '<polygon points="' + poly([[0, -len], [hmTip, hmTipY], [-hmTip, hmTipY]]) + '" fill="' + color + '"/>';
+        var hmTLA = mgh && mgh.tipLumeApex !== undefined ? mgh.tipLumeApex * len : 0.68 * k;
+        var hmTLB = mgh && mgh.tipLumeBase !== undefined ? mgh.tipLumeBase * len : 0.04 * len;
+        var hmTLH = mgh && mgh.tipLumeHalf !== undefined ? mgh.tipLumeHalf : 0.56;
         if (glow) {
-          s += '<polygon points="' + poly([[0, -len + 0.68 * k], [hmTip * 0.56, hmTipY - 0.04 * len],
-            [-hmTip * 0.56, hmTipY - 0.04 * len]]) + '" fill="' + glow + '"/>';
+          s += '<polygon points="' + poly([[0, -len + hmTLA], [hmTip * hmTLH, hmTipY - hmTLB],
+            [-hmTip * hmTLH, hmTipY - hmTLB]]) + '" fill="' + glow + '"/>';
         }
         s += '<circle cy="' + hmY.toFixed(2) + '" r="' + (hmR - hmRim / 2).toFixed(2) + '" fill="' + (glow || color) +
           '" stroke="' + color + '" stroke-width="' + hmRim.toFixed(2) + '"/>';
@@ -2047,6 +2050,32 @@
         '<circle r="' + (1.39 * gr).toFixed(2) + '" fill="none" stroke="' + outline + '" stroke-opacity=".55" stroke-width="' + (0.425 * gr + 0.18).toFixed(2) + '"/>' +
         '<circle r="' + (1.39 * gr).toFixed(2) + '" fill="none" stroke="' + base + '" stroke-width="' + (0.425 * gr).toFixed(2) + '"/>';
     }
+    if (style === 'mercedes' && part && part.gmtMercedes) {
+      /* Photo NH34 GMT Mercedes hand (h_gmt_mercedes): a red shaft and red hub ring, and a
+       * hollow steel triangle arrow with a lume triangle inside. Sizes are mm on the row's
+       * GMT length and scale with `len`. */
+      var gm = part.gmtMercedes;
+      var gmBase = baseColor || '#d6d1c9';
+      var gmLume = (part && part.lume) || '#e2e1dc';
+      var gmS = len / Number(gm.arrowTip);
+      var gmPoly = function (pts) {
+        return pts.map(function (p) { return [(p[0] * gmS).toFixed(2), (-p[1] * gmS).toFixed(2)]; }).join(' ');
+      };
+      var gmSW = Number(gm.shaftW) * gmS, gmSF = Number(gm.shaftFrom) * gmS;
+      var gmAB = Number(gm.arrowBase) * gmS, gmAH = Number(gm.arrowHalf) * gmS;
+      var gmRingR = (Number(gm.hubR) - Number(gm.hubTube) / 2) * gmS, gmTube = Number(gm.hubTube) * gmS;
+      return '<g stroke="' + outline + '" stroke-opacity=".55" stroke-width=".1" stroke-linejoin="round">' +
+          '<circle r="' + gmRingR.toFixed(2) + '" fill="none" stroke="' + outline + '" stroke-opacity=".55" stroke-width="' + (gmTube + 0.18).toFixed(2) + '"/>' +
+          '<circle r="' + gmRingR.toFixed(2) + '" fill="none" stroke="' + color + '" stroke-width="' + gmTube.toFixed(2) + '"/>' +
+          '<rect x="' + (-gmSW / 2).toFixed(2) + '" y="' + (-gmAB).toFixed(2) + '" width="' + gmSW.toFixed(2) +
+            '" height="' + (gmAB - gmSF).toFixed(2) + '" rx="' + (gmSW * 0.15).toFixed(2) + '" fill="' + color + '"/>' +
+          '<polygon points="' + gmPoly([[0, Number(gm.arrowTip)], [Number(gm.arrowHalf), Number(gm.arrowBase)],
+            [-Number(gm.arrowHalf), Number(gm.arrowBase)]]) + '" fill="' + gmBase + '"/>' +
+        '</g>' +
+        '<polygon points="' + gmPoly([[0, Number(gm.lumeTip)], [Number(gm.lumeHalf), Number(gm.lumeBase)],
+          [-Number(gm.lumeHalf), Number(gm.lumeBase)]]) + '" fill="' + gmLume +
+          '" stroke="' + outline + '" stroke-opacity=".35" stroke-width=".07" stroke-linejoin="round"/>';
+    }
     return '<rect x="-0.34" y="-1.2" width="0.68" height="' + (len + 1.2) + '" rx="0.16" fill="' + color + '"/>' +
       '<polygon points="0,' + (-len) + ' -1.75,' + (-len + 3) + ' 0,' + (-len + 2) + ' 1.75,' + (-len + 3) + '" fill="' + color + '"/>' +
       '<circle cy="' + (-len + 3.2) + '" r="0.5" fill="#cddcae" opacity=".85"/>';
@@ -2187,12 +2216,13 @@
       var secPaint = h.secondColor || h.color;
       var secStyle = h.style;
       var mgs = h.mercedesGeo && h.mercedesGeo.s ? h.mercedesGeo.s : null;
+      var merCustomSec = secStyle === 'mercedes' && mgs && mgs.window ? mgs : null;
       var secTail = secStyle === 'mercedes' ? h.len.s * (mgs && mgs.tail !== undefined ? mgs.tail : 0.24) :
         (secStyle === 'blg-8215' ? 4.4 : (secStyle === 'blg-snow' ? 0.55 : (secStyle === 'blg-ronda' ? 4.75 :
           (secStyle === 'snowflake' ? 3.5 : 2.8))));
       s += '<g transform="rotate(' + sa + ')">';
       if (secStyle !== 'baton' && secStyle !== 'blg-lancet' && !(secStyle === 'dauphine' && h.dauphineSec) &&
-          !(secStyle === 'leaf' && h.leafSec) && !(secStyle === 'pencil' && h.pencilSec)) {
+          !(secStyle === 'leaf' && h.leafSec) && !(secStyle === 'pencil' && h.pencilSec) && !merCustomSec) {
         s += '<line x1="0" y1="' + secTail.toFixed(2) + '" x2="0" y2="' + (-h.len.s) + '" stroke="' + dark + '" stroke-opacity=".55" stroke-width="0.56" stroke-linecap="round"/>' +
           '<line x1="0" y1="' + secTail.toFixed(2) + '" x2="0" y2="' + (-h.len.s) + '" stroke="' + secPaint + '" stroke-width="0.3" stroke-linecap="round"/>';
       }
@@ -2291,6 +2321,30 @@
         s += '<circle cy="' + (-8.05 * rss).toFixed(2) + '" r="' + (0.67 * rss).toFixed(2) + '" fill="none" stroke="' + secPaint +
           '" stroke-width="' + (0.27 * rss).toFixed(2) + '"/>';
       } else if (secStyle === 'mercedes') {
+        if (merCustomSec) {
+          /* Photo GMT Mercedes seconds (h_gmt_mercedes): a black needle with a capsule lume
+           * window in a wider paddle, and an open ring counterweight on a thin tail. */
+          var mcr = merCustomSec.tailRing, mcw = merCustomSec.window;
+          var mcCy = Number(mcr.at), mcR = Number(mcr.outerR) - Number(mcr.tube) / 2;
+          var mcTailEnd = mcCy - Number(mcr.outerR);
+          s += '<line x1="0" y1="0" x2="0" y2="' + mcTailEnd.toFixed(2) + '" stroke="' + dark +
+            '" stroke-opacity=".55" stroke-width=".30" stroke-linecap="round"/>' +
+            '<line x1="0" y1="0" x2="0" y2="' + mcTailEnd.toFixed(2) + '" stroke="' + secPaint +
+            '" stroke-width=".12" stroke-linecap="round"/>' +
+            '<circle cy="' + mcCy.toFixed(2) + '" r="' + mcR.toFixed(2) + '" fill="none" stroke="' + dark +
+            '" stroke-opacity=".55" stroke-width="' + (Number(mcr.tube) + 0.18).toFixed(2) + '"/>' +
+            '<circle cy="' + mcCy.toFixed(2) + '" r="' + mcR.toFixed(2) + '" fill="none" stroke="' + secPaint +
+            '" stroke-width="' + Number(mcr.tube).toFixed(2) + '"/>';
+          var mcSide = merCustomSec.blade.map(function (p) { return [Number(p[0]), -Number(p[1])]; });
+          var mcOutline = mcSide.concat(mcSide.slice(1).reverse().map(function (p) { return [-p[0], p[1]]; }));
+          s += '<polygon points="' + mcOutline.map(function (p) { return p[0].toFixed(2) + ',' + p[1].toFixed(2); }).join(' ') +
+            '" fill="' + secPaint + '" stroke="' + dark + '" stroke-opacity=".5" stroke-width=".08" stroke-linejoin="round"/>';
+          if (hl) {
+            s += '<rect x="' + (-Number(mcw.w) / 2).toFixed(2) + '" y="' + (-Number(mcw.to)).toFixed(2) +
+              '" width="' + Number(mcw.w).toFixed(2) + '" height="' + (Number(mcw.to) - Number(mcw.from)).toFixed(2) +
+              '" rx="' + (Number(mcw.w) / 2).toFixed(2) + '" fill="' + hl + '"/>';
+          }
+        } else {
         /* Lume dot in a metal ring, a little below mid-hand, and a small round counterweight.
          * mercedesGeo.s sets the ring size, lume share, position and ball tail of a set. */
         var merCy = -h.len.s * (mgs && mgs.dot !== undefined ? mgs.dot : 0.555);
@@ -2304,6 +2358,7 @@
         }
         s += '<circle cy="' + secTail.toFixed(2) + '" r="' + merBall.toFixed(2) + '" fill="' + secPaint +
           '" stroke="' + dark + '" stroke-opacity=".5" stroke-width=".12"/>';
+        }
       } else if (secStyle === 'pencil' && h.pencilSec) {
         /* Photo pencil seconds: a thin needle, a round hub dot, a long stem and a crescent
          * counterweight that opens away from the pivot, with no lume (h_gmt_pencil). */

@@ -2471,10 +2471,30 @@ var CATALOG = {
     {
       id: 'h_gmt_mercedes', name: 'GMT Mercedes set, steel/red', family: 'nh34',
       bores: { h: 1.50, m: 0.88, s: 0.20, gmt: 2.20 },
-      style: 'mercedes', color: '#d9dee4', gmtColor: '#c0392b',
-      len: { h: 8.6, m: 12.4, s: 12.2, gmt: 11.4 },
-      price: 39.00, supplier: 'AliExpress', checked: '2026-12-10',
-      spec: 'Bores 1.50/0.88/0.20 + 2.20 GMT · lume'
+      style: 'mercedes', color: '#cec7bd', gmtColor: '#d9344d', lume: '#e2e1dc', secondColor: '#0e0f11',
+      len: { h: 8.0, m: 12.5, s: 13.7, gmt: 13.6 },
+      /* AliExpress 1005008805473600 photo (300 px, 12.15 px/mm on the 12.5 mm minute hand):
+       * sword minute with a 1.16 mm blade and lume window; Mercedes hour with a 2.56 mm open
+       * lume ring on a 1.28 mm shaft and a faceted spear tip; black seconds with a capsule lume
+       * window and an open ring tail; red-shafted GMT with a hollow steel triangle arrow. */
+      mercedesGeo: {
+        h: { ringR: 0.160, ringY: 0.6375, rim: 0.20, shaft: 0.080, shaftLume: 0.045, shaftTop: 0.569,
+          tip: 0.078, lumeTop: 0.494, lumeBottom: 0.119, spoke: 0.0325,
+          tipLumeApex: 0.040, tipLumeBase: 0.037, tipLumeHalf: 0.60 },
+        m: { blade: 0.0464, neck: 0.024, lume: 0.0288, top: 0.764, taper: 0.172, neckAt: 0.088,
+          lumeFrom: 0.188, lumeTo: 0.780 },
+        s: { tail: 0.3431, tailRing: { at: 4.70, outerR: 0.41, tube: 0.15 },
+          window: { from: 7.55, to: 9.55, w: 0.46 },
+          blade: [[0, 13.70], [0.045, 12.60], [0.065, 10.80], [0.090, 9.95], [0.33, 9.60],
+            [0.33, 7.55], [0.20, 6.90], [0.16, 5.90], [0.16, 0.40]] }
+      },
+      gmtMercedes: {
+        arrowTip: 13.60, arrowBase: 10.55, arrowHalf: 1.45,
+        lumeBase: 10.82, lumeHalf: 1.10, lumeTip: 13.15,
+        shaftW: 0.44, shaftFrom: 1.50, hubR: 1.66, hubTube: 0.28
+      },
+      price: 39.00, supplier: 'AliExpress', checked: '2027-01-02',
+      spec: 'Bores 1.50/0.88/0.20 + 2.20 GMT · sword minute · faceted Mercedes hour · black seconds · red-shaft GMT · lume · 8/12.5/13.7 + 13.6 mm GMT'
     },
     {
       id: 'h_gmt_baton_gilt', name: 'GMT baton set, gilt', family: 'nh34',
