@@ -1,7 +1,7 @@
 # Mismatched photos and matched-photo render differences
-Updated 1 Jan 2027. This file comes from `catalog-review/index.html`.
+Updated 2 Jan 2027. This file comes from `catalog-review/index.html`.
 
-Current state: 443 parts in the comparison (167 reviewed close match, 25 reviewed with differences remaining, 250 photo mismatch, 1 no clean build).
+Current state: 442 parts in the comparison (167 reviewed close match, 24 reviewed with differences remaining, 250 photo mismatch, 1 no clean build). On 2 January 2027, `d_1f21_champagne` was removed after no verified loose gold-tone Seiko 1F21 tonneau case could be found.
 
 ## 1. Photo mismatches — 250 parts
 These photos do not show the exact catalogue part. Use the ID, part name and render to find a correct photo. Save a 300 × 300 JPEG at `catalog-review/photos/<id>.jpg`. The current photo is at `photos/<id>.jpg`. Render links open `renders/<id>.jpg`. Source links point to the page of the current (wrong) photo.
@@ -289,14 +289,13 @@ Dials in this section: 59 appear to be mutated rows and 50 have no exact supplie
 
 Photo mismatch total: 250
 
-## 2. Valid photo, render differences remain — 25 parts
+## 2. Valid photo, render differences remain — 24 parts
 These photos passed the photo check. The render still needs a drawing fix to match the photo. Render links open `renders/<id>.jpg`; the valid photo links open `photos/<id>.jpg`.
 
-### Dials — 4 parts
+### Dials — 3 parts
 | ID | Part | Supplier | Spec | Render | Product photo | Remaining render difference |
 |---|---|---|---|---|---|---|
 | `d_square_black` | Square black dial, no date | AliExpress | 27.0 mm square · no window · printed track | [render](renders/d_square_black.jpg) | [photo](photos/d_square_black.jpg) | Use square-wave field with square rail and white Roman numerals. |
-| `d_1f21_champagne` | 1F21 ladies champagne dial | Cousins UK | Ø17.0 · no window · champagne sunray | [render](renders/d_1f21_champagne.jpg) | [photo](photos/d_1f21_champagne.jpg) | Rectangular/tonneau 1F21 dial outline (render is round), SEIKO print and minute dot ring; short perimeter batons. Shape field 'square' would not match this rectangular dial and the review build uses a round case. |
 | `d_miyota_blue_nd` | Miyota sunray blue dial, no date | WR Accessories | Ø28.0 · no date · applied batons | [render](renders/d_miyota_blue_nd.jpg) | [photo](photos/d_miyota_blue_nd.jpg) | Applied round lume markers with silver rims plus 12/6/9 marker shapes (triangle/oblongs), black minute track with white ticks and white printed rating text. |
 | `d_8205_black_daydate` | Miyota 8205 black day-date dial | AliExpress | Ø28.5 · day-date at 3 · applied batons | [render](renders/d_8205_black_daydate.jpg) | [photo](photos/d_8205_black_daydate.jpg) | Meteorite/stone swirled texture, round applied lume markers with 12 triangle, printed LIMITED EDITION/AUTOMATIC text and larger framed day-date window without text or with a date wheel. |
 
@@ -341,6 +340,6 @@ These photos passed the photo check. The render still needs a drawing fix to mat
 |---|---|---|---|---|---|---|
 | `ch_31_lume` | Lumed minute ring, 31.5 | Namoki Mods | Ø31.5 / 29.7 · C3 pips at every five minutes | [render](renders/ch_31_lume.jpg) | [photo](photos/ch_31_lume.jpg) | For Circle Style lumed rings, replace 60 tick lines with 48 small round dots plus 12 larger recessed circular lume pips at every 5-minute point; pale lume colour, no long ticks. |
 
-Render difference total: 25
+Render difference total: 24
 
 One other part has no clean compatible build: `ch_284_slim` (Slim chapter ring, 28.4 (SKX013)).

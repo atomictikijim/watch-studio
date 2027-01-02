@@ -1897,13 +1897,6 @@ var CATALOG = {
       price: 16.00, supplier: 'AliExpress',
       spec: 'Ø17.0 · no window · printed track'
     },
-    {
-      id: 'd_1f21_champagne', name: '1F21 ladies champagne dial', family: '1f21', dia: 17.0,
-      date: 'none', color: '#e5d39b', accent: '#5f4528', texture: 'matte', indices: 'applied',
-      price: 19.00, supplier: 'Cousins UK',
-      spec: 'Ø17.0 · no window · champagne sunray'
-    },
-
     /* ---- Miyota 9039: no-date dials on the 9015 feet (also fit the 9015) ---- */
     {
       id: 'd_miyota_blue_nd', name: 'Miyota sunray blue dial, no date', family: 'miyota9015', dia: 28.0,
