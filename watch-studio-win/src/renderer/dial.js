@@ -5761,31 +5761,57 @@ function dialBlgWaveFieldSvg(dl, rr) {
     '" fill="url(#blgWavePat)"/></g>';
 }
 
-/* A Cartier-style square dial: a sunburst inner square bounded by a square 60-minute rail
+/* Concentric wavy rings for the Cartier-style square dial: parallel rings that share one
+ * four-lobe wave, r(angle) = r0 + amp * cos(4 * angle). The photo shows dense fine rings at
+ * about 0.30 mm spacing; a dark pass and a light pass .09 mm off it give the embossed look. */
+function dialSquareWaveRings(rr, step, amp) {
+  var samples = 96;
+  var d = '';
+  for (var r0 = step; r0 <= rr; r0 += step) {
+    for (var i = 0; i <= samples; i++) {
+      var a = i / samples * Math.PI * 2;
+      var r = r0 + amp * Math.cos(4 * a);
+      d += (i ? 'L' : 'M') + (Math.sin(a) * r).toFixed(2) + ' ' + (-Math.cos(a) * r).toFixed(2);
+    }
+    d += 'Z';
+  }
+  return d;
+}
+
+/* A Cartier-style square dial: a wavy-ring inner square bounded by a square 60-minute rail
  * track, with the outer band left for the numerals. The track follows the minute track switch,
- * so turning the track off leaves the sunburst panel on its own. */
+ * so turning the track off leaves the panel on its own. `squareWaveStyle: 'rings'` selects the
+ * measured concentric wavy field; other designs keep the sunburst rays. */
 function dialSquareWaveSvg(dl, rr, step, depth) {
-  var panel = Math.round(rr * 0.55 * 100) / 100;
-  var outer = Math.round(rr * 0.625 * 100) / 100;
+  var wavy = dl.squareWaveStyle === 'rings';
+  var panel = Math.round(rr * (wavy ? 0.54 : 0.55) * 100) / 100;
+  var outer = Math.round(rr * (wavy ? 0.60 : 0.625) * 100) / 100;
   var corner = Math.round(rr * 0.055 * 100) / 100;
   var ink = dialPrintInk(dl) || '#1d2126';
-  var d = dialPatternRays(rr * 1.45, step);
+  var d = wavy ? dialSquareWaveRings(rr * 1.45, 0.3, 0.11) : dialPatternRays(rr * 1.45, step);
   var s = '<defs>' +
     '<clipPath id="dialPatternClip">' + dialOutlineSvg(dl) + '</clipPath>' +
     '<clipPath id="dialSquareWaveClip"><rect x="' + (-panel) + '" y="' + (-panel) + '" width="' +
       (2 * panel) + '" height="' + (2 * panel) + '" rx="' + corner + '" ry="' + corner + '"/></clipPath>' +
     '</defs>' +
-    '<g clip-path="url(#dialPatternClip)">' +
-    '<rect x="' + (-panel) + '" y="' + (-panel) + '" width="' + (2 * panel) + '" height="' + (2 * panel) +
+    '<g clip-path="url(#dialPatternClip)">';
+  if (wavy) {
+    s += '<g fill="none" data-square-wave-rings="field">' +
+      '<path d="' + d + '" stroke="' + dialShade(dl.color, -0.45) + '" stroke-opacity=".28" stroke-width="0.16"/>' +
+      '<path d="' + d + '" stroke="' + dialShade(dl.color, 0.5) + '" stroke-opacity=".22" stroke-width="0.11" transform="translate(0.09 -0.09)"/>' +
+      '</g>';
+  }
+  s += '<rect x="' + (-panel) + '" y="' + (-panel) + '" width="' + (2 * panel) + '" height="' + (2 * panel) +
       '" rx="' + corner + '" ry="' + corner + '" fill="#fff" fill-opacity=".14"/>' +
     '<g clip-path="url(#dialSquareWaveClip)" fill="none" stroke-linecap="round">' +
     '<path d="' + d + '" stroke="' + dialShade(dl.color, -0.45) + '" stroke-opacity="' +
-      (0.55 * depth).toFixed(2) + '" stroke-width="0.16"/>' +
+      (wavy ? '0.72' : (0.55 * depth).toFixed(2)) + '" stroke-width="0.16"/>' +
     '<path d="' + d + '" stroke="' + dialShade(dl.color, 0.5) + '" stroke-opacity="' +
-      (0.5 * depth).toFixed(2) + '" stroke-width="0.11" transform="translate(0.09 -0.09)"/>' +
+      (wavy ? '0.62' : (0.5 * depth).toFixed(2)) + '" stroke-width="0.11" transform="translate(0.09 -0.09)"/>' +
     '</g>';
   if (dl.track !== false) {
-    s += '<g fill="none" stroke="' + ink + '" stroke-width="0.18" stroke-opacity=".9">' +
+    var tickW = wavy ? '0.34' : '0.16';
+    s += '<g fill="none" stroke="' + ink + '" stroke-width="' + (wavy ? '0.20' : '0.18') + '" stroke-opacity=".9">' +
       '<rect x="' + (-outer) + '" y="' + (-outer) + '" width="' + (2 * outer) + '" height="' + (2 * outer) +
         '" rx="' + corner + '" ry="' + corner + '"/>' +
       '<rect x="' + (-panel) + '" y="' + (-panel) + '" width="' + (2 * panel) + '" height="' + (2 * panel) +
@@ -5794,10 +5820,10 @@ function dialSquareWaveSvg(dl, rr, step, depth) {
     var straight = panel - corner;
     for (var k = 1; k < 16; k++) {
       var t = (-straight + (k / 16) * 2 * straight).toFixed(2);
-      s += '<line x1="' + t + '" y1="' + (-panel) + '" x2="' + t + '" y2="' + (-outer) + '" stroke="' + ink + '" stroke-width="0.16" stroke-opacity=".85"/>' +
-        '<line x1="' + t + '" y1="' + panel + '" x2="' + t + '" y2="' + outer + '" stroke="' + ink + '" stroke-width="0.16" stroke-opacity=".85"/>' +
-        '<line x1="' + (-panel) + '" y1="' + t + '" x2="' + (-outer) + '" y2="' + t + '" stroke="' + ink + '" stroke-width="0.16" stroke-opacity=".85"/>' +
-        '<line x1="' + panel + '" y1="' + t + '" x2="' + outer + '" y2="' + t + '" stroke="' + ink + '" stroke-width="0.16" stroke-opacity=".85"/>';
+      s += '<line x1="' + t + '" y1="' + (-panel) + '" x2="' + t + '" y2="' + (-outer) + '" stroke="' + ink + '" stroke-width="' + tickW + '" stroke-opacity=".85"/>' +
+        '<line x1="' + t + '" y1="' + panel + '" x2="' + t + '" y2="' + outer + '" stroke="' + ink + '" stroke-width="' + tickW + '" stroke-opacity=".85"/>' +
+        '<line x1="' + (-panel) + '" y1="' + t + '" x2="' + (-outer) + '" y2="' + t + '" stroke="' + ink + '" stroke-width="' + tickW + '" stroke-opacity=".85"/>' +
+        '<line x1="' + panel + '" y1="' + t + '" x2="' + outer + '" y2="' + t + '" stroke="' + ink + '" stroke-width="' + tickW + '" stroke-opacity=".85"/>';
     }
   }
   s += '</g>';

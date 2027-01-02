@@ -1223,14 +1223,16 @@ var CATALOG = {
     },
     {
       id: 'd_square_black', name: 'Square black dial, no date', family: 'nh35', dia: 27.0, shape: 'square',
-      date: 'none', hideDate: true, color: '#0e1013', accent: '#f2f4f6', texture: 'matte', indices: 'none',
+      date: 'none', hideDate: true, color: '#0e121a', accent: '#f2f4f6', texture: 'matte', indices: 'none',
       pattern: 'squarewave',
+      squareWaveStyle: 'rings',
       patternSpacing: 2,
       ink: '#f2f4f6',
       numerals: 'roman',
       layout: 'full',
+      sub: 'AUTOMATIC', font: 'serif', textSize: 70, subTextY: 5.2,
       price: 32.00, supplier: 'AliExpress',
-      spec: '27.0 mm square · no window · printed track'
+      spec: '27.0 mm square · no window · wavy ring field · AUTOMATIC · printed track'
     },
     {
       id: 'd_petrol', name: 'Petrol blue sunray dial', family: 'nh35', dia: 28.5,

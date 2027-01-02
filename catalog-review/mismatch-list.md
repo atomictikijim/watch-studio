@@ -1,7 +1,7 @@
 # Mismatched photos and matched-photo render differences
 Updated 2 Jan 2027. This file comes from `catalog-review/index.html`.
 
-Current state: 442 parts in the comparison (167 reviewed close match, 22 reviewed with differences remaining, 252 photo mismatch, 1 no clean build). On 2 January 2027, `d_1f21_champagne` was removed after no verified loose gold-tone Seiko 1F21 tonneau case could be found, and `d_miyota_blue_nd` and `d_8205_black_daydate` were moved to photo mismatch after their photos did not show the catalogue part.
+Current state: 442 parts in the comparison (168 reviewed close match, 21 reviewed with differences remaining, 252 photo mismatch, 1 no clean build). On 2 January 2027, `d_1f21_champagne` was removed after no verified loose gold-tone Seiko 1F21 tonneau case could be found, `d_miyota_blue_nd` and `d_8205_black_daydate` were moved to photo mismatch after their photos did not show the catalogue part, and `d_square_black` was rebuilt from its verified photo and is now a close match.
 
 ## 1. Photo mismatches — 252 parts
 These photos do not show the exact catalogue part. Use the ID, part name and render to find a correct photo. Save a 300 × 300 JPEG at `catalog-review/photos/<id>.jpg`. The current photo is at `photos/<id>.jpg`. Render links open `renders/<id>.jpg`. Source links point to the page of the current (wrong) photo.
@@ -291,13 +291,8 @@ Dials in this section: 62 appear to be mutated rows and 49 have no exact supplie
 
 Photo mismatch total: 252
 
-## 2. Valid photo, render differences remain — 22 parts
+## 2. Valid photo, render differences remain — 21 parts
 These photos passed the photo check. The render still needs a drawing fix to match the photo. Render links open `renders/<id>.jpg`; the valid photo links open `photos/<id>.jpg`.
-
-### Dials — 1 part
-| ID | Part | Supplier | Spec | Render | Product photo | Remaining render difference |
-|---|---|---|---|---|---|---|
-| `d_square_black` | Square black dial, no date | AliExpress | 27.0 mm square · no window · printed track | [render](renders/d_square_black.jpg) | [photo](photos/d_square_black.jpg) | Use square-wave field with square rail and white Roman numerals. |
 
 ### Hands — 5 parts
 | ID | Part | Supplier | Spec | Render | Product photo | Remaining render difference |
@@ -340,6 +335,6 @@ These photos passed the photo check. The render still needs a drawing fix to mat
 |---|---|---|---|---|---|---|
 | `ch_31_lume` | Lumed minute ring, 31.5 | Namoki Mods | Ø31.5 / 29.7 · C3 pips at every five minutes | [render](renders/ch_31_lume.jpg) | [photo](photos/ch_31_lume.jpg) | For Circle Style lumed rings, replace 60 tick lines with 48 small round dots plus 12 larger recessed circular lume pips at every 5-minute point; pale lume colour, no long ticks. |
 
-Render difference total: 22
+Render difference total: 21
 
 One other part has no clean compatible build: `ch_284_slim` (Slim chapter ring, 28.4 (SKX013)).

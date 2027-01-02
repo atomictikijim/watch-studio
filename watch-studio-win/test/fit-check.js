@@ -2032,6 +2032,19 @@ check('square Roman artwork keeps the photo placement and watchmaker\'s four',
     !/>IIII<\/text>/.test(squareRomanArt) && !/>IV<\/text>/.test(squareRomanArt) &&
     sqSpecLine.indexOf('120% · 2.97 mm at every hour') !== -1,
   squareRomanHours.IIII ? 'IIII outline, no IV' : 'missing IIII outline');
+const squareBlackDial = CATALOG.dials.find((d) => d.id === 'd_square_black');
+const squareBlackArt = squareBlackDial ? context.dialFaceSvg(squareBlackDial) : '';
+check('the square black dial draws its wavy ring field, thick rail ticks and AUTOMATIC print',
+  !!squareBlackDial && squareBlackDial.pattern === 'squarewave' &&
+    squareBlackDial.squareWaveStyle === 'rings' &&
+    squareBlackDial.sub === 'AUTOMATIC' && squareBlackDial.font === 'serif' &&
+    /data-square-wave-rings="field"><path d="M/.test(squareBlackArt) &&
+    (squareBlackArt.match(/<line /g) || []).length === 60 &&
+    /stroke-width="0.34"/.test(squareBlackArt) &&
+    /font-family="Georgia, Times, serif"/.test(squareBlackArt) &&
+    /y="5.20"/.test(squareBlackArt) &&
+    />AUTOMATIC<\/text>/.test(squareBlackArt),
+  squareBlackDial ? ((squareBlackArt.match(/<line /g) || []).length + ' rail ticks · ring field · AUTOMATIC') : 'missing');
 
 /* ---------------- a VH31 on the NH35 spacer adapter reaches NH35 cases and dials ---------------- */
 
