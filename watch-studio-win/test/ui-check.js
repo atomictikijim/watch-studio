@@ -2656,12 +2656,13 @@ async function run(cdp, profile) {
   await click('.tab[data-tab="hands"]');
   await click('#cards .card[data-id="h_7750"]');
   const subProbe = await evaluate(`(() => {
-    const strokes = Array.from(document.querySelectorAll('#canvas svg [stroke-width="0.24"]'));
-    const hands = Array.from(document.querySelectorAll('#canvas svg g'))
-      .filter((g) => /stroke-width="0\\.24"/.test(g.innerHTML)).length;
-    return { strokes: strokes.length, hands: hands,
-      needles: strokes.map((n) => /translate\\((-?[\\d.e+-]+),(-?[\\d.e+-]+)\\)/.exec((n.parentNode.getAttribute('transform')) || ''))
-        .filter(Boolean).map((m) => [Math.round(Number(m[1])), Math.round(Number(m[2]))]),
+    const root = document.querySelector('#hands > g');
+    const subs = root ? [...root.children].filter((g) => g.tagName === 'g' &&
+      /^translate\\(/.test(g.getAttribute('transform') || '')) : [];
+    const needles = subs.map((g) => /^translate\\((-?[\\d.e+-]+),(-?[\\d.e+-]+)\\)/.exec(g.getAttribute('transform') || ''))
+      .filter(Boolean).map((m) => [Math.round(Number(m[1])), Math.round(Number(m[2]))]);
+    return { hands: subs.length,
+      needles: needles,
       dial: document.querySelector('.layer[data-goto="dial"] .lpart').textContent };
   })()`);
   const subHands = subProbe.needles;
@@ -5654,6 +5655,153 @@ async function run(cdp, profile) {
       gold7750Hands.color === '#d8b46a' && gold7750Hands.chronoColor === '#d8b46a' &&
       gold7750Hands.lume === '#c6cbb8' && gold7750Hands.price === 52,
     JSON.stringify(gold7750Hands));
+
+  /* ---------------- Steel/red 7750 hands match the eBay 7750 set photo ---------------- */
+
+  /* The 300 px eBay photo (item 168246612687, set of hands silver/red, 8.4 px/mm on the
+   * 13.4 mm minute hand) shows: open ring hubs Ø2.50 mm (minute) and Ø3.10 mm (hour) with
+   * 1.20 mm and 2.00 mm bores; leaf blades 1.86 mm and 1.92 mm wide with rounded tips at
+   * 13.4 mm and 9.6 mm; a rounded cut-out slot down each blade; flat tails 3.2 mm and 3.4 mm
+   * behind the pivot, 1.72 mm and 1.86 mm wide; a red tapered centre chrono needle 15.6 mm
+   * long with a 3.5 mm flat tail, a 0.92 mm base, a 0.26 mm tip and a 0.36 mm pivot boss;
+   * and three identical red subdial hands, each 4.2 mm long with a 0.40 mm base, 0.36 mm
+   * rounded beak and a 0.86 mm hub with a 0.16 mm pin hole. Photo red median #b40c28. */
+  const steel7750Build = {
+    format: 'watch-studio-build', version: 1, name: 'h_7750 review',
+    build: { style: 'daytona', parts: { movement: 'm7750', case: 'c42champ', dial: 'd_7750_silver',
+      hands: 'h_7750', crystal: 'x_sapph_flat', crown: 'w_sii_dt', strap: 's_bracelet' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(steel7750Build))})`);
+  const steel7750Hands = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const kids = [...root.children];
+    const groups = kids.filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    const subs = kids.filter((n) => n.tagName === 'g' && /^translate\\(/.test(n.getAttribute('transform') || ''));
+    const shape = (g) => ({ polygons: g ? g.querySelectorAll('polygon').length : -1,
+      paths: g ? g.querySelectorAll('path').length : -1,
+      circles: g ? g.querySelectorAll('circle').length : -1,
+      lines: g ? g.querySelectorAll('line').length : -1,
+      rects: g ? g.querySelectorAll('rect').length : -1,
+      ringCircles: g ? g.querySelectorAll('circle[fill="none"]').length : -1 });
+    const r2 = (v) => Math.round(v * 100) / 100;
+    const pts = (p) => p ? (p.getAttribute('points') || '').trim().split(' ').map((q) => q.split(',').map(Number)) : [];
+    const pathInfo = (g) => { const p = g ? g.querySelector('path') : null;
+      const d = p ? p.getAttribute('d') || '' : '';
+      return p ? { rule: p.getAttribute('fill-rule'), fill: p.getAttribute('fill'),
+        subpaths: d.split('M').length - 1, arcs: d.split('A').length - 1 } : null; };
+    const tail = (g) => { const r = g ? g.querySelector('rect') : null;
+      return r ? { x: r2(Number(r.getAttribute('x'))), y: r2(Number(r.getAttribute('y'))),
+        w: r2(Number(r.getAttribute('width'))), h: r2(Number(r.getAttribute('height'))),
+        fill: r.getAttribute('fill') } : null; };
+    const ring = (g) => { const c = g ? g.querySelector('circle[fill="none"]') : null;
+      return c ? { r: r2(Number(c.getAttribute('r'))), w: r2(Number(c.getAttribute('stroke-width'))),
+        stroke: c.getAttribute('stroke') } : null; };
+    const cPoly = groups[2] ? groups[2].querySelector('polygon') : null;
+    const cpts = pts(cPoly);
+    const cRect = groups[2] ? groups[2].querySelector('rect') : null;
+    const cHub = groups[2] ? groups[2].querySelector('circle') : null;
+    const sub0 = subs[0] || null;
+    const subPoly = sub0 ? sub0.querySelector('polygon') : null;
+    const spts = pts(subPoly);
+    const subCircles = sub0 ? [...sub0.querySelectorAll('circle')] : [];
+    const subHub = subCircles.find((c) => Math.abs(Number(c.getAttribute('r')) - 0.86) < 0.01) || null;
+    const subHole = subCircles.find((c) => Math.abs(Number(c.getAttribute('r')) - 0.16) < 0.01) || null;
+    const subFills = subs.map((g) => { const p = g.querySelector('polygon'); return p ? p.getAttribute('fill') : ''; });
+    const subHubFills = subs.map((g) => { const c = [...g.querySelectorAll('circle')].find((n) => Math.abs(Number(n.getAttribute('r')) - 0.86) < 0.01);
+      return c ? c.getAttribute('fill') : ''; });
+    const subTails = subs.map((g) => g.querySelectorAll('rect').length);
+    const row = CATALOG.hands.find((h) => h.id === 'h_7750');
+    return { count: groups.length, subCount: subs.length,
+      hubCaps: kids.filter((n) => n.tagName === 'circle').length,
+      hour: shape(groups[0]), minute: shape(groups[1]), centre: shape(groups[2]), sub: shape(sub0),
+      hPath: pathInfo(groups[0]), mPath: pathInfo(groups[1]),
+      hTail: tail(groups[0]), mTail: tail(groups[1]),
+      hRing: ring(groups[0]), mRing: ring(groups[1]),
+      cTip: cpts.length ? r2(Math.min(...cpts.map((p) => p[1]))) : 0,
+      cBaseHalf: cpts.length ? r2(Math.max(...cpts.map((p) => Math.abs(p[0])))) : 0,
+      cTail: cRect ? { x: r2(Number(cRect.getAttribute('x'))), y: r2(Number(cRect.getAttribute('y'))),
+        w: r2(Number(cRect.getAttribute('width'))), h: r2(Number(cRect.getAttribute('height'))),
+        fill: cRect.getAttribute('fill') } : null,
+      cHub: cHub ? { r: r2(Number(cHub.getAttribute('r'))), fill: cHub.getAttribute('fill') } : null,
+      subTip: spts.length ? r2(-Math.min(...spts.map((p) => p[1]))) : 0,
+      subShoulder: spts.length ? r2(-Math.max(...spts.filter((p) => p[1] < 0).map((p) => p[1]))) : 0,
+      subBaseHalf: spts.length ? r2(Math.max(...spts.map((p) => Math.abs(p[0])))) : 0,
+      subHub: subHub ? r2(Number(subHub.getAttribute('r'))) : 0,
+      subHole: subHole ? r2(Number(subHole.getAttribute('r'))) : 0,
+      subFills, subHubFills, subTails,
+      row: row && { len: row.len, color: row.color, chronoColor: row.chronoColor, price: row.price,
+        subHandColor: row.subHandColor, subStyle: row.subStyle, ownHub: row.ownHub,
+        hRingR: row.batonRing && row.batonRing.h.ringR, hHoleR: row.batonRing && row.batonRing.h.holeR,
+        hTip: row.batonRing && row.batonRing.h.tip, hTail: row.batonRing && row.batonRing.h.tail,
+        hSlot: row.batonRing && row.batonRing.h.slot,
+        mRingR: row.batonRing && row.batonRing.m.ringR, mHoleR: row.batonRing && row.batonRing.m.holeR,
+        mTip: row.batonRing && row.batonRing.m.tip, mTail: row.batonRing && row.batonRing.m.tail,
+        mSlot: row.batonRing && row.batonRing.m.slot,
+        chronoHand: row.chronoHand, cn: row.chronoNeedle, subGeo: row.subGeo } };
+  })()`);
+  check('Steel/red 7750 hands draw open ring hubs, cut-out slots and tails, a bossed red chrono needle and red hub subdial hands',
+    !!steel7750Hands && steel7750Hands.count === 3 && steel7750Hands.subCount === 3 &&
+      steel7750Hands.hubCaps === 0 &&
+      steel7750Hands.hour.paths === 1 && steel7750Hands.hour.polygons === 0 &&
+      steel7750Hands.hour.rects === 1 && steel7750Hands.hour.circles === 1 &&
+      steel7750Hands.hour.ringCircles === 1 && steel7750Hands.hour.lines === 0 &&
+      steel7750Hands.minute.paths === 1 && steel7750Hands.minute.polygons === 0 &&
+      steel7750Hands.minute.rects === 1 && steel7750Hands.minute.circles === 1 &&
+      steel7750Hands.minute.ringCircles === 1 && steel7750Hands.minute.lines === 0 &&
+      steel7750Hands.hPath && steel7750Hands.hPath.rule === 'evenodd' &&
+      steel7750Hands.hPath.fill === '#e4e8ec' && steel7750Hands.hPath.subpaths === 2 &&
+      steel7750Hands.hPath.arcs === 2 &&
+      steel7750Hands.mPath && steel7750Hands.mPath.rule === 'evenodd' &&
+      steel7750Hands.mPath.fill === '#e4e8ec' && steel7750Hands.mPath.subpaths === 2 &&
+      steel7750Hands.mPath.arcs === 2 &&
+      steel7750Hands.hTail && steel7750Hands.hTail.x === -0.93 && steel7750Hands.hTail.y === 1 &&
+      steel7750Hands.hTail.w === 1.86 && steel7750Hands.hTail.h === 2.4 &&
+      steel7750Hands.hTail.fill === '#e4e8ec' &&
+      steel7750Hands.mTail && steel7750Hands.mTail.x === -0.86 && steel7750Hands.mTail.y === 0.6 &&
+      steel7750Hands.mTail.w === 1.72 && steel7750Hands.mTail.h === 2.6 &&
+      steel7750Hands.mTail.fill === '#e4e8ec' &&
+      steel7750Hands.hRing && Math.abs(steel7750Hands.hRing.r - 1.275) < 0.02 &&
+      steel7750Hands.hRing.w === 0.55 && steel7750Hands.hRing.stroke === '#e4e8ec' &&
+      steel7750Hands.mRing && Math.abs(steel7750Hands.mRing.r - 0.925) < 0.02 &&
+      steel7750Hands.mRing.w === 0.65 && steel7750Hands.mRing.stroke === '#e4e8ec' &&
+      steel7750Hands.centre.polygons === 1 && steel7750Hands.centre.rects === 1 &&
+      steel7750Hands.centre.circles === 1 && steel7750Hands.centre.lines === 0 &&
+      steel7750Hands.cTip === -15.6 && steel7750Hands.cBaseHalf === 0.46 &&
+      steel7750Hands.cTail && steel7750Hands.cTail.x === -0.41 && steel7750Hands.cTail.y === 0 &&
+      steel7750Hands.cTail.w === 0.82 && steel7750Hands.cTail.h === 3.5 &&
+      steel7750Hands.cTail.fill === '#b40c28' &&
+      steel7750Hands.cHub && steel7750Hands.cHub.r === 0.36 && steel7750Hands.cHub.fill === '#b40c28' &&
+      steel7750Hands.sub.polygons === 1 && steel7750Hands.sub.circles === 2 &&
+      steel7750Hands.sub.rects === 0 && steel7750Hands.sub.lines === 0 &&
+      steel7750Hands.subTip === 4.2 && steel7750Hands.subShoulder === 3.84 &&
+      steel7750Hands.subBaseHalf === 0.4 && steel7750Hands.subHub === 0.86 &&
+      steel7750Hands.subHole === 0.16 &&
+      steel7750Hands.subFills.join(',') === '#b40c28,#b40c28,#b40c28' &&
+      steel7750Hands.subHubFills.join(',') === '#b40c28,#b40c28,#b40c28' &&
+      steel7750Hands.subTails.join(',') === '0,0,0' &&
+      steel7750Hands.row && steel7750Hands.row.len.h === 9.6 &&
+      steel7750Hands.row.len.m === 13.4 && steel7750Hands.row.len.s === 15.6 &&
+      steel7750Hands.row.color === '#e4e8ec' && steel7750Hands.row.chronoColor === '#b40c28' &&
+      steel7750Hands.row.price === 46 && steel7750Hands.row.subHandColor === 'chrono' &&
+      steel7750Hands.row.subStyle === 'baton' && steel7750Hands.row.ownHub === true &&
+      steel7750Hands.row.hRingR === 1.55 && steel7750Hands.row.hHoleR === 1 &&
+      steel7750Hands.row.hTip === 9.6 && steel7750Hands.row.hTail.len === 3.4 &&
+      steel7750Hands.row.hTail.w === 1.86 && steel7750Hands.row.hSlot.w === 0.52 &&
+      steel7750Hands.row.hSlot.from === 2.8 && steel7750Hands.row.hSlot.to === 7.5 &&
+      steel7750Hands.row.mRingR === 1.25 && steel7750Hands.row.mHoleR === 0.6 &&
+      steel7750Hands.row.mTip === 13.4 && steel7750Hands.row.mTail.len === 3.2 &&
+      steel7750Hands.row.mTail.w === 1.72 && steel7750Hands.row.mSlot.w === 0.56 &&
+      steel7750Hands.row.mSlot.from === 2.35 && steel7750Hands.row.mSlot.to === 11.05 &&
+      steel7750Hands.row.chronoHand === 'needle' &&
+      steel7750Hands.row.cn.tipW === 0.26 && steel7750Hands.row.cn.baseW === 0.92 &&
+      steel7750Hands.row.cn.tail === 3.5 && steel7750Hands.row.cn.tailW === 0.82 &&
+      steel7750Hands.row.cn.hubR === 0.36 &&
+      steel7750Hands.row.subGeo.len === 4.2 && steel7750Hands.row.subGeo.base === 0.4 &&
+      steel7750Hands.row.subGeo.beak === 0.36 && steel7750Hands.row.subGeo.hubR === 0.86 &&
+      steel7750Hands.row.subGeo.holeR === 0.16 && steel7750Hands.row.subGeo.tail === 0,
+    JSON.stringify(steel7750Hands));
 
   /* ---------------- Bliger 8215 hands match the Bliger sheet photo ---------------- */
 

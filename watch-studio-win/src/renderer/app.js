@@ -1806,19 +1806,36 @@
     } else if (style === 'baton') {
       var br = part && part.batonRing && part.batonRing[role] ? part.batonRing[role] : null;
       if (br) {
-        /* Photo ring-hub baton (h_7750_gilt): an open ring hub at the pivot, a narrow neck, a
-         * flat blade that widens from the neck to the shoulder and tapers to a rounded tip,
-         * and a rounded lume slot. `blade` lists [distance from pivot, half width] in mm;
-         * `tip` is the distance from the pivot to the tip and `tipR` the tip corner radius. */
+        /* Photo ring-hub baton (h_7750_gilt, h_7750): an open ring hub at the pivot, a narrow
+         * neck, a flat blade that widens from the neck to the shoulder and tapers to a tip,
+         * and a lume slot. `blade` lists [distance from pivot, half width] in mm; `tip` is
+         * the distance from the pivot to the tip and `tipR` the tip corner radius. Optional
+         * `tail` draws the flat stem behind the pivot; optional `slot` cuts a rounded slot out
+         * of the blade with fill-rule evenodd (h_7750). */
         var brRing = Number(br.ringR), brHole = Number(br.holeR);
         var brTip = Number(br.tip), brTR = Number(br.tipR);
+        if (br.tail) {
+          var brTW = Number(br.tail.w), brTL = Number(br.tail.len);
+          s += '<rect x="' + (-brTW / 2).toFixed(2) + '" y="' + brHole.toFixed(2) + '" width="' +
+            brTW.toFixed(2) + '" height="' + (brTL - brHole).toFixed(2) + '" rx="0.12" fill="' + color + '"/>';
+        }
         var brSide = br.blade.map(function (p) { return [Number(p[1]), -Number(p[0])]; });
         [0, 30, 60, 90].forEach(function (deg) {
           var a = deg * Math.PI / 180;
           brSide.push([Number((brTR * Math.cos(a)).toFixed(3)), Number((-(brTip - brTR + brTR * Math.sin(a))).toFixed(3))]);
         });
         var brOutline = brSide.concat(brSide.slice(0, -1).reverse().map(function (p) { return [-p[0], p[1]]; }));
-        s += '<polygon points="' + poly(brOutline) + '" fill="' + color + '"/>';
+        if (br.slot) {
+          var bsW = Number(br.slot.w) / 2, bsTop = -Number(br.slot.to), bsBot = -Number(br.slot.from);
+          var brOuterD = 'M' + brOutline.map(function (p) { return p[0].toFixed(2) + ' ' + p[1].toFixed(2); }).join(' L') + ' Z';
+          var brSlotD = 'M' + (-bsW).toFixed(2) + ' ' + (bsTop + bsW).toFixed(2) +
+            ' A' + bsW.toFixed(2) + ' ' + bsW.toFixed(2) + ' 0 0 1 ' + bsW.toFixed(2) + ' ' + (bsTop + bsW).toFixed(2) +
+            ' L' + bsW.toFixed(2) + ' ' + (bsBot - bsW).toFixed(2) +
+            ' A' + bsW.toFixed(2) + ' ' + bsW.toFixed(2) + ' 0 0 1 ' + (-bsW).toFixed(2) + ' ' + (bsBot - bsW).toFixed(2) + ' Z';
+          s += '<path fill-rule="evenodd" d="' + brOuterD + ' ' + brSlotD + '" fill="' + color + '"/>';
+        } else {
+          s += '<polygon points="' + poly(brOutline) + '" fill="' + color + '"/>';
+        }
         if (br.lume && glow) {
           var bl = br.lume, blHalf = Number(bl.w) / 2;
           s += '<rect x="' + (-blHalf).toFixed(2) + '" y="' + (-Number(bl.to)).toFixed(2) + '" width="' + (blHalf * 2).toFixed(2) +
@@ -2139,14 +2156,24 @@
           '<ellipse rx="' + Number(ca.hub.holeRx).toFixed(2) + '" ry="' + Number(ca.hub.holeRy).toFixed(2) +
           '" fill="' + dark + '"/></g>';
       } else if (h.chronoHand === 'needle') {
-        /* Plain tapered chronograph needle with a flat tail, no lollipop. */
-        var cnLen = h.len.s, cnTail = 3.1;
+        /* Plain tapered chronograph needle with a flat tail, no lollipop. `chronoNeedle` sets
+         * photo widths, the tail and a raised pivot boss (h_7750). */
+        var cnLen = h.len.s, cnCfg = h.chronoNeedle || {};
+        var cnTail = cnCfg.tail !== undefined ? Number(cnCfg.tail) : 3.1;
+        var cnTip = (cnCfg.tipW !== undefined ? Number(cnCfg.tipW) : 0.26) / 2;
+        var cnBase = (cnCfg.baseW !== undefined ? Number(cnCfg.baseW) : 0.60) / 2;
+        var cnTailW = cnCfg.tailW !== undefined ? Number(cnCfg.tailW) : 0.66;
         s += '<g transform="rotate(0)">' +
-          '<polygon points="' + [[-0.13, -cnLen], [0.13, -cnLen], [0.30, 0], [-0.30, 0]]
+          '<polygon points="' + [[-cnTip, -cnLen], [cnTip, -cnLen], [cnBase, 0], [-cnBase, 0]]
             .map(function (p) { return p[0].toFixed(2) + ',' + p[1].toFixed(2); }).join(' ') +
             '" fill="' + cc + '" stroke="' + dark + '" stroke-opacity=".5" stroke-width=".1" stroke-linejoin="round"/>' +
-          '<rect x="-0.33" y="-0.2" width="0.66" height="' + (cnTail + 0.2).toFixed(2) +
-            '" rx="0.08" fill="' + cc + '" stroke="' + dark + '" stroke-opacity=".5" stroke-width=".1"/></g>';
+          '<rect x="' + (-cnTailW / 2).toFixed(2) + '" y="0" width="' + cnTailW.toFixed(2) + '" height="' + cnTail.toFixed(2) +
+            '" rx="0.08" fill="' + cc + '" stroke="' + dark + '" stroke-opacity=".5" stroke-width=".1"/>';
+        if (cnCfg.hubR) {
+          s += '<circle r="' + Number(cnCfg.hubR).toFixed(2) + '" fill="' + cc +
+            '" stroke="' + dark + '" stroke-opacity=".4" stroke-width=".1"/>';
+        }
+        s += '</g>';
       } else {
         s += '<g transform="rotate(0)">' +
           '<line x1="0" y1="2.6" x2="0" y2="' + (-h.len.s) + '" stroke="' + cc + '" stroke-width="0.3" stroke-linecap="round"/>' +
@@ -2370,9 +2397,10 @@
       s += '<g transform="rotate(' + gmtAng + ')">' + gmtHandSvg(h.len.gmt, h.gmtColor || h.color, h.color, h.style, h) + '</g>';
     }
 
-    if (h.style === 'blg-8215' || h.style === 'blg-snow' || h.style === 'blg-lancet' || h.style === 'snowflake') {
+    if (h.style === 'blg-8215' || h.style === 'blg-snow' || h.style === 'blg-lancet' || h.style === 'snowflake' || h.ownHub) {
       /* The 8215, snowflake and lancet sets draw their own hub on each hand (open ring bases, or
-       * the lancet round bore hole and the seconds boss); the stack is the hub. */
+       * the lancet round bore hole and the seconds boss); a ring-hub set with `ownHub` draws its
+       * open ring hubs itself (h_7750), so the stack is the hub. */
     } else {
       s += '<circle r="1.15" fill="' + h.color + '" stroke="#000" stroke-opacity=".28" stroke-width="0.12"/>';
       s += '<circle r="0.42" fill="#20252b"/>';

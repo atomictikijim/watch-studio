@@ -2336,10 +2336,22 @@ var CATALOG = {
     {
       id: 'h_7750', name: '7750 hands, steel/red chrono', family: 'v7750',
       bores: { h: 2.00, m: 1.20, s: 0.25, chrono: 0.25, sub: 0.20 },
-      style: 'baton', color: '#e4e8ec', chronoColor: '#c0392b',
-      len: { h: 9.6, m: 13.4, s: 13.2 },
+      style: 'baton', color: '#e4e8ec', chronoColor: '#b40c28',
+      len: { h: 9.6, m: 13.4, s: 15.6 },
+      subHandColor: 'chrono', subStyle: 'baton',
+      subGeo: { len: 4.2, base: 0.40, tip: 0, beak: 0.36, hubR: 0.86, holeR: 0.16, tail: 0 },
+      batonRing: {
+        h: { ringR: 1.55, holeR: 1.00, tip: 9.6, tipR: 0.14, tail: { len: 3.4, w: 1.86 },
+          blade: [[1.15, 0.70], [1.55, 0.86], [2.10, 0.96], [3.00, 0.96], [5.50, 0.95], [7.50, 0.94], [8.30, 0.94]],
+          slot: { w: 0.52, from: 2.80, to: 7.50 } },
+        m: { ringR: 1.25, holeR: 0.60, tip: 13.4, tipR: 0.14, tail: { len: 3.2, w: 1.72 },
+          blade: [[0.95, 0.68], [1.35, 0.83], [1.90, 0.93], [3.00, 0.94], [6.00, 0.93], [9.50, 0.93], [11.30, 0.93]],
+          slot: { w: 0.56, from: 2.35, to: 11.05 } }
+      },
+      chronoHand: 'needle', chronoNeedle: { tipW: 0.26, baseW: 0.92, tail: 3.5, tailW: 0.82, hubR: 0.36 },
+      ownHub: true,
       price: 46.00, supplier: 'Esslinger',
-      spec: 'Bores 2.00/1.20/0.25 · chrono 0.25/0.20'
+      spec: 'Bores 2.00/1.20/0.25 · chrono 0.25/0.20 · cut-out slots · 9.6/13.4/15.6 mm'
     },
     {
       id: 'h_vh31_baton', name: 'VH31 baton hands', family: 'vh31',
