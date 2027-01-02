@@ -1635,7 +1635,25 @@
       }
     } else if (style === 'blg-chrono') {
       var cb = part && part.chronoBaton && part.chronoBaton[role] ? part.chronoBaton[role] : null;
-      if (cb && cb.plain) {
+      if (cb && cb.slots) {
+        /* Photo slot baton for the Bliger VK63 silver lollipop set: a gently tapering straight
+         * blade with a bevel point, a flat tail behind the pivot and two dark slots on the
+         * centreline (one long inner slot and a short tip slot). `baseW` and `tipW` are blade
+         * widths at the hub and at the bevel start; `slots` lists distance ranges in mm. */
+        var csbHalf = Number(cb.baseW) / 2, csbTip = Number(cb.tipW) / 2;
+        var csbBevel = Number(cb.bevel), csbTail = Number(cb.tail || 0);
+        var csbTailHalf = Number(cb.tailW || cb.baseW) / 2;
+        s += '<polygon points="' + poly([
+          [-csbTailHalf, csbTail], [csbTailHalf, csbTail], [csbTailHalf, 0], [csbHalf, 0],
+          [csbTip, -(len - csbBevel)], [0, -len], [-csbTip, -(len - csbBevel)], [-csbHalf, 0], [-csbTailHalf, 0]
+        ]) + '" fill="' + color + '"/>';
+        (cb.slots || []).forEach(function (sl) {
+          var slHalf = Number(sl.w) / 2;
+          s += '<polygon points="' + poly([[-slHalf, -Number(sl.from)], [slHalf, -Number(sl.from)],
+            [slHalf, -Number(sl.to)], [-slHalf, -Number(sl.to)]]) + '" fill="' + (cb.slotFill || '#423a30') +
+            '" stroke="none"/>';
+        });
+      } else if (cb && cb.plain) {
         /* Straight photo baton with a square tip and a flat tail behind the pivot
          * (h_chrono_baton_black): the blade runs from the tail end to the tip, and the ring
          * hub sits at the pivot. `tail` is the length behind the pivot in mm, so the tip is
@@ -2148,6 +2166,25 @@
           s += '<circle r="' + ((ctBR + ctBH) / 2).toFixed(2) + '" fill="none" stroke="' + cc +
             '" stroke-width="' + (ctBR - ctBH).toFixed(2) + '"/>' +
             '<circle r="' + ctBH.toFixed(2) + '" fill="' + dark + '"/></g>';
+        } else if (h.chronoLollipop) {
+          /* Photo centre chrono hand for the Bliger VK63 silver lollipop set: a red tip above a
+           * pale lollipop disc, a thin silver shaft through the hub and a flat silver tail.
+           * The red hub collar sits on the hub cap (see the cap at the end of handsSvg). */
+          var cl = h.chronoLollipop;
+          var clR = Number(cl.r), clCy = Number(cl.cy), clTip = Number(cl.tipW) / 2;
+          var clShaft = Number(cl.shaftW) / 2, clTail = Number(cl.tailW) / 2;
+          s += '<g transform="rotate(0)">' +
+            '<rect x="' + (-clTip).toFixed(2) + '" y="' + (-h.len.s).toFixed(2) + '" width="' + (clTip * 2).toFixed(2) +
+              '" height="' + (h.len.s - clCy).toFixed(2) + '" rx="' + (clTip * 0.7).toFixed(2) + '" fill="' + cc +
+              '" stroke="' + dark + '" stroke-opacity=".45" stroke-width=".08"/>' +
+            '<rect x="' + (-clShaft).toFixed(2) + '" y="' + (-clCy).toFixed(2) + '" width="' + (clShaft * 2).toFixed(2) +
+              '" height="' + (clCy + 0.5).toFixed(2) + '" fill="' + h.color + '" stroke="' + dark +
+              '" stroke-opacity=".45" stroke-width=".08"/>' +
+            '<rect x="' + (-clTail).toFixed(2) + '" y="0" width="' + (clTail * 2).toFixed(2) + '" height="' +
+              Number(cl.tailLen).toFixed(2) + '" rx="0.06" fill="' + h.color + '" stroke="' + dark +
+              '" stroke-opacity=".45" stroke-width=".08"/>' +
+            '<circle cy="' + (-clCy).toFixed(2) + '" r="' + clR.toFixed(2) + '" fill="' + (cl.disc || '#e9e7dc') +
+              '" stroke="' + dark + '" stroke-opacity=".5" stroke-width=".1"/></g>';
         } else {
         s += '<g transform="rotate(0)">' +
           '<rect x="-0.42" y="0.9" width="0.84" height="2.1" rx="0.3" fill="' + cc + '" stroke="' + dark + '" stroke-opacity=".5" stroke-width=".12"/>' +
@@ -2474,6 +2511,12 @@
        * open ring hubs itself (h_7750), so the stack is the hub. */
     } else {
       s += '<circle r="1.15" fill="' + h.color + '" stroke="#000" stroke-opacity=".28" stroke-width="0.12"/>';
+      if (h.chronoLollipop && h.chronoLollipop.hubR) {
+        var clh = h.chronoLollipop;
+        s += '<circle r="' + Number(clh.hubR).toFixed(2) + '" fill="none" stroke="' + (h.chronoColor || '#c0392b') +
+          '" stroke-width="' + Number(clh.hubW || 0.26).toFixed(2) +
+          (clh.hubOpacity !== undefined ? '" stroke-opacity="' + Number(clh.hubOpacity).toFixed(2) : '') + '"/>';
+      }
       s += '<circle r="0.42" fill="#20252b"/>';
     }
     s += '</g>';

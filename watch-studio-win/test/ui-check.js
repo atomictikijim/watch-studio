@@ -5805,6 +5805,128 @@ async function run(cdp, profile) {
       chronoBatonBlackHands.price === 32,
     JSON.stringify(chronoBatonBlackHands));
 
+  /* ---------------- Bliger VK63 silver lollipop set matches the Bliger sheet photo ---------------- */
+
+  /* The Bliger sheet photo (bliger-review/15-hands-vk63.jpg, bottom-right option, 300 px:
+   * 7.45 px/mm on the 12.8 mm minute hand) shows: slim silver hour and minute batons with a
+   * gently tapering blade, a bevel point, a flat tail and two dark centreline slots (one long
+   * inner slot and a short tip slot); a centre chrono hand with a red tip, pale lollipop disc,
+   * thin silver shaft, flat silver tail and a small red hub collar; and three silver subdial
+   * hands with a cream-lumed capsule blade on a short neck and an open ring hub. Photo lengths
+   * H/M/chrono 8.3/12.8/12.1 mm, subdial 3.69 mm. */
+  const bligerLollipopBuild = {
+    format: 'watch-studio-build', version: 1, name: 'h_bliger_vk63_chrono_silver review',
+    build: { style: 'daytona', parts: { movement: 'vk63', case: 'c39daytona', dial: 'd_panda',
+      hands: 'h_bliger_vk63_chrono_silver', crystal: 'x_sapph_flat', crown: 'w_sii_dt', strap: 's_bracelet' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(bligerLollipopBuild))})`);
+  const bligerLollipopHands = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const kids = [...root.children];
+    const groups = kids.filter((n) => n.tagName === 'g' && /^rotate\\(/.test(n.getAttribute('transform') || ''));
+    const subs = kids.filter((n) => n.tagName === 'g' && /^translate\\(/.test(n.getAttribute('transform') || ''));
+    const shape = (g) => ({ polygons: g ? g.querySelectorAll('polygon').length : -1,
+      circles: g ? g.querySelectorAll('circle').length : -1,
+      lines: g ? g.querySelectorAll('line').length : -1,
+      rects: g ? g.querySelectorAll('rect').length : -1,
+      slotPolys: g ? g.querySelectorAll('polygon[fill="#423a30"]').length : -1,
+      paleCircles: g ? g.querySelectorAll('circle[fill="#e9e7dc"]').length : -1,
+      redRects: g ? g.querySelectorAll('rect[fill="#c0392b"]').length : -1,
+      silverRects: g ? g.querySelectorAll('rect[fill="#dfe4e9"]').length : -1 });
+    const pts = (g, sel) => { const p = g ? g.querySelector(sel) : null;
+      return p ? (p.getAttribute('points') || '').trim().split(' ').map((q) => q.split(',').map(Number)) : []; };
+    const slotSpans = (g) => [...g.querySelectorAll('polygon[fill="#423a30"]')].map((p) => {
+      const q = (p.getAttribute('points') || '').trim().split(' ').map((s) => s.split(',').map(Number));
+      return [Math.min(...q.map((s) => s[1])), Math.max(...q.map((s) => s[1]))];
+    });
+    const hb = pts(groups[0], 'polygon'), mb = pts(groups[1], 'polygon');
+    const cRect = [...groups[2].querySelectorAll('rect')];
+    const cRed = cRect.find((n) => n.getAttribute('fill') === '#c0392b');
+    const cSilver = cRect.filter((n) => n.getAttribute('fill') === '#dfe4e9');
+    const cTail = cSilver.find((n) => Number(n.getAttribute('y')) === 0);
+    const cDisc = groups[2].querySelector('circle');
+    const hubRing = [...root.children].find((n) => n.tagName === 'circle' && n.getAttribute('fill') === 'none' && n.getAttribute('stroke') === '#c0392b');
+    const subBlade = subs[0] ? subs[0].querySelector('rect[fill="#dfe4e9"]') : null;
+    const subLume = subs[0] ? subs[0].querySelector('rect[fill="#e9e4d0"]') : null;
+    const subRing = subs[0] ? subs[0].querySelector('circle[fill="none"]') : null;
+    const subHole = subs[0] ? subs[0].querySelector('circle[fill="#3a2c14"]') : null;
+    const subSame = subs.every((g) => g.querySelectorAll('rect').length === 3 &&
+      g.querySelectorAll('circle').length === 2 && g.querySelectorAll('line').length === 0 &&
+      g.querySelectorAll('polygon').length === 0);
+    const r2 = (v) => Math.round(v * 100) / 100;
+    const row = CATALOG.hands.find((h) => h.id === 'h_bliger_vk63_chrono_silver');
+    return { count: groups.length, subCount: subs.length, subSame,
+      hour: shape(groups[0]), minute: shape(groups[1]), centre: shape(groups[2]), sub: shape(subs[0]),
+      hTip: hb.length ? r2(Math.min(...hb.map((s) => s[1]))) : 0,
+      hHalf: hb.length ? r2(Math.max(...hb.map((s) => Math.abs(s[0])))) : 0,
+      hTail: hb.length ? r2(Math.max(...hb.map((s) => s[1]))) : 0,
+      mTip: mb.length ? r2(Math.min(...mb.map((s) => s[1]))) : 0,
+      mHalf: mb.length ? r2(Math.max(...mb.map((s) => Math.abs(s[0])))) : 0,
+      mTail: mb.length ? r2(Math.max(...mb.map((s) => s[1]))) : 0,
+      hSlots: groups[0] ? slotSpans(groups[0]).map((s) => s.map(r2)) : [],
+      mSlots: groups[1] ? slotSpans(groups[1]).map((s) => s.map(r2)) : [],
+      redTop: cRed ? r2(Number(cRed.getAttribute('y'))) : 0,
+      redW: cRed ? r2(Number(cRed.getAttribute('width'))) : 0,
+      tailW: cTail ? r2(Number(cTail.getAttribute('width'))) : 0,
+      tailH: cTail ? r2(Number(cTail.getAttribute('height'))) : 0,
+      discR: cDisc ? r2(Number(cDisc.getAttribute('r'))) : 0,
+      discCy: cDisc ? r2(Number(cDisc.getAttribute('cy'))) : 0,
+      hubR: hubRing ? r2(Number(hubRing.getAttribute('r'))) : 0,
+      hubW: hubRing ? r2(Number(hubRing.getAttribute('stroke-width'))) : 0,
+      hubOp: hubRing ? Number(hubRing.getAttribute('stroke-opacity')) : 0,
+      subBladeW: subBlade ? r2(Number(subBlade.getAttribute('width'))) : 0,
+      subBladeH: subBlade ? r2(Number(subBlade.getAttribute('height'))) : 0,
+      subBladeY: subBlade ? r2(Number(subBlade.getAttribute('y'))) : 0,
+      subLumeW: subLume ? r2(Number(subLume.getAttribute('width'))) : 0,
+      subLumeH: subLume ? r2(Number(subLume.getAttribute('height'))) : 0,
+      subRingR: subRing ? r2(Number(subRing.getAttribute('r'))) : 0,
+      subRingW: subRing ? r2(Number(subRing.getAttribute('stroke-width'))) : 0,
+      subRingStroke: subRing ? subRing.getAttribute('stroke') : '',
+      subHoleR: subHole ? r2(Number(subHole.getAttribute('r'))) : 0,
+      len: row && row.len, color: row && row.color, chronoColor: row && row.chronoColor,
+      lollipopCy: row && row.chronoLollipop ? row.chronoLollipop.cy : 0,
+      hBaseW: row && row.chronoBaton && row.chronoBaton.h ? row.chronoBaton.h.baseW : 0,
+      mBaseW: row && row.chronoBaton && row.chronoBaton.m ? row.chronoBaton.m.baseW : 0,
+      subLen: row && row.subGeo && row.subGeo.len, price: row && row.price };
+  })()`);
+  check('Bliger VK63 silver lollipop hands draw slotted silver batons, a silver-shaft centre hand with pale lollipop, red tip and hub, and ring-hub subdial hands',
+    !!bligerLollipopHands && bligerLollipopHands.count === 3 && bligerLollipopHands.subCount === 3 &&
+      bligerLollipopHands.subSame &&
+      bligerLollipopHands.hour.polygons === 3 && bligerLollipopHands.hour.slotPolys === 2 &&
+      bligerLollipopHands.hour.circles === 0 && bligerLollipopHands.hour.rects === 0 &&
+      bligerLollipopHands.minute.polygons === 3 && bligerLollipopHands.minute.slotPolys === 2 &&
+      bligerLollipopHands.minute.circles === 0 && bligerLollipopHands.minute.rects === 0 &&
+      bligerLollipopHands.centre.polygons === 0 && bligerLollipopHands.centre.rects === 3 &&
+      bligerLollipopHands.centre.circles === 1 && bligerLollipopHands.centre.lines === 0 &&
+      bligerLollipopHands.centre.paleCircles === 1 && bligerLollipopHands.centre.redRects === 1 &&
+      bligerLollipopHands.centre.silverRects === 2 &&
+      bligerLollipopHands.sub.polygons === 0 && bligerLollipopHands.sub.rects === 3 &&
+      bligerLollipopHands.sub.circles === 2 && bligerLollipopHands.sub.lines === 0 &&
+      bligerLollipopHands.hTip === -8.3 && bligerLollipopHands.hHalf === 0.59 &&
+      bligerLollipopHands.hTail === 2.8 &&
+      bligerLollipopHands.mTip === -12.8 && bligerLollipopHands.mHalf === 0.63 &&
+      bligerLollipopHands.mTail === 2.8 &&
+      JSON.stringify(bligerLollipopHands.hSlots) === JSON.stringify([[-4.55, -0.95], [-8.02, -7.2]]) &&
+      JSON.stringify(bligerLollipopHands.mSlots) === JSON.stringify([[-4.35, -0.7], [-12.05, -10.75]]) &&
+      bligerLollipopHands.redTop === -12.1 && bligerLollipopHands.redW === 0.42 &&
+      bligerLollipopHands.tailW === 0.72 && bligerLollipopHands.tailH === 5.25 &&
+      bligerLollipopHands.discR === 0.88 && bligerLollipopHands.discCy === -8.4 &&
+      bligerLollipopHands.hubR === 0.58 && bligerLollipopHands.hubW === 0.18 &&
+      bligerLollipopHands.hubOp === 0.6 &&
+      bligerLollipopHands.subBladeW === 0.7 && bligerLollipopHands.subBladeH === 2.55 &&
+      bligerLollipopHands.subBladeY === -3.69 && bligerLollipopHands.subLumeW === 0.3 &&
+      bligerLollipopHands.subLumeH === 2.02 && bligerLollipopHands.subRingR === 0.34 &&
+      bligerLollipopHands.subRingW === 0.33 && bligerLollipopHands.subRingStroke === '#dfe4e9' &&
+      bligerLollipopHands.subHoleR === 0.17 &&
+      bligerLollipopHands.len.h === 8.3 && bligerLollipopHands.len.m === 12.8 &&
+      bligerLollipopHands.len.s === 12.1 && bligerLollipopHands.subLen === 3.69 &&
+      bligerLollipopHands.color === '#dfe4e9' && bligerLollipopHands.chronoColor === '#c0392b' &&
+      bligerLollipopHands.lollipopCy === 8.4 && bligerLollipopHands.hBaseW === 1.18 &&
+      bligerLollipopHands.mBaseW === 1.26 && bligerLollipopHands.price === 12,
+    JSON.stringify(bligerLollipopHands));
+
   /* ---------------- Gold 7750 hands match the Watch Material photo ---------------- */
 
   /* The 1500 px Watch Material photo (Valjoux 7750 set of hands, gold) shows: hour and minute

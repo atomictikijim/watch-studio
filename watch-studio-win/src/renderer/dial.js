@@ -1902,10 +1902,33 @@ function dialSubHandsSvg(h, dl, time, gmtOffset) {
     var L = rSub * 0.80;
     var g = '<g transform="translate(' + p.x + ',' + p.y + ') rotate(' + ang + ')">';
     if (h.subStyle === 'paddle') {
+      var pg = h.subGeo || {};
+      if (pg.bladeW !== undefined) {
+        /* Photo paddle hand (Bliger VK63 silver lollipop set): a rounded cream-lumed capsule
+         * blade on a short neck with an open ring hub; `subGeo` gives the tip distance (`len`),
+         * blade width, blade base distance (`bladeTo`), hub and hole radii and the lume strip. */
+        var pLen = Number(pg.len), pTo = Number(pg.bladeTo), pW = Number(pg.bladeW);
+        var pNeckW = Number(pg.neckW || 0.28), pHub = Number(pg.hubR), pHole = Number(pg.holeR);
+        g += '<rect x="' + (-pW / 2).toFixed(2) + '" y="' + (-pLen).toFixed(2) + '" width="' + pW.toFixed(2) +
+          '" height="' + (pLen - pTo).toFixed(2) + '" rx="' + (pW * 0.45).toFixed(2) + '" fill="' + color +
+          '" stroke="#1b2229" stroke-opacity=".45" stroke-width=".1"/>';
+        if (pg.lume && pg.lume.w !== undefined) {
+          var plw = Number(pg.lume.w), plFrom = Number(pg.lume.from), plTo = Number(pg.lume.to);
+          g += '<rect x="' + (-plw / 2).toFixed(2) + '" y="' + (-plTo).toFixed(2) + '" width="' + plw.toFixed(2) +
+            '" height="' + (plTo - plFrom).toFixed(2) + '" rx="' + (plw * 0.45).toFixed(2) + '" fill="#e9e4d0" opacity=".95"/>';
+        }
+        g += '<rect x="' + (-pNeckW / 2).toFixed(2) + '" y="' + (-pTo).toFixed(2) + '" width="' + pNeckW.toFixed(2) +
+          '" height="' + Math.max(0.1, pTo - pHub).toFixed(2) + '" fill="' + color +
+          '" stroke="#1b2229" stroke-opacity=".45" stroke-width=".08"/>' +
+          '<circle r="' + ((pHub + pHole) / 2).toFixed(2) + '" fill="none" stroke="' + color +
+          '" stroke-width="' + (pHub - pHole).toFixed(2) + '"/>' +
+          '<circle r="' + pHole.toFixed(2) + '" fill="#3a2c14" opacity=".75"/>';
+      } else {
       g += '<rect x="-0.30" y="' + (-L) + '" width="0.60" height="' + (L + 0.12) + '" rx="0.28" fill="' + color +
         '" stroke="#1b2229" stroke-opacity=".45" stroke-width=".1"/>' +
         '<rect x="-0.14" y="' + (-L + 0.16) + '" width="0.28" height="' + Math.max(0.1, L * 0.55) + '" rx="0.12" fill="#e9e4d0" opacity=".92"/>' +
         '<circle cy="0.34" r="0.44" fill="' + color + '" stroke="#1b2229" stroke-opacity=".45" stroke-width=".1"/>';
+      }
     } else if (h.subStyle === 'pin') {
       g += '<circle cy="0.32" r="0.34" fill="none" stroke="' + color + '" stroke-width="0.2"/>' +
         '<line x1="0" y1="0.12" x2="0" y2="' + (-L) + '" stroke="' + color + '" stroke-width="0.28" stroke-linecap="round"/>';

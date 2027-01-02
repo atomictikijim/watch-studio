@@ -638,7 +638,7 @@ check('Bliger joins the suppliers with a shop link and a search link, and its pa
     CATALOG.bezels.filter((p) => p.supplier === 'Bliger').length === 5 &&
     CATALOG.straps.filter((p) => p.supplier === 'Bliger').length === 9 &&
     ['cases', 'dials', 'hands', 'bezels', 'straps'].every((key) =>
-      bligerParts(key).every((p) => Number(p.price) > 0 && (p.checked === '2026-12-29' || p.checked === '2026-12-31'))),
+      bligerParts(key).every((p) => Number(p.price) > 0 && (p.checked === '2026-12-29' || p.checked === '2026-12-31' || p.checked === '2027-01-02'))),
   ['cases', 'dials', 'hands', 'bezels', 'straps'].map((key) => key + '=' + bligerParts(key).length).join(' '));
 check('the Bliger cases carry their listing sizes, finish and movement family',
   (() => {

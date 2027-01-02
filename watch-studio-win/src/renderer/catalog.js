@@ -3267,9 +3267,23 @@ var CATALOG = {
       id: 'h_bliger_vk63_chrono_silver', name: 'Bliger VK63 chrono hands, silver, red lollipop', family: 'vk63',
       bores: { h: 1.50, m: 0.90, s: 0.32, chrono: 0.20, sub: 0.32 },
       style: 'blg-chrono', subHandColor: 'base', subStyle: 'paddle', color: '#dfe4e9', chronoColor: '#c0392b',
-      len: { h: 9.0, m: 12.8, s: 12.6 },
-      price: 12.00, supplier: 'Bliger', checked: '2026-12-29',
-      spec: 'Bores 1.50/0.90 · subdial 0.32 · six hands · silver hands, red lollipop and hub · green lume'
+      len: { h: 8.3, m: 12.8, s: 12.1 },
+      chronoBaton: {
+        h: { slots: true, baseW: 1.18, tipW: 0.88, bevel: 0.75, tail: 2.80, tailW: 1.00, slotFill: '#423a30',
+          slots: [{ from: 0.95, to: 4.55, w: 0.28 }, { from: 7.20, to: 8.02, w: 0.26 }] },
+        m: { slots: true, baseW: 1.26, tipW: 0.88, bevel: 0.95, tail: 2.80, tailW: 1.04, slotFill: '#423a30',
+          slots: [{ from: 0.70, to: 4.35, w: 0.28 }, { from: 10.75, to: 12.05, w: 0.26 }] }
+      },
+      chronoLollipop: {
+        disc: '#e9e7dc', r: 0.88, cy: 8.40, shaftW: 0.34, tipW: 0.42, tailW: 0.72, tailLen: 5.25,
+        hubR: 0.58, hubW: 0.18, hubOpacity: 0.6
+      },
+      subGeo: {
+        len: 3.69, bladeW: 0.70, bladeTo: 1.14, neckW: 0.28, hubR: 0.50, holeR: 0.17,
+        lume: { w: 0.30, from: 1.34, to: 3.36 }
+      },
+      price: 12.00, supplier: 'Bliger', checked: '2027-01-02',
+      spec: 'Bores 1.50/0.90 · subdial 0.32 · six hands · silver hands, pale lollipop, red tip and hub · green lume · 8.3/12.8/12.1 mm'
     },
     {
       id: 'h_bliger_vk64_snow', name: 'Bliger VK64 snowflake hands, red centre', family: 'vk64',
