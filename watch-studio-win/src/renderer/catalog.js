@@ -2956,9 +2956,27 @@ var CATALOG = {
     {
       id: 'h_2035_baton', name: 'Miyota 2035 baton hands', family: 'miyota2035',
       bores: { h: 1.20, m: 0.70, s: 0.17 },
-      style: 'baton', color: '#1d2126', len: { h: 8.0, m: 11.2, s: 11.0 },
-      price: 11.50, supplier: 'GESMART', checked: '2026-12-29',
-      spec: 'Bores 1.20/0.70/0.17 · lume'
+      /* GESMART P1-H3-C36 photo (gewatchparts.com): a two-tone set with a steel hour hand,
+       * black minute hand and steel seconds hand; listing lengths H/M/S 10/13/13 mm. Each
+       * open ring base shows the dial through the bore: hour ring 2.34 mm with a 1.46 mm
+       * bore, minute ring 1.90 mm with a 0.80 mm bore; the wide white lume windows have
+       * eased corners; the seconds needle has an open ring hub 1.34 mm across with a
+       * 0.44 mm bore and a flat 3.3 mm tail. */
+      style: 'baton', color: '#d2d3cb', minuteColor: '#1d2126', lume: '#e8edf0',
+      len: { h: 10.0, m: 13.0, s: 13.0 },
+      batonRing: {
+        h: { ringR: 1.17, holeR: 0.73, ringOutline: true, tip: 10.0, tipR: 0.10,
+          tail: { len: 2.96, w: 1.36 },
+          blade: [[0.75, 0.68], [9.80, 0.68]],
+          lume: { w: 0.74, from: 4.69, to: 8.88, rx: 0.18 } },
+        m: { ringR: 0.95, holeR: 0.40, ringOutline: true, tip: 13.0, tipR: 0.10,
+          tail: { len: 3.61, w: 1.32 },
+          blade: [[0.45, 0.66], [12.80, 0.66]],
+          lume: { w: 0.74, from: 6.70, to: 12.55, rx: 0.18 } }
+      },
+      batonSec: { hubW: 0.18, tipW: 0.09, tail: 3.30, tailW: 0.52, ringR: 0.67, holeR: 0.22 },
+      price: 11.50, supplier: 'GESMART', checked: '2027-01-02',
+      spec: 'Bores 1.20/0.70/0.17 · steel hour/seconds, black minute · lume · 10/13/13 mm'
     },
     {
       id: 'h_2035_pencil', name: 'Miyota 2035 pencil hands', family: 'miyota2035',

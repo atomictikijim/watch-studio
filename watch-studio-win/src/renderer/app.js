@@ -1814,7 +1814,9 @@
          * and a lume slot. `blade` lists [distance from pivot, half width] in mm; `tip` is
          * the distance from the pivot to the tip and `tipR` the tip corner radius. Optional
          * `tail` draws the flat stem behind the pivot; optional `slot` cuts a rounded slot out
-         * of the blade with fill-rule evenodd (h_7750). */
+         * of the blade with fill-rule evenodd (h_7750); optional `lume.rx` sets the lume
+         * window corner radius and `ringOutline` adds the dark copy under the ring
+         * (h_2035_baton). */
         var brRing = Number(br.ringR), brHole = Number(br.holeR);
         var brTip = Number(br.tip), brTR = Number(br.tipR);
         if (br.tail) {
@@ -1841,8 +1843,13 @@
         }
         if (br.lume && glow) {
           var bl = br.lume, blHalf = Number(bl.w) / 2;
+          var blRx = bl.rx !== undefined ? Number(bl.rx) : blHalf;
           s += '<rect x="' + (-blHalf).toFixed(2) + '" y="' + (-Number(bl.to)).toFixed(2) + '" width="' + (blHalf * 2).toFixed(2) +
-            '" height="' + (Number(bl.to) - Number(bl.from)).toFixed(2) + '" rx="' + blHalf.toFixed(2) + '" fill="' + glow + '"/>';
+            '" height="' + (Number(bl.to) - Number(bl.from)).toFixed(2) + '" rx="' + blRx.toFixed(2) + '" fill="' + glow + '"/>';
+        }
+        if (br.ringOutline) {
+          s += '<circle r="' + ((brRing + brHole) / 2).toFixed(2) + '" fill="none" stroke="#1b2229" stroke-opacity=".55" stroke-width="' +
+            (brRing - brHole + 0.18).toFixed(2) + '"/>';
         }
         s += '<circle r="' + ((brRing + brHole) / 2).toFixed(2) + '" fill="none" stroke="' + color +
           '" stroke-width="' + (brRing - brHole).toFixed(2) + '"/>';
@@ -2103,8 +2110,9 @@
     var isChrono = !!(mv && mv.chrono);
     var hl = handLumeOf(h);
     var s = '<g filter="url(#handShadow)">';
+    var minutePaint = h.minuteColor || h.color;
     s += '<g transform="rotate(' + ha + ')">' + handShape(h.len.h, h.style, h.color, 1.05, 'h', hl, h) + '</g>';
-    s += '<g transform="rotate(' + ma + ')">' + handShape(h.len.m, h.style, h.color, 0.8, 'm', hl, h) + '</g>';
+    s += '<g transform="rotate(' + ma + ')">' + handShape(h.len.m, h.style, minutePaint, 0.8, 'm', hl, h) + '</g>';
     var dark = '#1b2229';
 
     if (isChrono) {
@@ -2243,7 +2251,8 @@
         } else {
           /* Tapered flat needle, wider at the hub, with a flat paddle tail and no lume dot.
            * A `batonSec` entry can set the needle half-widths, a hub boss and the tail size
-           * (h_baton_gilt photo). */
+           * (h_baton_gilt photo), or an open ring hub with `ringR` and `holeR` instead of a
+           * solid boss (h_2035_baton photo). */
           var bs = h.batonSec || null;
           var bsHub = bs && bs.hubW !== undefined ? Number(bs.hubW) : 0.30;
           var bsTip = bs && bs.tipW !== undefined ? Number(bs.tipW) : 0.13;
@@ -2254,7 +2263,14 @@
             '" fill="' + secPaint + '" stroke="' + dark + '" stroke-opacity=".5" stroke-width=".1" stroke-linejoin="round"/>';
           s += '<rect x="' + (-bsTailW / 2).toFixed(2) + '" y="0" width="' + bsTailW.toFixed(2) + '" height="' + bsTail.toFixed(2) +
             '" rx="0.1" fill="' + secPaint + '" stroke="' + dark + '" stroke-opacity=".5" stroke-width=".1"/>';
-          if (bs && bs.hubR) {
+          if (bs && bs.ringR && bs.holeR) {
+            var bsRing = (Number(bs.ringR) + Number(bs.holeR)) / 2;
+            var bsTube = Number(bs.ringR) - Number(bs.holeR);
+            s += '<circle r="' + bsRing.toFixed(2) + '" fill="none" stroke="' + dark +
+              '" stroke-opacity=".55" stroke-width="' + (bsTube + 0.18).toFixed(2) + '"/>';
+            s += '<circle r="' + bsRing.toFixed(2) + '" fill="none" stroke="' + secPaint +
+              '" stroke-width="' + bsTube.toFixed(2) + '"/>';
+          } else if (bs && bs.hubR) {
             s += '<circle r="' + Number(bs.hubR).toFixed(2) + '" fill="' + secPaint +
               '" stroke="' + dark + '" stroke-opacity=".5" stroke-width=".1"/>';
           }

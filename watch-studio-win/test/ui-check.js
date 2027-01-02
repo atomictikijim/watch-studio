@@ -5484,6 +5484,112 @@ async function run(cdp, profile) {
       gmtMercedesHands.lume === '#e2e1dc' && gmtMercedesHands.secondColor === '#0e0f11',
     JSON.stringify(gmtMercedesHands));
 
+  /* ---------------- Miyota 2035 baton hands match the GESMART photo ---------------- */
+
+  /* The photo shows a two-tone Miyota 2035 set (gewatchparts.com, P1-H3-C36): a steel hour
+   * hand and a black minute hand, each a straight 1.3 mm baton with a wide white lume
+   * window near the tip and an open ring base (hour ring 2.34 mm across with a 1.46 mm
+   * bore, minute ring 1.90 mm across with a 0.80 mm bore), and a steel seconds needle
+   * with an open ring hub 1.34 mm across, a 0.44 mm bore and a flat 3.3 mm tail. The
+   * listing gives the lengths: 10/13/13 mm. */
+  const baton2035Build = {
+    format: 'watch-studio-build', version: 1, name: 'h_2035_baton review',
+    build: { style: 'dress', parts: { movement: 'm2035', case: 'c34quartz_2035', dial: 'd_2035_white',
+      hands: 'h_2035_baton', crystal: 'x_sapph_30', crown: 'w_sii_dt', strap: 's_leather_18' },
+    time: { h: 10, m: 10, s: 38 }, tools: false }, dial: null, customParts: []
+  };
+  await evaluate(`window.__openBuildText(${JSON.stringify(JSON.stringify(baton2035Build))})`);
+  const baton2035Hands = await evaluate(`(() => {
+    const root = document.querySelector('#hands > g');
+    if (!root) return null;
+    const groups = [...root.children].filter((n) => n.tagName === 'g' &&
+      (n.getAttribute('transform') || '').indexOf('rotate(') === 0);
+    const r2 = (v) => Math.round(v * 100) / 100;
+    const rings = (g) => g ? [...g.querySelectorAll('circle[fill="none"]')].map((c) => ({
+      r: r2(Number(c.getAttribute('r'))), w: r2(Number(c.getAttribute('stroke-width'))),
+      stroke: c.getAttribute('stroke') })) : [];
+    const shape = (g) => ({ polygons: g ? g.querySelectorAll('polygon').length : -1,
+      rects: g ? g.querySelectorAll('rect').length : -1,
+      circles: g ? g.querySelectorAll('circle').length : -1,
+      lines: g ? g.querySelectorAll('line').length : -1,
+      lumeRects: g ? g.querySelectorAll('rect[fill="#e8edf0"]').length : -1,
+      fills: g ? [...g.querySelectorAll('circle[fill="none"]')].map((c) => c.getAttribute('stroke')) : [],
+      rings: rings(g) });
+    const poly = (g) => { const p = g ? g.querySelector('polygon') : null;
+      return p ? (p.getAttribute('points') || '').trim().split(' ').map((q) => q.split(',').map(Number)) : []; };
+    const geo = (g, fill) => { const r = g && fill ? [...g.querySelectorAll('rect')].find((el) => el.getAttribute('fill') === fill) : null;
+      return r ? { w: r2(Number(r.getAttribute('width'))), y: r2(Number(r.getAttribute('y'))),
+        h: r2(Number(r.getAttribute('height'))), rx: r2(Number(r.getAttribute('rx'))) } : null; };
+    const tail = (g) => { const r = g ? [...g.querySelectorAll('rect')].find((el) => Number(el.getAttribute('y')) >= 0) : null;
+      return r ? { w: r2(Number(r.getAttribute('width'))), h: r2(Number(r.getAttribute('height'))) } : null; };
+    const hp = poly(groups[0]), mp = poly(groups[1]), sp = poly(groups[2]);
+    const row = CATALOG.hands.find((h) => h.id === 'h_2035_baton');
+    return { count: groups.length,
+      hour: shape(groups[0]), minute: shape(groups[1]), second: shape(groups[2]),
+      hTip: hp.length ? r2(Math.min(...hp.map((p) => p[1]))) : 0,
+      hHalf: hp.length ? r2(Math.max(...hp.map((p) => Math.abs(p[0])))) : 0,
+      mTip: mp.length ? r2(Math.min(...mp.map((p) => p[1]))) : 0,
+      mHalf: mp.length ? r2(Math.max(...mp.map((p) => Math.abs(p[0])))) : 0,
+      sTip: sp.length ? r2(Math.min(...sp.map((p) => p[1]))) : 0,
+      sHalf: sp.length ? r2(Math.max(...sp.map((p) => Math.abs(p[0])))) : 0,
+      hLume: geo(groups[0], '#e8edf0'), mLume: geo(groups[1], '#e8edf0'),
+      hTail: tail(groups[0]), mTail: tail(groups[1]), sTail: tail(groups[2]),
+      hFill: groups[0] && groups[0].querySelector('polygon') ? groups[0].querySelector('polygon').getAttribute('fill') : '',
+      mFill: groups[1] && groups[1].querySelector('polygon') ? groups[1].querySelector('polygon').getAttribute('fill') : '',
+      sFill: groups[2] && groups[2].querySelector('polygon') ? groups[2].querySelector('polygon').getAttribute('fill') : '',
+      row: row && { len: row.len, color: row.color, minuteColor: row.minuteColor, lume: row.lume,
+        price: row.price, hR: row.batonRing && row.batonRing.h.ringR,
+        hH: row.batonRing && row.batonRing.h.holeR, mR: row.batonRing && row.batonRing.m.ringR,
+        mH: row.batonRing && row.batonRing.m.holeR, sR: row.batonSec && row.batonSec.ringR,
+        sH: row.batonSec && row.batonSec.holeR } };
+  })()`);
+  check('Miyota 2035 baton hands draw a steel hour hand and black minute hand with wide lume windows and open ring bases, and a steel seconds needle with an open ring hub',
+    !!baton2035Hands && baton2035Hands.count === 3 &&
+      baton2035Hands.hour.polygons === 1 && baton2035Hands.hour.rects === 2 &&
+      baton2035Hands.hour.circles === 2 && baton2035Hands.hour.lines === 0 &&
+      baton2035Hands.hour.lumeRects === 1 &&
+      baton2035Hands.minute.polygons === 1 && baton2035Hands.minute.rects === 2 &&
+      baton2035Hands.minute.circles === 2 && baton2035Hands.minute.lines === 0 &&
+      baton2035Hands.minute.lumeRects === 1 &&
+      baton2035Hands.second.polygons === 1 && baton2035Hands.second.rects === 1 &&
+      baton2035Hands.second.circles === 2 && baton2035Hands.second.lines === 0 &&
+      baton2035Hands.second.lumeRects === 0 &&
+      baton2035Hands.hTip === -10 && baton2035Hands.hHalf === 0.68 &&
+      baton2035Hands.mTip === -13 && baton2035Hands.mHalf === 0.66 &&
+      baton2035Hands.sTip === -13 && baton2035Hands.sHalf === 0.18 &&
+      baton2035Hands.hLume && baton2035Hands.hLume.w === 0.74 &&
+      baton2035Hands.hLume.y === -8.88 && baton2035Hands.hLume.h === 4.19 &&
+      baton2035Hands.hLume.rx === 0.18 &&
+      baton2035Hands.mLume && baton2035Hands.mLume.w === 0.74 &&
+      baton2035Hands.mLume.y === -12.55 && baton2035Hands.mLume.h === 5.85 &&
+      baton2035Hands.mLume.rx === 0.18 &&
+      baton2035Hands.hTail && baton2035Hands.hTail.w === 1.36 && baton2035Hands.hTail.h === 2.23 &&
+      baton2035Hands.mTail && baton2035Hands.mTail.w === 1.32 && baton2035Hands.mTail.h === 3.21 &&
+      baton2035Hands.sTail && baton2035Hands.sTail.w === 0.52 && baton2035Hands.sTail.h === 3.3 &&
+      baton2035Hands.hFill === '#d2d3cb' && baton2035Hands.mFill === '#1d2126' &&
+      baton2035Hands.sFill === '#d2d3cb' &&
+      baton2035Hands.hour.rings.length === 2 &&
+      baton2035Hands.hour.rings[0].r === 0.95 && baton2035Hands.hour.rings[0].w === 0.62 &&
+      baton2035Hands.hour.rings[0].stroke === '#1b2229' &&
+      baton2035Hands.hour.rings[1].r === 0.95 && baton2035Hands.hour.rings[1].w === 0.44 &&
+      baton2035Hands.hour.rings[1].stroke === '#d2d3cb' &&
+      baton2035Hands.minute.rings.length === 2 &&
+      baton2035Hands.minute.rings[0].r > 0.67 && baton2035Hands.minute.rings[0].r < 0.69 &&
+      baton2035Hands.minute.rings[0].w === 0.73 && baton2035Hands.minute.rings[0].stroke === '#1b2229' &&
+      baton2035Hands.minute.rings[1].w === 0.55 && baton2035Hands.minute.rings[1].stroke === '#1d2126' &&
+      baton2035Hands.second.rings.length === 2 &&
+      baton2035Hands.second.rings[0].r > 0.44 && baton2035Hands.second.rings[0].r < 0.46 &&
+      baton2035Hands.second.rings[0].w === 0.63 && baton2035Hands.second.rings[0].stroke === '#1b2229' &&
+      baton2035Hands.second.rings[1].w === 0.45 && baton2035Hands.second.rings[1].stroke === '#d2d3cb' &&
+      baton2035Hands.row && baton2035Hands.row.len.h === 10 && baton2035Hands.row.len.m === 13 &&
+      baton2035Hands.row.len.s === 13 && baton2035Hands.row.color === '#d2d3cb' &&
+      baton2035Hands.row.minuteColor === '#1d2126' && baton2035Hands.row.lume === '#e8edf0' &&
+      baton2035Hands.row.price === 11.5 && baton2035Hands.row.hR === 1.17 &&
+      baton2035Hands.row.hH === 0.73 && baton2035Hands.row.mR === 0.95 &&
+      baton2035Hands.row.mH === 0.4 && baton2035Hands.row.sR === 0.67 &&
+      baton2035Hands.row.sH === 0.22,
+    JSON.stringify(baton2035Hands));
+
   /* ---------------- Miyota dauphine hands match the Namoki Mods photo ---------------- */
 
   /* The photo shows polished steel pitched dauphine hands with no lume: hour and minute blades
