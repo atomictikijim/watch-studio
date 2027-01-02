@@ -1900,8 +1900,7 @@ var CATALOG = {
     /* ---- Miyota 9039: no-date dials on the 9015 feet (also fit the 9015) ---- */
     {
       id: 'd_miyota_blue_nd', name: 'Miyota sunray blue dial, no date', family: 'miyota9015', dia: 28.0,
-      date: 'none', hideDate: true, color: '#1548a8', accent: '#e6e9ec', texture: 'sunray', indices: 'dots',
-      ink: '#e6e9ec',
+      date: 'none', hideDate: true, color: '#16365c', accent: '#dfe6ee', texture: 'sunray', indices: 'applied',
       price: 30.00, supplier: 'WR Accessories', checked: '2026-12-29',
       spec: 'Ø28.0 · no date · applied batons'
     },
@@ -1929,8 +1928,7 @@ var CATALOG = {
     /* ---- Miyota 8205: day-date dials on the 8215 feet ---- */
     {
       id: 'd_8205_black_daydate', name: 'Miyota 8205 black day-date dial', family: 'miyota8215', dia: 28.5,
-      date: 'daydate3', color: '#141619', accent: '#e6e9ec', texture: 'matte', indices: 'dots',
-      ink: '#e6e9ec',
+      date: 'daydate3', color: '#10141a', accent: '#e6e9ec', texture: 'sunray', indices: 'applied',
       price: 31.00, supplier: 'AliExpress', checked: '2026-12-29',
       spec: 'Ø28.5 · day-date at 3 · applied batons'
     },

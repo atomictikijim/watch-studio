@@ -1,14 +1,14 @@
 # Mismatched photos and matched-photo render differences
 Updated 2 Jan 2027. This file comes from `catalog-review/index.html`.
 
-Current state: 442 parts in the comparison (167 reviewed close match, 24 reviewed with differences remaining, 250 photo mismatch, 1 no clean build). On 2 January 2027, `d_1f21_champagne` was removed after no verified loose gold-tone Seiko 1F21 tonneau case could be found.
+Current state: 442 parts in the comparison (167 reviewed close match, 22 reviewed with differences remaining, 252 photo mismatch, 1 no clean build). On 2 January 2027, `d_1f21_champagne` was removed after no verified loose gold-tone Seiko 1F21 tonneau case could be found, and `d_miyota_blue_nd` and `d_8205_black_daydate` were moved to photo mismatch after their photos did not show the catalogue part.
 
-## 1. Photo mismatches — 250 parts
+## 1. Photo mismatches — 252 parts
 These photos do not show the exact catalogue part. Use the ID, part name and render to find a correct photo. Save a 300 × 300 JPEG at `catalog-review/photos/<id>.jpg`. The current photo is at `photos/<id>.jpg`. Render links open `renders/<id>.jpg`. Source links point to the page of the current (wrong) photo.
 
-Dials in this section: 59 appear to be mutated rows and 50 have no exact supplier product photo found. The evidence is in `index.html` under Mutated dials.
+Dials in this section: 62 appear to be mutated rows and 49 have no exact supplier product photo found. The evidence is in `index.html` under Mutated dials.
 
-### Dials — 109 parts (59 mutated, 50 no exact product found)
+### Dials — 111 parts (62 mutated, 49 no exact product found)
 | ID | Part | Supplier | State | Spec | Render | Current photo | Current source | What the current photo shows / why it is wrong |
 |---|---|---|---|---|---|---|---|---|
 | `d_iceblue` | Ice-blue Daytona dial | Namoki Mods | Mutated row | Ø29.0 · 3-6-9 registers · date hidden | [render](renders/d_iceblue.jpg) | [photo](photos/d_iceblue.jpg) | [Watch Dial: Vantage Tricompax Ocean Fume](https://www.namokimods.com/products/watch-dial-vantage-tricompax-ocean-fume) | Photo shows: Blue tricompax dial, silver subdials, tachymeter print. Reason: Ocean Fume tricompax substitute with tachy print and date, not the hidden-date Daytona row. |
@@ -120,6 +120,8 @@ Dials in this section: 59 appear to be mutated rows and 50 have no exact supplie
 | `d_2115_blue` | Miyota 2115 sunray blue dial, date | Namoki Mods | No exact product found | Ø27.5 · date at 3 · applied batons | [render](renders/d_2115_blue.jpg) | [photo](photos/d_2115_blue.jpg) | [Watch Dial: Nautilus Navy Blue](https://www.namokimods.com/products/watch-dial-nautilus-navy-blue) | Photo shows: Blue ribbed dial with applied markers and date at 3. Reason: Closest-match automatic-style dial with horizontal ribs; 27.5 mm 2115 fit is unverified. |
 | `d_2035_white` | Miyota 2035 white dial | AliExpress | Mutated row | Ø27.5 · no date · printed batons | [render](renders/d_2035_white.jpg) | [photo](photos/d_2035_white.jpg) | [watch-dial-30mm-for-2035-movement-sl68movment-pc21movment-pc20movement ...](https://www.aliexpress.com/item/1005006632501585.html) | Photo shows: White quartz dial with Arabic numerals and a date window at 3. Reason: Different part: 30 mm Japanese quartz Arabic dial, not the 27.5 mm no-date printed-baton dial. |
 | `d_2035_blue` | Miyota 2035 sunray blue dial | Namoki Mods | Mutated row | Ø27.5 · no date · applied batons | [render](renders/d_2035_blue.jpg) | [photo](photos/d_2035_blue.jpg) | [Watch Dial: GS Wave Ocean Blue](https://www.namokimods.com/products/watch-dial-wave-ocean-blue) | Photo shows: Blue wavy dial with applied markers and a date window at 3. Reason: Different part: automatic-style date dial, not the no-date Miyota 2035 dial. |
+| `d_miyota_blue_nd` | Miyota sunray blue dial, no date | WR Accessories | Mutated row | Ø28.0 · no date · applied batons | [render](renders/d_miyota_blue_nd.jpg) | [photo](photos/d_miyota_blue_nd.jpg) | [Blackbay Style Diver Dial for Seiko Mod: Sunburst Blue No Date](https://wraccessories.com/products/blackbay-style-diver-dial-for-seiko-mod-sunburst-blue-no-date) | Photo shows: 28.5 mm blue sunburst dial, no date, applied markers (round, triangle at 12, bars at 3/6/9), white print. Reason: Listing gives 28.50 mm and says "for Seiko Mod", not the Ø28.0 Miyota 9015 dial named by the row; listed $50, row $30. |
+| `d_8205_black_daydate` | Miyota 8205 black day-date dial | AliExpress | Mutated row | Ø28.5 · day-date at 3 · applied batons | [render](renders/d_8205_black_daydate.jpg) | [photo](photos/d_8205_black_daydate.jpg) | [Black 28.5mm Dial Blak Watch Dial Fits SKX007 SRPD Turtle 6105 Tuna](https://www.aliexpress.com/item/1005007598619061.html) | Photo shows: 28.5 mm black meteorite-texture day-date dial, round markers, triangle at 12, bars at 6/9, LIMITED EDITION / AUTOMATIC / 300m print. Reason: Listing fits SKX007/SRPD/Turtle Seiko-mod cases (NH36 family), not the Miyota 8205/8215-foot dial named by the row. |
 
 ### Hands — 64 parts
 | ID | Part | Supplier | State | Spec | Render | Current photo | Current source | What the current photo shows / why it is wrong |
@@ -287,17 +289,15 @@ Dials in this section: 59 appear to be mutated rows and 50 have no exact supplie
 | `w_coin_65` | Coin-edge crown, tap 10 | Namoki Mods | Photo mismatch — verify part | Seiko tap-10 tube · 6.5 mm · coin edge | [render](renders/w_coin_65.jpg) | [photo](photos/w_coin_65.jpg) | [SKX007 Knurled Crown: Polished Finish](https://www.namokimods.com/products/skx-knurled-crown-polished-finish) | Photo shows: Polished knurled Namoki crown with stem. Reason: Photo is a knurled Namoki SKX007 crown, not a coin-edge crown. |
 | `w_diamond_6` | Diamond crown, tap 10 | Cousins UK | Photo mismatch — verify part | Seiko tap-10 tube · 6.0 mm · diamond | [render](renders/w_diamond_6.jpg) | [photo](photos/w_diamond_6.jpg) | [SKX Crown II - 1908 Presage - 6mm - Silver \| Lucius Atelier](https://luciusatelier.com/products/skx013-crown-ii-1908-presage-6mm-silver) | Photo shows: Polished fluted dress crown with stem. Reason: Photo is a fluted Presage-style crown from another seller, not a diamond-knurl Cousins crown. |
 
-Photo mismatch total: 250
+Photo mismatch total: 252
 
-## 2. Valid photo, render differences remain — 24 parts
+## 2. Valid photo, render differences remain — 22 parts
 These photos passed the photo check. The render still needs a drawing fix to match the photo. Render links open `renders/<id>.jpg`; the valid photo links open `photos/<id>.jpg`.
 
-### Dials — 3 parts
+### Dials — 1 part
 | ID | Part | Supplier | Spec | Render | Product photo | Remaining render difference |
 |---|---|---|---|---|---|---|
 | `d_square_black` | Square black dial, no date | AliExpress | 27.0 mm square · no window · printed track | [render](renders/d_square_black.jpg) | [photo](photos/d_square_black.jpg) | Use square-wave field with square rail and white Roman numerals. |
-| `d_miyota_blue_nd` | Miyota sunray blue dial, no date | WR Accessories | Ø28.0 · no date · applied batons | [render](renders/d_miyota_blue_nd.jpg) | [photo](photos/d_miyota_blue_nd.jpg) | Applied round lume markers with silver rims plus 12/6/9 marker shapes (triangle/oblongs), black minute track with white ticks and white printed rating text. |
-| `d_8205_black_daydate` | Miyota 8205 black day-date dial | AliExpress | Ø28.5 · day-date at 3 · applied batons | [render](renders/d_8205_black_daydate.jpg) | [photo](photos/d_8205_black_daydate.jpg) | Meteorite/stone swirled texture, round applied lume markers with 12 triangle, printed LIMITED EDITION/AUTOMATIC text and larger framed day-date window without text or with a date wheel. |
 
 ### Hands — 5 parts
 | ID | Part | Supplier | Spec | Render | Product photo | Remaining render difference |
@@ -340,6 +340,6 @@ These photos passed the photo check. The render still needs a drawing fix to mat
 |---|---|---|---|---|---|---|
 | `ch_31_lume` | Lumed minute ring, 31.5 | Namoki Mods | Ø31.5 / 29.7 · C3 pips at every five minutes | [render](renders/ch_31_lume.jpg) | [photo](photos/ch_31_lume.jpg) | For Circle Style lumed rings, replace 60 tick lines with 48 small round dots plus 12 larger recessed circular lume pips at every 5-minute point; pale lume colour, no long ticks. |
 
-Render difference total: 24
+Render difference total: 22
 
 One other part has no clean compatible build: `ch_284_slim` (Slim chapter ring, 28.4 (SKX013)).
